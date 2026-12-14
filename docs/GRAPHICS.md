@@ -2527,6 +2527,52 @@ Lab: `without=hiding` keeps hidden people in place; the census line ends each ki
 
 Lab switches added: `without=bones`, `kept=N` and a "people poses" line in the busy-street report.
 
+### Stage 9, people with fewer triangles at a distance, the meshes, as built (2026-12-13)
+
+The reduced meshes and the rule for choosing one are made and tested; the drawing of them is the next section.
+
+A drawn person is one skinned mesh of 13,524 vertices and 27,036 triangles (`Human.DrawnSkinned`): skin, top, bottoms,
+shoes and eyes are surfaces of that one mesh, set by a slot per triangle, not separate meshes.
+
+`PeopleLod.Build` makes two coarser skins by half-edge collapses on Garland and Heckbert's quadric error, so every kept
+vertex is one of MakeHuman's own and a person's reduced mesh is their own positions and four bone weights at those
+vertices (`PeopleLod.DrawnSkinned(positions, level)`); no data per person and no baked file. Rules of the collapse:
+vertices on an open rim or a surface seam, and the eyes, never move or merge; the head, hands, fingers and feet count
+four times in the error, so they go last; an edge whose ends have different heaviest bones is never collapsed, so a
+bone's region stays whole at a joint; no collapse may turn any touched triangle's normal past a cosine of 0.2 from the one
+it had, on the base mesh, on six fitted bodies (tall, short, heavy, thin) standing, and on each of them at four walk
+phases (31 bodies and poses, `PeopleLevels.Spread`, made from `Human` at run time and never stored).
+
+| level | vertices | triangles | largest error, share of height | mean error | at 1.75 m |
+|---|---|---|---|---|---|
+| 0 (the skin) | 13,524 | 27,036 | 0 | 0 | 0 |
+| 1 | 3,385 | 6,758 (a quarter) | 0.89 % | 0.043 % | 15.6 mm largest, 0.75 mm mean |
+| 2 | 850 | 1,688 (a sixteenth) | 2.65 % | 0.22 % | 46 mm largest, 3.9 mm mean |
+
+The error is the largest, and the mean, distance of a full-skin vertex from the reduced surface, over the 31 bodies and
+poses. Four bodies and five poses the build never saw (1.55 to 1.95 m, 40 to 100 kg, standing and four other walk
+phases) gave 0.59 % and 1.66 % largest, inside the spread's, and no triangle turned over on any of them at either level
+(`PeopleLodTests`).
+
+The rule (`PeopleLod.Choose`, `ChooseForScreen`, `ChooseForShadow`): the coarsest level whose largest error, projected
+(share of height times the person's height, over the size of one sample), is at most one sample. On screen the sample is a
+pixel, `2 d tan(fov/2) / height in pixels`; in a shadow pass it is a texel of the map at that distance (the caller gives its
+metres; the wiring is later). One pixel is the least a viewer can tell, and the error is the largest over all
+vertices, so most of a level's surface is far closer. Hysteresis: a person already at a level goes back to a finer one only
+when that level's error passes 1.2 samples, a fifth over the way in, so a person at a switch distance does not flicker
+(the test jitters the distance by 4 % about each switch and allows two changes in 2,000 steps). For a 1.75 m person at
+2560x1600 with the game's 60 degree vertical field of view: level 1 from 21.5 m, level 2 from 64.3 m (a person is 60 pixels tall at 40 m).
+
+Cost: making the levels runs once, from a job, never a frame: 27 s measured under the test slot's pinning (about 3 s of that is
+fitting the 6 bodies; the rest the collapse and measuring the error). The levels hold 289 KiB. A person's level 1 mesh
+(gather their positions, normals) is 0.47 ms; the level's bone indices and weights are shared and cost nothing. A level
+keeps the order of the full skin's triangles, and the same build gives the same arrays on two threads at once (tested).
+
+If the bones or weights in `Human` change, the levels change with them: they are built from `Human` at run time.
+
+What is left: swapping the level in `WorldPicture`, per person with the hysteresis, and in the shadow passes with the texel
+rule. A swap changes only the mesh a person is drawn with; the pose and bones are the same at every level.
+
 ### Frame stall, as built (2026-12-11)
 
 Cody's F9 captures at 2560x1600 on Main Street at hour 13 showed 9 to 19 frames a second, OpenGL alternating a 12 to
@@ -2747,3 +2793,45 @@ exactly that.
 Sources: polyhaven.com (api.polyhaven.com), ambientcg.com, sketchfab.com (api.sketchfab.com/v3/search),
 kenney.nl/assets/car-kit, quaternius.itch.io, 3d.si.edu/cc0, static.makehumancommunity.org/about/license.html,
 extensions.blender.org/add-ons/mpfb, mocap.cs.cmu.edu, commons.wikimedia.org.
+
+### Stage 9, people with fewer triangles at a distance, drawn (2026-12-14)
+
+`Crowd` builds the levels (`Crowd.LevelBuild`, which the client sets to `PeopleLevels.Levels`, about 27 s) on a pool job of
+its own, started by the first `Round`, and makes each body with its reduced skins (`Body.Reduced`) on the body queue's pool
+thread, so no mesh work runs on a frame or where sounds are placed. Until the levels exist bodies are made and drawn at the
+full skin, as before, and nobody waits for them; once they exist every body made without them is made again, nearest first
+and after any body not yet made, and the old one keeps drawing until its replacement is ready, so no one vanishes or
+flickers. Bodies drawn as stand-ins meanwhile are as before. `Crowd.Draw(id, body, distance, pictureHeight)` is called by
+`ClientGraphicsSystem.Add` for every made person each fill: it asks `PeopleLod.ChooseForScreen` with the person's height, the
+distance, `Crowd.FovDegrees` (60, the camera's own: the scope's field of view does not change the picture's camera) and the picture's height in pixels, holds the person's last level for the
+rule's dead band, and hands `WorldPicture` that level's `Ready`. `WorldPicture.Move` keeps a body's meshes for as long as it
+is handed the same `Ready`, so a switch is one removal and one add of meshes already built; nothing is built on a frame. With
+no picture height known yet (before the first frame) a person is drawn at the full skin.
+
+Shadows: the engine gives no shadow texel size to the client, so a person's shadow casters are the level the picture draws
+(`ChooseForShadow` is not called). A reduced person's shadow is at most 2.65 % of height off the full one, in the same place
+for every lamp, which is under a texel of the sun's map past 30 m but is not measured per texel.
+
+Measured on the RTX 5070, OpenGL, the busy street at 2,132 facing north, 23:00, 2560x1600 at scale 75, window, 20 s after a
+15 s warm-up, three rounds alternated under the GPU lock, the same build with `fullskins` (a lab switch that draws every
+person at level 0) against the default:
+
+| | person triangles in the census | lamp shadow passes, triangles | GPU ms mean | frames a second | FEngine::loop cores | render thread ms |
+|---|---|---|---|---|---|---|
+| full skins | 1,332,288 | 1,210,822 | 10.3, 8.7, 8.3 | 58.2, 60.0, 60.0 | 0.48, 0.27, 0.27 | 2.3, 1.6, 1.7 |
+| levels | 121,584 | 811,860 | 8.2, 8.2, 8.0 | 60.0 x3 | 0.28, 0.27, 0.26 | 1.6, 1.6, 1.6 |
+
+The person meshes the census counts (48 bodies, 144 meshes) fall to a tenth (everyone in this view is past 64 m, level 2),
+and the 16 lamp shadow passes draw a third fewer triangles (the people in a lamp's cone are mostly nearer than in the view).
+The GPU time falls by about 0.3 to 0.5 ms (the first full-skin run was 2 ms high with 476 refused frames: the machine
+was loaded then, load average 5; the other two read 8.7 and 8.3 against 8.2 and 8.0). That is inside this lab's spread
+at the 60 fps cap, so the gain is the triangle count, not a frame-rate change: the night frame is not bound by people.
+The render thread and the driver loop did not move beyond the spread.
+
+Lab: `--busy-street ... fullskins`. Tests: `PeopleLodPictureTests`. A person at 25 m and 70 m, three bodies, two walk
+phases, at the level the rule chooses, differs from the full skin in at most 0.013 % of a 960x640 frame (pixels whose
+colours differ by more than 24 summed over the channels); the bound is 0.04 %. The path test walks a person out to 120 m and
+back and asks that each frame's drawn `Ready` is the rule's level with its triangles, and that a wobble of 0.3 m at the
+switch distance switches once or not at all.
+
+Wire hash and door fingerprint do not move. No sound, stream or door render changes.

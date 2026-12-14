@@ -603,6 +603,7 @@ public static class BusyStreetSpike
         }
         Pictures.Without = parts;
         if (Arg(args, "kept") is { } kept) OpenFPS.Graphics.Crowd.LabKept = int.Parse(kept);
+        OpenFPS.Graphics.Crowd.LabFullSkins = args.Contains("fullskins");
         ClientGraphicsSystem.Omit = omit;
     }
 

@@ -66,6 +66,15 @@
   direct beam, half brightness at the disc's radius, cut at 20 degrees) to the picture only, with the cube 64 texels a face
   instead of 32 (a new sky costs the render thread 7.8 ms, was 4.7). The disc itself is still Filament's and the bloom is
   the native one's, untouched. Wire hash and door fingerprint do not move.
+
+- **People are drawn with fewer triangles at a distance (2026-12-14, graphics stage 9).** `Crowd` makes each body with its
+  two reduced skins (6,758 and 1,688 triangles against 27,036). The levels build on a pool job of their own (bodies are made at the full skin until then, and made again with levels once built, the old one drawing meanwhile), and `Crowd.Draw` picks the
+  level the person's distance, the 60 degree field of view and the picture's height give (`PeopleLod.ChooseForScreen`,
+  with its dead band), so a switch builds nothing on a frame. Shadows use the screen's level, as the engine gives no texel
+  size. On the night busy street the person triangles in the view fell from 1,332,288 to 121,584, the lamp passes' from
+  1,210,822 to 811,860, and the GPU mean from 8.7 and 8.3 to 8.2 and 8.0 ms (three alternated rounds; the loop and render
+  thread did not move beyond the spread). A person at 25 m and 70 m differs from the full skin in at most 0.013 % of a
+  frame. Wire hash and door fingerprint do not move. `PeopleLodPictureTests`, `PeopleLodTests`.
 - **The tail read-back reads the simulator's buffer instead of convolving it (2026-12-13, stage 1 of the bake plan).**
   Each trace of `TracedReverb` and each source of `LateField` got its samples out of Steam Audio by running an impulse
   through a private reflection effect, which costs its partitions squared: 375 blocks of 256 for the 2 s result, 111 ms

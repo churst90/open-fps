@@ -212,6 +212,7 @@ OpenFPS.Client.Core/LocalPlayerController.cs	game
 OpenFPS.Client.Core/LocalPlayerState.cs	game	
 OpenFPS.Client.Core/MeshAssetFetcher.cs	game	
 OpenFPS.Client.Core/OtherBodies.cs	game	
+OpenFPS.Client.Core/PeopleLevels.cs	game	
 OpenFPS.Client.Core/PickUp.cs	game	
 OpenFPS.Client.Core/PlacedThing.cs	game	
 OpenFPS.Client.Core/Platform/FmodMicrophoneCapture.cs	game	
@@ -350,6 +351,7 @@ OpenFPS.Graphics/Lamps.cs	Graphics
 OpenFPS.Graphics/MeasuredBody.cs	Graphics	
 OpenFPS.Graphics/MeshCensus.cs	Graphics	
 OpenFPS.Graphics/Paints.cs	Graphics	
+OpenFPS.Graphics/PeopleLod.cs	Graphics	
 OpenFPS.Graphics/Png.cs	Graphics	
 OpenFPS.Graphics/Population.cs	Graphics	
 OpenFPS.Graphics/Renderer.cs	Graphics	
