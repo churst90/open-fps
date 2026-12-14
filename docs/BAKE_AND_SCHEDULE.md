@@ -291,6 +291,13 @@ spots are standing spots (`StandingSpots.In`). The direct read of the simulator 
 this was measured: max difference from convolution 3.8e-7 of the omni peak, so the first read's emptiness was
 the lab's first trace at (0, 50, 0) claiming the check with an empty response, not a code change.
 
+In the busy-street lab (`--busy-street sec=40 warm=15 graphics=cpu hour=12`, one lock, 55 s): with the bake off,
+8.492 cores (TracedReverb 0.167, LateField 0.089, FMOD mixer 0.425); with the bake on at x 7, z 121, 9 cells
+loaded and 0 stale, 10.181 cores (TracedReverb 0.180, TailWorker 0.256 for the cell load, LateField 0.092,
+FMOD mixer 0.433). The bake answered from the cells but did not lower the cores at that spot: the reader's
+one-time load cost 0.26 cores over the 55 s and TracedReverb stayed about the same, the read-back and smoothing
+being most of its cost.
+
 ## The library and Sean
 
 The pool, the significance and the bake's reader and writer belong in the library: the pools they replace are in
