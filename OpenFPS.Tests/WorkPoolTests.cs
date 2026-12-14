@@ -314,6 +314,18 @@ public class WorkPoolTests
         if (FlushToZero.TryRead(out _)) Assert.True(flushed);
     }
 
+    [Theory]
+    [InlineData(2, 2)]
+    [InlineData(8, 5)]
+    [InlineData(12, 8)]
+    [InlineData(16, 11)]
+    [InlineData(24, 17)]
+    [InlineData(32, 25)]
+    public void The_reserve_scales_with_the_machine_up_to_seven(int cpus, int workers)
+    {
+        Assert.Equal(workers, WorkPool.CoresFor(cpus, WorkPool.ReservedFor(cpus)));
+    }
+
     [Fact]
     public void The_default_size_leaves_the_reserve_and_keeps_two()
     {
@@ -321,7 +333,7 @@ public class WorkPoolTests
         Assert.Equal(WorkPool.DefaultMinimum, WorkPool.DefaultCores(reserved: 10_000));
         int cpus = WorkPool.AvailableCpus();
         Assert.InRange(cpus, 1, System.Environment.ProcessorCount);
-        Assert.Equal(Math.Max(2, cpus - 7), WorkPool.DefaultCores());
+        Assert.Equal(WorkPool.CoresFor(cpus, WorkPool.ReservedFor(cpus)), WorkPool.DefaultCores());
         var pool = new WorkPool(6);
         Assert.Equal(3, pool.Floor);
         Assert.Equal(3, pool.TraceLeases);

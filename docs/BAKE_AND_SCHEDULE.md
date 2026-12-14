@@ -145,13 +145,16 @@ between a baked and a live answer is a number this plan measures and a guard hol
   tie. After a visit the voice is queued again 8 ms later (the threads slept 2 ms; the mixer takes a block of 21 ms, so
   a sooner visit mostly finds nothing and at 2 ms the queue held 8,000 jobs a second). With no pool started (tests,
   labs that do not start one) the threaded path is kept unchanged, so stored streams and the lockstep Produce/Consume
-  stay identical. Measured in the lab (Release, interleaved, three runs each): on the lab's default pool of five workers
-  (12 CPUs minus 7, floor 2) the pool cannot carry the city login's 50 engines beside the build work: starves 0, 49,
-  495 in the 8 s run and 2034, 364, 105 in the 30 s run, against main's 7, 0, 1 and 11, 0, 2. With 11 workers (what a
-  18-CPU host gets; the game's own count on Cody's 24 CPUs is 17) the 30 s run starved 0, 0, 0 and no Mix job was late.
-  Decision 6 allows a bigger floor; raising it to four did not help on five workers, because the whole pool is the
-  limit, not the floor. So this step needs the pool sized as the game sizes it, and should be heard and measured in the
-  game before it is trusted on a small machine. Equal to the bit: wire hash and door fingerprint do not move.
+  stay identical. Pool size (Cody, 2026-12-14): the reserve scales,
+  `WorkPool.ReservedFor(cpus)` = a third of the CPUs, at least 3, at most 7, so 8 CPUs give 5 workers, 12 give 8, 16 give
+  11, 24 give 17 and 32 give 25 (a pool of 5 on 12 CPUs starved: the pool, not the floor, was the limit). Measured in the
+  lab (Release, interleaved, three runs each, starves per run; mixer late blocks were 1 to 18 on both sides):
+  17 workers (12 CPUs under taskset, 24 reported, OPENFPS_POOL_CORES=17, main beside its 12 render threads): the
+  8 s city load starved main 42, 0, 13 and the branch 0, 0, 0; the 30 s steady login 0, 0, 0 and 0, 0, 0; no Mix job late
+  (0 of 19609 to 128606), engine cores 7.8 to 11.9 on both sides. 8 workers (12 CPUs, the default): the 8 s run starved main
+  197, 32, 221 and the branch 0, 1, 0; the 30 s run main 1125, 5817, 2051 and the branch 379, 49, 0; Mix late 0 to 3 of
+  3550 to 112637, engine cores main 5.5 to 6.1, branch 5.4 to 7.4. So eight workers beat main's twelve threads but do not
+  reach zero in every run; seventeen do. Equal to the bit: wire hash and door fingerprint do not move.
 - **Stage 2, significance and budgets.** Parts 2 and 3. Done when a crowded street holds placement at its rate by
   tracing quiet sources less often, logged. The engines shed too (decision 5): over budget, the least significant
   synthesised engines go to their tables, never one within 6 dB of the loudest at the ear and never the player's own car,
