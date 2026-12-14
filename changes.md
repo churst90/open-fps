@@ -1,6 +1,17 @@
 # Changes
 
 ## 2026-12-14
+- **White balance: the night picture is no longer brown (2026-12-14, graphics).** Cody's captures had a peach cast over
+  the whole night and the garage cream. Cause, measured with grey cards under a lantern: the lantern's 4000 K light
+  (1.41, 0.92, 0.53 in linear sRGB) went to the display, whose white is D65, with nothing adapting to it; the tone curve
+  keeps hue, so the pale card read (200, 163, 122). The eye now adapts: a CAT02 von Kries matrix in the post pass, to the
+  illuminance-weighted mean of the daylight (taken as white) and the lamps' and fires' colours in sight, as the exposure meters
+  them, by CIECAM02's degree of adaptation (0.90 by day, 0.74 under a 20 lux street), moved towards over 2 s. The card becomes
+  (178, 167, 159); noon and the unlit night are unchanged to the value. The bus's blackness was the test: its night stills used a
+  fixed EV 4 and two hand-placed lamps; with real lanterns the meter picks EV 1.0 and the paint reads (250, 241, 229), and a lit
+  deck behind does not pull the meter down. BusNightPictureTests now uses the game's lanterns and exposure. Native change
+  (adapt.mat, `ofg_white_balance`): lib rebuilt for Linux, the Windows library is not. Wire hash and door fingerprint do not move.
+  Not yet judged by Cody's eye. See docs/GRAPHICS.md.
 - **Garage at night no longer blown out (2026-12-14, graphics).** The garage's lamp installation put about 110 lux on
   the deck (285 panels of 3,600 lm a level, set by uniformity), 25 to 45 times the street's luminance at the street's
   exposure, so the open sides were one cream glow. Parking now uses a 600 lm panel and 18 lux at uniformity 0.5 (IES

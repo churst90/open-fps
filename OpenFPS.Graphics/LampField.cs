@@ -33,6 +33,9 @@ public sealed class LampField
 
         /// <summary>What the pools in sight send to the eye, lux (<see cref="Lamp.PoolToEye"/>: matt, by the landed surface's reflectance, at the angle the eye sees them): an incident meter at the eye facing the view; 0 when none is in sight.</summary>
         public double PoolLux { get; init; }
+
+        /// <summary>The colour of the light those lamps send, linear sRGB with luminance 1: their fittings' colours (<see cref="Luminaire.Kelvin"/>) weighted by the light each pool sends to the eye; white when none is in sight.</summary>
+        public Vector3 Colour { get; init; } = Vector3.One;
     }
 
     /// <summary>
@@ -276,6 +279,7 @@ public sealed class LampField
         var seen = new List<Lamp>(Drawn);
         var hidden = new List<Lamp>(Drawn);
         double poolLux = 0.0;
+        var colour = Vector3.Zero;
         for (int k = 0; k < pools.Count && k < Sighted && seen.Count < Drawn; k++)
         {
             var lamp = land ? Landed(pools[k].Index, world) : All[pools[k].Index];
@@ -284,7 +288,13 @@ public sealed class LampField
             // Stopped short of the pool, which lies on the face the light landed on.
             bool sight = world == null || d < 0.1f
                          || !world.Any(eye, to / d, d - 0.1f, GeometryLayers.Physical, RayFaces.Both, ref glass);
-            if (sight) { seen.Add(lamp); poolLux += lamp.PoolToEye(eye); }
+            if (sight)
+            {
+                seen.Add(lamp);
+                double toEye = lamp.PoolToEye(eye);
+                poolLux += toEye;
+                colour += ColourTemperature.Linear(lamp.Fitting.Kelvin) * (float)toEye;
+            }
             else if (hidden.Count < Drawn) hidden.Add(lamp);
         }
         for (int k = 0; seen.Count < Drawn && k < hidden.Count; k++) seen.Add(hidden[k]);
@@ -296,6 +306,8 @@ public sealed class LampField
         if (floor > Lamp.FadeLux)
             foreach (var lamp in seen)
                 if (lamp.PoolFacing(eye) < floor) faint.Add(lamp.Id);
-        return new Lit(seen, eyeLux) { Faint = faint, PoolLux = poolLux };
+        // Luminance 1: a mean of colours that each have it, weighted. With no pool in sight the first lamp's colour stands.
+        var mean = poolLux > 0.0 ? colour / (float)poolLux : seen.Count > 0 ? ColourTemperature.Linear(seen[0].Fitting.Kelvin) : Vector3.One;
+        return new Lit(seen, eyeLux) { Faint = faint, PoolLux = poolLux, Colour = mean };
     }
 }

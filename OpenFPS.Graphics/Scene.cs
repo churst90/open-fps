@@ -144,6 +144,16 @@ public sealed class Scene : IDisposable
     }
 
     /// <summary>
+    /// The eye's chromatic adaptation (<see cref="WhiteBalance"/>): the nine floats of the 3x3, row by row, that the post pass
+    /// puts the exposed light through. False if the graphics library is older than this call: the picture is then as it was.
+    /// </summary>
+    public bool ChromaticAdaptation(float[] rows)
+    {
+        try { F.ofg_white_balance(_handle, rows); return true; }
+        catch (EntryPointNotFoundException) { return false; }
+    }
+
+    /// <summary>
     /// The radiance of the sky the town hides, linear cd/m2 for an albedo of 1 (<see cref="ClearSky.TownLight"/>): what an
     /// open face takes where buildings cover its sky. False if the graphics library is older than this call: the hidden
     /// sky is then dark, as it was.

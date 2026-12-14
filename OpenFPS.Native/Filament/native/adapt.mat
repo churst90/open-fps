@@ -23,7 +23,12 @@ material {
         { type : float4, name : weights },
         { type : float4, name : texel },
         { type : float, name : flip },
-        { type : float4, name : law }
+        { type : float4, name : law },
+        // The white balance (docs/GRAPHICS.md, "White balance"): the rows of the 3x3 in linear sRGB that takes the light
+        // the eye is adapted to towards the display's white. Identity until the client sets it.
+        { type : float4, name : whiteR },
+        { type : float4, name : whiteG },
+        { type : float4, name : whiteB }
     ]
 }
 
@@ -37,6 +42,9 @@ fragment {
         vec2 uv = getNormalizedViewportCoord().xy;
         vec2 sceneUv = vec2(uv.x, materialParams.flip > 0.5 ? 1.0 - uv.y : uv.y);
         vec3 c = textureLod(materialParams_scene, sceneUv, 0.0).rgb;
+        // The eye's chromatic adaptation, before the local adaptation reads the light's level: the matrix keeps the
+        // luminance of the illuminant it adapts to, so what the field measured stands.
+        c = max(vec3(dot(materialParams.whiteR.xyz, c), dot(materialParams.whiteG.xyz, c), dot(materialParams.whiteB.xyz, c)), vec3(0.0));
         float own = textureLod(materialParams_field, uv, 0.0).r * 64.0 - 32.0;
         float sigma = materialParams.weights.w;
         float sum = own;

@@ -1,0 +1,151 @@
+using System.Numerics;
+using OpenFPS.Client.Core;
+using OpenFPS.Common;
+using OpenFPS.Geometry;
+using OpenFPS.Graphics;
+using OpenFPS.Materials;
+using GShapes = OpenFPS.Graphics.Shapes;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace OpenFPS.Tests;
+
+/// <summary>Grey cards under one street lamp and by day: what the displayed colour of a neutral surface is.</summary>
+public class NightColourPictureTests
+{
+    private readonly ITestOutputHelper _out;
+    public NightColourPictureTests(ITestOutputHelper output) => _out = output;
+
+    private static Vector3 At(byte[] rgba, int w, int x, int y)
+    {
+        int s = (y * w + x) * 4;
+        return new Vector3(rgba[s], rgba[s + 1], rgba[s + 2]);
+    }
+
+    /// <summary>Two grey cards (0.18 and 0.8) under one main-street lamp at <paramref name="hour"/>.</summary>
+    internal static float Cards(float hour, bool lamp, string keep, out byte[] picture)
+    {
+        const int W = 960, H = 600;
+        var ground = (At: new Vector3(0f, -0.05f, 0f), Size: new Vector3(80f, 0.1f, 80f));
+        var pole = new Vector3(0.18f, Lamps.MainStreet.MountingMetres, 0.18f);
+        var field = LampField.From(lamp ? new[]
+        {
+            new LampField.Fixture(1, Lamps.MainStreet.PrefabId, new Vector3(-3f, pole.Y / 2, 0f),
+                                  Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2), pole),
+        } : Array.Empty<LampField.Fixture>());
+        var world = new TriangleWorldBuilder(250f).Build(new[] { new SolidSpec(1, ground.At, Quaternion.Identity, ground.Size,
+            EntityGeometry.SurfaceOf("Concrete", ground.Size, 0, 0, false, 0, 0, false, false, false)) }, Array.Empty<SolidSpec>());
+        Vector3 eye = new(-3f, 4.5f, -3.5f);
+        Vector3 under = new(-3f, 0f, 1f);
+        float ev = 0f;
+        byte[]? rgba = Renderer.Picture(W, H, scene =>
+        {
+            var light = ClientGraphicsSystem.LightAt(hour, 80);
+            ev = ClientGraphicsSystem.Build(scene, light, world, eye, field, hour);
+            var (p, n, i) = GShapes.Box(ground.Size);
+            scene.Place(scene.Mesh(p, n, i, baseColor: new Vector3(0.5f, 0.5f, 0.5f), roughness: 0.9f, metallic: 0f),
+                        ground.At, Quaternion.Identity);
+            var (cp, cn, ci) = GShapes.Box(new Vector3(1.2f, 0.02f, 1.2f));
+            scene.Place(scene.Mesh(cp, cn, ci, baseColor: new Vector3(0.18f), roughness: 0.9f, metallic: 0f), under + new Vector3(-0.8f, 0.01f, 0f), Quaternion.Identity);
+            scene.Place(scene.Mesh(cp, cn, ci, baseColor: new Vector3(0.8f), roughness: 0.9f, metallic: 0f), under + new Vector3(0.8f, 0.01f, 0f), Quaternion.Identity);
+            scene.Camera(eye, under);
+        }, out string error);
+        Assert.True(rgba != null, error);
+        GraphicsForTests.Keep(keep, rgba!, W, H);
+        picture = rgba!;
+        return ev;
+    }
+
+    private static Vector3 Mean(byte[] rgba, int cx, int cy)
+    {
+        var sum = Vector3.Zero;
+        for (int y = cy - 6; y <= cy + 6; y++) for (int x = cx - 6; x <= cx + 6; x++) sum += At(rgba, 960, x, y);
+        return sum / 169f;
+    }
+
+    /// <summary>
+    /// A grey card under a 4000 K lantern at night is drawn close to grey, not peach (the white balance); by day, and at night
+    /// with no lamp, nothing changes. Before the balance the card read (190, 154, 117): blue a little over half the red.
+    /// </summary>
+    [GraphicsFact]
+    public void Grey_cards_are_grey_under_the_lantern_and_the_day_is_unchanged()
+    {
+        bool restore = WhiteBalance.Enabled;
+        try
+        {
+            var seen = new Dictionary<(bool On, float Hour, bool Lamp), (Vector3 Dark, Vector3 Pale)>();
+            foreach (var on in new[] { false, true })
+            {
+                WhiteBalance.Enabled = on;
+                foreach (var (hour, lamp) in new[] { (23f, true), (12f, false), (23f, false) })
+                {
+                    float ev = Cards(hour, lamp, $"cards-{hour}-{lamp}-{(on ? "after" : "before")}", out var rgba);
+                    var (dark, pale) = (Mean(rgba, 330, 400), Mean(rgba, 630, 400));
+                    seen[(on, hour, lamp)] = (dark, pale);
+                    _out.WriteLine($"balance {on} hour {hour} lamp {lamp} ev {ev:F2}: card 0.18 {dark}  card 0.8 {pale}  ground {Mean(rgba, 480, 80)}");
+                }
+            }
+            var before = seen[(false, 23f, true)].Pale;
+            var after = seen[(true, 23f, true)].Pale;
+            Assert.True(before.Z / before.X < 0.7f, $"the unbalanced lantern card should be peach: {before}");
+            Assert.True(after.Z / after.X > 0.85f, $"the balanced lantern card should be near grey: {after}");
+            foreach (var (hour, lamp) in new[] { (12f, false), (23f, false) })
+            {
+                var (a0, b0) = (seen[(false, hour, lamp)], seen[(true, hour, lamp)]);
+                Assert.True((a0.Pale - b0.Pale).Length() < 2f && (a0.Dark - b0.Dark).Length() < 2f,
+                            $"hour {hour} without a lantern must not change: {a0.Pale} then {b0.Pale}");
+            }
+        }
+        finally { WhiteBalance.Enabled = restore; }
+    }
+
+    private static SolidSpec Slab(int owner, Vector3 centre, Vector3 size, string material)
+        => SolidSpec.OfShape(owner, centre, Quaternion.Identity, size,
+                             new Surface(material, new Construction(Vector3.One, new WallBuild(0f, 0f, 0)),
+                                         GeometryLayers.Physical | GeometryLayers.Acoustics, SurfaceFlags.None, 0f),
+                             null, AcousticRegistry.IsGlass);
+
+    /// <summary>
+    /// A concrete parking deck open to the street, lit by parking panels (600 lm, 4000 K, 18 lux), seen from the road under a main
+    /// street's lanterns (12-14: it read cream and peach). The still goes to the graphics out folder.
+    /// </summary>
+    [GraphicsFact]
+    public void A_parking_deck_seen_from_the_street()
+    {
+        const int W = 960, H = 600;
+        bool restore = WhiteBalance.Enabled;
+        foreach (var on in new[] { false, true })
+        {
+            WhiteBalance.Enabled = on;
+            var pole = new Vector3(0.18f, Lamps.MainStreet.MountingMetres, 0.18f);
+            var field = LampField.From(new[]
+            {
+                new LampField.Fixture(1, Lamps.MainStreet.PrefabId, new Vector3(-12f, pole.Y / 2, -6f), Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2), pole),
+                new LampField.Fixture(2, Lamps.MainStreet.PrefabId, new Vector3(15f, pole.Y / 2, -6f), Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2), pole),
+                new LampField.Fixture(3, "lights_parking", new Vector3(0f, 1.5f, 14f), Quaternion.Identity, new Vector3(40f, 3f, 12f)),
+            });
+            var world = new TriangleWorldBuilder(250f).Build(new[]
+            {
+                Slab(1, new Vector3(0f, -0.05f, 0f), new Vector3(120f, 0.1f, 120f), "Concrete"),
+                Slab(2, new Vector3(0f, 3.15f, 14f), new Vector3(40.6f, 0.3f, 12.6f), "Concrete"),
+                Slab(3, new Vector3(0f, 1.5f, 20.15f), new Vector3(40.6f, 3f, 0.3f), "Concrete"),
+                Slab(4, new Vector3(-20.15f, 1.5f, 14f), new Vector3(0.3f, 3f, 12.6f), "Concrete"),
+                Slab(5, new Vector3(20.15f, 1.5f, 14f), new Vector3(0.3f, 3f, 12.6f), "Concrete"),
+            }, Array.Empty<SolidSpec>());
+            var eye = new Vector3(0f, 1.7f, -14f);
+            var forward = Vector3.Normalize(new Vector3(0f, 0.9f, 14f) - eye);
+            var picture = new WorldPicture { Runner = work => work() };
+            float ev = 0f;
+            byte[]? rgba = Renderer.Picture(W, H, scene =>
+            {
+                ev = ClientGraphicsSystem.Build(scene, ClientGraphicsSystem.LightAt(23f, 80), world, eye, field, 23f, forward: forward);
+                picture.Update(scene, world, null, budgetMs: double.MaxValue);
+                ClientGraphicsSystem.Look(scene, new ClientGraphicsSystem.Pose(eye, forward));
+            }, out string error);
+            Assert.True(rgba != null, error);
+            GraphicsForTests.Keep($"deck-from-street-{(on ? "after" : "before")}", rgba!, W, H);
+            _out.WriteLine($"balance {on}: EV100 {ev:F2}; deck floor {Mean(rgba!, 480, 380)}, back wall {Mean(rgba!, 480, 250)}, street {Mean(rgba!, 480, 560)}");
+        }
+        WhiteBalance.Enabled = restore;
+    }
+}

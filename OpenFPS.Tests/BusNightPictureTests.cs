@@ -19,6 +19,9 @@ namespace OpenFPS.Tests;
 /// </summary>
 public class BusNightPictureTests
 {
+    private readonly Xunit.Abstractions.ITestOutputHelper _out;
+    public BusNightPictureTests(Xunit.Abstractions.ITestOutputHelper output) => _out = output;
+
     private static EntitySnapshot Bus(int id)
     {
         var def = new EntityDefinition
@@ -71,6 +74,55 @@ public class BusNightPictureTests
         }, out string error);
         Assert.True(rgba != null, error);
         GraphicsForTests.Keep(name, rgba!, W, H);
+    }
+
+    /// <summary>
+    /// The bus as the game lights it at night: real street lanterns across the road (the main street's, 27 m apart, staggered) and,
+    /// behind the bus, a parking deck's panels over a floor (18 lux, as a garage is lit) when <paramref name="garage"/>; the exposure is
+    /// the eye's own, as <see cref="ClientGraphicsSystem.Build"/> meters it. Gives the exposure and the light on the bus's near side.
+    /// </summary>
+    private (float Ev, double SideLux, double FloorLux) TakeReal(string name, Vector3 eye, Vector3 target, bool garage, out byte[] picture)
+    {
+        const int W = 960, H = 600;
+        var graphics = new ClientGraphicsSystem(new LocalPlayerState()) { LampsOn = true };
+        var snap = new WorldSnapshot();
+        snap.DynamicEntities.Add(Bus(9));
+        var pole = new Vector3(0.18f, Lamps.MainStreet.MountingMetres, 0.18f);
+        var fixtures = new List<LampField.Fixture>
+        {
+            // On the far kerb, their arms out over the road; turned to face the bus.
+            new(1, Lamps.MainStreet.PrefabId, new Vector3(-9f, pole.Y / 2, -7f), Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2), pole),
+            new(2, Lamps.MainStreet.PrefabId, new Vector3(18f, pole.Y / 2, -7f), Quaternion.CreateFromAxisAngle(Vector3.UnitY, MathF.PI / 2), pole),
+        };
+        if (garage) fixtures.Add(new(3, "lights_parking", new Vector3(0f, 1.5f, 15f), Quaternion.Identity, new Vector3(50f, 3f, 18f)));
+        var field = LampField.From(fixtures);
+        var world = new TriangleWorldBuilder(250f).Build(new[]
+        {
+            Slab(1, new Vector3(0f, -0.05f, 0f), new Vector3(120f, 0.1f, 120f), "Concrete"),
+        }, Array.Empty<SolidSpec>());
+        float ev = 0f;
+        byte[]? rgba = Renderer.Picture(W, H, scene =>
+        {
+            var lights = new List<CarLights.Light>();
+            var bodies = graphics.BodiesOf(snap, -1, eye, 100.0, lights);
+            var picture = new WorldPicture { Runner = work => work() };
+            var light = ClientGraphicsSystem.LightAt(0f, 80);
+            ev = ClientGraphicsSystem.Build(scene, light, world, eye, field, 0f, forward: Vector3.Normalize(target - eye));
+            picture.Update(scene, world, bodies, budgetMs: double.MaxValue);
+            ClientGraphicsSystem.DrawCarLights(scene, lights, new Dictionary<long, int>());
+            ClientGraphicsSystem.Look(scene, new ClientGraphicsSystem.Pose(eye, Vector3.Normalize(target - eye)));
+            scene.Glare(false);
+        }, out string error);
+        Assert.True(rgba != null, error);
+        GraphicsForTests.Keep(name, rgba!, W, H);
+        picture = rgba!;
+        double side = 0.0, floor = 0.0;
+        foreach (var lamp in field.All)
+        {
+            side += lamp.Illuminance(new Vector3(0f, 1.5f, -1.35f), -Vector3.UnitZ);
+            floor += lamp.Illuminance(new Vector3(0f, 0f, 14f), Vector3.UnitY);
+        }
+        return (ev, side, floor);
     }
 
     private static CarFittings.Fit FittingsOf(string preset)
@@ -127,14 +179,31 @@ public class BusNightPictureTests
         }
     }
 
+    /// <summary>The mean of a patch of a still, 0 to 255 a channel.</summary>
+    private static Vector3 Patch(byte[] rgba, int cx, int cy)
+    {
+        var sum = Vector3.Zero;
+        for (int y = cy - 5; y <= cy + 5; y++)
+            for (int x = cx - 5; x <= cx + 5; x++) { int i = (y * 960 + x) * 4; sum += new Vector3(rgba[i], rgba[i + 1], rgba[i + 2]); }
+        return sum / 121f;
+    }
+
+    /// <summary>
+    /// The night's stills are lit as the game lights them: real lanterns and the eye's own exposure. They were once taken at a
+    /// fixed EV 4 under two hand-placed lamps, three stops below what the meter picks there, and the near-white paint read near
+    /// black (12-14). By day the exposure is fixed at the day's.
+    /// </summary>
     [GraphicsFact]
     public void The_bus_in_stills()
     {
-        foreach (bool night in new[] { true, false })
-        {
-            string t = night ? "night" : "day";
-            Take($"bus-{t}-side", night, new Vector3(0f, 1.6f, -14f), new Vector3(2f, 1.8f, 0f));
-            Take($"bus-{t}-front34", night, new Vector3(13f, 2.2f, -9f), new Vector3(3f, 1.6f, 0f));
-        }
+        var (ev, side, floor) = TakeReal("bus-night-side", new Vector3(0f, 1.6f, -14f), new Vector3(2f, 1.8f, 0f), garage: true, out var picture);
+        _out.WriteLine($"night: EV100 {ev:F2}, light on the bus's near side {side:F1} lux, a deck's floor behind {floor:F1} lux");
+        // The paint, lit at 12 lux and exposed for it, is the brightest thing in the picture by far, not black.
+        var paint = Patch(picture, 220, 315);
+        _out.WriteLine($"night side paint {paint}");
+        Assert.True(Vector3.Dot(paint, new Vector3(0.2126f, 0.7152f, 0.0722f)) > 150f, $"the paint is dark: {paint}");
+        TakeReal("bus-night-front34", new Vector3(13f, 2.2f, -9f), new Vector3(3f, 1.6f, 0f), garage: true, out _);
+        Take("bus-day-side", false, new Vector3(0f, 1.6f, -14f), new Vector3(2f, 1.8f, 0f));
+        Take("bus-day-front34", false, new Vector3(13f, 2.2f, -9f), new Vector3(3f, 1.6f, 0f));
     }
 }

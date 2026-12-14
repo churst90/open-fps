@@ -3257,6 +3257,42 @@ and not the street. Seat, pole, strip and cab sizes are estimates. Cost: about 4
 no lights, no shadow draws; milliseconds not measured. Guard: BusNightPictureTests (including that every box
 lies inside the body).
 
+### White balance and the bus at night, as built (2026-12-14)
+
+Cody's 12-14 captures had a brown, peach cast over the whole night picture and the parking garage cream. Measured with grey cards
+(albedo 0.18 and 0.8, `NightColourPictureTests`) under one main-street lantern at 23:00, the displayed colour was (200, 163, 122)
+for the pale card, blue 0.61 of red: the lantern's 4000 K light is (1.41, 0.92, 0.53) in linear sRGB, and nothing took that
+colour out before the display, whose white is D65. The tone curve (PBR Neutral with the toe) keeps a colour's hue, so it kept
+the peach. Noon cards were (180, 178, 168), neutral, and a night with no lamp (36, 36, 36): the moon, the sky and the curve are not
+the cause. What was missing is what an eye does and a camera's white balance does: adapt to the light it stands in.
+
+The rule (`WhiteBalance`). The light the eye is adapted to is the mean of what lights its view, weighted by illuminance, as the
+exposure meters it (`Photometer`): daylight (the sun and the moon if in sight, the sky's share) taken as the display's white, since
+the day's colours were made against it, and the lamps and fires in sight at their own colours (`LampField.Lit.Colour`: the fittings'
+`Kelvin` through `ColourTemperature.Linear`, weighted by what each pool sends to the eye; fires at `FireLight.Colour`). By day the
+daylight dwarfs the lamps and the matrix is the identity; at night in a lit street it is the lanterns' colour. The matrix is a von
+Kries scaling in CAT02's cone space (Moroney, Fairchild, Hunt, Li, Luo and Newman 2002, "The CIECAM02 color appearance model",
+IS&T/SID 10th Color Imaging Conference), taken D of the way, where D is CIECAM02's degree of adaptation
+F (1 - exp(-(LA + 42) / 92) / 3.6) with F = 0.9 for a dim surround and LA a fifth of the white's luminance: 0.90 by day, 0.74 under a 20 lux
+street, so some of the lanterns' warmth stays, as it does to an eye. The matrix keeps the illuminant's luminance, so the exposure
+stands. It moves towards the view's own with a time constant of 2 s (`WhiteBalance.Adaptation`). The lanterns' 4000 K is
+ANSI C78.377's nominal white and the middle of the LED street lanterns the AMA's 2016 report found (`Lamps.StreetKelvin`).
+
+Where it runs. The 3x3 is three float4 rows of the post pass (`adapt.mat`, `ofg_white_balance`, `Scene.ChromaticAdaptation`), applied to the
+exposed light before the local adaptation reads it and before the tone curve; the client sets it beside the exposure (`UpdateExposure`,
+and `Build` for the stills). An older graphics library lacks the call and draws as before. Measured on the grey cards: the pale
+card under the lantern (200, 163, 122) becomes (178, 167, 159), blue 0.89 of red; noon and the unlit night are unchanged to the
+value. A parking deck seen from the street under the lanterns went from (255, 221, 176) on its floor to (248, 236, 226) and the dark
+sky from brown-black to blue-black: `deck-from-street-before.png` and `-after.png`. `OPENFPS_WHITE_BALANCE=off` draws without it.
+
+The bus at night. The test scene, not the meter, made the bus black: its night stills were taken at a fixed EV 4 under two
+hand-placed lamps of 1,200 and 9,000 cd. The game's meter, with two real main-street lanterns on the far kerb 27 m apart (12.3 lux
+on the bus's near side), chooses EV 1.0, three stops lower than 4, an eight times brighter picture, and the near-white paint reads
+(250, 241, 229). A lit parking deck 15 m behind the bus changes the exposure by nothing: the meter counts the lamps' pools in sight
+by the light they send to the eye, a deck's panels at 20 m send little, and it is no more pulled down than a bright wall would
+pull a centre-weighted meter. `BusNightPictureTests` now takes its night stills with real lanterns and the game's own exposure, and
+asserts the paint's luma above 150. The garage's own lamps are Cody's other fix (the parking panel of 600 lm).
+
 ## 9. Decisions for Cody
 
 Answered 2026-12-07: Cody approved the recommendation on all seven ("I approve your recommendations for all

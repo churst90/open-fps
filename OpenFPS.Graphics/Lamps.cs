@@ -201,7 +201,12 @@ public static class Lamps
     /// </summary>
     public const double StreetInnerDegrees = 60.0, StreetOuterDegrees = 75.0;
 
-    /// <summary>The street fittings' colour, kelvin: the neutral white of today's LED road lanterns (an estimate).</summary>
+    /// <summary>
+    /// The street fittings' colour, kelvin: the neutral white of today's LED road lanterns. ANSI C78.377 names 4000 K a nominal
+    /// white (3985 +- 275 K); the American Medical Association's 2016 report on LED community lighting found the lanterns put up
+    /// in the 2010s mostly 4000 to 5000 K and asked for 3000 K or less, which newer ones follow. 4000 K is the middle of
+    /// what stands; the figures are from the documents, not checked against them in this session.
+    /// </summary>
     public const double StreetKelvin = 4000.0;
 
     /// <summary>
