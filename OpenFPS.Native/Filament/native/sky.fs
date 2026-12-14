@@ -15,7 +15,13 @@ bool skyOpen(highp vec3 p, vec3 n) {
     if (cell.x < 0.0 || cell.y < 0.0 || cell.x >= map.w || cell.y >= map.w) return true;
     highp float top = texelFetch(materialParams_wetMap, ivec2(cell), 0).r + getMaterialGlobal2().x;
     float rise = n.y > 0.2 ? map.z * min(length(n.xz) / n.y, 1.0) : 0.0;
-    return p.y >= top - 0.1 - rise;
+    if (p.y >= top - 0.1 - rise || n.y > 0.2) return p.y >= top - 0.1 - rise;
+    // A face that stands is under cover only where the cover reaches out from it: a window air conditioner's cell
+    // is a cover too, and took the wall's town light and its sky from the box down to the ground. Three cells out
+    // (1.5 m) a porch's roof or a room's ceiling is still over the air, a box on the wall is not.
+    highp vec2 far = (vec2(p.x, -p.z) + vec2(n.x, -n.z) * (3.0 * map.z) - map.xy) / map.z;
+    if (far.x < 0.0 || far.y < 0.0 || far.x >= map.w || far.y >= map.w) return true;
+    return p.y >= texelFetch(materialParams_wetMap, ivec2(far), 0).r + getMaterialGlobal2().x - 0.1;
 }
 
 // The sky map's cell for a face: its open and covered shares, what its covered floor throws up and its cover back down.

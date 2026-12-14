@@ -1,5 +1,15 @@
 # Changes
 
+## 2026-12-14
+- **A box on a wall no longer darkens the wall under it (2026-12-14).** Under each window air conditioner in the city's
+  daytime picture the brick had a vertical dark band as wide as the box, down to the pavement. Not the car-shadow
+  rule (with every occluder removed the band is identical) but the wet map: the box is a cover over the cell in front
+  of the wall, so `wet.fs` gave the wall the dirt of covered ground and `sky.fs` the covered share of the sky map. A
+  face that stands is now under cover only where the cover reaches out three cells (1.5 m) from it; a box on the
+  wall does not, a porch's roof or a ceiling does. The wall at 13:00 is as bright under the box as beside it (0.62
+  before, 1.0 after in `WallUnderBoxPictureTests`); the road under a car still darkens. Graphics only, the native
+  library is rebuilt; wire hash and door fingerprint do not move. See docs/GRAPHICS.md, "A box on a wall".
+
 ## 2026-12-13
 - **The traced echoes run on the shared pool (2026-12-13, stage 1 step 9 of the bake plan).** `TracedEchoes` traced on a
   thread of its own with a two-thread simulator. With the host's pool started it is now a stepped Trace job (prepare,
