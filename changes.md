@@ -1,6 +1,25 @@
 # Changes
 
 ## 2026-12-13
+- **Thunder and glass no longer cut their work by the machine's cores (2026-12-13).** Thunder dealt its pieces to
+  clamp(cores/2, 1, 4) buffers and a tempered pane dealt its dice and fragments to clamp(cores/2, 1, 6) workers, each
+  worker with its own random stream, so the float sums and which dice fell when depended on the machine. They are now
+  `Thunder.Buffers` = 4 and `GlassFracture.Workers` = 6, the figures a 24-core machine picked, so nothing changes on
+  Cody's machine and the 12-core test runs; machines with fewer than 8 (thunder) or 12 (glass) cores now make the same
+  sound. Cores still cap how many run at once. `Thunder.Options.Threads` still overrides. Wire hash and door
+  fingerprint do not move.
+- **The work pool, step 4: the engine tables build on the pool (2026-12-13, docs/BAKE_AND_SCHEDULE.md stage 1).** The
+  far engines' table builders (up to three niced threads) are gone: each is a lane, a job of the pool's Build class cut
+  into steps of a few milliseconds of the recording (`EngineTable.Recording`), so no worker is held for a model's half
+  minute. What a table holds does not change by a bit, whatever the worker count or order of steps (tests against
+  hashes of tables made before the cut; the game's own tables compared too). The 512 MB budget, the order models are
+  built in and the half-rate fallback until a table is ready are unchanged. Wire hash and door fingerprint do not move.
+- **The work pool, step 1 (2026-12-13, docs/BAKE_AND_SCHEDULE.md stage 1).** `WorkPool` in OpenFPS.Native/Platform:
+  one set of workers with five job classes (Mix, Placement, Query, Trace, Build), a floor of workers for Mix and
+  Placement, trace leases, promotion of a Trace job after 2 s and a Build job after 10 s, late counts per class,
+  steps that ask to be queued again, a Manual mode for replays, and a pressure reading. Nothing uses it yet, so no
+  stream, render or hash moves; wire hash 044f3dc2b7d4 and door fingerprint 86b7d2f299bb stay. Eighteen tests in
+  WorkPoolTests.
 - **A car's shadow is one mesh (stage 9).** A car's body shadow and its wheels' tyres, rims and trims are joined into
   one skinned shadow proxy per car, a bone for the body and one for each wheel kept at the wheel's pose, as the door
   leaves do; the wheels stay in the view and stop casting. Busy street at night, alternated runs: shadow-caster draws a

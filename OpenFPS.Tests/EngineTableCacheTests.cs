@@ -1,4 +1,6 @@
+using System.Security.Cryptography;
 using OpenFPS.Models;
+using OpenFPS.Native.Platform;
 using OpenFPS.Sound;
 using OpenFPS.Sound.Core.Engine;
 
@@ -111,5 +113,64 @@ public class EngineTableCacheTests
         EngineTable? t = null;
         while (t == null && clock.Elapsed.TotalSeconds < 10) { Thread.Sleep(20); t = EngineTables.For(again, Rate, true); }
         Assert.Same(table, t);
+    }
+    private static string Hash(EngineTable t)
+    {
+        var m = new MemoryStream();
+        t.Write(m, "k");
+        return Convert.ToHexString(SHA256.HashData(m.ToArray()));
+    }
+
+    /// <summary>
+    /// A table recorded in slices is the table recorded whole, to the bit, and both are the one the recording made before
+    /// it was cut into slices: the hashes below are of the written file of three coarse tables made by that code
+    /// (2026-12-13, before the tables moved onto the work pool). A petrol engine steered by manifold, a diesel with no
+    /// turbo (loads by pedal) and a turbo diesel (loads by boost).
+    /// </summary>
+    [Theory]
+    [InlineData("i4_midsize", "382B1E93A9808262149D2A21295440A60377D49E20C91C26FA1BDA1473567A3B")]
+    [InlineData("school_bus_na", "385558E01189CD5E6410ABB74BD04E1476132ED3E887EBA730162E5932ABF354")]
+    [InlineData("diesel_truck", "F60446EE00CC55919556A238900705D3E4FDB4C1791FB1D0C24C8761B2568AD6")]
+    public void ATableRecordedInSlicesIsTheOneRecordedWhole(string vehicle, string golden)
+    {
+        var e = MachineRegistry.VehicleFor(vehicle).Engine;
+        var settings = new EngineTable.Settings(0.3f, 2, 0.2f);
+        var rec = new EngineTable.Recording(e, Rate, settings, EngineTable.GameLevels(e), EngineTable.LoadsByMap(e));
+        int steps = 0;
+        while (rec.Step()) steps++;
+        Assert.True(steps > 50, $"a recording is many short steps, not one ({steps})");
+        Assert.Equal(Hash(Coarse(e)), Hash(rec.Table!));
+        Assert.Equal(golden, Hash(rec.Table!));
+    }
+
+    /// <summary>The lanes run on whatever pool the host hands them and finish the models asked for, kept ones read.</summary>
+    [Fact]
+    public void LanesOnAPoolReadKeptTablesAndEnd()
+    {
+        var pool = new WorkPool(2);
+        var dir = Directory.CreateTempSubdirectory("openfps-tables-pool-");
+        try
+        {
+            var i4 = MachineRegistry.VehicleFor("i4_midsize").Engine;
+            var models = Enumerable.Range(0, 4).Select(n => i4 with { BoreMm = i4.BoreMm + 0.11f + 0.01f * n }).ToArray();
+            foreach (var e in models)
+                using (var f = File.Create(EngineTables.FileOf(dir.FullName, e, EngineTables.Key(e, Rate, true))))
+                    Coarse(e).Write(f, EngineTables.Key(e, Rate, true));
+            EngineTables.Folder = dir.FullName;
+            EngineTables.RunSteps = step => pool.SubmitSteps(JobClass.Build, step, name: "engine tables");
+            foreach (var e in models) Assert.Null(EngineTables.For(e, Rate, true));
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (models.Any(e => EngineTables.For(e, Rate, true) == null) && clock.Elapsed.TotalSeconds < 20) Thread.Sleep(20);
+            Assert.All(models, e => Assert.NotNull(EngineTables.For(e, Rate, true)));
+            while (pool.Completed(JobClass.Build) < 1 && clock.Elapsed.TotalSeconds < 20) Thread.Sleep(20);
+            Assert.True(pool.Completed(JobClass.Build) >= 1, "the lanes end when nothing waits");
+        }
+        finally
+        {
+            EngineTables.RunSteps = null;
+            EngineTables.Folder = null;
+            pool.Stop();
+            dir.Delete(recursive: true);
+        }
     }
 }

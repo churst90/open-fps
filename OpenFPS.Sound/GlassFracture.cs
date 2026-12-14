@@ -68,6 +68,10 @@ namespace OpenFPS.Sound;
 /// </summary>
 public static partial class GlassFracture
 {
+    /// <summary>How many workers the dice and the fragments are dealt to, each with its own random stream and buffer:
+    /// fixed, because the sound must not depend on the machine's core count; 6 is what a 24-core machine used to pick.</summary>
+    public const int Workers = 6;
+
     // ── The material ─────────────────────────────────────────────────────────────────────────────
 
     public const double YoungsPa = 72e9, Density = 2500, Poisson = 0.22;
@@ -1096,9 +1100,9 @@ public static partial class GlassFracture
         // The loose dice, counted: each from its own height and release, with drag; a share to each core,
         // each with its own buffer, because there are tens of thousands and a pane is always a first hearing.
         double dieVol = Sq(sim.DieSize) * h, dieMass = Density * dieVol, vtDie = Terminal(dieMass, Sq(sim.DieSize), true);
-        int workers = sim.Out == null ? 1 : Math.Clamp(System.Environment.ProcessorCount / 2, 1, 6);
+        int workers = sim.Out == null ? 1 : Workers;
         var buffers = new double[workers][];
-        System.Threading.Tasks.Parallel.For(0, workers, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = workers }, w =>
+        System.Threading.Tasks.Parallel.For(0, workers, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Math.Min(workers, System.Environment.ProcessorCount) }, w =>
         {
             var mine = workers == 1 ? sim : new Sim(sim, w, workers, new double[sim.Out!.Length]);
 
@@ -1384,10 +1388,10 @@ public static partial class GlassFracture
         // Each piece's events in order first (the sort is not thread-safe on a shared list).
         foreach (var f in frags)
             f.Events.Sort((p, q) => p.T != q.T ? p.T.CompareTo(q.T) : (p.State >= 0 ? 0 : 1).CompareTo(q.State >= 0 ? 0 : 1));
-        int workers = Math.Clamp(System.Environment.ProcessorCount / 2, 1, 6);
+        int workers = Workers;
         if (workers == 1 || frags.Count < 8) { foreach (var f in frags) Modes(f, y, rate, t0, landing); return; }
         var partial = new double[workers][];
-        System.Threading.Tasks.Parallel.For(0, workers, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = workers }, w =>
+        System.Threading.Tasks.Parallel.For(0, workers, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = Math.Min(workers, System.Environment.ProcessorCount) }, w =>
         {
             var mine = new double[y.Length];
             for (int i = w; i < frags.Count; i += workers) Modes(frags[i], mine, rate, t0, landing);

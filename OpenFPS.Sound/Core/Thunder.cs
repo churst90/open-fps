@@ -262,7 +262,7 @@ public static class Thunder
             for (int i = 0; i < fine.Count; i++) if (member[i] == g) mine.Add(i);
             // A few cores, a buffer each, near and far pieces interleaved: a strike 100 m away is heard
             // a third of a second after the flash.
-            int threads = options.Threads > 0 ? options.Threads : Math.Clamp(System.Environment.ProcessorCount / 2, 1, 4);
+            int threads = options.Threads > 0 ? options.Threads : Buffers;
             var buffers = new float[threads][];
             System.Threading.Tasks.Parallel.For(0, threads, t =>
             {
@@ -296,6 +296,10 @@ public static class Thunder
     /// judgement standing for Bestard et al.'s heterogeneity; it keeps the summed N-waves' spectral
     /// zeros from lining up.</summary>
     public const float EnergySpreadSigma = 0.35f;
+
+    /// <summary>How many buffers the pieces are dealt to and summed in order: fixed, because the float sums (and so
+    /// the thunder) must not depend on the machine's core count; 4 is what a 24-core machine used to pick.</summary>
+    public const int Buffers = 4;
 
     /// <summary>Every part summed into one mono buffer, from the flash: for measuring.</summary>
     public static (float[] Pressure, int SampleRate, float StartSeconds) Mix(List<Part> parts)
