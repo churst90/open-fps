@@ -48,7 +48,7 @@ public class PeopleLookStillsTests(ITestOutputHelper output)
         return -to;
     }
 
-    private void Still(string name, uint w, uint h, bool night, WorldPicture.Body[] bodies, Vector3 eye, Vector3 target, float fov,
+    private byte[]? Still(string name, uint w, uint h, bool night, WorldPicture.Body[] bodies, Vector3 eye, Vector3 target, float fov,
                        Sun sun = Sun.Overhead, Vector3? lampAt = null, Action<Scene>? extra = null)
     {
         var picture = new WorldPicture { Runner = work => work() };
@@ -65,9 +65,43 @@ public class PeopleLookStillsTests(ITestOutputHelper output)
             extra?.Invoke(scene);
             scene.Camera(eye, target, fov);
         }, out string error);
-        if (rgba == null) { output.WriteLine($"{name}: no picture ({error})"); return; }
+        if (rgba == null) { output.WriteLine($"{name}: no picture ({error})"); return null; }
         GraphicsForTests.Keep(name, rgba, (int)w, (int)h);
         output.WriteLine($"wrote {name}");
+        return rgba;
+    }
+
+    /// <summary>
+    /// Skin by population (step 5): three rows of ten people, ids 100 to 129, dressed, front lit at noon, 6 m; then
+    /// for each a close still of the face (160 pixels, 1.2 m away), whose central 21 by 21 patch is averaged and printed
+    /// beside the person's Fitzpatrick type and albedo. The pictures are the judge.
+    /// </summary>
+    [GraphicsFact]
+    public void Draw_the_population()
+    {
+        for (int row = 0; row < 3; row++)
+        {
+            int first = 100 + row * 10;
+            var bodies = Enumerable.Range(0, 10).Select(i => Person(i + 1, first + i, (i - 4.5f) * 0.9f, PeopleLook.Of(first + i))).ToArray();
+            Still($"look-population-{row}", 1600u, 520u, false, bodies, new Vector3(0f, 1.3f, 6f), new Vector3(0f, 0.95f, 0f), 62f, Sun.Front);
+            for (int i = 0; i < 10; i++)
+            {
+                int id = first + i;
+                float eyeLevel = Human.Fit(Population.Of(id)).Item2.Height * 0.93f;
+                byte[]? rgba = Still($"look-face-{id}", 160u, 160u, false, new[] { Person(1, id, 0f, PeopleLook.Of(id)) },
+                                     new Vector3(0f, eyeLevel, 1.2f), new Vector3(0f, eyeLevel, 0f), 20f, Sun.Front);
+                if (rgba == null) continue;
+                float r = 0, g = 0, b = 0;
+                for (int y = 70; y < 91; y++)
+                    for (int x = 70; x < 91; x++)
+                    {
+                        int k = (y * 160 + x) * 4;
+                        r += rgba[k]; g += rgba[k + 1]; b += rgba[k + 2];
+                    }
+                var skin = PeopleLook.SkinOf(id);
+                output.WriteLine($"id {id}: type {PeopleLook.TypeOf(id) + 1}, melanin {PeopleLook.MelaninOf(id):0.00}, face mean sRGB {r / 441:0},{g / 441:0},{b / 441:0}, albedo {skin.Albedo.X:0.000},{skin.Albedo.Y:0.000},{skin.Albedo.Z:0.000}");
+            }
+        }
     }
 
     /// <summary>

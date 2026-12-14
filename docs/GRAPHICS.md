@@ -2498,6 +2498,48 @@ rain row differs from the dry one only in colour and sleeves, since the rain lay
 
 Wire hash and door fingerprint do not move (nothing under the wire library's source folders changed). No sound change.
 
+### Stage 7, step 3, step 5, skin by population, as built (2026-12-14)
+
+A person's place on the melanin axis is now drawn from the Census and He et al. tables instead of evenly along the axis. It
+is all inside `PeopleLook` (`MelaninOf`, `TypeOf`, `GroupOf`); `Population` and the wire library are untouched, so the wire
+hash does not move. The group is read once, to pick a type, and is never stored, shown or used for anything else; no sound or
+behaviour depends on it.
+
+**Census shares.** Census Bureau, "Annual Estimates of the Resident Population by Sex, Race, and Hispanic Origin for the
+United States: April 1, 2020 to July 1, 2025" (table NC-EST2025-SR11H, Vintage 2025, released June 2026), the July 1, 2025
+column, read from the table itself (QuickFacts and the API were closed to this machine: Cloudflare and a missing key). Total
+341,784,857. The groups are exclusive: Hispanic of any race 70,145,126 (20.52 percent); not Hispanic and one race White
+191,766,696 (56.11), Black 41,905,537 (12.26), Asian 22,716,301 (6.65); and the rest, 15,251,197 (4.46), made of not Hispanic
+American Indian and Alaska Native, Native Hawaiian and Other Pacific Islander and two or more races. The table gives the
+not-Hispanic one-race rows directly, so Hispanic Black and Asian people are in the Hispanic group and no approximation was needed.
+`Population.Of` still draws sex and age from Vintage 2023; the two vintages differ by up to two points in these shares (the plan recalled 58 percent White) and are
+not tied together.
+
+**Type inside a group.** He et al. 2014 (J Am Acad Dermatol 71(4):731-737, Table II, n=3,379 in California; types I to VI, percent):
+White 9.5, 21.7, 29.5, 21.4, 12.3, 5.5; Black 1.4, 3.0, 6.5, 11.5, 29.1, 48.4; Latino 7.9, 10.8, 18.7, 27.8, 22.5, 11.7; Asian
+1.3, 5.9, 13.0, 26.2, 33.5, 19.9. Hispanic people take the Latino row. The paper has no row for the remainder: it takes the
+share-weighted mix of the four rows, an estimate. The sample is one state, not the nation, and the type scale is a scale of
+sun sensitivity, not of origin.
+
+**Position inside the type.** The six anchors sit at 0, 0.2, 0.4, 0.6, 0.8 and 1 on the axis. A person of type t is placed
+evenly across a band one anchor spacing wide (0.2) centred on the anchor, so their skin is anywhere between the midpoints to
+the neighbouring types. Skin I and VI sit at the ends of the axis, so their bands are the half that lies on it (0 to 0.1, 0.9 to
+1). So people are not six fixed tints. Three salted draws of the id (group, type, position) make it deterministic and
+independent of the machine. Hands and face are not drawn darker than covered skin: the code has no slot for it.
+
+**Tests** (`PeopleLookTests`, replacing the even-bins test): over 10,000 ids each group's share is within 1 point of the
+Census table, and the type shares over everyone are within 1 point of the mix the two tables give; each type's share inside
+each of the four tabled groups is within 1 point of He et al. This one runs over 1,000,000 ids: a draw by hash has sampling
+noise, and Asian people are 660 in 10,000, whose type shares wander by about 1 point on their own (a run at 100,000 ids was
+1.05 off on Asian type IV). Every person lies inside their type's band, and the bands reach both ends of the axis.
+
+**Stills.** `Draw_the_population` in `PeopleLookStillsTests`: three rows of ten (ids 100 to 129) dressed, front lit at noon,
+and a face close up each. Read by eye: a varied crowd from very pale to deep brown, mostly mid to dark brown as the tables
+make it, no tint wrong. Mean sRGB of the central face patch by type (face close up at 1.2 m): I 183-185,154-157,133-136; II
+180-183,137-142,112-118; III 159-170,127-136,109-115; IV 125-152,91-117,68-93; V 94-128,71-94,45-70; VI 83-93,62-70,34-43.
+
+Wire hash and door fingerprint do not move. No sound change. Not yet judged by Cody's eye.
+
 ### Smooth motion between frames, as built (2026-12-10)
 
 Cody, 12-10: "smooth game play so vehicles, people everything is fluid", and a turn on J, K, L or O should slide,
