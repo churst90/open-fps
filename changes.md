@@ -8,6 +8,12 @@
   Cody's machine and the 12-core test runs; machines with fewer than 8 (thunder) or 12 (glass) cores now make the same
   sound. Cores still cap how many run at once. `Thunder.Options.Threads` still overrides. Wire hash and door
   fingerprint do not move.
+- **The work pool, step 4: the engine tables build on the pool (2026-12-13, docs/BAKE_AND_SCHEDULE.md stage 1).** The
+  far engines' table builders (up to three niced threads) are gone: each is a lane, a job of the pool's Build class cut
+  into steps of a few milliseconds of the recording (`EngineTable.Recording`), so no worker is held for a model's half
+  minute. What a table holds does not change by a bit, whatever the worker count or order of steps (tests against
+  hashes of tables made before the cut; the game's own tables compared too). The 512 MB budget, the order models are
+  built in and the half-rate fallback until a table is ready are unchanged. Wire hash and door fingerprint do not move.
 - **The work pool, step 1 (2026-12-13, docs/BAKE_AND_SCHEDULE.md stage 1).** `WorkPool` in OpenFPS.Native/Platform:
   one set of workers with five job classes (Mix, Placement, Query, Trace, Build), a floor of workers for Mix and
   Placement, trace leases, promotion of a Trace job after 2 s and a Build job after 10 s, late counts per class,

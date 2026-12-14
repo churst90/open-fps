@@ -530,6 +530,7 @@ public static class BusyStreetSpike
             // What the render pool holds now: engines and machines, at which detail, how far off.
             var ranks = provider.Ranks().Voices.Where(v => v.Detail != null).ToList();
             int reduced = ranks.Count(v => v.Detail == OpenFPS.Sound.Core.Engine.EngineDetail.Reduced);
+            Say("engine tables: " + OpenFPS.Sound.Core.Engine.EngineTables.Status());
             Say($"render pool: {ranks.Count} engine(s) and machine(s), {reduced} at reduced detail; "
               + $"{ranks.Count(v => v.Distance < 50f)} within 50 m, {ranks.Count(v => v.Distance >= 150f)} past 150 m");
             if (windowed && renderer != null && measuring != null) ReportWindow(Say, renderer, meshCensus, measuring.Elapsed.TotalSeconds, Interlocked.Read(ref renderer.Frames) - framesAtWarm,

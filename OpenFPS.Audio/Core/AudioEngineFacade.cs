@@ -86,9 +86,10 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
         // world keeps none, and records none).
         if (Paths.RenderCache != null && Directory.GetParent(Paths.RenderCache) is { } renders)
             EngineTables.Folder = Path.Combine(renders.FullName, EngineTables.Name);
-        // Niced as far as it goes on Linux, where the builders' managed priority does nothing; on Windows it is real.
-        if (OperatingSystem.IsLinux())
-            EngineTables.LowerThread = name => OpenFPS.Native.Platform.BackgroundPriority.LowerThisThread(name, nice: 19);
+        // The tables are recorded as the pool's lowest class (Build), a slice a step: no thread of their own, and below
+        // everything else because the pool's floor never serves Build and its other workers are niced.
+        EngineTables.RunSteps = step => OpenFPS.Native.Platform.WorkPool.Current.SubmitSteps(
+            OpenFPS.Native.Platform.JobClass.Build, step, name: "engine tables");
         // The loader reads where the bank does.
         if (provider is FmodAudioProvider fmod) fmod.Sounds.Folder = Paths.Sounds;
         Options = (provider as FmodAudioProvider)?.Options ?? options ?? new AudioWorldOptions();
