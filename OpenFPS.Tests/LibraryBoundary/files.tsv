@@ -206,6 +206,7 @@ OpenFPS.Client.Core/LocalPlayerController.cs	host
 OpenFPS.Client.Core/LocalPlayerState.cs	host		
 OpenFPS.Client.Core/MeshAssetFetcher.cs	host		
 OpenFPS.Client.Core/OtherBodies.cs	host		
+OpenFPS.Client.Core/PeopleLevels.cs	host		
 OpenFPS.Client.Core/PickUp.cs	host		
 OpenFPS.Client.Core/PlacedThing.cs	host		
 OpenFPS.Client.Core/Platform/FmodMicrophoneCapture.cs	host		
