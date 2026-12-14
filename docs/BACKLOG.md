@@ -6,14 +6,6 @@ means todo.md. An item is taken into todo.md when its turn comes.
 
 ## Now, by subject
 
-### The first gunshot holds placement 11-24 ms
-Found 2026-12-13 by the one-offs instrument on `--city-load` (BAKE_AND_SCHEDULE stage 1, steps 2-5): the dearest
-`OneOffSounds.Update` of a login is the first AR-15 shot at second 14, on main as on the pool branch, 11-24 ms in
-three runs. Its reflections take 6-10 ms, its acoustic path 2-3 ms and its early echoes 1-4 ms; registering
-renders and the follow steps are under 1 ms. Later shots cost far less, so find first whether it is a first call
-(JIT, cold caches, a lazily built table) and build that ahead, or move the reflection work off placement
-(`PlacementThread`, `VoiceBuilds`).
-
 ### `--voice-levels` reads NaN on two presets
 Found 2026-12-03 while re-declaring levels for the exhaust laws: the Flowmaster pickup and the mail truck come back
 NaN from `--voice-levels`, so their declared levels were checked another way (the pickup's 117 at full throttle on

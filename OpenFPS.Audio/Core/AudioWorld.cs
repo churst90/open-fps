@@ -66,6 +66,10 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
 
     /// <summary>The walls answering the live engines. See EngineReflections.</summary>
     private readonly EngineReflections _engineEchoes = new();
+    /// <summary>The map whose one-offs' placement code has been warmed on the pool (see OneOffSounds.WarmPlacement).</summary>
+    private AcousticMap? _oneOffWarmMap;
+    /// <summary>The replays place every sound where they are asked to, with no background warm-up of its own.</summary>
+    private readonly bool _manualAcoustics;
 
 
 
@@ -319,6 +323,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     {
         _now = clock;
         _audio = audio;
+        _manualAcoustics = manualAcoustics;
         _budgets = audio.Options.Budgets;
         _adaptiveBudget = EngineVoiceBudget;
         _adaptiveEchoes = EchoCeiling;
@@ -845,6 +850,19 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         ChoosePlaces(visualEyePos);
         _engineEchoes.EchoesPerEngine = _adaptiveEchoes;
         _engineEchoes.SyncGeometry(world, _acoustics.ReflectionWorldFor(world));
+        // The first one-off of a login paid 11-24 ms in its update, nearly all first-call compilation of the
+        // one-off placement's searches and path. Once the map's reflecting faces are in, have a Build job run
+        // them once with a throwaway source: the placement pass then finds them compiled and its cold caches warm.
+        if (!_manualAcoustics && _oneOffs.WarmUp && rooms != null
+            && !ReferenceEquals(_oneOffWarmMap, rooms) && _engineEchoes.SurfaceCount > 0)
+        {
+            _oneOffWarmMap = rooms;
+            _engineEchoes.PrepareThreadScratch();
+            var warmWorld = world;
+            var warmAt = visualEyePos;
+            var warmEchoes = _engineEchoes;
+            BackgroundWork.Run(_work, "One-off warm-up", () => _oneOffs.WarmPlacement(warmWorld, warmAt, warmEchoes));
+        }
         float engineDt = (float)Math.Max(1e-3, _now() - _lastEngineTime);
         _lastEngineTime = _now();
 

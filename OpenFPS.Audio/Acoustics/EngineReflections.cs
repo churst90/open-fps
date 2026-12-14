@@ -274,7 +274,7 @@ public sealed class EngineReflections
     // back only those to measure, rather than every face on the map (six a box, 130,000 on Magnolia).
     private OpenFPS.Geometry.BvhNode[]? _faceNodes;
     private int[] _faceOrder = Array.Empty<int>();
-    private readonly List<int> _faceHits = new();
+    private List<int> _faceHits = new();
 
     private static void BuildFaceTree(List<ReflectingSurface> surfaces, out OpenFPS.Geometry.BvhNode[]? nodes, out int[] order)
     {
@@ -387,7 +387,8 @@ public sealed class EngineReflections
             }
             else n = 0;
         }
-        else n = want == 0 ? 0 : Math.Min(want, FirstOrderNear(source, listener, speedOfSound, found, nearestPart: false));
+        else n = want == 0 ? 0 : Math.Min(want, FirstOrderNear(_near, _faceHits, _surfaces, _faceNodes, _faceOrder, _boxes, _world,
+                                                           source, listener, speedOfSound, found, nearestPart: false));
 
         for (int i = 0; i < n; i++)
         {
@@ -464,7 +465,37 @@ public sealed class EngineReflections
     /// </summary>
     public int FindReflections(Vector3 source, Vector3 listener, float speedOfSound, Span<Reflection> into,
                                int diffuseTaps = 0)
-        => FirstOrderNear(source, listener, speedOfSound, into, diffuseTaps, nearestPart: true);
+        => FindReflections(source, listener, speedOfSound, into, diffuseTaps, null, null);
+
+    /// <summary>The same search with scratch lists of the caller's: the one-off warm-up runs it on a Build
+    /// job beside the placement pass, whose own lists it must not touch.</summary>
+    internal int FindReflections(Vector3 source, Vector3 listener, float speedOfSound, Span<Reflection> into,
+                                 int diffuseTaps, List<ReflectingSurface>? near, List<int>? hits)
+    {
+        near ??= _near; hits ??= _faceHits;
+        if (!LabTiming)
+            return FirstOrderNear(near, hits, _surfaces, _faceNodes, _faceOrder, _boxes, _world,
+                                  source, listener, speedOfSound, into, diffuseTaps, nearestPart: true);
+        var lab = new LabFind();
+        int n = FirstOrderNear(near, hits, _surfaces, _faceNodes, _faceOrder, _boxes, _world,
+                               source, listener, speedOfSound, into, diffuseTaps, nearestPart: true, lab);
+        LabLastFind = lab;
+        return n;
+    }
+
+    /// <summary>The lab's timing of one search, split to the face tree, the near-face filter, the image
+    /// source itself and the leg tests (which are Embree's when the world's triangle tree answers them).</summary>
+    internal sealed class LabFind
+    {
+        public double TotalMs, FacesMs, NearMs, FirstMs, BlockedMs;
+        public int NearCount, BlockedCalls;
+    }
+
+    /// <summary>Whether the city-load lab times this search (off in the game and replays).</summary>
+    internal bool LabTiming;
+
+    /// <summary>The timings of the last search <see cref="FindReflections"/> made.</summary>
+    internal LabFind? LabLastFind;
 
     /// <summary>
     /// Squared, to the face's nearest part, not its centre: the city's ground is one box a kilometre
@@ -487,33 +518,79 @@ public sealed class EngineReflections
     /// the centre until their echoes stop phasing: counted along their whole length, long facades gave
     /// every passing car coherent echoes, heard as cars passing "inside out".
     /// </summary>
-    private int FirstOrderNear(Vector3 source, Vector3 listener, float speedOfSound, Span<Reflection> into,
-                               int diffuseTaps = 0, bool nearestPart = true)
-        => FirstOrderNear(_near, _faceHits, _surfaces, _faceNodes, _faceOrder, _boxes, _world,
-                          source, listener, speedOfSound, into, diffuseTaps, nearestPart);
-
     private static int FirstOrderNear(List<ReflectingSurface> near, List<int> hits,
                                       List<ReflectingSurface> surfaces, OpenFPS.Geometry.BvhNode[]? nodes, int[] order,
                                       List<AcousticBox> boxes,
                                       OpenFPS.Geometry.TriangleWorld? world,
                                       Vector3 source, Vector3 listener, float speedOfSound, Span<Reflection> into,
-                                      int diffuseTaps = 0, bool nearestPart = true)
+                                      int diffuseTaps = 0, bool nearestPart = true, LabFind? lab = null)
     {
+        long began = System.Diagnostics.Stopwatch.GetTimestamp();
         // Judged from the midpoint, near where a specular bounce between the two has to land.
         Vector3 mid = (source + listener) * 0.5f;
         float r2 = SurfaceSearchRadius * SurfaceSearchRadius;
         near.Clear();
         FacesNear(nodes, order, mid, SurfaceSearchRadius, hits);
+        long faces = System.Diagnostics.Stopwatch.GetTimestamp();
         foreach (int i in hits)
         {
             var s = surfaces[i];
             if ((nearestPart ? DistanceSquaredToFace(s, mid) : Vector3.DistanceSquared(s.Centre, mid)) <= r2) near.Add(s);
         }
-        return ImageSource.FirstOrder(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(near),
-                                      source, listener, speedOfSound, into, (a, b) => Blocked(boxes, world, a, b), diffuseTaps);
+        if (lab != null)
+        {
+            long nearAt = System.Diagnostics.Stopwatch.GetTimestamp();
+            lab.FacesMs = (faces - began) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            lab.NearMs = (nearAt - faces) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            lab.NearCount = near.Count;
+        }
+        long first = System.Diagnostics.Stopwatch.GetTimestamp();
+        int n = lab == null
+            ? ImageSource.FirstOrder(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(near),
+                                     source, listener, speedOfSound, into, (a, b) => Blocked(boxes, world, a, b), diffuseTaps)
+            : ImageSource.FirstOrder(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(near),
+                                     source, listener, speedOfSound, into,
+                                     (a, b) =>
+                                     {
+                                         long t = System.Diagnostics.Stopwatch.GetTimestamp();
+                                         bool hit = Blocked(boxes, world, a, b);
+                                         lab.BlockedMs += (System.Diagnostics.Stopwatch.GetTimestamp() - t) * 1000.0
+                                                          / System.Diagnostics.Stopwatch.Frequency;
+                                         lab.BlockedCalls++;
+                                         return hit;
+                                     }, diffuseTaps);
+        if (lab != null)
+        {
+            long end = System.Diagnostics.Stopwatch.GetTimestamp();
+            lab.FirstMs = (end - first) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            lab.TotalMs = (end - began) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        }
+        return n;
     }
 
-    private readonly List<ReflectingSurface> _near = new();
+    private List<ReflectingSurface> _near = new();
+
+    /// <summary>
+    /// Takes the warm-up's grown scratch lists as this instance's: the one-off placement thread's first
+    /// search would otherwise grow them through a dozen copies (11,000 faces within a city street's reach).
+    /// A search already running holds its own reference, so swapping under it is safe.
+    /// </summary>
+    internal void AdoptScratch(List<ReflectingSurface> near, List<int> hits)
+    {
+        _near = near;
+        _faceHits = hits;
+    }
+
+    /// <summary>
+    /// Makes the calling thread's face bitset now, of the map's faces: the placement thread's first one-off
+    /// would otherwise allocate it in its search. Called by the host on the placement thread, ahead.
+    /// </summary>
+    internal void PrepareThreadScratch()
+    {
+        if (_faceOrder.Length == 0) return;
+        int words = (_faceOrder.Length + 63) >> 6;
+        if (_faceBits == null || _faceBits.Length < words) _faceBits = new ulong[words];
+    }
 
     /// <summary>Legs are asked of it when there is one.</summary>
     private OpenFPS.Geometry.TriangleWorld? _world;
