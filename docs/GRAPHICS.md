@@ -3241,6 +3241,19 @@ low|medium|high` sets and saves it; `/graphics quality` alone says the quality a
 dialogs carry "Picture quality" and "Frame rate limit" beside the other graphics controls, each reading its value
 when focused, and save on OK.
 
+### The bus saloon, as built (2026-12-14)
+
+A body whose side windows run 6 m or more (`MeasuredBody.SaloonLength`) has a passenger saloon, built from its
+outline in `MeasuredBody.SaloonOf` and shown by `CarLights.Faces`: a liner panel on each side wall and the back at
+the windows' height, a light strip each side of the ceiling, a bench of seat backs and a grab rail each side. They
+are emissive boxes with no shadow, not lights: a point light inside would need a shadow map to stay inside the
+shell. The strips' luminance is set so the floor gets 130 lx (`SaloonLux`; source: Georgia DOAS Cat 2 Transit Bus
+Specification, 15 fc at the seat, 10 fc in the aisle) at utilisation 0.45 (an estimate); the liner is lit
+108 lx times its 0.3 albedo over pi. With the lamps off (day) the liner stays, dark, so the glass shows a saloon
+and not the street behind. Seats, rail, strip width and inset are estimates. Cost: 6 liner/strip boxes and 4 seat
+and rail boxes per bus, no lights, no shadow draws. Not measured in milliseconds: the parts are 10 small
+unshadowed boxes. Guard: BusNightPictureTests.
+
 ## 9. Decisions for Cody
 
 Answered 2026-12-07: Cody approved the recommendation on all seven ("I approve your recommendations for all

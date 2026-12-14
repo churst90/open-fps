@@ -115,6 +115,44 @@ public static class CarLights
         return cycle < 0.5 ? 1 : -1;
     }
 
+    /// <summary>
+    /// A passenger saloon's ceiling lights, lit with the lamps: two LED strips, one along each side of the ceiling.
+    /// The design is the illuminance a transit coach's seats are specified to: the Georgia DOAS transit bus
+    /// specification (Cat 1 coach, seating area lighting) asks 15 fc (161 lx) at each seat on a plane 45 degrees
+    /// from horizontal, 10 fc (108 lx) on the aisle floor and 7 fc on the rear bench; the design takes 130 lx averaged
+    /// over the floor with a utilisation of 0.45 (a long, narrow cavity of mid-grey liner), and the strips shine it as
+    /// a Lambertian surface: luminance = flux / (pi * area).
+    /// </summary>
+    public const float SaloonLux = 130f, SaloonUtilisation = 0.45f;
+
+    /// <summary>A saloon's geometry, m: the strips' width and thickness and how far they stand inboard of the side
+    /// liner; the roof's thickness above the liner; the liner's distance inside the glass. ESTIMATES.</summary>
+    public const float StripWidth = 0.12f, StripThickness = 0.02f, StripOffset = 0.14f, CeilingThickness = 0.08f, LinerInset = 0.08f;
+
+    /// <summary>A saloon's seats and rails, m: seat heads stand this far above the windows' sill, the bench's back and
+    /// front ends are this far from the saloon's, its thickness and inset from the liner; a rail's drop below the
+    /// ceiling, its across and thickness. ESTIMATES; they give the windows something to show.</summary>
+    public const float SeatHeadAbove = 0.2f, SeatsFromBack = 0.5f, SeatsFromFront = 1.5f, SeatThickness = 0.12f, SeatInset = 0.3f,
+                       RailDrop = 0.55f, RailAcross = 0.55f, RailThickness = 0.03f;
+
+    private static readonly Vector3 SeatColour = new(0.05f, 0.05f, 0.06f), RailColour = new(0.04f, 0.04f, 0.04f);
+
+    /// <summary>The liner's albedo: a mid-grey panel, as a transit saloon's wall liner is.</summary>
+    public const float LinerAlbedo = 0.3f;
+    private static readonly Vector3 LinerColour = new(LinerAlbedo, LinerAlbedo, LinerAlbedo);
+
+    /// <summary>The ceiling strips' colour: a 4000 K neutral white, as saloon LEDs are.</summary>
+    public static readonly Vector3 SaloonColour = ColourTemperature.Linear(4000.0);
+
+    /// <summary>The luminance, cd/m2, of a saloon's strips, <paramref name="stripArea"/> m2 in all over a floor of
+    /// <paramref name="floorArea"/> m2: the flux the design needs, over the strips' area, as above.</summary>
+    public static float StripLuminance(float floorArea, float stripArea)
+        => stripArea > 0f ? SaloonLux * floorArea / SaloonUtilisation / (MathF.PI * stripArea) : 0f;
+
+    /// <summary>The liner's luminance, cd/m2: the aisle's 108 lx (the specification's floor figure) on a surface of
+    /// <see cref="LinerAlbedo"/>, as a diffuse wall shines it back.</summary>
+    public static float LinerLuminance => 108f * LinerAlbedo / MathF.PI;
+
     /// <summary>A lamp face's luminance, cd/m²: its intensity over its area, as a face that glows evenly does.</summary>
     public static float Luminance(float candela, float area) => area > 0f ? candela / area : 0f;
 
@@ -150,6 +188,27 @@ public static class CarLights
             // A light's own lens casts no shadow, as a street lamp's does not: it lies on the shell, whose shadow it is.
             into.Add(new Part(key + i, PartKind.Lamp, size, lamp.At, Quaternion.Identity, lens, LensRoughness, glow,
                               Luminance(candela, lamp.Width * lamp.Height), CastsShadow: false));
+        }
+        if (fit.Saloon is { } saloon)
+        {
+            // The liner is there by day too (the street no longer shows through the windows); with the lamps on it
+            // shines, and the strips with it.
+            float stripArea = 0f;
+            foreach (var p in saloon.Panels) if (p.Kind == CarFittings.SaloonKind.Strip) stripArea += p.Size.X * p.Size.Z;
+            float strip = state.Lamps ? StripLuminance(saloon.Width * saloon.Length, stripArea) : 0f;
+            for (int i = 0; i < saloon.Panels.Count; i++)
+            {
+                var p = saloon.Panels[i];
+                var (colour, luminance) = p.Kind switch
+                {
+                    CarFittings.SaloonKind.Strip => (Vector3.One, strip),
+                    CarFittings.SaloonKind.Liner => (LinerColour, state.Lamps ? LinerLuminance : 0f),
+                    CarFittings.SaloonKind.Seat => (SeatColour, 0f),
+                    _ => (RailColour, 0f),
+                };
+                into.Add(new Part(key + fit.Lamps.Count + 2 + i, PartKind.Lamp, p.Size, p.At, Quaternion.Identity,
+                                  colour, 0.8f, SaloonColour, luminance, CastsShadow: false));
+            }
         }
         if (state.Flash is not { } flash) return;
         var bar = fit.Roof;
