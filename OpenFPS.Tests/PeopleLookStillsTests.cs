@@ -10,8 +10,8 @@ namespace OpenFPS.Tests;
 
 /// <summary>
 /// Stills of people in skin and cloth (docs/GRAPHICS.md, stage 7, step 3), kept as PNG files in OPENFPS_GRAPHICS_OUT: a
-/// row of ten at 6 m at noon and at night under a lamp, one person a skin anchor, a face close up, and the reduced levels
-/// against the full body. Each is drawn flat (the cards' colours, as before) and dressed. Not a test of anything: it only
+/// row of ten at 6 m at noon (sun behind the camera, and once behind the people) and at night under a lamp, one person a skin anchor, a face close up, and the reduced levels
+/// against the full body, and the grey-card sets the skin is measured against. Each is drawn flat (the cards' colours, as before) and dressed. Not a test of anything: it only
 /// draws, and only with the GPU (the lock file ~/.cache/openfps-build/gpu-busy).
 /// </summary>
 public class PeopleLookStillsTests(ITestOutputHelper output)
@@ -36,16 +36,32 @@ public class PeopleLookStillsTests(ITestOutputHelper output)
         return new WorldPicture.Body(slot, shape, Human.Materials, new Vector3(x, 0f, 0f), Quaternion.Identity, Ready: ready, Walk: walk);
     }
 
-    private void Still(string name, uint w, uint h, bool night, WorldPicture.Body[] bodies, Vector3 eye, Vector3 target, float fov)
+    /// <summary>Where the sun stands for a still: behind the camera and to the side (front lit), or behind the people.</summary>
+    private enum Sun { Overhead, Front, Back }
+
+    private static Vector3 SunTravel(Sun sun, float elevationDegrees, float azimuthFromCameraDegrees)
+    {
+        float el = elevationDegrees * MathF.PI / 180f, az = azimuthFromCameraDegrees * MathF.PI / 180f;
+        // The direction to the sun: +z is towards the camera, +x to the camera's right.
+        var to = new Vector3(MathF.Sin(az) * MathF.Cos(el), MathF.Sin(el), (sun == Sun.Back ? -1f : 1f) * MathF.Cos(az) * MathF.Cos(el));
+        return -to;
+    }
+
+    private void Still(string name, uint w, uint h, bool night, WorldPicture.Body[] bodies, Vector3 eye, Vector3 target, float fov,
+                       Sun sun = Sun.Overhead, Vector3? lampAt = null, Action<Scene>? extra = null)
     {
         var picture = new WorldPicture { Runner = work => work() };
         byte[]? rgba = Renderer.Picture(w, h, scene =>
         {
-            ClientGraphicsSystem.Apply(scene, ClientGraphicsSystem.LightAt(night ? 23f : 12f, 80));
+            var light = ClientGraphicsSystem.LightAt(night ? 23f : 12f, 80);
+            ClientGraphicsSystem.Apply(scene, light);
+            if (sun != Sun.Overhead && !night) scene.Sun(SunTravel(sun, 45f, 45f), (float)light.Lux, light.Color);
             scene.Sky(night ? new Vector3(0.01f, 0.015f, 0.04f) : new Vector3(0.25f, 0.45f, 0.9f), night ? 5f : 4000f);
             scene.ExposureEv100(night ? 4f : 15f);
-            if (night) scene.Spot(0, new Vector3(0f, 4.6f, 1.5f), new Vector3(0f, -1f, 0f), 800f, 0.9f, 1.2f, 30f, new Vector3(1f, 0.82f, 0.55f));
+            if (night && lampAt is { } at) scene.Spot(0, at, target - at, 800f, 0.9f, 1.2f, 30f, new Vector3(1f, 0.82f, 0.55f));
+            else if (night) scene.Spot(0, new Vector3(0f, 4.6f, 1.5f), new Vector3(0f, -1f, 0f), 800f, 0.9f, 1.2f, 30f, new Vector3(1f, 0.82f, 0.55f));
             picture.Update(scene, Lawn(), bodies, double.MaxValue);
+            extra?.Invoke(scene);
             scene.Camera(eye, target, fov);
         }, out string error);
         if (rgba == null) { output.WriteLine($"{name}: no picture ({error})"); return; }
@@ -56,13 +72,17 @@ public class PeopleLookStillsTests(ITestOutputHelper output)
     [GraphicsFact]
     public void Draw_the_rows()
     {
-        foreach (bool night in new[] { false, true })
-            foreach (bool dressed in new[] { false, true })
-            {
-                var bodies = Enumerable.Range(0, 10).Select(i => Person(i + 1, 20 + i, (i - 4.5f) * 0.9f, dressed ? PeopleLook.Of(20 + i) : null)).ToArray();
-                Still($"look-row-{(night ? "night" : "noon")}-{(dressed ? "dressed" : "flat")}", 1600u, 520u, night, bodies,
-                      new Vector3(0f, 1.3f, 6f), new Vector3(0f, 0.95f, 0f), 62f);
-            }
+        // Noon is front lit (the sun behind the camera, 45 degrees to the side and 45 up) and, dressed, once backlit
+        // (the sun behind the people), where the skin's transmission shows.
+        foreach (var (name, night, dressed, sun) in new[]
+        {
+            ("noon-flat", false, false, Sun.Front), ("noon-dressed", false, true, Sun.Front), ("noon-back-dressed", false, true, Sun.Back),
+            ("night-flat", true, false, Sun.Overhead), ("night-dressed", true, true, Sun.Overhead),
+        })
+        {
+            var bodies = Enumerable.Range(0, 10).Select(i => Person(i + 1, 20 + i, (i - 4.5f) * 0.9f, dressed ? PeopleLook.Of(20 + i) : null)).ToArray();
+            Still($"look-row-{name}", 1600u, 520u, night, bodies, new Vector3(0f, 1.3f, 6f), new Vector3(0f, 0.95f, 0f), 62f, sun);
+        }
     }
 
     [GraphicsFact]
@@ -72,17 +92,54 @@ public class PeopleLookStillsTests(ITestOutputHelper output)
         {
             var skin = PeopleLook.SkinAt(k / 5f, 0f);
             var dress = new PeopleLook.Dress(skin, PeopleLook.ClothOf(new Vector3(0.20f, 0.20f, 0.20f)), PeopleLook.ClothOf(new Vector3(0.040f, 0.080f, 0.180f)));
-            foreach (bool night in new[] { false, true })
-            {
-                var body = Person(1, 7, 0f, dress);
-                Still($"look-anchor{k + 1}-{(night ? "night" : "noon")}", 480u, 640u, night, new[] { body },
-                      new Vector3(0f, 1.45f, 2.6f), new Vector3(0f, 1.0f, 0f), 45f);
-            }
+            foreach (var (tag, night, sun) in new[] { ("noon", false, Sun.Front), ("back", false, Sun.Back), ("night", true, Sun.Overhead) })
+                Still($"look-anchor{k + 1}-{tag}", 480u, 640u, night, new[] { Person(1, 7, 0f, dress) },
+                      new Vector3(0f, 1.45f, 2.6f), new Vector3(0f, 1.0f, 0f), 45f, sun);
         }
         // Close, the face and the shoulder, where skin and cloth meet.
         foreach (bool dressed in new[] { false, true })
             Still($"look-close-{(dressed ? "dressed" : "flat")}", 800u, 640u, false,
-                  new[] { Person(1, 7, 0f, dressed ? PeopleLook.Of(7) : null) }, new Vector3(0.5f, 1.55f, 1.1f), new Vector3(0f, 1.5f, 0f), 40f);
+                  new[] { Person(1, 7, 0f, dressed ? PeopleLook.Of(7) : null) }, new Vector3(0.5f, 1.55f, 1.1f), new Vector3(0f, 1.5f, 0f), 40f, Sun.Front);
+    }
+
+    /// <summary>
+    /// The skin's albedo as drawn, to be measured: each anchor's head, and below it the forearm (whose front faces the
+    /// camera as the cards do), beside two rows of grey cards of known albedo, lit from the camera's side by the sun
+    /// (front, 45 degrees to the side and up) and by a lamp near the camera. The cards are matte paint boxes facing the
+    /// camera. Each is drawn as the skin is ("now") and as the same albedo with no light through the flesh ("plain",
+    /// the subsurface colour black and the thickness 1), so the lift the subsurface gives is the ratio of the two. The
+    /// pictures are read by a script outside the tests.
+    /// </summary>
+    [GraphicsFact]
+    public void Draw_the_measure()
+    {
+        float[] cards = { 0.02f, 0.05f, 0.10f, 0.18f, 0.35f, 0.70f };
+        for (int k = 0; k < 6; k++)
+            foreach (bool plain in new[] { false, true })
+            {
+                var skin = PeopleLook.SkinAt(k / 5f, 0f);
+                if (plain) skin = skin with { Subsurface = Vector3.Zero, Thickness = 1f };
+                var dress = new PeopleLook.Dress(skin, PeopleLook.ClothOf(new Vector3(0.20f, 0.20f, 0.20f)), PeopleLook.ClothOf(new Vector3(0.040f, 0.080f, 0.180f)));
+                foreach (var (tag, night, sun) in new[] { ("sun", false, Sun.Front), ("lamp", true, Sun.Overhead) })
+                {
+                    var bodies = new[] { Person(1, 7, 0f, dress) };
+                    // The cards are the world's own surface material (the one every wall and road is drawn in), flat and
+                    // matte, facing the camera: a reference lit by the same sun, sky, bounce and exposure as the skin.
+                    void Cards(Scene scene)
+                    {
+                        for (int row = 0; row < 2; row++)
+                            for (int c = 0; c < cards.Length; c++)
+                            {
+                                float x = 0.45f + 0.16f * c, y = row == 0 ? 1.62f : 1.0f, z = 0.1f, r = 0.07f;
+                                var corners = new[] { new Vector3(x - r, y - r, z), new Vector3(x + r, y - r, z), new Vector3(x + r, y + r, z), new Vector3(x - r, y + r, z) };
+                                var normals = Enumerable.Repeat(Vector3.UnitZ, 4).ToArray();
+                                scene.Mesh(corners, normals, new[] { 0, 1, 2, 0, 2, 3 }, new Vector3(cards[c]), 1f, 0f);
+                            }
+                    }
+                    Still($"measure-{tag}-{(plain ? "plain" : "now")}-anchor{k + 1}", 1600u, 1200u, night, bodies,
+                          new Vector3(0.6f, 1.3f, 2.6f), new Vector3(0.6f, 1.3f, 0f), 50f, sun, night ? new Vector3(2.0f, 2.2f, 2.0f) : null, Cards);
+                }
+            }
     }
 
     [GraphicsFact]

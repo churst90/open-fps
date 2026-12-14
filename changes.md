@@ -4,7 +4,7 @@
 - **People are drawn in skin and cloth materials (2026-12-14, graphics stage 7, step 3, step 1).** A person's skin is
   Filament's subsurface model and their top and bottoms its cloth model (`skin.mat`, `cloth.mat`, `ofg_mesh_person`,
   `Scene.Person`; an older library keeps the flat colours). Skin colour is a continuous axis through the six
-  physicallybased.info anchors (Skin I to VI) with a small haemoglobin shift and a Jensen 2001 subsurface colour, drawn evenly
+  physicallybased.info anchors (Skin I to VI) with a small haemoglobin shift and a subsurface colour that is the skin's own albedo tinted slightly red by Jensen 2001's figures (measured against grey cards, I:VI on the arm is 11.5 for the anchors' 12.0; it was 8.8 and Skin VI read amber), drawn evenly
   by id (`PeopleLook.MelaninOf`, the function step 5 replaces); clothes come from an estimated palette by id
   (`TopOf`, `BottomsOf`, replaced by the wardrobe step). A dressed person is four meshes where three were drawn. People no
   longer take the dirt layer or the wet clear coat. Native library rebuilt; Vulkan cost unchanged, OpenGL about 0.6 ms

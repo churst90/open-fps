@@ -2305,8 +2305,10 @@ to VI (CC0, linear sRGB 0.847/0.638/0.552, 0.799/0.485/0.347, 0.623/0.433/0.343,
 reached exactly. The haemoglobin shift takes up to 5 percent of the green and 3 of the blue, scaled by the skin's lightness
 (an estimate). It is one tint over the whole body: there is no per-region data in the mesh, so the plan's "more in cheeks
 and hands" is not drawn. The subsurface colour is Jensen et al. 2001's skin 1 (reduced scattering 0.74/0.88/1.01 per mm,
-absorption 0.032/0.17/0.48 per mm) taken at 2 mm of flesh through sigma_tr, then dimmed by the root of the albedo against
-Skin I's; thickness 0.65 and the 2 mm are estimates set by eye. `PeopleLook.MelaninOf(id)` is the draw, even over the axis
+absorption 0.032/0.17/0.48 per mm) taken at 2 mm of flesh through sigma_tr, which gives only a slight reddening tint (red 1, blue about a third of it); the
+subsurface colour is the skin's own albedo times the root of that tint, because Filament adds it unscaled to the diffuse
+and a fixed colour would lift dark skin far more than light (the first version did: Skin VI rose by half again and read
+amber). Thickness 0.65 and the 2 mm are estimates set by eye. `PeopleLook.MelaninOf(id)` is the draw, even over the axis
 by id (tested); it is the one function step 5 replaces with the population's tables.
 
 **Clothes.** `PeopleLook.TopOf(id)` and `BottomsOf(id)` pick from a palette of estimates (no source gives what pedestrians
@@ -2319,10 +2321,31 @@ body and every reduced level; a `Ready` made without it draws as before, so the 
 **What changed in the picture.** The people are no longer one skin-coloured figure: clothed in colours by id, skin in
 tones that follow the anchors, a soft sheen on the cloth's edges, a little light through thin skin at the edge of a
 shadow. At noon, in shade, people read lighter than before (the cloth wraps light and the skin transmits). Stills are in
-`OPENFPS_GRAPHICS_OUT` from `PeopleLookStillsTests` (a row of ten at 6 m at noon and at night under a 800 cd lamp, flat and
-dressed; one person on each anchor at noon and at night; a face and shoulder close up; LOD 0, 1 and 2). Judged by eye:
-skin reads as skin from Skin I to VI (warm, matte, not grey, waxy or orange; Skin I under the lamp is the most orange);
-cloth is matte with a soft sheen; LOD 0, 1 and 2 are the same person at 6 m.
+`OPENFPS_GRAPHICS_OUT` from `PeopleLookStillsTests`: rows of ten at 6 m (`look-row-noon-dressed`, `-flat`, `-noon-back-dressed`,
+`look-row-night-dressed`, `-flat`; the noon rows have the sun behind the camera 45 degrees to the side, the back row has it
+behind the people), one person on each anchor front lit at noon, backlit, and at night under the lamp
+(`look-anchor1..6-noon|back|night`), a face and shoulder close up (`look-close-dressed`, `-flat`), LOD 0, 1 and 2, and the
+grey-card measurement set (`measure-sun|lamp-now|plain-anchor1..6`). Judged by eye, front lit: skin reads as skin from Skin
+I to VI, brown and never amber at Skin VI (forehead at night 0.165/0.109/0.060 linear, the lamp's own warmth); I to VI are
+distinguishable; cloth is matte with a soft sheen; LOD 0, 1 and 2 are the same person at 6 m.
+
+**Measured against grey cards** (cards in the same frame in the world's surface material, 0.5 to 0.9 albedo ladder, read
+by a per-channel linear fit; arm in sun, front lit). The arm reads about 1.7 times its card albedo for every anchor, a
+constant of the arm facing the sun (a grey 0.2 shirt reads 0.18 to 0.23 on the chest and sleeve); the ratio between
+anchors is what counts. Luminance I to VI, anchor / read now / plain (no subsurface):
+
+| | I | II | III | IV | V | VI | I:VI |
+|---|---|---|---|---|---|---|---|
+| anchor | 0.676 | 0.542 | 0.467 | 0.265 | 0.172 | 0.056 | 12.0 |
+| before | 1.230 | 1.018 | 0.894 | 0.500 | 0.334 | 0.140 | 8.8 |
+| after | 1.234 | 1.001 | 0.873 | 0.457 | 0.299 | 0.107 | 11.5 |
+| plain | 1.129 | 0.895 | 0.760 | 0.396 | 0.265 | 0.095 | 11.9 |
+
+The subsurface lift on the arm is now 1.09 to 1.15 for every anchor (it was 1.09 to 1.48). On the head Skin VI still reads
+3.4 times its anchor (I to VI 6.5), because the forehead takes the sun's specular (F0 0.028, roughness 0.5), also in the
+plain run; that is the material's physics and was left. Under the lamp the dark anchors are at the edge of what the
+cards resolve (Skin VI arm reads 0.008, below the card pedestal), so the lamp's I:VI is not measured; its I to V ratios
+to the anchors are 0.78, 0.81, 0.83, 0.71, 0.61.
 
 **Cost** (Release AudioLab, `--busy-street window quiet at=2,132 yaw=0 sec=20 warm=15 hour=23`, base the same branch
 before the change with the old library, two runs each, alternated, the machine at a load of 7 to 13):

@@ -86,18 +86,20 @@ public static class PeopleLook
     }
 
     /// <summary>
-    /// The colour of the light that has come through skin of this albedo: the share of each channel that survives
-    /// <see cref="SkinDepthMm"/> of flesh by Jensen's figures (red far, blue hardly), scaled to its brightest, then
-    /// dimmed in each channel by the root of the skin's albedo against Skin I's, since the more melanin, the less
-    /// light comes through it (an ESTIMATE of that dimming).
+    /// The colour of the light that has come through skin of this albedo. Filament adds it to the diffuse light as it
+    /// is, not multiplied by the albedo, so it must carry the albedo itself: melanin takes light in the epidermis
+    /// before the flesh scatters it back, so skin with a tenth of Skin I's albedo sends a tenth of the scattered light.
+    /// It is the albedo times a tint, the root of the share of each channel that survives <see cref="SkinDepthMm"/> of
+    /// flesh by Jensen's figures (red far, blue hardly) scaled to its brightest: a slight reddening of the skin's own
+    /// colour, never a colour of its own. The first version added Jensen's red-orange dimmed only by the root of the
+    /// albedo, which lifted Skin VI by half again, as measured, and made it amber.
     /// </summary>
     internal static Vector3 Subsurface(Vector3 albedo)
     {
         Vector3 sigmaTr = Vector3.SquareRoot(3f * Absorption * (Absorption + ReducedScattering));
         Vector3 through = new(MathF.Exp(-sigmaTr.X * SkinDepthMm), MathF.Exp(-sigmaTr.Y * SkinDepthMm), MathF.Exp(-sigmaTr.Z * SkinDepthMm));
         through /= MathF.Max(through.X, MathF.Max(through.Y, through.Z));
-        Vector3 dim = Vector3.SquareRoot(Vector3.Min(albedo / Anchors[0], Vector3.One));
-        return through * dim;
+        return albedo * Vector3.SquareRoot(through);
     }
 
     private static float Geometric(float a, float b, float f) => MathF.Exp(MathF.Log(a) * (1f - f) + MathF.Log(b) * f);
