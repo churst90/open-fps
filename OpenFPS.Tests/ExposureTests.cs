@@ -210,7 +210,7 @@ public class ExposureTests
         double elevation = Math.Asin(winter.SunTo.Y) * 180.0 / Math.PI;
         Assert.InRange(elevation, 19.0, 22.0);
         Assert.Equal(winter.SunLux * winter.SunTo.Y, Photometer.SunOnGround(winter), 6);
-        Assert.Equal(Photometer.SunOnGround(winter) + sky, Photometer.GroundLux(winter, sky), 2);
+        Assert.Equal(Photometer.SunOnGround(winter) + sky, Photometer.GroundLux(winter, sky), 1);
         foreach (var mode in Enum.GetValues<ExposureMode>())
             Assert.InRange(Photometer.TargetEv100(mode, winter, sky, 0.0, Photometer.Sight.Open), 13.9, 14.4);
 

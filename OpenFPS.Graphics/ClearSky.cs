@@ -5,8 +5,9 @@ namespace OpenFPS.Graphics;
 
 /// <summary>
 /// The clear sky (docs/GRAPHICS.md, stage 3 step 2): Preetham, Shirley and Smits's analytic daylight model
-/// (SIGGRAPH 1999, "A Practical Analytic Model for Daylight") at the turbidity of <see cref="Sunlight.ClearSkyTurbidity"/>.
-/// Its luminance and chromaticity are worked out for a direction and the sun's, then written as a small cube map
+/// (SIGGRAPH 1999, "A Practical Analytic Model for Daylight") at the turbidity of <see cref="Sunlight.ClearSkyTurbidity"/>
+/// for its luminance, in the colour of <see cref="SkyChroma"/>, with the sun's aureole added to the picture
+/// (<see cref="Aureole"/>). Both are worked out for a direction and the sun's, then written as a small cube map
 /// in absolute radiance (cd/m2) and as the spherical harmonics Filament's indirect light takes. Pure functions,
 /// so tests check the model against its own published zenith-luminance formula.
 /// </summary>
@@ -16,8 +17,8 @@ public static class ClearSky
     /// (Zotti, Wilkie and Purgathofer, WSCG 2007) finds the CIE clear sky best matched at 2.3 to 2.5.</summary>
     public const double Turbidity = Sunlight.ClearSkyTurbidity;
 
-    /// <summary>The cube map's edge in texels: the sky is smooth, so 32 is under a degree a texel.</summary>
-    public const int CubeSize = 32;
+    /// <summary>The cube map's edge in texels: the sky is smooth but for the sun's aureole, which 64 (1.4 degrees a texel) shows past the disc.</summary>
+    public const int CubeSize = 64;
 
     /// <summary>A dark site's natural night sky, cd/m2: 22 magnitudes a square arcsecond (Cinzano, Falchi and
     /// Elvidge, Mon. Not. R. Astron. Soc. 328, 2001). The sky never falls below it.</summary>
@@ -63,6 +64,44 @@ public static class ClearSky
     public static Vector3 TownLight(double sunLevelLux, Vector3 sunColour, double skyHorizontalLux, Vector3 skyColour)
         => (float)(GroundReflectance / Math.PI) * ((float)sunLevelLux * sunColour + (float)skyHorizontalLux * skyColour);
 
+    /// <summary>The share of the sun's direct illuminance that lies in its aureole, the sky a few degrees round the disc where
+    /// forward scattering by haze and the eye's own blur put light (measured circumsolar ratios of 1 to 5 per cent of the
+    /// direct beam at turbidity 2 to 3, Grether, Hunt and Wahlig 1976; Buie, Dey and Bhatt 2003).</summary>
+    public const double AureoleShare = 0.02;
+
+    /// <summary>The aureole's half-brightness radius: the sun's own, 0.27 degrees, so it joins the disc without a step.</summary>
+    private const double AureoleRadius = 0.27 * Math.PI / 180.0;
+
+    /// <summary>The aureole's reach, the angle past which its tail is cut, 20 degrees.</summary>
+    private const double AureoleReach = 20.0 * Math.PI / 180.0;
+
+    /// <summary>The flux of a unit-peak aureole, L = 1 / (1 + (g / r)^2), over its reach: sr.</summary>
+    private static readonly double AureoleFlux = Math.PI * AureoleRadius * AureoleRadius
+        * Math.Log(1.0 + AureoleReach * AureoleReach / (AureoleRadius * AureoleRadius));
+
+    /// <summary>
+    /// The aureole's radiance in a texel, cd/m2: a Lorentzian of the angle from the sun's centre (a haze halo is a power law
+    /// of about -2 round the disc), in the sun's colour, averaged over the texel because a texel is 3 degrees wide and
+    /// the profile falls to half in a quarter of one.
+    /// </summary>
+    private static Vector3 Aureole(Vector3 sunTo, float cx, float cy, int face, int size, Vector3 sunColour, double scale)
+    {
+        float half = 1f / size;
+        Vector3 centre = GameDirection(face, cx, cy);
+        if (Vector3.Dot(centre, sunTo) < Math.Cos(AureoleReach + 0.06)) return Vector3.Zero;
+        const int Steps = 5;
+        double sum = 0.0;
+        for (int a = 0; a < Steps; a++)
+            for (int b = 0; b < Steps; b++)
+            {
+                Vector3 to = GameDirection(face, cx + (a + 0.5f) / Steps * 2f * half - half, cy + (b + 0.5f) / Steps * 2f * half - half);
+                double g = Math.Acos(Math.Clamp(Vector3.Dot(to, sunTo), -1f, 1f));
+                if (g > AureoleReach) continue;
+                sum += 1.0 / (1.0 + g * g / (AureoleRadius * AureoleRadius));
+            }
+        return sunColour * (float)(scale * sum / (Steps * Steps));
+    }
+
     /// <summary>
     /// The clear sky's cube map for a sun direction (towards the sun, unit, game axes), with the sky's radiance
     /// harmonics and the horizontal illuminance they integrate to. Off the render thread, where a cube costs its
@@ -86,7 +125,7 @@ public static class ClearSky
                 for (int column = 0; column < size; column++)
                 {
                     float cx = 2f * (column + 0.5f) / size - 1f;
-                    Vector3 to = FaceDirection(face, cx, cy);
+                    Vector3 to = GameDirection(face, cx, cy);
                     if (to.Y < 0f) continue;
                     Vector3 radiance = Radiance(sunTo, to, bands);
                     int at = ((face * size + row) * size + column) * 4;
@@ -104,6 +143,8 @@ public static class ClearSky
         Vector3 town = TownLight(elevation > 0.0 ? sunLevel : 0.0, Sunlight.Color(Math.Max(0.0, elevation)),
                                  Sunlight.SkyHorizontalLux(elevation), skyColour);
         Vector3 ground = Vector3.Max(town, Night());
+        Vector3 sunColour = Sunlight.Color(Math.Max(0.0, elevation));
+        double aureoleScale = elevation > 0.0 ? AureoleShare * Sunlight.DirectNormalLux(elevation) / AureoleFlux : 0.0;
         for (int face = 0; face < 6; face++)
             for (int row = 0; row < size; row++)
             {
@@ -111,20 +152,17 @@ public static class ClearSky
                 for (int column = 0; column < size; column++)
                 {
                     float cx = 2f * (column + 0.5f) / size - 1f;
-                    Vector3 to = FaceDirection(face, cx, cy);
+                    Vector3 to = GameDirection(face, cx, cy);
                     int at = ((face * size + row) * size + column) * 4;
                     Vector3 radiance = to.Y < 0f ? ground : new Vector3(faces[at], faces[at + 1], faces[at + 2]);
                     radiance += glow?.Toward(to) ?? Vector3.Zero;
-                    faces[at] = radiance.X;
-                    faces[at + 1] = radiance.Y;
-                    faces[at + 2] = radiance.Z;
                     faces[at + 3] = 1f;
 
                     double solidAngle = texel / Math.Pow(1.0 + cx * cx + (double)cy * cy, 1.5);
                     if (to.Y > 0f) horizontal += radiance.X * 0.2126 * to.Y * solidAngle
                                              + radiance.Y * 0.7152 * to.Y * solidAngle
                                              + radiance.Z * 0.0722 * to.Y * solidAngle;
-                    Basis(to, basis);
+                    Basis(FaceDirection(face, cx, cy), basis);
                     for (int i = 0; i < 9; i++)
                     {
                         double weight = solidAngle * basis[i];
@@ -132,6 +170,11 @@ public static class ClearSky
                         sh[i * 3 + 1] += radiance.Y * weight;
                         sh[i * 3 + 2] += radiance.Z * weight;
                     }
+                    // Only the picture gets the aureole: its light is already in the sun's own illuminance.
+                    if (aureoleScale > 0.0 && to.Y > 0f) radiance += Aureole(sunTo, cx, cy, face, size, sunColour, aureoleScale);
+                    faces[at] = radiance.X;
+                    faces[at + 1] = radiance.Y;
+                    faces[at + 2] = radiance.Z;
                 }
             }
         var radianceSh = new float[27];
@@ -140,9 +183,9 @@ public static class ClearSky
     }
 
     /// <summary>
-    /// The sky's radiance in a direction, cd/m2, from the Preetham model: its zenith luminance at the sun's height,
-    /// its Perez distribution, and its chromaticity converted to linear sRGB. The model is defined while the sun is
-    /// up; the twilight of step 3 scales and floors it below the horizon.
+    /// The sky's radiance in a direction, cd/m2: the Preetham model's luminance (its zenith luminance at the sun's height
+    /// and its Perez distribution) in the colour of the physical reference (<see cref="SkyChroma"/>), linear sRGB. The model
+    /// is defined while the sun is up; the twilight of step 3 scales and floors it below the horizon.
     /// </summary>
     public static Vector3 Radiance(Vector3 sunTo, Vector3 to, Twilight? twilight = null)
         => Radiance(sunTo, to, twilight, leveled: true);
@@ -160,18 +203,11 @@ public static class ClearSky
         double luminance = yz * Distribution(theta, gamma, thetaS, YCoefficients) / Distribution(0, thetaS, thetaS, YCoefficients);
         if (!(luminance > 0)) return Night();
 
-        double x = ZenithX(thetaS) * Distribution(theta, gamma, thetaS, XCoefficients) / Distribution(0, thetaS, thetaS, XCoefficients);
-        double y = ZenithY(thetaS) * Distribution(theta, gamma, thetaS, YChromaCoefficients) / Distribution(0, thetaS, thetaS, YChromaCoefficients);
-        x = Math.Clamp(x, 1e-4, 0.99);
-        y = Math.Clamp(y, 1e-4, 0.99 - x);
-
-        // xyY in kcd/m2 to XYZ, then the linear sRGB primaries (IEC 61966-2-1).
+        // The model's luminance in cd/m2 with the colour of the physical reference (SkyChroma): the model's own
+        // chromaticity (x, y above, xyY to XYZ to the linear sRGB primaries of IEC 61966-2-1) is too saturated and, at a
+        // sun a few tens of degrees up, too warm toward the horizon: a sunset's band at one o'clock.
         double bigY = luminance * 1000.0;
-        double bigX = x / y * bigY, bigZ = (1.0 - x - y) / y * bigY;
-        var colour = new Vector3(
-            (float)Math.Max(0.0, 3.2406 * bigX - 1.5372 * bigY - 0.4986 * bigZ),
-            (float)Math.Max(0.0, -0.9689 * bigX + 1.8758 * bigY + 0.0415 * bigZ),
-            (float)Math.Max(0.0, 0.0557 * bigX - 0.2040 * bigY + 1.0570 * bigZ));
+        var colour = SkyChroma.Colour(sunTo, to) * (float)bigY;
         // Preetham's absolute level is not the figure the rest of the picture uses: the whole sky is scaled so its
         // light on a level surface is Sunlight.SkyHorizontalLux, the one figure (docs/GRAPHICS.md, "Sky light").
         if (leveled) colour *= (float)LevelScale(Math.Max(0.0, sunElevation) * 180.0 / Math.PI);
@@ -370,37 +406,11 @@ public static class ClearSky
     public static double ZenithLuminanceCdM2(double sunElevationDegrees)
         => ZenithLuminanceKcdM2(Math.PI / 2.0 - sunElevationDegrees * Math.PI / 180.0) * 1000.0;
 
-    private static double ZenithX(double thetaS)
-    {
-        double t = Turbidity, s = thetaS;
-        return (0.0017 * t * t - 0.0290 * t + 0.1169) * s * s * s
-             + (-0.0037 * t * t + 0.0638 * t - 0.2120) * s * s
-             + (0.0021 * t * t - 0.0320 * t + 0.0605) * s
-             + (0.0039 * t + 0.2589);
-    }
-
-    private static double ZenithY(double thetaS)
-    {
-        double t = Turbidity, s = thetaS;
-        return (0.0028 * t * t - 0.0421 * t + 0.1535) * s * s * s
-             + (-0.0061 * t * t + 0.0897 * t - 0.2676) * s * s
-             + (0.0032 * t * t - 0.0415 * t + 0.0667) * s
-             + (0.0052 * t + 0.2669);
-    }
-
     private readonly record struct Coefficients(double A, double B, double C, double D, double E);
 
     private static Coefficients YCoefficients => new(
         0.1787 * Turbidity - 1.4630, -0.3554 * Turbidity + 0.4275, -0.0227 * Turbidity + 5.3251,
         0.1206 * Turbidity - 2.5771, -0.0670 * Turbidity + 0.3703);
-
-    private static Coefficients XCoefficients => new(
-        -0.0193 * Turbidity - 0.2592, -0.0665 * Turbidity + 0.0008, -0.0004 * Turbidity + 0.2125,
-        -0.0641 * Turbidity - 0.8989, -0.0033 * Turbidity + 0.0452);
-
-    private static Coefficients YChromaCoefficients => new(
-        -0.0167 * Turbidity - 0.2608, -0.0950 * Turbidity + 0.0092, -0.0079 * Turbidity + 0.2102,
-        -0.0441 * Turbidity - 1.6537, -0.0109 * Turbidity + 0.0529);
 
     private static double Distribution(double theta, double gamma, double thetaS, Coefficients c)
     {
@@ -408,6 +418,13 @@ public static class ClearSky
         return (1.0 + c.A * Math.Exp(c.B / cosTheta))
              * (1.0 + c.C * Math.Exp(c.D * gamma) + c.E * Math.Cos(gamma) * Math.Cos(gamma));
     }
+
+    /// <summary>
+    /// The same direction in the game's axes: the cube is sampled in Filament's frame, whose z is the game's reversed
+    /// (<see cref="Axes"/>), so a sky worked out for a game-axes sun has to be read through this or it shows mirrored north to
+    /// south, its bright side away from the sun the scene's light comes from.
+    /// </summary>
+    private static Vector3 GameDirection(int face, float cx, float cy) => Axes.ToGame(FaceDirection(face, cx, cy));
 
     /// <summary>
     /// A direction for a face and its coordinates in -1 to 1, in Filament's cube map convention (its ibl Cubemap's

@@ -84,7 +84,7 @@ public class ClearSkyTests
         int at = ((2 * cube.Size + midRow) * cube.Size + midColumn) * 4;
         var texel = new Vector3(cube.Faces[at], cube.Faces[at + 1], cube.Faces[at + 2]);
         Assert.True(Vector3.Distance(direction, Vector3.UnitY) < 0.1f, $"the +y face's middle is the zenith: {direction}");
-        Assert.True(Vector3.Distance(texel, ClearSky.Radiance(sun, direction)) < 1f, $"{texel}");
+        Assert.True(Vector3.Distance(texel, ClearSky.Radiance(sun, Axes.ToGame(direction))) < 1f, $"{texel}");
 
         // The first harmonic is the average radiance over the sphere.
         double averageLuma = cube.RadianceSh[0] * 0.2126 + cube.RadianceSh[1] * 0.7152 + cube.RadianceSh[2] * 0.0722;
@@ -226,6 +226,52 @@ public class ClearSkyTests
         Assert.Equal(night.HorizontalLux, ClearSky.Make(SunAt(-30.0), 16, glow: ClearSky.GlowOf(new List<Lamp>(), eye)).HorizontalLux, 12);
         Assert.True(lit.HorizontalLux > night.HorizontalLux + Math.PI * Luma(glow.Zenith) * 0.9,
                     $"the town's glow lights the ground: {lit.HorizontalLux} against {night.HorizontalLux}");
+    }
+
+    [Fact]
+    public void A_sun_a_third_of_the_way_up_leaves_a_neutral_horizon_and_a_low_sun_an_orange_one()
+    {
+        // Preetham's own colour put a peach band at the horizon at a sun 21 degrees up; the reference sky (tools/sky_chroma.py)
+        // is near white there (Rayleigh's blue from a long path is balanced by the haze's and the ground's light)
+        // and still orange toward a sun at 5 degrees.
+        var high = SunAt(21.0);
+        var away = Vector3.Normalize(new Vector3(0f, 0.02f, -1f));
+        var cool = ClearSky.Radiance(high, away);
+        Assert.InRange(cool.X / cool.Z, 0.8f, 1.3f);
+        var low = SunAt(5.0);
+        var toward = Vector3.Normalize(new Vector3(0f, 0.02f, 1f));
+        var warm = ClearSky.Radiance(low, toward);
+        Assert.True(warm.X > 2.5f * warm.Z, $"a low sun's horizon is orange: {warm}");
+        var zenith = ClearSky.Radiance(high, Vector3.UnitY);
+        Assert.True(zenith.Z > 1.4f * zenith.X, "and the zenith stays blue");
+    }
+
+    [Fact]
+    public void The_sun_has_an_aureole_in_the_picture_and_not_in_the_light()
+    {
+        // Forward scattering puts about 2 per cent of the direct beam in the sky within 20 degrees of the sun: round the
+        // disc the cube is far brighter than the model's own sky, and it fades with the sun and is absent at night.
+        var sun = SunAt(21.0);
+        var cube = ClearSky.Make(sun);
+        var plain = ClearSky.Radiance(sun, sun);
+        float brightest = 0f;
+        int where = 0;
+        for (int at = 0; at < cube.Faces.Length; at += 4)
+        {
+            float luma = Luma(new Vector3(cube.Faces[at], cube.Faces[at + 1], cube.Faces[at + 2]));
+            if (luma > brightest) { brightest = luma; where = at; }
+        }
+        // The sun is to the game's north (+z), which is Filament's -z, the sixth face: a cube made in the game's axes
+        // alone put its bright side on the opposite side of the sky from the sun's own disc.
+        Assert.Equal(5, where / (cube.Size * cube.Size * 4));
+        Assert.True(brightest > 3f * Luma(plain), $"the aureole stands out from the sky: {brightest} against {Luma(plain)}");
+        Assert.InRange(cube.HorizontalLux / Sunlight.SkyHorizontalLux(21.0), 0.9, 1.1);
+
+        var night = ClearSky.Make(SunAt(-30.0));
+        float darkest = 0f;
+        for (int at = 0; at < night.Faces.Length; at += 4)
+            darkest = MathF.Max(darkest, Luma(new Vector3(night.Faces[at], night.Faces[at + 1], night.Faces[at + 2])));
+        Assert.True(darkest < 1f, $"no sun, no aureole: {darkest}");
     }
 
     private static float Luma(Vector3 c) => 0.2126f * c.X + 0.7152f * c.Y + 0.0722f * c.Z;
