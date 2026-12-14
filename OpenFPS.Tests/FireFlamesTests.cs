@@ -253,7 +253,15 @@ public class FireFlamesTests
         Assert.True(after / n > before / n + 5f, $"the fire lights the ground: {before / n:F1} to {after / n:F1}");
     }
 
-    /// <summary>By day a burning car's smoke darkens the sky behind it and drifts downwind.</summary>
+    /// <summary>
+    /// By day a burning car's smoke darkens the sky behind it and drifts downwind. The darkening is measured as a share of
+    /// the sky's own display light, not in levels: the sky seen north from the yard at noon is the side away from the sun, and
+    /// when the cube was corrected to the game's axes (12-14) its level there fell from 168 to 98 levels, which took the
+    /// smoke's darkening from 58 levels to 23 though the smoke is the same (it lets 0.56 of the sky's light through now, 0.39 over
+    /// the old mirrored sky: the smoke is lit by the sun and ambient alike, and the sky behind it is now the dimmer side).
+    /// The smoke pixels are those that lose over a
+    /// fifth of their linear light (the encoded level to the power 2.2); their mean ratio of smoke to sky must be under 0.7.
+    /// </summary>
     [GraphicsFact]
     public void By_day_a_cars_smoke_darkens_the_sky()
     {
@@ -262,22 +270,24 @@ public class FireFlamesTests
         byte[] clear = Yard(12f, null, look, Wind(3f)), smoky = Yard(12f, car, look, Wind(3f));
         GraphicsForTests.Keep("stage5-smoke-none", clear, PW, PH);
         GraphicsForTests.Keep("stage5-smoke", smoky, PW, PH);
-        int darker = 0, right = 0, left = 0;
-        float sum = 0f;
+        int covered = 0, right = 0, left = 0;
+        double ratios = 0.0, skyLevel = 0.0;
         for (int y = 0; y < PH / 2; y++)
             for (int x = 0; x < PW; x++)
             {
                 int i = 4 * (y * PW + x);
-                float d = Luma(clear, i) - Luma(smoky, i);
-                if (d <= 10f) continue;
-                darker++;
-                sum += d;
+                double sky = Math.Pow(Luma(clear, i) / 255.0, 2.2), seen = Math.Pow(Luma(smoky, i) / 255.0, 2.2);
+                if (sky < 1e-3 || seen > 0.8 * sky) continue;
+                covered++;
+                ratios += seen / sky;
+                skyLevel += Luma(clear, i);
                 if (x > PW / 2) right++; else left++;
             }
-        _output.WriteLine($"{darker} pixels of the upper half darker by over 10 levels, by {(darker > 0 ? sum / darker : 0):F1}"
-                        + $" on the mean; {right} right of the middle (east, downwind), {left} left");
-        Assert.True(darker > 500, $"the smoke covers sky: {darker}");
-        Assert.True(sum / darker > 25f, $"the smoke is dark: {sum / darker:F1}");
+        double ratio = covered > 0 ? ratios / covered : 1.0;
+        _output.WriteLine($"{covered} pixels of the upper half lose over a fifth of the sky's light, to {ratio:F2} of it on the mean"
+                        + $" (the sky there {(covered > 0 ? skyLevel / covered : 0):F0} levels); {right} right of the middle (east, downwind), {left} left");
+        Assert.True(covered > 500, $"the smoke covers sky: {covered}");
+        Assert.True(ratio < 0.7, $"the smoke is dark: it lets {ratio:F2} of the sky's light through");
         Assert.True(right > left, $"carried east: {right} against {left}");
     }
 }
