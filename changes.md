@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-12-14
+- **The wet-floor picture test meters the view, as the game does (2026-12-14).** `Rain_darkens_the_open_floor_and_not_the_floor_under_a_roof`
+  failed (246 dry against 244 wet) since the Neutral tone mapper. Not the shoulder and not the exposure rule: the test
+  built its scene without the camera's direction, so the meter read only where the eye stands, in the roof's shade (EV
+  11.8), and the sunlit 0.3 floor drew at 246 of 255. The game always passes the direction; with it the meter reads EV
+  13.7 and the open floor is 195 dry, 147 wet, the covered floor 82 either way. Test only; nothing in the game moves.
 - **A box on a wall no longer darkens the wall under it (2026-12-14).** Under each window air conditioner in the city's
   daytime picture the brick had a vertical dark band as wide as the box, down to the pavement. Not the car-shadow
   rule (with every occluder removed the band is identical) but the wet map: the box is a cover over the cell in front
