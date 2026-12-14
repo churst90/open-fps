@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-14
+- **The sun's aureole is drawn per pixel (2026-12-14).** The cube's 1.4-degree texel against the aureole's 0.27-degree core
+  drew polygon contours round the sun. `aureole.mat` draws the same law analytically (share 0.02, radius 0.27 degrees, reach 20
+  degrees, ClearSky's flux bookkeeping); the cube faces and the reflections are the plain sky (`Cube.ReflectionFaces` is gone,
+  `Cube.Aureole` and the last argument of `ofg_sky_cube` carry the figures). Ring mean on the city noon still is the same to
+  about 0.6 levels, the contours are clean in the equalised crop, the road under a parked car is unchanged. The rings that
+  remain come from the post chain. Native library rebuilt (a render change in the sky near the sun only); no wire hash or door
+  fingerprint change (no wire-library source touched), no sound change.
 - **The burning car's smoke test measures a share of the sky's light, not levels (2026-12-14).**
   `By_day_a_cars_smoke_darkens_the_sky` fell to 23.4 levels (limit 25) after the sky was evaluated in the game's axes.
   The cause is that change alone (the aureole and the reflections' faces change nothing: the same 23.4 with the old

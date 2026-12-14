@@ -608,25 +608,36 @@ the same orange toward a sun at 5 degrees (1.45/0.95/0.19 in single scattering, 
 orange. `SkyChroma` (a generated table by sun height, view height and bearing from the sun, linearly interpolated) now
 gives the colour and the Preetham distribution only the luminance, which it fits well.
 
-The sun's disc stays Filament's. The cube adds the aureole: a Lorentzian in the angle from the sun's centre, half
+The sun's disc stays Filament's. The aureole is added in the picture (per pixel since 2026-12-14, see below): a Lorentzian in the angle from the sun's centre, half
 brightness at the disc's own radius (0.27 degrees), cut at 20 degrees, in the sun's colour, holding 2 per cent of the
 direct beam (circumsolar ratios of 1 to 5 per cent at this turbidity, Grether, Hunt and Wahlig 1976; Buie, Dey and Bhatt
 2003): 3e5 cd/m2 at 1 degree from the disc, where Buie's profile puts about 5e5. It is in the picture only: the sun's
-illuminance already holds that light, so the harmonics and the level figure leave it out. A texel is averaged over 25
-samples because the profile falls to half in a fifth of one. The cube is 64 a face instead of 32 because the skybox samples
-it without filtering, so 32 drew the halo in 2.8-degree squares; a new sky costs the render thread 7.8 ms against 4.7.
+illuminance already holds that light, so the harmonics and the level figure leave it out. (Until 2026-12-14 it was baked into
+the 64-a-face cube, averaged over 25 samples a texel; see the next paragraph for why that went.)
 
-**The aureole is not in the reflections (2026-12-14).** With the aureole in the cube, the road under a car at noon drew 55
-against 93 for the open road (0.35 of its light, the test asks for under 0.25); without it, 12. The sky's luminance, the
-harmonics, the horizontal lux and the ambient were checked and had not moved (the diffuse share at high sun is 14 to 16 per
-cent of the global light, 34.5 per cent at 21 degrees, the figure `Sunlight.SkyHorizontalLux` was built to), so the sky was not
-too bright. The aureole reached shade through the glossy reflections: they are filtered from the same faces as the skybox, and
-light there is not taken out by the sun's shadows as the sun's own is. The lift was a cliff, not a slope (none at 1 per cent
-of the beam, full at 1.5; none with the faces capped at 23,000, full at 26,000). `Cube.ReflectionFaces` now carries the faces
-without the aureole, `ofg_sky_cube` takes them as a last argument (null keeps the faces) and filters the reflections from
-them. The picture keeps the aureole; the native library is rebuilt. The rain-streak and ring tests read 0.09 and 0.1 per cent
-after the colour change (gentler sky gradient to show behind drops and in puddles, no light change); their limits are now
-0.05 per cent, the dry and roofed pictures still read 0.00.
+**The aureole is drawn per pixel, and is not in the reflections (2026-12-14).** The cube's texel is 1.4 degrees and the
+aureole's core 0.27, so the skybox's bilinear sampling of the baked cusp drew wobbly polygon contours and a lighter ring
+round the sun in the stills. `aureole.mat` (an unlit, additive, device-domain fullscreen triangle at the far plane, as
+`field.mat` and `adapt.mat` are) now draws the same law per pixel: the angle to the sun by atan(|v x s|, v . s), 1/(1+(g/r)^2)
+with r = 0.27 degrees, nothing past 20 degrees, times a peak (about 3e7 cd/m2) that `ClearSky` still works out from its flux
+(pi r^2 ln(1+reach^2/r^2)) so the aureole holds 2 per cent of the direct beam, times the camera's exposure (an unlit material
+gets none from Filament). `Cube.Aureole` carries the eight floats (sun direction in Filament's axes, peak colour, radius,
+reach) to `ofg_sky_cube`, which shows or removes the triangle; the faces are the plain sky, so the harmonics, the level figure
+and the reflections never held the aureole. This replaces `Cube.ReflectionFaces`, which existed because the cube's aureole
+reached shade through the glossy reflections (the road under a car at noon drew 55 against 93 for the open road, with the
+aureole in the faces; 12 without): the road under a parked car at noon is the same picture before and after (the only
+pixels that differ are in the sky, rows 0 to 322). The rain-streak and ring tests read 0.09 and 0.1 per cent after the colour
+change; their limits are 0.05 per cent.
+
+Measured on the city noon still (at 1.8,97.5,0 heading 180, hour 13, sun at 614,97, 180 rays that stay in sky): the ring mean of
+the luma, 8 px out to 86 px, runs 252.1, 250.0, 248.3, 247.3 ... 239.9 before and 251.6, 249.4, 247.7, 246.5 ... 239.9 after, so
+the mean profile was already monotone in the saturated tone-curve zone and the ring cannot be told from the polygons there;
+the contours show in an equalised crop (polygons before, circles after). On the speedway at hour 9 (sun about 8 degrees up) the
+mean from 8 to 98 px is the same to 0.8 levels. The faint rings that remain in the pictures come from the post chain (local
+adaptation at about 2, 4.5 and 10 degrees and the glare), not from the sky. The test that fails on the old cube is
+`The_sun_has_an_aureole_in_the_picture_and_not_in_the_light` (the faces carry no aureole); the picture test
+`SunAureolePictureTests` holds that the sky never brightens by more than 2 levels going away from the sun, 3 degrees out to 20,
+and read 1.54 on the new library (it cannot tell the old cube, whose rise is the same size, which is stated here rather than hidden).
 
 ### Covered spaces by day, as built (2026-12-11)
 
