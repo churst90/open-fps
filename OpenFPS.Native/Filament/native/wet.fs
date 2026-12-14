@@ -39,6 +39,17 @@ vec4 openHere(highp vec3 p, vec3 n) {
             // A slope rises across its own cell, by up to a cell's width.
             float rise = map.z * min(length(n.xz) / max(n.y, 1e-3), 1.0);
             open = p.y >= top - 0.1 - rise ? 1.0 : 0.0;
+            // A face that stands is under cover only where the cover reaches out from it: a window air conditioner's
+            // column is a cover too, and made the wall under its box a box-wide band of covered ground's dirt, down
+            // to the pavement. Three cells out (1.5 m) a porch's roof or a room's ceiling is still over the air, a
+            // box on the wall is not; the face then takes the open street's column there. Same rule as skyOpen.
+            if (open == 0.0 && n.y <= 0.2) {
+                highp vec2 far = cell + vec2(n.x, -n.z) * 2.0;
+                if (far.x >= 0.0 && far.y >= 0.0 && far.x < map.w && far.y < map.w) {
+                    highp float farTop = texelFetch(materialParams_wetMap, ivec2(far), 0).r + water.x;
+                    if (p.y >= farTop - 0.1) { open = 1.0; cell = far; top = farTop; }
+                }
+            }
             vec3 blended = texture(materialParams_wetMap, cell / map.w).gba;
             standing = blended.x;
             if (open > 0.0) {

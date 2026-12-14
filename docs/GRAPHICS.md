@@ -2004,6 +2004,47 @@ on the render thread. The library is rebuilt; an older one without `ofg_occluder
 catches the missing entry point). Graphics only: the wire hash 93dc3f17502a and the door fingerprint 86b7d2f299bb do
 not move.
 
+### A box on a wall, as built (2026-12-14)
+
+Cody, 12-13: under each window air conditioner (`ac_window`) in the city's daytime picture the brick has a sharp-edged
+vertical dark band as wide as the box, from the box down to the pavement (spot map=city at=8.2,65.1,0 heading=0
+hour=13). The first guess was the 12-11 car-shadow rule (`WorldPicture.Shade`, `bodiesOver` in `sky.fs`). It is not
+the cause: with every occluder left out of the picture, the band is pixel for pixel the same. A box resting on the
+ground is left out of that rule by its 2 cm clearance anyway, and an underside's view factor already respects the
+face's normal and takes nothing for a face whose corners are not all in front of it, so a wall under a box on its own
+face takes none.
+
+The cause is the wet map. A face reads the cell one cell (0.5 m) in front of it, and the box is a cover over that cell:
+the cell's top is the box's top and the ground under it is "floor under a cover" with its own dirt. So the wall under the
+box was taken as standing under a roof, in two places. `wet.fs` (`openHere`) gave it the covered cell's dirt and
+standing water, a box-wide band down to the pavement at the pavement's grime; `sky.fs` (`skyOpen`) gave it the covered
+share of the sky map and the town light of a room, which is darker than the street's. At hour 13 the brick under the
+box was 0.62 of its neighbour's light, at the same height beside it, in a test scene with a road alongside.
+
+The rule now: a face that stands (normal's y at most 0.2) is under cover only where the cover reaches out from it. If
+its own cell is a cover, `openHere` and `skyOpen` look a second time at the cell three cells out (1.5 m) from the wall
+(`openHere` takes cell and top from there, so the dirt and the water follow). Over the air there, as under a porch's
+roof or a room's ceiling that reaches out further, it stays covered; a box on the wall is not, and the face takes the
+street's column. It is one rule for every receiver, by shape: no prop name, map or height in it. A face that looks
+up or down keeps what it had. Measured after, hours 9, 13 and 17: the whole face of the wall is as bright as the wall
+beside it (the picture at 13 went from 62 to 73 in red on the brick, with no edge), the sidewalk, the road and the sky
+are unchanged, and the night spot (at=2,132 hour=23) differs in 67 pixels of 1.02 million. What is left on the wall is
+the box's real sun shadow, a diagonal, and a faint square 0.5 m around the box one wet-map cell wide.
+
+Static props stay out of the occluder rule, and the rule stays for bodies clear of the ground. The occluder rule is
+for a thing that has air under it and a surface that looks up at the underside: a car, a cart, a body on legs. A static
+prop's underside is part of the map the sky map and the wet map are built from, in cells, where a box on a wall is
+below the maps' resolution, which is why the maps needed the reach rule above and the occluder rule did not need any
+change. Putting props in it too would cost the 16 slots to things that never move and are already in the map.
+
+`WallUnderBoxPictureTests.TheWallUnderABoxIsTheWallBesideIt` draws a brick wall with a road alongside and a box on its
+face at 1.6 to 2 m, with and without the box's underside as an occluder, and holds the wall under the box to 0.93 to
+1.07 of the wall beside it, at 0.3 and 0.7 m (the sun's shadow of the box falls to the left of it, and is not
+sampled). Old library: 0.615. Library without the `sky.fs` part: 0.82. New library: within the bound. The ground
+under a raised body still darkening is `CarShadowPictureTests.TheRoadUnderACarIsDark`, unchanged. The native library
+is rebuilt (`wet.fs` and `sky.fs`; no new entry point, so an older one simply draws as before). Graphics only: the
+wire hash and the door fingerprint do not move.
+
 
 - Stages 0 and 1 touch new projects, `OpenFPS.Native`, `ClientSettings`, the two Settings dialogs and the two game
   windows. The work in progress (contact delivery, doors, your own feet, the money ledger) touches sound, physics
