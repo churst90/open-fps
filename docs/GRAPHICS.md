@@ -1998,12 +1998,17 @@ everyone along their line, then overlapping pairs are eased apart. A pair closer
 across it (the higher entity on the left of the line's direction, whichever way either walks, so nobody changes sides
 as they pass), the room ramping from nothing at 1.2 m to two radii at touching; what is left of a crowd with no room
 across the line is pushed apart on the ground. The step aside carries from tick to tick and drifts back at 0.8 m/s,
-is at most 3 m, and the dead and anybody held by the admin gun are not moved (the living go round them). The radius
+is at most 3 m, so nobody is pushed off the pavement into a road, and the dead and anybody held by the admin gun are not moved (the living go round them). The radius
 is the player's, 0.3 m. Measured over 900 s of the city at 30 ticks a second after a 15 s settle: 1695 pairs came
-within 0.9 m, the nearest was 0.561 m (two radii 0.60: 24 passes leave 4 cm in the densest stack), the biggest move
+within 0.9 m, the nearest was 0.561 m (two radii 0.60: 24 passes leave up to 4 cm in the densest stack), the biggest move
 in one tick 0.174 m. Before, stacked walkers were 0.000 m apart. The arms-out stand in the capture is the intended
 `Standing` pose (the arm is turned until the elbow clears the waist, with a 15 degree elbow bend), not a bind pose
 shown by mistake. Tests: `PeopleApartTests`.
+Limits found: a larger step (6 m) puts a walker off the pavement into a crossing's road (`CrosswalkTests` fails), so
+3 m stays. More passes (96, 400) did not make the step independent of rounding: in
+`PhysicsCrossMachineTests.ATrafficRoundedDifferentlyEveryStepIsWithinTheRule` one pedestrian in a start stack (Foundry
+Street, north side, at 15 s) lands 2.6 cm across its path from where the other maths puts it, past the rule's 1.79 cm.
+The relaxation of a stack has no single answer, so rounding picks a different one; that row is the open item.
 
 Suit edge. The grey suit's border ran along whole mesh triangles, because each triangle belongs to one surface. The
 border is now cut at the iso-line where the two surfaces' weight shares are equal, once per mesh edge so the skin
