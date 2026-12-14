@@ -53,8 +53,12 @@ public static class ClearSky
     /// at this sun): what an open face takes from the sky the town hides, for an albedo of 1. It has only the sun's and the sky's
     /// light: the host zeroes it when the moon is the light.</param>
     /// <param name="HorizontalColour">The sky's colour on a level surface, linear, luminance 1 (zero in a cube made by hand).</param>
+    /// <param name="ReflectionFaces">The faces the glossy reflections are filtered from: <paramref name="Faces"/> without the sun's
+    /// aureole, or null where there is none (then the faces serve). The aureole is the picture's only: its light is in the sun's
+    /// own, which the sun's shadows take out of shade, but light in the reflections reaches shade unshadowed, and filled the
+    /// shade under a car (docs/GRAPHICS.md, "Sky colour and the sun's aureole").</param>
     public sealed record Cube(int Size, float[] Faces, float[] RadianceSh, double HorizontalLux, Vector3 HiddenLight = default,
-                              Vector3 HorizontalColour = default);
+                              Vector3 HorizontalColour = default, float[]? ReflectionFaces = null);
 
     /// <summary>
     /// The radiance of a lambertian town lit by the day, linear cd/m2: <see cref="GroundReflectance"/> times the sun's
@@ -145,6 +149,7 @@ public static class ClearSky
         Vector3 ground = Vector3.Max(town, Night());
         Vector3 sunColour = Sunlight.Color(Math.Max(0.0, elevation));
         double aureoleScale = elevation > 0.0 ? AureoleShare * Sunlight.DirectNormalLux(elevation) / AureoleFlux : 0.0;
+        float[]? reflections = aureoleScale > 0.0 ? new float[faces.Length] : null;
         for (int face = 0; face < 6; face++)
             for (int row = 0; row < size; row++)
             {
@@ -170,7 +175,9 @@ public static class ClearSky
                         sh[i * 3 + 1] += radiance.Y * weight;
                         sh[i * 3 + 2] += radiance.Z * weight;
                     }
-                    // Only the picture gets the aureole: its light is already in the sun's own illuminance.
+                    // Only the picture gets the aureole: its light is already in the sun's own illuminance, and the reflections
+                    // (filtered from the faces without it) would carry it into shade.
+                    if (reflections != null) { reflections[at] = radiance.X; reflections[at + 1] = radiance.Y; reflections[at + 2] = radiance.Z; reflections[at + 3] = 1f; }
                     if (aureoleScale > 0.0 && to.Y > 0f) radiance += Aureole(sunTo, cx, cy, face, size, sunColour, aureoleScale);
                     faces[at] = radiance.X;
                     faces[at + 1] = radiance.Y;
@@ -179,7 +186,7 @@ public static class ClearSky
             }
         var radianceSh = new float[27];
         for (int i = 0; i < 27; i++) radianceSh[i] = (float)sh[i];
-        return new Cube(size, faces, radianceSh, horizontal, town, skyColour);
+        return new Cube(size, faces, radianceSh, horizontal, town, skyColour, reflections);
     }
 
     /// <summary>

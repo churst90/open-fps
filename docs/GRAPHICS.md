@@ -616,6 +616,18 @@ illuminance already holds that light, so the harmonics and the level figure leav
 samples because the profile falls to half in a fifth of one. The cube is 64 a face instead of 32 because the skybox samples
 it without filtering, so 32 drew the halo in 2.8-degree squares; a new sky costs the render thread 7.8 ms against 4.7.
 
+**The aureole is not in the reflections (2026-12-14).** With the aureole in the cube, the road under a car at noon drew 55
+against 93 for the open road (0.35 of its light, the test asks for under 0.25); without it, 12. The sky's luminance, the
+harmonics, the horizontal lux and the ambient were checked and had not moved (the diffuse share at high sun is 14 to 16 per
+cent of the global light, 34.5 per cent at 21 degrees, the figure `Sunlight.SkyHorizontalLux` was built to), so the sky was not
+too bright. The aureole reached shade through the glossy reflections: they are filtered from the same faces as the skybox, and
+light there is not taken out by the sun's shadows as the sun's own is. The lift was a cliff, not a slope (none at 1 per cent
+of the beam, full at 1.5; none with the faces capped at 23,000, full at 26,000). `Cube.ReflectionFaces` now carries the faces
+without the aureole, `ofg_sky_cube` takes them as a last argument (null keeps the faces) and filters the reflections from
+them. The picture keeps the aureole; the native library is rebuilt. The rain-streak and ring tests read 0.09 and 0.1 per cent
+after the colour change (gentler sky gradient to show behind drops and in puddles, no light change); their limits are now
+0.05 per cent, the dry and roofed pictures still read 0.00.
+
 ### Covered spaces by day, as built (2026-12-11)
 
 **Why the garage drew black.** Cody's capture: the city's parking garage seen from the street at 13:00, its decks

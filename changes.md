@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-14
+- **The sun's aureole no longer lights shade (2026-12-14).** After the sky colour change the road under a car at noon
+  drew 55 against 93 for open road (limit 0.25 of its light) and two rain tests fell under their limits. The sky's
+  light was not too high (luminance, harmonics, horizontal lux unchanged). The aureole in the cube reached shade through
+  the glossy reflections, which the sun's shadows do not take it out of. The reflections are now filtered from the faces
+  without the aureole (`Cube.ReflectionFaces`, a last argument of `ofg_sky_cube`); the picture keeps it. Under the car 12
+  against 93. The rain-streak and puddle-ring limits move from 0.1 and 0.3 to 0.05 per cent (read 0.09 and 0.1; the
+  physical sky is a gentler gradient behind drops). Native library rebuilt; wire hash and door fingerprint do not move.
+  See docs/GRAPHICS.md, "The aureole is not in the reflections".
 - **A box on a wall no longer darkens the wall under it (2026-12-14).** Under each window air conditioner in the city's
   daytime picture the brick had a vertical dark band as wide as the box, down to the pavement. Not the car-shadow
   rule (with every occluder removed the band is identical) but the wet map: the box is a cover over the cell in front
