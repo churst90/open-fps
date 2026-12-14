@@ -137,7 +137,15 @@ public class AsyncAcousticWorker : IDisposable
 
     public void Start()
     {
-        if (_workerThread != null || Manual) return;
+        if (_workerThread != null || Manual || _poolStarted) return;
+        // With a host-started pool the worker is a job of it, not a thread (see PoolStep). A manual pool runs a job on
+        // the caller's thread, to its end, which a request must never do on the game thread: that one keeps the thread.
+        if (OpenFPS.Native.Platform.WorkPool.IsStarted && !OpenFPS.Native.Platform.WorkPool.Current.Manual)
+        {
+            _poolStarted = _pooled = true;
+            Kick();
+            return;
+        }
         _workerThread = new Thread(WorkerLoop)
         {
             IsBackground = true,
@@ -163,7 +171,40 @@ public class AsyncAcousticWorker : IDisposable
         _requestQueue.Enqueue(req);
         // Counted after it is queued: a run that reads the count finds every request it counts.
         Interlocked.Increment(ref _asked);
-        if (!_requested.IsSet) _requested.Set();
+        // The first request since the last run took them: how long it waited is the answer's age (Stats).
+        if (Interlocked.Read(ref _firstAskedAt) == 0) Interlocked.CompareExchange(ref _firstAskedAt, System.Diagnostics.Stopwatch.GetTimestamp(), 0);
+        if (_pooled) Kick();
+        else if (!_requested.IsSet) _requested.Set();
+    }
+
+    // Lab instrument: runs of the worker, their thread time, and how old the oldest request of a run was when its
+    // answers were stored (asked to answered, so any wait for a thread counts). Ticks of Stopwatch.
+    private long _firstAskedAt;
+    private static long _statRuns, _statBusyTicks, _statAgeTicks, _statAgeMaxTicks;
+
+    /// <summary>Runs, their total thread time and their answers' age, since the process began (or <see cref="ResetStats"/>).</summary>
+    public static (long Runs, double BusySeconds, double MeanAgeMs, double MaxAgeMs) Stats()
+    {
+        long n = Interlocked.Read(ref _statRuns);
+        double f = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        return (n, Interlocked.Read(ref _statBusyTicks) / (double)System.Diagnostics.Stopwatch.Frequency,
+                n == 0 ? 0 : Interlocked.Read(ref _statAgeTicks) * f / n, Interlocked.Read(ref _statAgeMaxTicks) * f);
+    }
+
+    /// <summary>Starts the tally again, at the end of a lab's warm-up.</summary>
+    public static void ResetStats()
+    {
+        Interlocked.Exchange(ref _statRuns, 0); Interlocked.Exchange(ref _statBusyTicks, 0);
+        Interlocked.Exchange(ref _statAgeTicks, 0); Interlocked.Exchange(ref _statAgeMaxTicks, 0);
+    }
+
+    private static void Tally(long busyTicks, long ageTicks)
+    {
+        Interlocked.Increment(ref _statRuns);
+        Interlocked.Add(ref _statBusyTicks, busyTicks);
+        Interlocked.Add(ref _statAgeTicks, ageTicks);
+        long seen;
+        while (ageTicks > (seen = Interlocked.Read(ref _statAgeMaxTicks)) && Interlocked.CompareExchange(ref _statAgeMaxTicks, ageTicks, seen) != seen) { }
     }
 
     /// <summary>Set when a request is queued; the idle worker waits on it rather than looking every millisecond.</summary>
@@ -375,113 +416,266 @@ public class AsyncAcousticWorker : IDisposable
         Run(once: true);
     }
 
+    /// <summary>
+    /// The thread's loop, and the manual worker's one pass: the parts of a run in order, one after the other. A pool
+    /// job (<see cref="PoolStep"/>) runs the same parts, one to a step.
+    /// </summary>
     private void Run(bool once)
     {
         while (!_cts.Token.IsCancellationRequested)
         {
-            // Every queued request, the latest per entity, so the direct stage runs once a tick for all of
-            // them. What the pool had no room for last tick is still first in _pending.
-            bool any = false;
-            AcousticRequest newest = default;
-            long asked = Interlocked.Read(ref _asked);
-            // Cleared before the queue is read: a request queued after this sets it again.
-            _requested.Reset();
-            while (_requestQueue.TryDequeue(out var req)) { _pending[req.EntityId] = req; newest = req; any = true; }
-            // Nothing waiting: whatever was counted was taken by an earlier run, even one counted after it was taken.
-            if (!any && _pending.Count == 0) { Interlocked.Exchange(ref _answered, asked); if (once) return; _requested.Wait(50); continue; }
-            // One ear a tick, the newest: the simulator runs against one listener, and an answer is stamped
-            // with the ear it was traced for. Taken from whichever request came first, a tick that drained
-            // requests from both sides of a teleport traced them all from the old place. A carried request
-            // is answered for where the listener is now.
-            if (any)
+            switch (BeginRun())
             {
-                _earScratch.Clear();
-                foreach (var kv in _pending)
-                    if (kv.Value.ListenerPos != newest.ListenerPos) _earScratch.Add(kv.Key);
-                foreach (int id in _earScratch)
-                    _pending[id] = _pending[id] with { ListenerPos = newest.ListenerPos };
+                case RunBegin.Idle:
+                    if (once) return;
+                    _requested.Wait(50);
+                    continue;
+                case RunBegin.NoWorld:
+                    if (once) return;
+                    continue;
             }
+            WholeRun();
+            if (once) return;
+        }
+    }
 
-            IAcousticWorld? world;
-            lock (_worldLock) { world = _latestWorld; }
-            if (world == null) { _pending.Clear(); Interlocked.Exchange(ref _answered, asked); if (once) return; continue; }
+    // ── A run as parts ────────────────────────────────────────────────────────────────────────────
+    //
+    // Begin (what was asked, one ear), Solve (the scene and the simulator's trace), Read (the barriers and routes of
+    // each source), Answer (each source's paths, the early reflections the dear part) and Finish, one after the other.
+    // A pool job does not end between them: steps requeued alone waited behind aged Trace and Build jobs and left
+    // answers seven times older on the busy street, and a Query job never holds a floor worker a Mix job needs.
 
-            if (_saEnabled && _saSim != null)
+    /// <summary>One run after <see cref="BeginRun"/> found work: the thread's and the pool job's alike.</summary>
+    private void WholeRun()
+    {
+        if (_saEnabled && _saSim != null)
+        {
+            SolveRun();
+            ReadRun();
+            while (!AnswerRun(long.MaxValue)) { }
+            FinishRun();
+        }
+        else HandRolledRun();
+    }
+
+    private enum RunBegin { Work, Idle, NoWorld }
+
+    private IAcousticWorld? _runWorld;
+    private long _runAsked, _runFirstAsked, _runBegan;
+    private bool _runAny;
+    private Dictionary<int, SaResult>? _runSim;
+    private readonly List<AcousticRequest> _runRequests = new();
+    private int _runNext, _runDegraded;
+
+    /// <summary>Takes every queued request, the latest per entity, so the direct stage runs once a tick for all of
+    /// them. What the pool had no room for last tick is still first in _pending.</summary>
+    private RunBegin BeginRun()
+    {
+        bool any = false;
+        AcousticRequest newest = default;
+        long asked = Interlocked.Read(ref _asked);
+        // Cleared before the queue is read: a request queued after this sets it again.
+        _requested.Reset();
+        _runFirstAsked = Interlocked.Exchange(ref _firstAskedAt, 0);
+        _runBegan = System.Diagnostics.Stopwatch.GetTimestamp();
+        while (_requestQueue.TryDequeue(out var req)) { _pending[req.EntityId] = req; newest = req; any = true; }
+        // Nothing waiting: whatever was counted was taken by an earlier run, even one counted after it was taken.
+        if (!any && _pending.Count == 0) { Interlocked.Exchange(ref _answered, asked); return RunBegin.Idle; }
+        // One ear a tick, the newest: the simulator runs against one listener, and an answer is stamped
+        // with the ear it was traced for. Taken from whichever request came first, a tick that drained
+        // requests from both sides of a teleport traced them all from the old place. A carried request
+        // is answered for where the listener is now.
+        if (any)
+        {
+            _earScratch.Clear();
+            foreach (var kv in _pending)
+                if (kv.Value.ListenerPos != newest.ListenerPos) _earScratch.Add(kv.Key);
+            foreach (int id in _earScratch)
+                _pending[id] = _pending[id] with { ListenerPos = newest.ListenerPos };
+        }
+
+        IAcousticWorld? world;
+        lock (_worldLock) { world = _latestWorld; }
+        if (world == null) { _pending.Clear(); Interlocked.Exchange(ref _answered, asked); return RunBegin.NoWorld; }
+        _runWorld = world; _runAsked = asked; _runAny = any;
+        return RunBegin.Work;
+    }
+
+    /// <summary>The simulator's trace for every pending source. A source it gave no answer (a failed tick, no scene yet,
+    /// a full pool) falls back to the hand-rolled tracer, never to DirectResult.Clear: "no result" heard as "nothing in
+    /// the way" makes every wall disappear, the worst answer in a game played by ear.</summary>
+    private void SolveRun()
+    {
+        _runSolved = SolveDirect(_runWorld!);
+    }
+    private bool _runSolved;
+
+    /// <summary>What the trace found for each source, and the sources' list for <see cref="AnswerRun"/>.</summary>
+    private void ReadRun()
+    {
+        _runSim = _runSolved ? ReadResults(_runWorld!) : null;
+        _runRequests.Clear();
+        foreach (var kv in _pending) _runRequests.Add(kv.Value);
+        _runNext = 0; _runDegraded = 0;
+        _carried.Clear();
+    }
+
+    /// <summary>Builds and stores the paths of the sources not yet answered, until <paramref name="budgetTicks"/>
+    /// (Stopwatch ticks) are spent. True when every source has been.</summary>
+    private bool AnswerRun(long budgetTicks)
+    {
+        var world = _runWorld!;
+        var sim = _runSim;
+        long until = budgetTicks == long.MaxValue ? long.MaxValue : System.Diagnostics.Stopwatch.GetTimestamp() + budgetTicks;
+        while (_runNext < _runRequests.Count)
+        {
+            var req = _runRequests[_runNext++];
+            if (sim != null && sim.TryGetValue(req.EntityId, out var r))
             {
-                // A source the simulator gave no answer (a failed tick, no scene yet, a full pool) falls back
-                // to the hand-rolled tracer, never to DirectResult.Clear: "no result" heard as "nothing in
-                // the way" makes every wall disappear, the worst answer in a game played by ear.
-                Dictionary<int, SaResult>? sim = RunSteamAudio(world);
-                int degraded = 0;
-                _carried.Clear();
-                foreach (var kv in _pending)
+                var built = BuildSimPath(world, req, r);
+                Store(req, built, PathProvenance.Simulated);
+                _lastSimPath[req.EntityId] = (built, OpenFPS.Sound.AudioClockStamps.StampMs(_clock));
+            }
+            else if (sim != null && _lastSimPath.ContainsKey(req.EntityId))
+            {
+                // No room in the pool this tick: it keeps its last answer and is asked first next
+                // tick. Not the hand-rolled tracer, a different model: it put a car behind a
+                // building at -15 dB where the simulator said -63, a pop every time the pool ran
+                // over (2026-10-03, --pop-hunt extra=40).
+                _carried.Add(req);
+                if (_lastSimPath.TryGetValue(req.EntityId, out var held)
+                    && OpenFPS.Sound.AudioClockStamps.StampMs(_clock) - held.At < HeldSimPathMs)
                 {
-                    var req = kv.Value;
-                    if (sim != null && sim.TryGetValue(req.EntityId, out var r))
+                    // Moved with the source: a bus at 15 m/s held for a second would be heard 15 m
+                    // behind itself.
+                    var moved = new List<AcousticPathData>(held.Paths.Count);
+                    foreach (var hp in held.Paths)
                     {
-                        var built = BuildSimPath(world, req, r);
-                        Store(req, built, PathProvenance.Simulated);
-                        _lastSimPath[req.EntityId] = (built, OpenFPS.Sound.AudioClockStamps.StampMs(_clock));
+                        var m = hp;
+                        m.ApparentPosition += req.SourcePos - hp.SourcePosition;
+                        moved.Add(m);
                     }
-                    else if (sim != null && _lastSimPath.ContainsKey(req.EntityId))
-                    {
-                        // No room in the pool this tick: it keeps its last answer and is asked first next
-                        // tick. Not the hand-rolled tracer, a different model: it put a car behind a
-                        // building at -15 dB where the simulator said -63, a pop every time the pool ran
-                        // over (2026-10-03, --pop-hunt extra=40).
-                        _carried.Add(req);
-                        if (_lastSimPath.TryGetValue(req.EntityId, out var held)
-                            && OpenFPS.Sound.AudioClockStamps.StampMs(_clock) - held.At < HeldSimPathMs)
-                        {
-                            // Moved with the source: a bus at 15 m/s held for a second would be heard 15 m
-                            // behind itself.
-                            var moved = new List<AcousticPathData>(held.Paths.Count);
-                            foreach (var hp in held.Paths)
-                            {
-                                var m = hp;
-                                m.ApparentPosition += req.SourcePos - hp.SourcePosition;
-                                moved.Add(m);
-                            }
-                            Store(req, moved, PathProvenance.Held);
-                            if (TraceProvenance) Provenance[req.EntityId] = "held";
-                        }
-                    }
-                    else
-                    {
-                        // Never answered by the simulator: the tracer stands in, and a source the pool
-                        // refused is asked first next tick.
-                        if (HandRolledPath(world, req) is { } traced) Store(req, traced, PathProvenance.HandRolled);
-                        if (TraceProvenance) Provenance[req.EntityId] = "hand-rolled";
-                        if (sim != null) _carried.Add(req);
-                        degraded++;
-                    }
+                    Store(req, moved, PathProvenance.Held);
+                    if (TraceProvenance) Provenance[req.EntityId] = "held";
                 }
-                ReportSimCoverage(degraded, _pending.Count, sim == null);
-                Ticks++;
-                // Transient sounds get a new id each time: drop the held answers nobody can use.
-                if (_lastSimPath.Count > 512)
-                {
-                    long stale = OpenFPS.Sound.AudioClockStamps.StampMs(_clock) - HeldSimPathMs;
-                    foreach (var id in _lastSimPath.Where(e => e.Value.At < stale).Select(e => e.Key).ToList())
-                        _lastSimPath.Remove(id);
-                }
-                ReportRayBudget(_pending.Count);
-                _pending.Clear();
-                foreach (var c in _carried) _pending[c.EntityId] = c;
-                Interlocked.Exchange(ref _answered, asked);
-                if (once) return;
-                continue;
             }
             else
             {
-                // No simulator (no phonon library, or OPENFPS_STEAMAUDIO_SIM=0): the hand-rolled tracer.
-                foreach (var kv in _pending)
-                    if (HandRolledPath(world, kv.Value) is { } traced) Store(kv.Value, traced, PathProvenance.HandRolled);
+                // Never answered by the simulator: the tracer stands in, and a source the pool
+                // refused is asked first next tick.
+                if (HandRolledPath(world, req) is { } traced) Store(req, traced, PathProvenance.HandRolled);
+                if (TraceProvenance) Provenance[req.EntityId] = "hand-rolled";
+                if (sim != null) _carried.Add(req);
+                _runDegraded++;
             }
+            if (until != long.MaxValue && System.Diagnostics.Stopwatch.GetTimestamp() >= until) break;
+        }
+        return _runNext >= _runRequests.Count;
+    }
 
-            _pending.Clear();
-            Interlocked.Exchange(ref _answered, asked);
-            if (once) return;
+    /// <summary>The run's bookkeeping, once every source is answered.</summary>
+    private void FinishRun()
+    {
+        ReportSimCoverage(_runDegraded, _pending.Count, _runSim == null);
+        Ticks++;
+        // Transient sounds get a new id each time: drop the held answers nobody can use.
+        if (_lastSimPath.Count > 512)
+        {
+            long stale = OpenFPS.Sound.AudioClockStamps.StampMs(_clock) - HeldSimPathMs;
+            foreach (var id in _lastSimPath.Where(e => e.Value.At < stale).Select(e => e.Key).ToList())
+                _lastSimPath.Remove(id);
+        }
+        ReportRayBudget(_pending.Count);
+        _pending.Clear();
+        foreach (var c in _carried) _pending[c.EntityId] = c;
+        Interlocked.Exchange(ref _answered, _runAsked);
+        if (_runAny) { long ended = System.Diagnostics.Stopwatch.GetTimestamp(); Tally(ended - _runBegan, ended - (_runFirstAsked != 0 ? _runFirstAsked : _runBegan)); }
+        _runSim = null; _runWorld = null;
+    }
+
+    /// <summary>No simulator (no phonon library, or OPENFPS_STEAMAUDIO_SIM=0): the hand-rolled tracer.</summary>
+    private void HandRolledRun()
+    {
+        var world = _runWorld!;
+        foreach (var kv in _pending)
+            if (HandRolledPath(world, kv.Value) is { } traced) Store(kv.Value, traced, PathProvenance.HandRolled);
+        _pending.Clear();
+        Interlocked.Exchange(ref _answered, _runAsked);
+        _runWorld = null;
+    }
+
+    // ── On the shared pool ────────────────────────────────────────────────────────────────────────
+    //
+    // With a host-started pool (WorkPool.IsStarted) the worker has no thread: its runs are one Query job, the class of
+    // "a source is answered a little later, carried meanwhile" and the answers placement polls. A step is whole runs
+    // for up to HeldRunTicks; it returns true until the queue is empty and is queued again at once, as the thread
+    // looped, and a request that arrives while nothing is queued or running queues it (EnqueueRequest). One job at a time, so the
+    // simulator and every Phonon object are used by one thread at a time, each step after the one before (the pool's
+    // lock orders them). The simulator's own numThreads was 1 already: Steam Audio runs on the calling thread.
+
+    private bool _pooled, _poolStarted;
+    private volatile bool _stopRequested;
+    private int _scheduled, _stepping;
+    private bool _saTriedOnPool;
+
+    /// <summary>The longest one step runs whole runs back to back before it yields its worker.</summary>
+    private static readonly long HeldRunTicks = System.Diagnostics.Stopwatch.Frequency * 30 / 1000;
+
+    /// <summary>True when this worker has no thread of its own: a host started the pool.</summary>
+    internal bool Pooled => _pooled;
+
+    private void Kick()
+    {
+        if (Interlocked.CompareExchange(ref _scheduled, 1, 0) != 0) return;
+        if (!OpenFPS.Native.Platform.WorkPool.Current.SubmitSteps(OpenFPS.Native.Platform.JobClass.Query, PoolStep, name: "Acoustic worker"))
+            Volatile.Write(ref _scheduled, 0);
+    }
+
+    private bool PoolStep()
+    {
+        Interlocked.Exchange(ref _stepping, 1);
+        try
+        {
+            if (_stopRequested) { Volatile.Write(ref _scheduled, 0); return false; }
+            return PoolStepInner();
+        }
+        catch (Exception ex)
+        {
+            // The thread's loop had no net here; a pool job that threw would end with the worker never queued again.
+            Serilog.Log.Warning(ex, "Acoustic worker: a run failed.");
+            _pending.Clear(); _runWorld = null; _runSim = null;
+            Interlocked.Exchange(ref _answered, Interlocked.Read(ref _asked));
+            return true;
+        }
+        finally { Volatile.Write(ref _stepping, 0); }
+    }
+
+    private bool PoolStepInner()
+    {
+        if (!_saTriedOnPool)
+        {
+            EnsureSteamAudio();
+            _saTriedOnPool = true;
+            return true;
+        }
+        // Runs follow each other within one step, as the thread looped, until the queue is empty or the step has held
+        // its worker HeldRunTicks: a run requeued alone waited behind aged Trace and Build jobs.
+        long until = System.Diagnostics.Stopwatch.GetTimestamp() + HeldRunTicks;
+        while (true)
+        {
+            switch (BeginRun())
+            {
+                case RunBegin.Idle:
+                    // Nothing waits. A request queued after the look is seen by the second one, or finds the job
+                    // unscheduled and queues it.
+                    Volatile.Write(ref _scheduled, 0);
+                    if (!_requestQueue.IsEmpty && Interlocked.CompareExchange(ref _scheduled, 1, 0) == 0) return true;
+                    return false;
+                case RunBegin.NoWorld: return true;
+            }
+            WholeRun();
+            if (_stopRequested || System.Diagnostics.Stopwatch.GetTimestamp() >= until) return true;
         }
     }
 
@@ -628,23 +822,29 @@ public class AsyncAcousticWorker : IDisposable
     // Below this visibility a source is heard from where it arrives (an edge, an opening), not through the wall.
     private const float PathRedirectVisibility = 0.5f;
 
-    /// <summary>The direct stage for every pending source, or null with no simulator.</summary>
-    private Dictionary<int, SaResult>? RunSteamAudio(IAcousticWorld world)
+    // What one run says about the pending sources, in two halves a pool job can end between: the simulator's run
+    // (the scene, the inputs, the trace), then what is read back of it (the barriers and routes). The first leaves
+    // the listener, the time and the room here for the second.
+    private Vector3 _tickListener;
+    private long _tickNow;
+    private int _tickHereRegion;
+
+    /// <summary>The simulator's run for every pending source: false with no simulator, no scene or no listener.</summary>
+    private bool SolveDirect(IAcousticWorld world)
     {
-        if (!_saEnabled || _saSim == null) return null;
+        if (!_saEnabled || _saSim == null) return false;
         try
         {
             RebuildSceneIfNeeded(world);
             if (_saScene == null || !_saScene.IsBuilt)
             {
                 ReportSimTickFailure("the Steam Audio scene is not built");
-                return null;
+                return false;
             }
 
             long now = OpenFPS.Sound.AudioClockStamps.StampMs(_clock);
             Vector3 listener = default;
             bool haveListener = false;
-            int blocked = 0, viaEdge = 0, reflections = 0;
             // More asked about than the pool holds: the first SaMaxSources in line are served, the line
             // starting with last tick's turned-away, and a source held by someone further back is lent.
             // With every source keeping its own, the same sixteen of eighty were turned away for good and
@@ -685,7 +885,7 @@ public class AsyncAcousticWorker : IDisposable
                 _staged.Add(kv.Key);
                 _saLastSeen[kv.Key] = now;
             }
-            if (!haveListener) return null;   // nothing pending; not a degradation
+            if (!haveListener) return false;   // nothing pending; not a degradation
             // The traced reverb runs its own trace on its own thread; the region tells it when you have gone
             // into another room, so its averaged tail starts again.
             int hereRegion = _acoustics.GetRegionAt(world, listener);
@@ -693,7 +893,25 @@ public class AsyncAcousticWorker : IDisposable
 
             _saSim.SetListener(listener);
             _saSim.Run();
+            _tickListener = listener; _tickNow = now; _tickHereRegion = hereRegion;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            ReportSimTickFailure($"the simulation threw: {ex.Message}");
+            return false;
+        }
+    }
 
+    /// <summary>What the run found for each pending source that was staged in it, or null when there was no run.</summary>
+    private Dictionary<int, SaResult>? ReadResults(IAcousticWorld world)
+    {
+        try
+        {
+            Vector3 listener = _tickListener;
+            long now = _tickNow;
+            int hereRegion = _tickHereRegion;
+            int blocked = 0, viaEdge = 0, reflections = 0;
             // The worker's one dictionary, cleared: its answers are copied out before the next tick.
             var results = _simResults;
             results.Clear();
@@ -705,7 +923,7 @@ public class AsyncAcousticWorker : IDisposable
                 // Only what was staged this tick. Every source in the pool is traced every run from the inputs
                 // it last had, so one held but not staged reads back an answer from where it was then.
                 if (!_staged.Contains(kv.Key) || !_saSources.TryGetValue(kv.Key, out var src)) continue;
-                var direct = _saSim.GetResult(src);
+                var direct = _saSim!.GetResult(src);
                 // Steam Audio's faces each carry their solid's panel figure, so a line into a floor slab by its
                 // edge paid 15 cm of concrete crossed face to face where it ran through nearly a metre of it.
                 // The panel model's figure for what the line runs through, as a share of the panels' own
@@ -1608,8 +1826,16 @@ public class AsyncAcousticWorker : IDisposable
         if (_stopped) return _stoppedClean;
         _stopped = true;
         _cts.Cancel();
+        _stopRequested = true;
         _requested.Set();
         bool ok = OpenFPS.Audio.Core.Shutdown.Join(_workerThread, "AcousticWorkerThread", waitMs == int.MaxValue ? Timeout.Infinite : waitMs);
+        // A pool job in a step finishes it; one not yet running finds the stop first and touches nothing.
+        if (_pooled)
+        {
+            var waited = System.Diagnostics.Stopwatch.StartNew();
+            while (Volatile.Read(ref _stepping) != 0 && (waitMs == int.MaxValue || waited.ElapsedMilliseconds < waitMs)) Thread.Sleep(1);
+            if (Volatile.Read(ref _stepping) != 0) { ok = false; Serilog.Log.Warning("Audio shutdown: the acoustic worker's pool job did not stop within {Ms} ms.", waitMs); }
+        }
         // Both touch scenes: the scene build and the rebuild handed to the tracers.
         ok &= OpenFPS.Audio.Core.Shutdown.Wait(_doorBuild, "Scene build", waitMs == int.MaxValue ? Timeout.Infinite : waitMs);
         _stoppedClean = ok;

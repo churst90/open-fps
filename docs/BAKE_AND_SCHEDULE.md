@@ -180,6 +180,26 @@ between a baked and a live answer is a number this plan measures and a guard hol
   main 7, 1, 1 and branch 1, 7, 1; 30 s main 7, 6, 5 and branch 2, 3, 5; starves 0 on both sides but one main run (4);
   busy street starves 0, tail late 0, TailWorker 0.43, 0.25, 0.24 cores on main and 0.26, 0.25, 0.29 on the branch.
   Wire hash (1d7a2452ef53) and door fingerprint do not move.
+  *Stage 1, step 8 as built.* The acoustic worker (`AsyncAcousticWorker`) has no thread of its own when a host started
+  the pool: its runs are one Query job, queued when a request arrives and nothing is queued or running, queued again
+  while requests wait, and never queued twice, so the simulator and every Phonon object are used by one thread at a
+  time. A step runs whole runs back to back for up to 30 ms, then yields its worker. The first build cut each run into
+  its parts (begin, solve, read, answers in 2 ms chunks, finish), one to a step: on the busy street the worker then
+  managed 436 to 482 runs in 40 s against main's 2591 to 2995 and its answers were 159 to 177 ms old on average against
+  20 to 25, because a step requeued alone waited behind Trace and Build jobs that had aged past their limit and so
+  outranked Query. The cut bought nothing: a Query job never runs on a floor worker, so no Mix job waits for it. Niceness
+  was not the cause (the pool at nice 0 was no faster). The simulator's numThreads was 1 already; Steam Audio's own 15
+  helper threads are the same on both sides, only the worker's thread is gone. With no pool started the thread runs
+  as before, so stored streams are equal to the bit. Measured in the Release lab, `--busy-street sec=40 warm=15
+  graphics=cpu hour=12`, 12 CPUs under taskset, interleaved against main 77cad84c with the same counters: answer age
+  on average 34, 25, 33 and 36 ms on the branch and 22, 25, 26 and 30 ms on main (at most 160 to 5126 and 206 to 427 ms;
+  the 5126 ms run also had 11 late Mix jobs and fewer Mix jobs done, a disturbed run), runs 1740, 2444, 1952 and 1840
+  against 2891, 2546, 2429 and 2188; Mix jobs late 11, 0, 0, 0 against 0, 0, 0, 5, Trace and Build never late. At 17
+  workers (OPENFPS_POOL_CORES=17, all 24 CPUs): answer age 64 ms on the branch and 97 ms on main, Mix late 3 and 2 of
+  about 376,000. The agent's `--city-load` runs on the cut build (three each, 8 s and 30 s) were no worse in mixer late
+  blocks or starves. So with eight workers the answers are about 6 ms older on average, a third of a frame at 60 frames
+  a second, and with seventeen they are fresher than main's. Not yet heard (decision 6: heard on the busy street).
+  Wire hash (1d7a2452ef53) and door fingerprint do not move.
 - **Stage 2, significance and budgets.** Parts 2 and 3. Done when a crowded street holds placement at its rate by
   tracing quiet sources less often, logged. The engines shed too (decision 5): over budget, the least significant
   synthesised engines go to their tables, never one within 6 dB of the loudest at the ear and never the player's own car,

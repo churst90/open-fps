@@ -439,6 +439,7 @@ public static class BusyStreetSpike
                         // What the warm-up cost is left out of the thread table and the probes.
                         threadsAtWarm = ThreadCpu.Read();
                         OpenFPS.Audio.SteamAudio.TracedEchoes.ResetStats();
+                        OpenFPS.Audio.Acoustics.AsyncAcousticWorker.ResetStats();
                         warmedAt = now;
                         allocAtWarm = GC.GetTotalAllocatedBytes(precise: false);
                         gen0AtWarm = GC.CollectionCount(0); gen1AtWarm = GC.CollectionCount(1); gen2AtWarm = GC.CollectionCount(2);
@@ -522,6 +523,9 @@ public static class BusyStreetSpike
                 double echoWindow = Math.Max(1e-9, clock.Elapsed.TotalSeconds - warmedAt);
                 Say($"traced echoes: {echoes.Runs} traces in {echoWindow:F0} s, {echoes.BusySeconds / echoWindow:F2} cores of thread time, "
                   + $"answer age {echoes.MeanAgeMs:F0} ms on average, {echoes.MaxAgeMs:F0} ms at most (due to finished)");
+                var acoustic = OpenFPS.Audio.Acoustics.AsyncAcousticWorker.Stats();
+                Say($"acoustic worker: {acoustic.Runs} runs in {echoWindow:F0} s, {acoustic.BusySeconds / echoWindow:F2} cores of run time, "
+                  + $"answer age {acoustic.MeanAgeMs:F0} ms on average, {acoustic.MaxAgeMs:F0} ms at most (oldest request of a run to its answers stored)");
                 var alive = ThreadCpu.Alive();
                 Say($"threads alive: {alive.Total} ({alive.ByName})");
                 var pool = OpenFPS.Native.Platform.WorkPool.Current;
