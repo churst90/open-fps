@@ -71,6 +71,7 @@
   then an open field, and fail without the fix. `--clap-city from=x,y,z delay=s` claps after arriving from elsewhere. Every
   traced tail and late field changes from what was heard on 12-13, which was the frozen one. Wire hash and door fingerprint
   do not move.
+  Heard good in the game by Cody on 2026-12-15, with the tail past two seconds, the leak fix and the doors that shut again.
 - **Maps nobody is on sleep, and gunfire no longer stalls the server (2026-12-14, server, docs/SERVER_PLAN.md batch 2).**
   Cody: "maps with no one on them probably shouldn't even get updates". Every map was stepped every tick, three of the four
   empty (albany_or alone holds 54,149 entities). Now a map is stepped for its first five seconds, so its one-off work is done

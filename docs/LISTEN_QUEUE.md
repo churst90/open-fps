@@ -384,16 +384,6 @@ Rendered files in ~/openfps-listen, each folder with a README.txt saying what to
 ## Listen in the game
 Built and measured, not heard in the game. Restart the server and update the client first. The /tp spots
 here are checked to stand on (docs/LISTENING_SPOTS.md).
-- Every room's reverb tail is its own again (2026-12-14, `TracedReverb.Adopt`). Cody heard the same low reverb everywhere:
-  the session's first trace played in every room. On the city, clap or talk at `/tp 60.0 109.6 0.1` (City Hall lobby,
-  long), `/tp 47.0 111.6 0.1` (the office, dry), `/tp 60.0 122.0 0.2` (the street, almost none) and `/tp 15.2 157.1 0.1`
-  (Selby House lobby), walking from one to the next: the tail should change within a second or two of arriving. All
-  four checked with AudioLab --walk-pair ears=.
-  Added 2026-12-14 (`reverb-tail-length`): the hall's tail now goes on past two seconds at its own decay, to about
-  4 s (-75..-84 dB at 2 s, -94..-102 at 3 s, where it was silent from 2.0 s). Clap in the hall lobby and listen
-  for it dying away rather than stopping; the office and the street should sound as they did. In Selby House
-  lobby (a short-free-path room whose trace falls at about 1 s) the tail now goes on too, 20 to 25 dB lower than the
-  hall's: that one is a render change to listen to.
 - A hand reaches through no wall (2026-12-10, `HandReach`). On the city, `/tp -31.5 -25.35 0.1` is outside the west wall
   of Marlow Tower, 1.4 m from a ground-floor flat's gas hob through the wall: nothing is named there now, where
   "Gas hob" was. Then `/tp -29.4 -25.35 0.1` is in that flat's kitchen: "Gas hob" is named, and facing west E lights
