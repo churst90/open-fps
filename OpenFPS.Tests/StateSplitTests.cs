@@ -18,6 +18,7 @@ public class StateSplitTests
     private static ServerStateUpdate Whole(int count) => new()
     {
         Tick = 1234, LastProcessedSequenceId = 99, RidingEntityId = 5858, RidingControls = true,
+        Held = true, PushingEntityId = 8874,
         States = Enumerable.Range(0, count).Select(i => new EntityState
         {
             EntityId = 1000 + i,
@@ -32,10 +33,14 @@ public class StateSplitTests
     {
         var whole = Whole(10);
         var piece = NetworkService.Piece(whole, new byte[] { 1, 2, 3 });
+        var unset = new ServerStateUpdate();
 
         foreach (var f in typeof(ServerStateUpdate).GetFields(BindingFlags.Public | BindingFlags.Instance))
         {
             if (f.Name is nameof(ServerStateUpdate.States) or nameof(ServerStateUpdate.Packed)) continue;
+            // A field left at its default in Whole would pass however Piece treats it: PushingEntityId did, and
+            // a cart was let go every packet on the city.
+            Assert.False(Equals(f.GetValue(whole), f.GetValue(unset)), $"Whole leaves {f.Name} at its default; give it a value");
             Assert.True(Equals(f.GetValue(whole), f.GetValue(piece)), $"{f.Name} was not carried into the piece");
         }
         foreach (var p in typeof(ServerStateUpdate).GetProperties(BindingFlags.Public | BindingFlags.Instance))

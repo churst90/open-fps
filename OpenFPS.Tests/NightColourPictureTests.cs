@@ -1,4 +1,5 @@
 using System.Numerics;
+using OpenFPS.Astronomy;
 using OpenFPS.Client.Core;
 using OpenFPS.Common;
 using OpenFPS.Geometry;
@@ -147,5 +148,74 @@ public class NightColourPictureTests
             _out.WriteLine($"balance {on}: EV100 {ev:F2}; deck floor {Mean(rgba!, 480, 380)}, back wall {Mean(rgba!, 480, 250)}, street {Mean(rgba!, 480, 560)}");
         }
         WhiteBalance.Enabled = restore;
+    }
+
+    private static float Saturation(Vector3 c)
+    {
+        float max = MathF.Max(c.X, MathF.Max(c.Y, c.Z));
+        float min = MathF.Min(c.X, MathF.Min(c.Y, c.Z));
+        return max > 0f ? (max - min) / max : 0f;
+    }
+
+    /// <summary>
+    /// A lamp-lit green card and a dark green card in one moonlit view (docs/GRAPHICS.md, "Night colour, as built
+    /// (2026-12-15)"): Filament's grading is looked up per pixel after exposure, so the dark card loses saturation
+    /// while the lamp-lit one keeps most of its own. With the adaptation off both cards keep their colour.
+    /// </summary>
+    [GraphicsFact]
+    public void A_lamp_lit_card_keeps_more_chroma_than_a_dark_card_in_moonlight()
+    {
+        const int W = 960, H = 600;
+        var full = Moon.NextPhase(new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc), MoonPhase.Full);
+        var light = ClientGraphicsSystem.LightAt(0f, full.DayOfYear);
+        for (int h = 0; h < 24; h++)
+        {
+            var at = ClientGraphicsSystem.LightAt(h, full.DayOfYear);
+            if (at.MoonIsTheLight && at.MoonTo.Y > light.MoonTo.Y) light = at;
+        }
+        Assert.True(light.MoonIsTheLight && light.MoonTo.Y > 0.2f, $"a high full moon lights the scene: {light}");
+        var under = new Vector3(-3f, 0f, 1f);
+        var eye = new Vector3(-3f, 4.5f, -3.5f);
+        var forward = Vector3.Normalize(under - eye);
+        var seen = new Dictionary<bool, byte[]>();
+        bool restore = NightColour.Enabled;
+        try
+        {
+            foreach (bool on in new[] { false, true })
+            {
+                NightColour.Enabled = on;
+                byte[]? rgba = Renderer.Picture(W, H, scene =>
+                {
+                    ClientGraphicsSystem.Build(scene, light, world: null, eye: eye, forward: forward);
+                    var (gp, gn, gi) = GShapes.Box(new Vector3(80f, 0.1f, 80f));
+                    scene.Place(scene.Mesh(gp, gn, gi, baseColor: new Vector3(0.5f, 0.5f, 0.5f), roughness: 0.9f, metallic: 0f),
+                                new Vector3(0f, -0.05f, 0f), Quaternion.Identity);
+                    var (cp, cn, ci) = GShapes.Box(new Vector3(1.2f, 0.02f, 1.2f));
+                    var green = new Vector3(0.05f, 0.65f, 0.05f);
+                    scene.Place(scene.Mesh(cp, cn, ci, baseColor: green, roughness: 0.9f, metallic: 0f), under + new Vector3(-0.8f, 0.01f, 0f), Quaternion.Identity);
+                    scene.Place(scene.Mesh(cp, cn, ci, baseColor: green, roughness: 0.9f, metallic: 0f), under + new Vector3(0.8f, 0.01f, 0f), Quaternion.Identity);
+                    // A white lamp 1 m above the left card only: the moon lights the rest of the view.
+                    scene.Spot(0, under + new Vector3(-0.8f, 1.0f, 0f), new Vector3(0f, -1f, 0f), 8f, 0.5f, 0.8f, 4f, Vector3.One, shadows: false);
+                    scene.Camera(eye, under);
+                    scene.Glare(false);
+                }, out string error);
+                Assert.True(rgba != null, error);
+                GraphicsForTests.Keep($"night-rods-{(on ? "on" : "off")}", rgba!, W, H);
+                seen[on] = rgba!;
+            }
+        }
+        finally { NightColour.Enabled = restore; }
+
+        // The cards' middles in the 960x600 picture; first run on a card (2026-12-15): it had sampled the grey ground.
+        var litOff = Saturation(Mean(seen[false], 410, 300));
+        var darkOff = Saturation(Mean(seen[false], 548, 300));
+        var litOn = Saturation(Mean(seen[true], 410, 300));
+        var darkOn = Saturation(Mean(seen[true], 548, 300));
+        float keptLit = litOn / MathF.Max(litOff, 1e-6f);
+        float keptDark = darkOn / MathF.Max(darkOff, 1e-6f);
+        _out.WriteLine($"saturation off lit {litOff:F3} dark {darkOff:F3}; on lit {litOn:F3} dark {darkOn:F3}; kept lit {keptLit:F3} dark {keptDark:F3}");
+        Assert.True(keptLit > keptDark + 0.01f, $"the lamp-lit card keeps more chroma than the dark one: lit {keptLit:F3}, dark {keptDark:F3}");
+        Assert.True(keptLit > 0.90f, $"the lamp-lit card keeps its colour: {keptLit:F3}");
+        Assert.True(keptDark < 0.95f, $"the dark card loses its colour: {keptDark:F3}");
     }
 }

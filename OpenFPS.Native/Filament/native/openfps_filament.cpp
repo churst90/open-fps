@@ -3,6 +3,7 @@
 // Filament's (y up); the managed side turns the game's (x east, y north, z up) into them.
 
 #include <cmath>
+#include <cstdio>
 
 #include <filament/Camera.h>
 #include <filament/ColorGrading.h>
@@ -230,8 +231,13 @@ struct Graphics {
     std::deque<int32_t> toTranscode;
     int32_t transcoding = 0;
     bool stopping = false;
-    // The picture's tone curve (ofg_tone_mapper): null is Filament's own default, ACES legacy.
+    // The picture's tone curve (ofg_tone_curve) and the eye's night adaptation (ofg_night_adaptation). The grading
+    // on the post view (null is Filament's own default, ACES legacy) is built once per night step asked for.
+    int32_t toneKind = 0;
+    float toneGamma = 1.0f, toneMidPoint = 1.0f, nightAdaptation = 0.0f;
+    struct CachedGrading { float Night; ColorGrading* Grading; };
     ColorGrading* grading = nullptr;
+    std::vector<CachedGrading> gradings;
     // The picture is made in three views (see makeAdaptation): view draws the world's light into targetA with no
     // post-processing; fieldView reads it into targetL, the field the eye adapts to; post draws one triangle that lifts
     // or lowers each pixel by its field and then does everything a view's post-processing does (glare, tone curve,
@@ -786,36 +792,61 @@ OFG_API void ofg_local_adaptation(Graphics* g, int on) {
     if (g->adaptInstance) setAdaptationLaw(g);
 }
 
+// The grading table for the curve asked of toneCurve and one night-adaptation step: cached by step so returning from
+// dark into light does not build the 64-node table again. Null is Filament's own default, ACES legacy, for the
+// default curve with no toe and no rods, exactly the grading the scene had before night adaptation.
+static ColorGrading* gradingFor(Graphics* g, float night) {
+    if (g->toneKind == 0 && g->toneGamma == 1.0f && night <= 0.0f) return nullptr;
+    for (auto const& e : g->gradings) if (e.Night == night) return e.Grading;
+    ACESLegacyToneMapper aces;
+    PBRNeutralToneMapper neutral;
+    AgxToneMapper agx(AgxToneMapper::AgxLook::NONE);
+    AgxToneMapper punchy(AgxToneMapper::AgxLook::PUNCHY);
+    ToneMapper const* tones[] = { &aces, &neutral, &agx, &punchy };
+    ColorGrading::Builder b;
+    // The curve is a 3D table the picture is looked up in, 32 nodes to an axis by default, trilinear between them. The sun's
+    // aureole falls through ten stops in a few degrees, and the table's straight pieces between nodes drew its tone as
+    // rings a degree apart; the largest table Filament builds (64) halves them. It is made once, here, not per frame.
+    b.dimensions(64);
+    b.toneMapper(tones[g->toneKind]);
+    bool toe = g->toneGamma != 1.0f;
+    if (toe) b.curves(float3(g->toneGamma), float3(g->toneMidPoint), float3(1.0f));
+    // Filament's night adaptation is baked into this table and looked up per pixel after exposure: a dark pixel gets
+    // the blue shift and gain, a lamp-lit one keeps its colour (docs/GRAPHICS.md, "Night colour, as built (2026-12-15)").
+    if (night > 0.0f) b.nightAdaptation(night);
+    using Clock = std::chrono::steady_clock;
+    auto t0 = Clock::now();
+    ColorGrading* made = b.build(*g->engine);
+    double ms = std::chrono::duration<double, std::milli>(Clock::now() - t0).count();
+    std::fprintf(stderr, "openfps_filament: 64-node grading built in %.2f ms (night %.3f)\n", ms, night);
+    if (made) g->gradings.push_back({night, made});
+    return made;
+}
+
+static void setGrading(Graphics* g, ColorGrading* made) {
+    if (made == g->grading) return;
+    g->post->setColorGrading(made);
+    g->grading = made;
+}
+
 // The curve that turns the exposed light into the screen's: 0 Filament's default (ACES legacy, which crushes the
 // darks), 1 Khronos PBR Neutral, 2 AgX, 3 AgX with Filament's punchy look (more contrast and saturation). Below
 // midPoint the exposed light is first raised to shadowGamma (Filament's curves, continuous at midPoint), which lifts
-// the darks the eye still sees into; a gamma of 1 leaves the curve as it was. The view is moved off a grading before
-// it is destroyed. Returns 1 if set.
+// the darks the eye still sees into; a gamma of 1 leaves the curve as it was. A new curve destroys the gradings cached
+// for the old one; the view is moved off them first. Returns 1 if set.
 static int32_t toneCurve(Graphics* g, int32_t kind, float shadowGamma, float midPoint) {
     if (kind < 0 || kind > 3) {
         g_error = "ofg_tone_mapper: unknown tone mapper";
         return 0;
     }
-    ColorGrading* made = nullptr;
-    bool toe = shadowGamma != 1.0f;
-    if (kind != 0 || toe) {
-        ACESLegacyToneMapper aces;
-        PBRNeutralToneMapper neutral;
-        AgxToneMapper agx(AgxToneMapper::AgxLook::NONE);
-        AgxToneMapper punchy(AgxToneMapper::AgxLook::PUNCHY);
-        ToneMapper const* tones[] = { &aces, &neutral, &agx, &punchy };
-        ColorGrading::Builder b;
-        // The curve is a 3D table the picture is looked up in, 32 nodes to an axis by default, trilinear between them. The sun's
-        // aureole falls through ten stops in a few degrees, and the table's straight pieces between nodes drew its tone as
-        // rings a degree apart; the largest table Filament builds (64) halves them. It is made once, here, not per frame.
-        b.dimensions(64);
-        b.toneMapper(tones[kind]);
-        if (toe) b.curves(float3(shadowGamma), float3(midPoint), float3(1.0f));
-        made = b.build(*g->engine);
+    if (kind != g->toneKind || shadowGamma != g->toneGamma || midPoint != g->toneMidPoint) {
+        g->post->setColorGrading(nullptr);
+        for (auto const& e : g->gradings) g->engine->destroy(e.Grading);
+        g->gradings.clear();
+        g->grading = nullptr;
+        g->toneKind = kind; g->toneGamma = shadowGamma; g->toneMidPoint = midPoint;
     }
-    g->post->setColorGrading(made);
-    if (g->grading) g->engine->destroy(g->grading);
-    g->grading = made;
+    setGrading(g, gradingFor(g, g->nightAdaptation));
     return 1;
 }
 
@@ -826,6 +857,17 @@ OFG_API int32_t ofg_tone_mapper(Graphics* g, int32_t kind) {
 // The tone curve kind with its darks lifted (toneCurve).
 OFG_API int32_t ofg_tone_curve(Graphics* g, int32_t kind, float shadowGamma, float midPoint) {
     return toneCurve(g, kind, shadowGamma, midPoint);
+}
+
+// The eye's night adaptation, 0 to 1 (the quantised rod share, NightColour.Quantise): 0 is the grading exactly as
+// built without it. A value already set, or already cached from an earlier visit, rebuilds nothing. The grading
+// table is 64 nodes an axis; one build measured 7.0 to 9.2 ms pinned to 12 cores (median 7.5), under a 60 fps frame.
+OFG_API void ofg_night_adaptation(Graphics* g, float adaptation) {
+    if (!(adaptation > 0.0f)) adaptation = 0.0f;
+    if (adaptation > 1.0f) adaptation = 1.0f;
+    if (adaptation == g->nightAdaptation) return;
+    g->nightAdaptation = adaptation;
+    setGrading(g, gradingFor(g, adaptation));
 }
 
 // Asks the system's OpenGL to draw on the fast graphics card (NVIDIA's PRIME render offload) when there is one:
@@ -2263,7 +2305,9 @@ OFG_API void ofg_destroy(Graphics* g) {
     g->engine->destroyCameraComponent(g->cameraEntity);
     EntityManager::get().destroy(g->cameraEntity);
     g->post->setColorGrading(nullptr);
-    if (g->grading) g->engine->destroy(g->grading);
+    for (auto const& e : g->gradings) g->engine->destroy(e.Grading);
+    g->gradings.clear();
+    g->grading = nullptr;
     for (Entity e : {g->fieldTriangle, g->postTriangle}) {
         (e == g->fieldTriangle ? g->fieldScene : g->postScene)->remove(e);
         g->engine->destroy(e);

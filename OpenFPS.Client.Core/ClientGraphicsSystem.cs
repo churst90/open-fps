@@ -151,9 +151,12 @@ public sealed class ClientGraphicsSystem
     // adapts it; the render thread only sets it on the camera.
     private double _exposureEv = double.NaN, _exposureAt = double.NaN;
     private float _exposure = float.NaN;
-    // The eye's chromatic adaptation: moved with the exposure, applied when it is a new matrix.
+    // The eye's chromatic adaptation and its rod share in low light: moved with the exposure, sent when they change.
     private readonly WhiteBalance.Adaptation _adapted = new();
+    private readonly NightColour.Adaptation _night = new();
     private float[]? _white, _whiteApplied;
+    private double _nightColour;
+    private float _nightStep, _nightApplied;
 
     // The share of the sky the camera sees (step 5), by rays over the world off the render thread, kept while the
     // eye stays within a metre and the world unchanged.
@@ -380,6 +383,7 @@ public sealed class ClientGraphicsSystem
         // Until a renderer says how high its picture is, no rain field is built.
         _pictureHeight = 0;
         _appliedWithout = LightParts.None;
+        _nightApplied = 0f;
         _skyTakenOut = false;
         _firesStale = false;
     }
@@ -753,7 +757,7 @@ public sealed class ClientGraphicsSystem
         return string.Create(CultureInfo.InvariantCulture,
             $"exposure {mode}, world day {Volatile.Read(ref _timeBase)?.Day ?? AirLayers.EquinoxDay}; sky {skyLux:G3} lux, sun {light.SunLux:G3}, moon {light.MoonLux:G3} (up {light.MoonTo.Y > 0f}); "
             + $"lamps {lit.EyeLux:G3} lux at the eye, pools in sight {lit.PoolLux:G3} lux, fires {fireLux:G3}; sight sky {sight.Sky:F2}, ahead {sight.Ahead:F2}, gain {sight.AheadGain:F2}, "
-            + $"open {sight.OpenShare:F2}; moon is the light {light.MoonIsTheLight}, hidden light {(Volatile.Read(ref _sky) is { } cube ? HiddenLightOf(light, cube) : default)}; aimed at EV100 {target:F2}, applied {_exposureEv:F2}");
+            + $"open {sight.OpenShare:F2}; moon is the light {light.MoonIsTheLight}, hidden light {(Volatile.Read(ref _sky) is { } cube ? HiddenLightOf(light, cube) : default)}; aimed at EV100 {target:F2}, applied {_exposureEv:F2}, night colour {_nightColour:F2}, step {Volatile.Read(ref _nightStep):F3}");
     }
 
     // What the shaders take for cover at the eye, so a street lit as if roofed can be told: the wet map's top over the
@@ -1050,16 +1054,29 @@ public sealed class ClientGraphicsSystem
     {
         double skyLux = Volatile.Read(ref _sky)?.HorizontalLux ?? SkyFallbackLux(light);
         var lit = Volatile.Read(ref _lit);
-        double nearLux = lit.EyeLux + (Volatile.Read(ref _fireFrame)?.EyeLux ?? 0.0);
+        double fireLux = Volatile.Read(ref _fireFrame)?.EyeLux ?? 0.0;
+        double nearLux = lit.EyeLux + fireLux;
+        var sight = Volatile.Read(ref _sight) with { PoolLux = lit.PoolLux };
         var mode = Pictures.Exposure;
-        double target = Photometer.TargetEv100(mode, light, skyLux, nearLux, Volatile.Read(ref _sight) with { PoolLux = lit.PoolLux });
+        double target = Photometer.TargetEv100(mode, light, skyLux, nearLux, sight);
         double seconds = double.IsNaN(_exposureAt) ? 0.0 : Math.Max(0.0, now - _exposureAt);
         _exposureEv = Photometer.Adapt(_exposureEv, target, seconds, mode);
         _exposureAt = now;
         Volatile.Write(ref _exposure, (float)_exposureEv);
-        var (white, whiteLux) = WhiteOf(light, skyLux, lit, Volatile.Read(ref _fireFrame)?.EyeLux ?? 0.0, Volatile.Read(ref _sight));
+        var (white, whiteLux) = WhiteOf(light, skyLux, lit, fireLux, sight);
         Volatile.Write(ref _white, _adapted.Step(white, whiteLux, seconds));
+        double night = _night.Step(Photometer.Lux(light, skyLux, nearLux, sight) / Math.PI, seconds);
+        _nightColour = night;
+        Volatile.Write(ref _nightStep, NightColour.Amount(night));
     }
+
+    /// <summary>
+    /// The night adaptation step the scene is sent for this light: the eye's rod share times NightColour.Share,
+    /// quantised to the grading table's steps, 0 by day and above the mesopic range (docs/GRAPHICS.md, "Night colour,
+    /// as built (2026-12-15)").
+    /// </summary>
+    internal static float NightStep(SkyLight light, double skyLux, double lampLux, Photometer.Sight? sight)
+        => NightColour.Amount(NightColour.Strength(Photometer.Lux(light, skyLux, lampLux, sight) / Math.PI));
 
     /// <summary>
     /// The light the eye is adapted to in this view and its lux (<see cref="WhiteBalance.OfView"/>): the daylight the exposure
@@ -1179,6 +1196,8 @@ public sealed class ClientGraphicsSystem
         }
         if (!float.IsNaN(Volatile.Read(ref _exposure))) scene.ExposureEv100(Volatile.Read(ref _exposure));
         if (Volatile.Read(ref _white) is { } white && !ReferenceEquals(white, _whiteApplied) && scene.ChromaticAdaptation(white)) _whiteApplied = white;
+        float night = Volatile.Read(ref _nightStep);
+        if (night != _nightApplied && scene.NightAdaptation(night)) _nightApplied = night;
         if (Volatile.Read(ref _light) is not { } light) return;
         // A term taken out or put back has what it draws sent again.
         var without = Pictures.Without;
@@ -2133,12 +2152,14 @@ public sealed class ClientGraphicsSystem
                 Serilog.Log.Warning("Graphics: the fires were refused: {Why}", why);
             scene.FiresLook(0f, FireLight.Colour);
         }
-        float ev = (float)Photometer.TargetEv100(mode, light, sky.HorizontalLux, lit.EyeLux + (fires?.EyeLux ?? 0.0),
-                                                  world == null ? null : SkyView.SightOf(world, eye, light, forward, sky.HorizontalLux) with { PoolLux = lit.PoolLux });
-        scene.ExposureEv100(ev);
         var view = world == null ? null : SkyView.SightOf(world, eye, light, forward, sky.HorizontalLux);
-        var (white, whiteLux) = WhiteOf(light, sky.HorizontalLux, lit, fires?.EyeLux ?? 0.0, view ?? Photometer.Sight.Open);
+        var sight = view is null ? null : view with { PoolLux = lit.PoolLux };
+        double fireLux = fires?.EyeLux ?? 0.0;
+        float ev = (float)Photometer.TargetEv100(mode, light, sky.HorizontalLux, lit.EyeLux + fireLux, sight);
+        scene.ExposureEv100(ev);
+        var (white, whiteLux) = WhiteOf(light, sky.HorizontalLux, lit, fireLux, sight ?? Photometer.Sight.Open);
         scene.ChromaticAdaptation(WhiteBalance.Rows(white, WhiteBalance.Degree(whiteLux)));
+        scene.NightAdaptation(NightStep(light, sky.HorizontalLux, lit.EyeLux + fireLux, sight));
         scene.SkyCube(sky.Size, sky.Faces, sky.RadianceSh, aureole: sky.Aureole);
         scene.HiddenLight(HiddenLightOf(light, sky));
         ApplyQuality(scene, Pictures.Knobs(Pictures.Quality));
