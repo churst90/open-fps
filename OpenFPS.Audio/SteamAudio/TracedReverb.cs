@@ -630,7 +630,7 @@ internal sealed class TracedReverb : IDisposable
         // The first trace of the process, and every one in the lab's comparison, reads the one handle both ways.
         if (LabCheckBoth && CaptureChannels != null || IrSpectrum.ClaimFirstCheck(ref _firstCheckTaken))
             return ReadChecked(ref prm, need);
-        if (ReadSpectrum(prm.ir, need)) return _readBack;
+        if (ReadSpectrum(prm.ir, need)) { Adopt(ref prm); return _readBack; }
         return ReadConvolved(ref prm, need);
     }
 
@@ -713,6 +713,36 @@ internal sealed class TracedReverb : IDisposable
         return true;
     }
 
+    /// <summary>The private effect that reads a result back by convolution, or that adopts it (<see cref="Adopt"/>).
+    /// Tracer thread.</summary>
+    private bool EnsureExtractEffect()
+    {
+        if (_extractEffect != IntPtr.Zero) return true;
+        var au = new Phonon.IPLAudioSettings { samplingRate = SampleRate, frameSize = FrameSize };
+        var es = new Phonon.IPLReflectionEffectSettings { type = Phonon.IPL_REFLECTIONEFFECTTYPE_CONVOLUTION, irSize = IrSize, numChannels = Channels };
+        if (Phonon.iplReflectionEffectCreate(Context, ref au, ref es, out _extractEffect) != Phonon.IPL_STATUS_SUCCESS)
+        { _extractEffect = IntPtr.Zero; return false; }
+        Phonon.iplAudioBufferAllocate(Context, 1, FrameSize, ref _extractIn);
+        Phonon.iplAudioBufferAllocate(Context, Channels, FrameSize, ref _extractOut);
+        _extractMono = new float[FrameSize];
+        _extractInter = new float[FrameSize * Channels];
+        return true;
+    }
+
+    /// <summary>Takes the result just read off the handle's ready buffer, so the next trace lands there. The
+    /// simulator hands a result over in three buffers and only an effect applying it moves them on: a direct read
+    /// (IrSpectrum) of a reader no stage plays stayed on the first trace of the session, and every room played that
+    /// one tail (2d93a883). One block of silence is enough, and it comes after the read, never before: an Apply
+    /// hands back what the effect held, one trace old. Tracer thread.</summary>
+    private bool Adopt(ref Phonon.IPLReflectionEffectParams prm)
+    {
+        if (!EnsureExtractEffect()) return false;
+        Array.Clear(_extractMono);
+        Phonon.iplAudioBufferDeinterleave(Context, _extractMono, ref _extractIn);
+        Phonon.iplReflectionEffectApply(_extractEffect, ref prm, ref _extractIn, ref _extractOut, IntPtr.Zero);
+        return true;
+    }
+
     /// <summary>
     /// The omnidirectional channel read back through a private convolution: warmed on silence (an effect
     /// crossfades a new IR in over its first block), then one impulse. It costs its partitions squared, so this
@@ -721,17 +751,7 @@ internal sealed class TracedReverb : IDisposable
     private float[]? ReadConvolved(ref Phonon.IPLReflectionEffectParams prm, int need)
     {
         int frame = FrameSize, ch = Channels, frames = IrSize / frame;
-        if (_extractEffect == IntPtr.Zero)
-        {
-            var au = new Phonon.IPLAudioSettings { samplingRate = SampleRate, frameSize = frame };
-            var es = new Phonon.IPLReflectionEffectSettings { type = Phonon.IPL_REFLECTIONEFFECTTYPE_CONVOLUTION, irSize = IrSize, numChannels = ch };
-            if (Phonon.iplReflectionEffectCreate(Context, ref au, ref es, out _extractEffect) != Phonon.IPL_STATUS_SUCCESS)
-            { _extractEffect = IntPtr.Zero; return null; }
-            Phonon.iplAudioBufferAllocate(Context, 1, frame, ref _extractIn);
-            Phonon.iplAudioBufferAllocate(Context, ch, frame, ref _extractOut);
-            _extractMono = new float[frame];
-            _extractInter = new float[frame * ch];
-        }
+        if (!EnsureExtractEffect()) return null;
         Phonon.iplReflectionEffectReset(_extractEffect);
         var w = _readBack!;
         Array.Clear(_lateCov);

@@ -1,6 +1,16 @@
 # Changes
 
 ## 2026-12-14
+- **Every room's reverb tail is its own again (2026-12-14, client audio).** Cody: "the reverb sounds identical no matter where I
+  go". Since 2d93a883 (12-13) the traced tail was read straight off the simulator's handle, which hands results over in three
+  buffers and moves on only when an effect applies it. The listener's tracer and the per-source late fields have no stage
+  effect, so after the first read every later trace read the same buffer and every room played the session's first tail; only
+  the reverb time and enclosure sends changed. Now each direct read is followed by one block of silence through the reader's
+  private effect (about 0.1 ms beside the 7.5 ms read, against 111 ms for the convolution). In the lab the office after the
+  hall played the hall's tail (-40, -47, -55 dB at 0.4, 0.8, 1.2 s); now its own (-63, -82, -90 dB). Two tests trace a room,
+  then an open field, and fail without the fix. `--clap-city from=x,y,z delay=s` claps after arriving from elsewhere. Every
+  traced tail and late field changes from what was heard on 12-13, which was the frozen one. Wire hash and door fingerprint
+  do not move.
 - **Maps nobody is on sleep, and gunfire no longer stalls the server (2026-12-14, server, docs/SERVER_PLAN.md batch 2).**
   Cody: "maps with no one on them probably shouldn't even get updates". Every map was stepped every tick, three of the four
   empty (albany_or alone holds 54,149 entities). Now a map is stepped for its first five seconds, so its one-off work is done
