@@ -15,6 +15,7 @@ using OpenFPS.Sound;
 using OpenFPS.Acoustics;
 using OpenFPS.Models;
 using OpenFPS.Materials;
+using Xunit.Abstractions;
 
 namespace OpenFPS.Tests;
 
@@ -26,6 +27,10 @@ namespace OpenFPS.Tests;
 /// </summary>
 public class ServerHolesTests
 {
+    private readonly ITestOutputHelper _o;
+
+    public ServerHolesTests(ITestOutputHelper o) => _o = o;
+
     // ── The despawn protocol ────────────────────────────────────────────────────────────────────
 
     [Fact]
@@ -581,6 +586,38 @@ public class ServerHolesTests
         int defAt = sent.FindIndex(m => m is EntityDefinition d && d.EntityId == talker.Id);
         int eventAt = sent.FindIndex(m => m is WorldAudioEvent);
         Assert.True(defAt >= 0 && eventAt > defAt, "the talker must arrive whole before the first word");
+    }
+
+    [Fact]
+    public void SendFramesAreWrittenIntoAReusedPooledBuffer()
+    {
+        var message = new ServerStateUpdate { Tick = 7, Packed = new byte[900] };
+        const int frames = 1000;
+        _ = MemoryPackSerializer.Serialize<IMessage>(message);
+        var writer = new PooledBufferWriter();
+        NetworkService.SerializeFrame(message, writer);
+        writer.Reset();
+        long oldBefore = GC.GetAllocatedBytesForCurrentThread();
+        int oldSize = 0;
+        for (int i = 0; i < frames; i++) oldSize = MemoryPackSerializer.Serialize<IMessage>(message).Length;
+        long oldAllocated = GC.GetAllocatedBytesForCurrentThread() - oldBefore;
+
+        NetworkService.SerializeFrame(message, writer);
+        writer.Reset();
+        long newBefore = GC.GetAllocatedBytesForCurrentThread();
+        int newSize = 0;
+        for (int i = 0; i < frames; i++)
+        {
+            writer.Reset();
+            NetworkService.SerializeFrame(message, writer);
+            newSize = writer.WrittenSpan.Length;
+        }
+        long newAllocated = GC.GetAllocatedBytesForCurrentThread() - newBefore;
+        _o.WriteLine($"send frame {oldSize} bytes: old {oldAllocated} bytes allocated over {frames}, pooled {newAllocated} bytes");
+        Assert.Equal(oldSize, newSize);
+        Assert.True(oldAllocated >= frames * 900L, $"old path allocated only {oldAllocated}");
+        Assert.True(newAllocated <= 512, $"pooled path allocated {newAllocated} bytes over {frames} frames");
+        writer.Dispose();
     }
 
     // ── Fixtures ────────────────────────────────────────────────────────────────────────────────

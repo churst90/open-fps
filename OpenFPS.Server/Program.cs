@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using MemoryPack;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using LiteNetLib;
@@ -341,6 +340,8 @@ public class GameServer
         player.Team = team;
         SyncAudioComponent(session.Entity.Id);
     }
+
+    private readonly List<LiteNetLib.NetPeer> _voicePeers = new();
 
     /// <summary>The map's hearing graph, made lazily for a test rig and by Start for the server.</summary>
     internal OpenFPS.Acoustics.Hearing? HearingFor(string mapId)
@@ -972,7 +973,7 @@ public class GameServer
                 Vector3 sourceEar = world.Get<Transform>(senderSession.Entity).Position
                                   + new Vector3(0f, PedestrianSpeech.EarHeight, 0f);
                 var hearing = HearingFor(senderSession.CurrentMapId);
-                byte[]? frame = null;
+                _voicePeers.Clear();
                 foreach (var s in _sessions.GetAllSessions())
                 {
                     if (s.ConnectionId == id) continue;
@@ -983,12 +984,15 @@ public class GameServer
                     Vector3 listenerEar = world.Get<Transform>(s.Entity).Position
                                         + new Vector3(0f, PedestrianSpeech.EarHeight, 0f);
                     if (!Perception.VoiceAudible(hearing, senderSession.Entity.Id, sourceEar, listenerEar)) continue;
-                    frame ??= MemoryPackSerializer.Serialize<IMessage>(req);
-                    _network.SendSerialized(peer, frame, LiteNetLib.DeliveryMethod.Unreliable);
-                    relayed++;
+                    _voicePeers.Add(peer);
+                }
+                if (_voicePeers.Count > 0)
+                {
+                    _network.SendMessageToPeers(req, _voicePeers, LiteNetLib.DeliveryMethod.Unreliable);
+                    _network.Flush();
+                    relayed = _voicePeers.Count;
                 }
             }
-            if (relayed > 0) _network.Flush();
             NoteVoice(senderSession, req.OpusData.Length, relayed);
         });
     }

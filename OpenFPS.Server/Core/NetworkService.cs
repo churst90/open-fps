@@ -1,4 +1,5 @@
 using OpenFPS.Geometry;
+using System.Buffers;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
@@ -81,18 +82,49 @@ public class NetworkService : INetEventListener
     /// </summary>
     public void Flush() => _netManager.TriggerUpdate();
 
+    [ThreadStatic] private static PooledBufferWriter? _sendWriter;
+    private static PooledBufferWriter SendWriter => _sendWriter ??= new PooledBufferWriter();
+
+    /// <summary>Writes a message into a reusable pooled frame buffer, the one path every send uses.</summary>
+    internal static void SerializeFrame(IMessage message, IBufferWriter<byte> writer)
+        => MemoryPackSerializer.Serialize<IMessage, IBufferWriter<byte>>(writer, message);
+
     /// <summary>Sends one message; returns its size in bytes (0 if it could not be sent).</summary>
     public int SendMessage(NetPeer peer, IMessage message, DeliveryMethod deliveryMethod)
     {
         try
         {
-            byte[] data = MemoryPackSerializer.Serialize<IMessage>(message);
-            peer.Send(data, deliveryMethod);
-            return data.Length;
+            var writer = SendWriter;
+            writer.Reset();
+            SerializeFrame(message, writer);
+            int length = writer.WrittenSpan.Length;
+            peer.Send(writer.WrittenSpan, deliveryMethod);
+            return length;
         }
         catch (Exception ex)
         {
             Log.Error(ex, "FAILED to serialize/send message of type {Type} to peer {Id}", message.GetType().Name, peer.Id);
+            return 0;
+        }
+    }
+
+    /// <summary>Writes one frame once into the reusable buffer and sends it to every peer in
+    /// <paramref name="peers"/>; returns the frame's size in bytes.</summary>
+    public int SendMessageToPeers(IMessage message, IReadOnlyList<NetPeer> peers, DeliveryMethod deliveryMethod)
+    {
+        if (peers.Count == 0) return 0;
+        try
+        {
+            var writer = SendWriter;
+            writer.Reset();
+            SerializeFrame(message, writer);
+            var span = writer.WrittenSpan;
+            foreach (var peer in peers) peer.Send(span, deliveryMethod);
+            return span.Length;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "FAILED to serialize/send message of type {Type} to {Count} peer(s)", message.GetType().Name, peers.Count);
             return 0;
         }
     }
@@ -124,12 +156,15 @@ public class NetworkService : INetEventListener
         try
         {
             int max = peer.GetMaxSinglePacketSize(deliveryMethod);
+            var writer = SendWriter;
             foreach (var piece in Pieces(update, max))
             {
-                byte[] data = MemoryPackSerializer.Serialize<IMessage>(piece);
-                PerfProbe.Count("net.state-bytes", data.Length);
+                writer.Reset();
+                SerializeFrame(piece, writer);
+                int length = writer.WrittenSpan.Length;
+                PerfProbe.Count("net.state-bytes", length);
                 PerfProbe.Count("net.state-packets");
-                peer.Send(data, deliveryMethod);
+                peer.Send(writer.WrittenSpan, deliveryMethod);
             }
         }
         catch (Exception ex)
@@ -317,5 +352,54 @@ public class NetworkService : INetEventListener
         if (connectedNow >= MaxPeers) return $"the server has {MaxPeers} connections";
         if (fromThisAddress >= MaxPeersPerAddress) return $"{MaxPeersPerAddress} connections are already open from there";
         return null;
+    }
+}
+
+/// <summary>A growable byte buffer used for one outgoing frame at a time; its array is rented once and
+/// reused for later messages, returning the old one to the pool when it grows.</summary>
+internal sealed class PooledBufferWriter : IBufferWriter<byte>, IDisposable
+{
+    private byte[] _buffer = Array.Empty<byte>();
+    private int _written;
+
+    public ReadOnlySpan<byte> WrittenSpan => _buffer.AsSpan(0, _written);
+
+    public void Reset() => _written = 0;
+
+    public void Advance(int count)
+    {
+        if (count < 0 || _written + count > _buffer.Length)
+            throw new ArgumentOutOfRangeException(nameof(count));
+        _written += count;
+    }
+
+    public Memory<byte> GetMemory(int sizeHint = 0)
+    {
+        Ensure(sizeHint < 1 ? 1 : sizeHint);
+        return _buffer.AsMemory(_written, _buffer.Length - _written);
+    }
+
+    public Span<byte> GetSpan(int sizeHint = 0)
+    {
+        Ensure(sizeHint < 1 ? 1 : sizeHint);
+        return _buffer.AsSpan(_written, _buffer.Length - _written);
+    }
+
+    private void Ensure(int sizeHint)
+    {
+        if (_written + sizeHint <= _buffer.Length) return;
+        int wanted = Math.Max(Math.Max(sizeHint, 4096), _written + sizeHint);
+        if (_buffer.Length > 0) wanted = Math.Max(wanted, _buffer.Length * 2);
+        byte[] next = ArrayPool<byte>.Shared.Rent(wanted);
+        if (_written > 0) Buffer.BlockCopy(_buffer, 0, next, 0, _written);
+        if (_buffer.Length > 0) ArrayPool<byte>.Shared.Return(_buffer);
+        _buffer = next;
+    }
+
+    public void Dispose()
+    {
+        if (_buffer.Length > 0) ArrayPool<byte>.Shared.Return(_buffer);
+        _buffer = Array.Empty<byte>();
+        _written = 0;
     }
 }

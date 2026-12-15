@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-15
+- **Server send frames reuse a pooled buffer (2026-12-15, server, SERVER_PLAN.md "Batch 3").**
+  `NetworkService.SendMessage`, `SendStateUpdate` and voice relay write each frame into a reused
+  `PooledBufferWriter` backed by `ArrayPool<byte>.Shared` instead of allocating a new byte array per message;
+  voice frames are written once and sent to all earshot peers from that one span. Measured in
+  `SendFramesAreWrittenIntoAReusedPooledBuffer`: 1,000 936-byte state frames allocated 960,000 bytes before and 0
+  bytes after warm-up. Tests: ServerHolesTests 34, ServerHardeningTests 93, NetworkTrimTests 11, StateSplitTests 3,
+  ConnectionLifecycleTests 9, ConnectRetryTests 20, AnnouncementAndLoginTests 19, RemoteFootstepsTests 7. Wire
+  hash d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
 - **Voice chat is relayed only to listeners in earshot, one frame written and flushed once (2026-12-15,
   server, SERVER_PLAN.md "Batch 3").** A voice frame reaches same-map listeners whose ears are within the normal
   voice's 40 m reach and through walls as `ServerHearing` allows; the sender's own client still plays locally. The
