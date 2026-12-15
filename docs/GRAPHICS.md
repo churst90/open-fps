@@ -856,11 +856,13 @@ takes the blue shift.
 matt white). At the 40-degree full moon (0.31 lux) the share is 0.57, in the underpass (0.0196 lux) 0.97, at starlight
 1.00, at 1 lux 0.40, and at 20 or 40 lux lanterns and noon it is 0. `NightColour.Adaptation` moves the eye's
 luminance with `WhiteBalance.AdaptSeconds` (2 s), starting adapted on the first look. The mapping to Filament is
-`nightAdaptation = r`: Filament's parameter multiplies the rod opponent response linearly, so r weights the rods by
-exactly CIE 191's share, with no curve. The value is quantised to steps of 1/16 (`NightColour.Quantise`, nearest,
-clamped 0 to 1, 0 when `OPENFPS_NIGHT_COLOUR=off`): 1/16 is exact in a binary float, its error is at most 0.031, and
-there are at most 17 gradings to cache. A settle from 1 to 0 crosses at most 16 steps over about 7 s (the 2 s time
-constant's tail), about two builds a second while settling and none once settled.
+`nightAdaptation = r / 4` (`NightColour.Share`, `NightColour.Amount`): Filament's parameter multiplies the rod
+opponent response linearly, and Cody chose a quarter of CIE 191's share (2026-12-15) from underpass stills at a
+quarter, a half and all of it, where the bright quartile's blue over red read +14.6, +24.4 and +36.7 levels (-0.2
+off) and lamp-lit surfaces kept their colour at each. The value is quantised to steps of 1/16
+(`NightColour.Quantise`, nearest, clamped 0 to 1, 0 when `OPENFPS_NIGHT_COLOUR=off`): 1/16 is exact in a binary
+float, its error is at most 0.031, and at a quarter there are at most 5 gradings to cache (0 to 4/16). A settle from
+full rods to none crosses at most 4 steps over about 7 s (the 2 s time constant's tail), and none once settled.
 
 **C face and client.** `ofg_night_adaptation(Graphics*, float)` is a new entry rather than an extra argument to
 `ofg_tone_curve`, so an older Windows library lacking it is caught by `EntryPointNotFoundException` and keeps drawing
@@ -876,7 +878,7 @@ lab accepts `nightcolour=off`.
 **Measured build cost.** One 64-node grading build on Filament 1.81.1's NOOP engine (the same `ColorGrading::Builder`
 calls as `gradingFor`, PBR Neutral with the 0.6/0.25 toe), pinned to 12 cores, ran 15 times after warm-up: min 7.0 ms,
 median 7.5 ms, mean 8.0 ms, max 9.2 ms, comfortably under a 16 ms frame at 60 fps. The C face logs each build as
-`openfps_filament: 64-node grading built in ... ms (night ...)`. The cache holds at most 17 tables of 64^3 entries
+`openfps_filament: 64-node grading built in ... ms (night ...)`. The cache holds at most 5 tables of 64^3 entries
 (1 MiB each in Filament's integer RGB10_A2 format); an older library lacks the call and draws as before.
 
 ### Local adaptation, as built (2026-12-12)

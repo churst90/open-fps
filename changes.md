@@ -8,13 +8,13 @@
   ported table shows the effect falls with exposed value: saturated green loses 15.4 % of saturation at 0.001 and
   2.5 % at 4, blue 13.1 % to 2.2 %, red 5.8 % to 0.08 %, grey gains 3.18x luminance and 9.7x blue tint at 0.001
   against 1.04x and 0.17x at 4, so a lamp-lit pixel keeps its colour. `NightColour` keeps only CIE 191:2010's MES2
-  rod share (`Strength`, `Adaptation`, 0.005 to 5 cd/m2) as the adaptation amount r (linear in Filament's rod
-  response), quantised to exact 1/16 steps (error under 0.031, 17 cached gradings at most, at most 16 rebuilds over
-  a 7 s settle). A new `ofg_night_adaptation` entry (new symbol so an older Windows library is caught) builds or
+  rod share (`Strength`, `Adaptation`, 0.005 to 5 cd/m2); Filament takes a quarter of it (`NightColour.Share`,
+  Cody's pick from underpass stills at a quarter, a half and all of it), quantised to exact 1/16 steps (error under
+  0.031, 5 cached gradings at most, at most 4 rebuilds over a 7 s settle). A new `ofg_night_adaptation` entry (new symbol so an older Windows library is caught) builds or
   reuses the 64-node grading in a cache destroyed at shutdown; r = 0 builds exactly today's grading and the client
   sends nothing new by day. Each build measured 7.0 to 9.2 ms pinned to 12 cores (median 7.5 ms) on Filament's NOOP
   engine, under a 16 ms frame. The exposure log line ends `, night colour {r:F2}, step {q:F3}`;
-  `OPENFPS_NIGHT_COLOUR=off` and lab `nightcolour=off` turn it off. Tests: NightColour 5, picture test added (skips
+  `OPENFPS_NIGHT_COLOUR=off` and lab `nightcolour=off` turn it off. Tests: NightColour 6, picture test added (skips
   here), guards unchanged. Wire hash d66ff904e3cb and door fingerprint unchanged; no stored stream or render
   regenerated.
 - **The night's key darkens the picture instead of brightening it (2026-12-15, graphics, night-look).** Cody's hour-0

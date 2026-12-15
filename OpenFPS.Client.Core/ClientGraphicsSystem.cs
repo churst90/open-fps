@@ -1061,15 +1061,16 @@ public sealed class ClientGraphicsSystem
         Volatile.Write(ref _white, _adapted.Step(white, whiteLux, seconds));
         double night = _night.Step(Photometer.Lux(light, skyLux, nearLux, sight) / Math.PI, seconds);
         _nightColour = night;
-        Volatile.Write(ref _nightStep, NightColour.Quantise(night));
+        Volatile.Write(ref _nightStep, NightColour.Amount(night));
     }
 
     /// <summary>
-    /// The night adaptation step the scene is sent for this light: the eye's rod share quantised to the grading
-    /// table's steps, 0 by day and above the mesopic range (docs/GRAPHICS.md, "Night colour, as built (2026-12-15)").
+    /// The night adaptation step the scene is sent for this light: the eye's rod share times NightColour.Share,
+    /// quantised to the grading table's steps, 0 by day and above the mesopic range (docs/GRAPHICS.md, "Night colour,
+    /// as built (2026-12-15)").
     /// </summary>
     internal static float NightStep(SkyLight light, double skyLux, double lampLux, Photometer.Sight? sight)
-        => NightColour.Quantise(NightColour.Strength(Photometer.Lux(light, skyLux, lampLux, sight) / Math.PI));
+        => NightColour.Amount(NightColour.Strength(Photometer.Lux(light, skyLux, lampLux, sight) / Math.PI));
 
     /// <summary>
     /// The light the eye is adapted to in this view and its lux (<see cref="WhiteBalance.OfView"/>): the daylight the exposure

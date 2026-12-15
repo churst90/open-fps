@@ -206,10 +206,11 @@ public class NightColourPictureTests
         }
         finally { NightColour.Enabled = restore; }
 
-        var litOff = Saturation(Mean(seen[false], 330, 400));
-        var darkOff = Saturation(Mean(seen[false], 630, 400));
-        var litOn = Saturation(Mean(seen[true], 330, 400));
-        var darkOn = Saturation(Mean(seen[true], 630, 400));
+        // The cards' middles in the 960x600 picture; first run on a card (2026-12-15): it had sampled the grey ground.
+        var litOff = Saturation(Mean(seen[false], 410, 300));
+        var darkOff = Saturation(Mean(seen[false], 548, 300));
+        var litOn = Saturation(Mean(seen[true], 410, 300));
+        var darkOn = Saturation(Mean(seen[true], 548, 300));
         float keptLit = litOn / MathF.Max(litOff, 1e-6f);
         float keptDark = darkOn / MathF.Max(darkOff, 1e-6f);
         _out.WriteLine($"saturation off lit {litOff:F3} dark {darkOff:F3}; on lit {litOn:F3} dark {darkOn:F3}; kept lit {keptLit:F3} dark {keptDark:F3}");

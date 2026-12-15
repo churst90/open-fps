@@ -13,6 +13,12 @@ public static class NightColour
     /// <summary>The adaptation steps: 1/16 is exact in a float and leaves at most 17 gradings to cache.</summary>
     public const int Steps = 16;
 
+    /// <summary>
+    /// How much of the rod share drives Filament's night adaptation: Cody's pick (2026-12-15) from underpass stills at
+    /// a quarter, a half and all of it (blue over red in the bright quartile +14.6, +24.4 and +36.7 levels; -0.2 off).
+    /// </summary>
+    public const double Share = 0.25;
+
     /// <summary>Off for one picture (the instruments' before pictures): <see cref="Quantise(double)"/> then gives 0.</summary>
     public static bool Enabled { get; set; } = System.Environment.GetEnvironmentVariable("OPENFPS_NIGHT_COLOUR")?.ToLowerInvariant() != "off";
 
@@ -34,6 +40,9 @@ public static class NightColour
     /// step: at most 3.1 hundredths of a step's error, and 0 when switched off or a hair of rods.
     /// </summary>
     public static float Quantise(double strength) => Quantise(strength, Enabled);
+
+    /// <summary>The grading step sent for a rod share: <see cref="Share"/> of it, quantised.</summary>
+    public static float Amount(double strength) => Quantise(strength * Share);
 
     internal static float Quantise(double strength, bool enabled)
     {

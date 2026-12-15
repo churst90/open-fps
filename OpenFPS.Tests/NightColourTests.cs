@@ -58,6 +58,15 @@ public class NightColourTests
     }
 
     [Fact]
+    public void The_grading_takes_a_quarter_of_the_rod_share()
+    {
+        Assert.Equal(0f, NightColour.Amount(0.0));
+        Assert.Equal(0.125f, NightColour.Amount(0.57));  // the 40-degree full moon: 0.1425, nearest 2/16
+        Assert.Equal(0.25f, NightColour.Amount(0.97));   // the underpass: 0.2425, nearest 4/16
+        Assert.Equal(0.25f, NightColour.Amount(1.0));    // starlight, the most it gives
+    }
+
+    [Fact]
     public void The_quantiser_rounds_the_rod_share_to_sixteenths()
     {
         Assert.Equal(0f, NightColour.Quantise(0.0));
