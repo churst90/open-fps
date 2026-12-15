@@ -53,9 +53,7 @@ public class MapAccessRepository
     {
         if (_path == null) return;
         string json = JsonSerializer.Serialize(_maps, new JsonSerializerOptions { WriteIndented = true });
-        string temp = _path + ".tmp";
-        File.WriteAllText(temp, json);
-        File.Move(temp, _path, overwrite: true);
+        AtomicFile.WriteAllText(_path, json);
     }
 
     /// <summary>Lays what is kept over a loaded map's own owner and public flag, and gives it its invitations.</summary>

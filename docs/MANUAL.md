@@ -1537,19 +1537,23 @@ Sound on the nearest object:
 ## The text (MUD) interface
 
 The server also listens for plain text connections on the game port plus one (33289 by default),
-for testing a server without the game client. Connect with a tool such as `telnet` or `nc`.
+for testing a server without the game client. Connect with a tool such as `telnet` or `nc`. It listens
+on the machine itself (127.0.0.1) unless `OPENFPS_MUD_BIND` names an address or `any`. A connection
+with no line for 30 minutes is closed.
 
 - `login name password`
 - `say text`, `who`, `who_map`, `maps`, `mymaps`, `friends`
 - Anything else is treated as a command from the lists above. The scope works only in the game
   client.
 
-You cannot register through it. It is plain, unencrypted text on every network interface, so do
-not expose it on a public network.
+You cannot register through it. It is plain, unencrypted text, so do not expose it on a public
+network unless you mean to.
 
 ## Logs
 
-- The server logs to the terminal and to `OpenFPS.Server/logs/server` plus the date `.log`.
+- The server logs to the terminal and to `OpenFPS.Server/logs/server` plus the date `.log`, rolled at
+  10 MB with at most 7 files kept; a `Health:` line is logged every minute with players, tick time, drops,
+  system faults and awake maps.
 - If the server fails to start it prints `[FATAL ERROR] Server failed to start:` and the reason.
 - Admin gun vaporizations, kicks and mutes are logged with who did them.
 
@@ -1563,6 +1567,7 @@ for each of its switches that is set, so a forgotten one shows up in the log.
 | Variable | Effect |
 |---|---|
 | `OPENFPS_ADMIN_PASSWORD=...` | Sets the admin password (see Accounts) |
+| `OPENFPS_MUD_BIND=ADDRESS` | Address the text gateway listens on (default `127.0.0.1`; `0.0.0.0` or `any` for all) |
 | `OPENFPS_WEATHER=Clear\|Rain\|Snow\|Storm` | Fixes the weather; no fronts roll in |
 | `OPENFPS_TRACE_SHUTTLE=name` | Logs where matching vehicles are, twice a second |
 | `OPENFPS_TRACE_CROSSING=name` | Logs a matching level crossing's state once a second |

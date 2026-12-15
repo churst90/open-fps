@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
 using MemoryPack;
 using Microsoft.Data.Sqlite;
@@ -212,6 +214,36 @@ public class LoginHardeningTests : IDisposable
     }
 
     [Theory]
+    [InlineData("127.0.0.1", true)]
+    [InlineData("::1", true)]
+    [InlineData("::ffff:127.0.0.1", true)]
+    [InlineData("192.0.2.1", false)]
+    [InlineData("conn:10001", false)]
+    [InlineData("", false)]
+    public void OnlyLoopbackCountsAsTheMachineItself(string address, bool local)
+        => Assert.Equal(local, AuthService.IsLocalAddress(address));
+
+    [Fact]
+    public void TheDefaultAdminPasswordIsRefusedFromAnywhereButTheMachineItself()
+    {
+        var repo = Repo();
+        var auth = new AuthService(repo);
+
+        var remote = auth.Check("203.0.113.1", "admin", "admin123");
+        Assert.False(remote.Success);
+        Assert.Equal(AuthService.DefaultAdminRefusal, remote.Message);
+
+        // From the machine itself the same login still works, over IPv4 and IPv6 loopback.
+        Assert.True(auth.Check("127.0.0.1", "admin", "admin123").Success);
+        Assert.True(auth.Check("::1", "admin", "admin123").Success);
+
+        // A wrong password is still the generic refusal, and other accounts are unaffected.
+        Assert.Equal(AuthService.InvalidCredentials, auth.Check("203.0.113.2", "admin", "wrong").Message);
+        Assert.True(repo.AddUser("alice", "correct horse", UserRole.Player));
+        Assert.True(auth.Check("203.0.113.3", "alice", "correct horse").Success);
+    }
+
+    [Theory]
     [InlineData("", "password")]
     [InlineData("   ", "password")]
     [InlineData("alice", "")]
@@ -394,10 +426,89 @@ public class LoginHardeningTests : IDisposable
             Assert.Equal(2L, (long)cmd.ExecuteScalar()!);
         }
 
-        // A second start finds nothing to do and makes no second copy.
+        // The upgraded database is version 1 and in WAL mode; a second start finds nothing to do.
         SqliteConnection.ClearAllPools();
+        using (var check = new SqliteConnection($"Data Source={path};Mode=ReadOnly"))
+        {
+            check.Open();
+            using var mode = check.CreateCommand();
+            mode.CommandText = "PRAGMA journal_mode;";
+            Assert.Equal("wal", Convert.ToString(mode.ExecuteScalar()));
+            using var version = check.CreateCommand();
+            version.CommandText = "PRAGMA user_version;";
+            Assert.Equal(SqliteUserRepository.CurrentSchemaVersion, Convert.ToInt32(version.ExecuteScalar()));
+        }
         _ = Repo("old.db");
         Assert.Single(Directory.GetFiles(_dir, "old.db.before-*"));
+    }
+
+    [Fact]
+    public void TheAccountsDatabaseIsInWalModeAndCarriesItsSchemaVersion()
+    {
+        string path = Path.Combine(_dir, "fresh.db");
+        _ = new SqliteUserRepository(Db("fresh.db"), workFactor: 4);
+
+        using var conn = new SqliteConnection($"Data Source={path};Mode=ReadOnly");
+        conn.Open();
+        using var mode = conn.CreateCommand();
+        mode.CommandText = "PRAGMA journal_mode;";
+        Assert.Equal("wal", Convert.ToString(mode.ExecuteScalar()));
+        using var version = conn.CreateCommand();
+        version.CommandText = "PRAGMA user_version;";
+        Assert.Equal(SqliteUserRepository.CurrentSchemaVersion, Convert.ToInt32(version.ExecuteScalar()));
+    }
+
+    [Fact]
+    public void AnUnversionedDatabaseIsBroughtToTheFirstVersion()
+    {
+        string path = Path.Combine(_dir, "unversioned.db");
+        using (var conn = new SqliteConnection($"Data Source={path}"))
+        {
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "CREATE TABLE \"Users\" (\"Username\" TEXT PRIMARY KEY, \"PasswordHash\" TEXT NOT NULL, \"Role\" TEXT NOT NULL);";
+            cmd.ExecuteNonQuery();
+        }
+        SqliteConnection.ClearAllPools();
+
+        _ = new SqliteUserRepository(Db("unversioned.db"), workFactor: 4);
+
+        using var check = new SqliteConnection($"Data Source={path};Mode=ReadOnly");
+        check.Open();
+        using var version = check.CreateCommand();
+        version.CommandText = "PRAGMA user_version;";
+        Assert.Equal(SqliteUserRepository.CurrentSchemaVersion, Convert.ToInt32(version.ExecuteScalar()));
+        using var money = check.CreateCommand();
+        money.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'MoneyAccounts';";
+        Assert.Equal(1L, (long)money.ExecuteScalar()!);
+    }
+
+    [Fact]
+    public void TheDailyCopyIsMadeAtStartOnceAndSevenAreKept()
+    {
+        var day = new DateTime(2026, 9, 1, 12, 0, 0, DateTimeKind.Utc);
+        string path = Path.Combine(_dir, "daily.db");
+        var repo = new SqliteUserRepository(Db("daily.db"), workFactor: 4, utcNow: () => day);
+        Assert.True(File.Exists(path + ".backup-20260901"));
+        Assert.Empty(Directory.GetFiles(_dir, "daily.db.backup-*.tmp"));
+
+        // A second start on the same day keeps the copy it already has.
+        Assert.True(repo.AddUser("later", "correct horse", UserRole.Player));
+        SqliteConnection.ClearAllPools();
+        _ = new SqliteUserRepository(Db("daily.db"), workFactor: 4, utcNow: () => day);
+        Assert.Single(Directory.GetFiles(_dir, "daily.db.backup-20260901"));
+
+        for (int i = 1; i <= 9; i++) repo.BackupIfDue(day.AddDays(i));
+        var backups = Directory.GetFiles(_dir, "daily.db.backup-*").OrderBy(f => f, StringComparer.Ordinal).ToList();
+        Assert.Equal(SqliteUserRepository.DailyBackupsKept, backups.Count);
+        Assert.EndsWith("daily.db.backup-20260910", backups[^1]);
+        Assert.EndsWith("daily.db.backup-20260904", backups[0]);
+
+        using var backup = new SqliteConnection($"Data Source={backups[^1]};Mode=ReadOnly");
+        backup.Open();
+        using var count = backup.CreateCommand();
+        count.CommandText = "SELECT COUNT(*) FROM \"Users\" WHERE \"Username\" = 'later';";
+        Assert.Equal(1L, (long)count.ExecuteScalar()!);
     }
 
     [Fact]
@@ -492,6 +603,20 @@ public class LoginHardeningTests : IDisposable
         Assert.True(sessions.TryGetSession(10002, out _));
         Assert.Single(sessions.GetAllSessions());
         Assert.Contains(sent, s => s.To == first && s.What is TextEvent t && t.Text.Contains("logged in from somewhere else"));
+    }
+
+    [Fact]
+    public async Task TheDefaultAdminPasswordIsRefusedOverTheNetwork()
+    {
+        var repo = Repo();
+        var (server, sessions, _) = Server(repo);
+
+        var replies = await LogIn(server, 10001, "admin", "admin123");
+
+        var refused = Assert.IsType<LoginResponse>(Assert.Single(replies));
+        Assert.False(refused.Success);
+        Assert.Equal(AuthService.DefaultAdminRefusal, refused.Message);
+        Assert.True(sessions.IsEmpty);
     }
 
     [Fact]
@@ -608,6 +733,44 @@ public class LoginHardeningTests : IDisposable
         var reader = new BoundedLineReader(new StringReader(new string('y', 512) + "\n" + new string('z', 513) + "\n"));
         Assert.Equal((new string('y', 512), false), await reader.ReadLineAsync(512));
         Assert.True((await reader.ReadLineAsync(512)).TooLong);
+    }
+
+    [Theory]
+    [InlineData(null, "127.0.0.1")]
+    [InlineData("", "127.0.0.1")]
+    [InlineData("0.0.0.0", "0.0.0.0")]
+    [InlineData("192.0.2.9", "192.0.2.9")]
+    [InlineData("::1", "::1")]
+    [InlineData("any", "0.0.0.0")]
+    [InlineData("not-an-address", "127.0.0.1")]
+    public void TheMudGatewayListensOnLoopbackUnlessTheSettingSaysOtherwise(string? setting, string expected)
+        => Assert.Equal(IPAddress.Parse(expected), MudGateway.BindAddressFrom(setting));
+
+    [Fact]
+    public async Task AMudConnectionIdleForTheTimeoutIsClosed()
+    {
+        var gateway = new MudGateway(0, new SilentDispatcher(), IPAddress.Loopback, TimeSpan.FromMilliseconds(150));
+        var gone = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        gateway.OnDisconnected = id => gone.TrySetResult(id);
+        gateway.Start();
+        try
+        {
+            Assert.Equal(IPAddress.Loopback, gateway.ListenAddress);
+            using var client = new TcpClient();
+            await client.ConnectAsync(IPAddress.Loopback, gateway.LocalPort);
+            var stream = client.GetStream();
+            var buffer = new byte[256];
+            _ = await stream.ReadAsync(buffer);     // the welcome line
+            int closed = await gone.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.True(closed >= 10000);
+        }
+        finally { gateway.Stop(); }
+    }
+
+    private sealed class SilentDispatcher : IMessageDispatcher
+    {
+        public void RegisterHandler<T>(Action<int, T, Action<IMessage>> handler) where T : IMessage { }
+        public void Dispatch(int connectionId, IMessage message, Action<IMessage> reply) { }
     }
 
     [Fact]

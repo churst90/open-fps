@@ -61,4 +61,7 @@ public interface IUserRepository
 
     /// <summary>Every account with a ban recorded, ended ones too: the caller lifts those.</summary>
     IReadOnlyList<UserData> Banned() => Array.Empty<UserData>();
+
+    /// <summary>Writes today's copy of the accounts database if none has been made yet. Cheap to call often.</summary>
+    void BackupIfDue(DateTime utcNow) { }
 }

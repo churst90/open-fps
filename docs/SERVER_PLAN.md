@@ -80,3 +80,14 @@ Measure first: a Release server on the city with test players (the other session
 - The text gateway: idle connections timed out; listening on the machine itself unless told.
 - Log size kept; a health line (players, tick time, drops) every minute.
 - Program.cs (2,700 lines) split into the tick's stages.
+
+Done 2026-12-15 (changes.md): the accounts database is in WAL mode, carries schema version 1 in `user_version` (with the
+step from no version to 1) and writes a consistent daily copy with SQLite's backup call, seven kept beside it.
+The friends, roles, teams and map-access JSON files are written through one helper to a flushed temporary file and
+renamed over the old one.
+The default admin/admin123 login is refused from outside the server machine, with the refusal naming the game menu's
+Change password action; loopback login still works.
+The text gateway listens on loopback unless `OPENFPS_MUD_BIND` says otherwise and closes a connection idle for 30
+minutes.
+The server log is rolled at 10 MB with at most 7 files kept, and one health line a minute gives players, tick mean
+and worst, drops, system faults and awake maps.

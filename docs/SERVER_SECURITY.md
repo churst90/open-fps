@@ -221,14 +221,18 @@ MUD port (TCP 33289):
 - 5 commands a second per connection.
 - A client that stops reading is closed after 256 queued lines.
 - A connection that has not logged in within 2 minutes is closed.
+- A connection with no line for 30 minutes is closed as idle.
+- It listens on loopback (127.0.0.1) unless `OPENFPS_MUD_BIND` names an address or `any`.
 - Passwords cross the network in plain text. Block this port in the firewall unless you need it.
 
 ## What is recorded
 
 ### The log
 
-`logs/server.log` in the server's folder, a new file each day, the last 31 kept (Serilog's
-default). The same lines go to the console, which is `journalctl -u openfps` under systemd.
+`logs/server.log` in the server's folder, a new file each day and rolled at 10 MB, with at most 7
+files kept (about 70 MB). The same lines go to the console, which is `journalctl -u openfps` under
+systemd. Once a minute a `Health:` line gives players online, tick mean and worst, drops, system
+faults and awake maps.
 
 - Connections: UDP peer connected and disconnected (with the reason), MUD connection opened (with
   the address) and closed.

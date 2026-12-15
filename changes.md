@@ -25,6 +25,38 @@
   `OPENFPS_NIGHT_COLOUR=off` and lab `nightcolour=off` turn it off. Tests: NightColour 6, picture test added (skips
   here), guards unchanged. Wire hash d66ff904e3cb and door fingerprint unchanged; no stored stream or render
   regenerated.
+- **The server log is capped and a health line is logged every minute (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").**
+  Serilog's file sink now rolls by size at 10 MB and keeps at most 7 files (about 70 MB), still daily-rolled; the
+  console and background writer are unchanged. Every minute the server logs one `Health: ...` line with players online,
+  mean and worst tick time over the minute's ticks, dropped catch-up ticks and dropped input frames, batch 2's
+  system-fault count, and how many maps are awake. A test pins the line and the numbers. Wire hash d66ff904e3cb and
+  door fingerprint 90de782fe5a3 do not move.
+- **The text gateway is loopback-only and closes idle connections (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").**
+  `MudGateway` now binds `127.0.0.1` by default; `OPENFPS_MUD_BIND` names another IP address or `any` (e.g. `0.0.0.0`)
+  for an operator who wants it reachable, and an unreadable value falls back to loopback. A connection with no line
+  for 30 minutes is closed (`IdleTimeout`), so abandoned telnet sessions do not hold one of the 64 slots and a
+  logged-in body indefinitely. Startup logs the bound address and the setting; tests pin the setting parsing and a
+  real idle close. Wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
+- **The seeded admin/admin123 is refused from anywhere but the server machine itself (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").**
+  A login that verifies as `admin` with the seeded password `admin123` from any address that is not IPv4/IPv6 loopback
+  is refused without recording a login, with the message "Change the admin password from the machine itself first: log in
+  there and choose Change password in the game menu." Loopback logins (including IPv4-mapped IPv6) still work, and wrong
+  passwords and other accounts keep their old answers. Tests pin the loopback rule, the refusal message and a successful
+  local login. Wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
+- **The JSON stores replace their files whole (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").**
+  `RoleRepository`, `FriendRepository`, `TeamRepository` and `MapAccessRepository` now share `AtomicFile.WriteAllText`:
+  it writes the complete new JSON to a `.tmp` file, flushes it through the file system (`Flush(flushToDisk: true)`),
+  then renames it over the old file, removing the temporary on a failure, so a crash leaves the old file or the new
+  one and never half of either. A test covers replacement, no leftover temporary and a failed rename. Wire hash
+  d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
+- **The accounts database is in WAL mode, versioned, and copied daily (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").**
+  `SqliteUserRepository` sets SQLite's `journal_mode=WAL` at startup and keeps the schema version in `PRAGMA user_version`:
+  version 1 is the current Users columns and money tables, and a database with no version is brought through that first
+  step (with the existing `.before-` copy kept before any change); a database newer than the server refuses to start. A
+  consistent copy of the database is written with SQLite's own `BackupDatabase` call once per UTC day and at startup if
+  today's copy is missing, to `openfps.db.backup-YYYYMMDD` beside it; the last seven are kept, written through a `.tmp`
+  name and renamed. Tests cover fresh WAL/version, the none-to-1 upgrade, same-day single copy, seven kept and the backup's
+  contents. Wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
 - **The night's key darkens the picture instead of brightening it (2026-12-15, graphics, night-look).** Cody's hour-0
   capture from an underpass drew the street like a sunny day. `Photometer.AppliedEv100` folded Krawczyk's key in as
   log2(key / 0.18), which lowered the EV100 in the dark, and Filament's exposure is 1 / (1.2 x 2^EV100)

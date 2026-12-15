@@ -87,7 +87,8 @@ this repository. `OPENFPS_ADMIN_PASSWORD` sets it on the first run, and on a lat
 to whatever the variable says. Until it has been set, the server logs a warning at every start.
 
 **Ports.** UDP 33288 is the game. TCP 33289 is the MUD gateway (plain-text telnet, passwords in
-the clear). Block 33289 in the VPS firewall unless you want it.
+the clear); it listens on loopback only unless `OPENFPS_MUD_BIND` is set to an address or `any`.
+Block 33289 in the VPS firewall unless you want it.
 
 **Security.** Roles, login limits, lockouts, what is logged about connections and accounts, and the
 admin commands that show it (`/sessions`, `/user`, `/throttled`, `/unlock`, `/setrole`) are in

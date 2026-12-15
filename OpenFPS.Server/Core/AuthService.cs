@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Net;
 using System.Text;
 using OpenFPS.Common.Components;
 using OpenFPS.Server.Repositories;
@@ -45,6 +46,9 @@ public sealed class AuthService
 
     public const string InvalidCredentials = "Invalid Credentials";
     public const string TooManyAttempts = "Too many attempts. Wait a few seconds and try again.";
+    /// <summary>What a remote login to admin/admin123 is told until the password is changed.</summary>
+    public const string DefaultAdminRefusal =
+        "Change the admin password from the machine itself first: log in there and choose Change password in the game menu.";
 
     /// <summary>
     /// Names nobody may register. "Server" is the sender of announcements and the message of the
@@ -134,6 +138,12 @@ public sealed class AuthService
             return new AuthOutcome(false, InvalidCredentials);
         }
 
+        if (name == "admin" && password == "admin123" && !IsLocalAddress(address))
+        {
+            Log.Warning("Auth: login REFUSED for 'admin' from {Address}: the default password admin123 is only allowed from the server machine.", ForLog(address));
+            return new AuthOutcome(false, DefaultAdminRefusal);
+        }
+
         _strikes.TryRemove(name, out _);
         // Only after the password: a ban says the account exists, which a stranger is not told.
         if (user.IsBannedAt(now))
@@ -168,6 +178,15 @@ public sealed class AuthService
             return new AuthOutcome(false, "That username is already taken.");
         Log.Information("Auth: account '{User}' created from {Address}.", Fold(username), ForLog(address));
         return new AuthOutcome(true, "Registration Successful.");
+    }
+
+    /// <summary>Whether an address is this machine itself: an IPv4 or IPv6 loopback, including an IPv4-mapped one.</summary>
+    public static bool IsLocalAddress(string? address)
+    {
+        if (string.IsNullOrWhiteSpace(address)) return false;
+        if (!IPAddress.TryParse(address.Trim(), out var ip)) return false;
+        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
+        return IPAddress.IsLoopback(ip);
     }
 
     /// <summary>Why a name cannot be registered, or null if it can.</summary>

@@ -60,11 +60,7 @@ public class TeamRepository
     }
 
     private void Save()
-    {
-        string tmp = _path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(_teams.Values.ToList(), new JsonSerializerOptions { WriteIndented = true }));
-        File.Move(tmp, _path, overwrite: true);
-    }
+        => AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_teams.Values.ToList(), new JsonSerializerOptions { WriteIndented = true }));
 
     /// <summary>Why a name cannot be a team's, or null if it can: the same characters a username may use.</summary>
     public static string? ProblemWithName(string? name)
