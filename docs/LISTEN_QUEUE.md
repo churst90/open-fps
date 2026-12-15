@@ -4,6 +4,9 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- A pushed cart held steadily (2026-12-15, changes.md). Restart the server only; the client is unchanged. In the
+  garage's cart shelter, where Cody stood on 2026-12-15, E takes hold of the flat-bed trolley or the shopping cart:
+  walking with it, its wheels should roll under your steps, with no metal bumps against it and no stutter in the walk.
 - Near engines (2026-12-12, changes.md). Renders in ~/openfps-listen/starve-hold/: clean, drop (as it was) and hold
   for two cars. In the game, `/tp 13.5 -98.5 0` by the garage with the graphics on: engines that cut in and out
   should now hold through short stalls. Let the client run a few minutes first so the tables are built; `/enginedetail`
