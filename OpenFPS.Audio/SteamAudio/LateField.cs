@@ -52,6 +52,19 @@ internal sealed class LateField : IDisposable
     private volatile int _answerCount;
     private Thread? _thread;
     private volatile bool _running;
+    // Pooled: a host started the WorkPool, so each trace is a stepped Trace job and this class owns no thread. Its
+    // two steps are the simulator's run and the read-back, so the read-back (most of the thread's time) stays off the
+    // floor workers and off the placement pass. Not pooled (tests, labs that never started a pool): the thread as before.
+    private readonly bool _pooled = OpenFPS.Native.Platform.WorkPool.IsStarted;
+    private System.Threading.Timer? _timer;
+    private readonly object _schedLock = new();
+    private bool _jobActive, _wakeNext;
+    private int _stepping, _phase;
+    private readonly int[] _jobIds = new int[MaxSources];
+    private readonly Vector3[] _jobAt = new Vector3[MaxSources];
+    private Vector3 _jobListener;
+    private int _jobPlace, _jobCount;
+    private long _jobStart;
     private bool _haveScene;
     private IntPtr _effect;
     private Phonon.IPLAudioBuffer _in, _out;
@@ -62,6 +75,18 @@ internal sealed class LateField : IDisposable
 
     public int Runs;
     public double LastRunMs;
+    private long _jobBusyTicks;
+    private static long _statRuns, _statBusyTicks;
+    /// <summary>Traces and the wall time they held a thread so far (StageBudgets' measurement).</summary>
+    public static (long Runs, double BusySeconds) Stats()
+        => (Interlocked.Read(ref _statRuns), Interlocked.Read(ref _statBusyTicks) / (double)System.Diagnostics.Stopwatch.Frequency);
+    private static void Tally(long ticks)
+    {
+        Interlocked.Increment(ref _statRuns);
+        Interlocked.Add(ref _statBusyTicks, ticks);
+    }
+    /// <summary>Tests: called where the read-back answers are taken, on the thread they are read on.</summary>
+    internal Action? ReadBackForTests;
     private readonly OpenFPS.Sound.IAudioClock _clock;
 
     /// <summary>A simulator of its own on <paramref name="context"/>, at <paramref name="sampleRate"/>
@@ -108,9 +133,23 @@ internal sealed class LateField : IDisposable
         }
         if (_thread == null)
         {
-            _running = true;
-            _thread = new Thread(Loop) { IsBackground = true, Name = "LateField", Priority = ThreadPriority.BelowNormal };
-            _thread.Start(); OpenFPS.Audio.Core.Shutdown.Started(_thread);
+            if (_pooled)
+            {
+                lock (_schedLock)
+                {
+                    if (_timer == null)
+                    {
+                        _running = true;
+                        _timer = new System.Threading.Timer(static o => ((LateField)o!).QueueNow(), this, 0, Timeout.Infinite);
+                    }
+                }
+            }
+            else
+            {
+                _running = true;
+                _thread = new Thread(Loop) { IsBackground = true, Name = "LateField", Priority = ThreadPriority.BelowNormal };
+                _thread.Start(); OpenFPS.Audio.Core.Shutdown.Started(_thread);
+            }
         }
     }
 
@@ -144,6 +183,89 @@ internal sealed class LateField : IDisposable
         return n;
     }
 
+    /// <summary>Pooled: queues a trace cycle now, or brings the next one forward if one is running. Timer callback.</summary>
+    private void QueueNow()
+    {
+        lock (_schedLock)
+        {
+            if (!_running) return;
+            if (_jobActive) { _wakeNext = true; return; }
+            _jobActive = true; _phase = 0;
+            if (!OpenFPS.Native.Platform.WorkPool.Current.SubmitSteps(OpenFPS.Native.Platform.JobClass.Trace, PoolStep, name: "Late field"))
+            { _jobActive = false; _running = false; }
+        }
+    }
+
+    private void EndJob()
+    {
+        lock (_schedLock)
+        {
+            _jobActive = false;
+            if (!_running) return;
+            if (_wakeNext)
+            {
+                _wakeNext = false; _jobActive = true; _phase = 0;
+                if (!OpenFPS.Native.Platform.WorkPool.Current.SubmitSteps(OpenFPS.Native.Platform.JobClass.Trace, PoolStep, name: "Late field"))
+                { _jobActive = false; _running = false; }
+                return;
+            }
+            try { _timer?.Change(RefreshMs, Timeout.Infinite); } catch (ObjectDisposedException) { }
+        }
+    }
+
+    /// <summary>One trace as two steps of one Trace job: the simulator's run, then the read-back and answers.</summary>
+    private bool PoolStep()
+    {
+        lock (_schedLock)
+        {
+            if (!_running) { _jobActive = false; return false; }
+            _stepping++;
+        }
+        bool more = false;
+        try
+        {
+            more = _phase == 0 ? PoolTraceStep() : PoolMeasureStep();
+        }
+        catch (Exception ex) { Serilog.Log.Warning(ex, "Late field: a trace failed."); _phase = 0; more = false; }
+        finally { lock (_schedLock) _stepping--; }
+        if (more) return true;
+        EndJob();
+        return false;
+    }
+
+    private bool PoolTraceStep()
+    {
+        if (!_running || !_haveScene) return false;
+        Vector3 listener; int place, count;
+        lock (_gate)
+        {
+            listener = _listener; place = _place; count = _wantCount;
+            Array.Copy(_wantId, _jobIds, count); Array.Copy(_wantAt, _jobAt, count);
+        }
+        if (count == 0) return false;
+        _jobListener = listener; _jobPlace = place; _jobCount = count;
+        _jobStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        _jobBusyTicks = 0;
+        lock (_simGate) RunTrace(listener, place, _jobIds, _jobAt, count);
+        _jobBusyTicks += System.Diagnostics.Stopwatch.GetTimestamp() - _jobStart;
+        _phase = 1;
+        return true;
+    }
+
+    private bool PoolMeasureStep()
+    {
+        if (!_running) return false;
+        long x0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        lock (_simGate) PublishAnswers(_jobListener, _jobPlace, _jobIds, _jobAt, _jobCount);
+        LastRunMs = (System.Diagnostics.Stopwatch.GetTimestamp() - _jobStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        Runs++;
+        _jobBusyTicks += System.Diagnostics.Stopwatch.GetTimestamp() - x0;
+        Tally(_jobBusyTicks);
+        _jobBusyTicks = 0;
+        _phase = 0;
+        return false;
+    }
+
     private void Loop()
     {
         // Priority = BelowNormal is a placebo on Linux; nice the thread so tracing loses to the mixer.
@@ -152,6 +274,7 @@ internal sealed class LateField : IDisposable
         var at = new Vector3[MaxSources];
         while (_running)
         {
+            long t0 = 0; bool ran = false;
             try
             {
                 Vector3 listener; int place, count;
@@ -161,17 +284,26 @@ internal sealed class LateField : IDisposable
                     Array.Copy(_wantId, ids, count); Array.Copy(_wantAt, at, count);
                 }
                 if (!_haveScene || count == 0) { Thread.Sleep(RefreshMs); continue; }
-                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 lock (_simGate) Trace(listener, place, ids, at, count);
                 LastRunMs = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 Runs++;
+                ran = true;
             }
             catch (Exception ex) { Serilog.Log.Warning(ex, "Late field: a trace failed."); }
+            if (ran) Tally(System.Diagnostics.Stopwatch.GetTimestamp() - t0);
             Thread.Sleep(RefreshMs);
         }
     }
 
     private void Trace(Vector3 listener, int place, int[] ids, Vector3[] at, int count)
+    {
+        RunTrace(listener, place, ids, at, count);
+        PublishAnswers(listener, place, ids, at, count);
+    }
+
+    /// <summary>The simulator's run and its inputs, under <c>_simGate</c>.</summary>
+    private void RunTrace(Vector3 listener, int place, int[] ids, Vector3[] at, int count)
     {
         var shared = new Phonon.IPLSimulationSharedInputs
         {
@@ -193,7 +325,12 @@ internal sealed class LateField : IDisposable
         }
         Phonon.iplSimulatorSetSharedInputs(_simulator, Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS, ref shared);
         Phonon.iplSimulatorRunReflections(_simulator);
+    }
 
+    /// <summary>The read-back of every source's late energy and direction, under <c>_simGate</c>.</summary>
+    private void PublishAnswers(Vector3 listener, int place, int[] ids, Vector3[] at, int count)
+    {
+        ReadBackForTests?.Invoke();
         if (!Measure(0, out float eRef, out _, out _) || eRef <= 1e-12f) return;
         long now = OpenFPS.Sound.AudioClockStamps.StampTicks(_clock);
         int written = 0;
@@ -361,6 +498,17 @@ internal sealed class LateField : IDisposable
     public void Dispose()
     {
         _running = false;
+        if (_pooled)
+        {
+            lock (_schedLock) { _timer?.Dispose(); _timer = null; _wakeNext = false; }
+            var wait = System.Diagnostics.Stopwatch.StartNew();
+            while (true)
+            {
+                lock (_schedLock) { if (_stepping == 0) break; }
+                if (wait.ElapsedMilliseconds >= 2000) { Serilog.Log.Warning("Audio shutdown: a Late field pool step did not stop within 2000 ms."); break; }
+                Thread.Sleep(1);
+            }
+        }
         OpenFPS.Audio.Core.Shutdown.Join(_thread, "LateField thread", 2000);
         lock (_simGate)
         {

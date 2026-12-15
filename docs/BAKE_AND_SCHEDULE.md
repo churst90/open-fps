@@ -80,6 +80,28 @@ between a baked and a live answer is a number this plan measures and a guard hol
   the bit after each. Done when the census shows one worker per spare core, no starved placement pass on the
   busy street, and nothing slower.
 
+  *Stage 1, done.* Census on `--busy-street sec=40 warm=15 graphics=cpu hour=12` in the Release lab, 12 CPUs under
+  taskset (`nice -n 10`, `info` log under the artifacts folder), 11 interleaved pairs against main e44b7717. Runs with
+  engine starves, late Mix jobs or an acoustic answer over 1 s were discarded as disturbed, as step 8 did; pairs 4 and
+  10 were clean on both sides. `WorkPool` has 8 workers on 12 CPUs: the reserve is 4 (`ReservedFor(12)`), so one
+  worker per spare core, floor 4, 4 trace leases, unchanged before and after; its thread group reads 23 on both sides
+  because it holds the 8 workers and Steam Audio's 15 helper threads, which it already did in stage 0. The threads
+  named `TracedReverb` (2) and `LateField` (1) are gone: alive 54 before and 52 after in both clean pairs (the list is
+  otherwise the same, plus a transient .NET BGC thread). Trace jobs rose 356 to 659 and 352 to 658 in 40 s (the
+  reverb's and late field's steps now among them); their own threads' 0.177 + 0.096 cores on main became WorkPool's
+  5.940 to 6.194 and 5.919 to 6.008, total process cores 7.979 to 7.966 and 7.938 to 7.745. Placement pass: worst gap
+  42 to 56 ms and 59 to 39 ms, worst pass 42 to 55 ms and 59 to 39 ms, 0 starves, 0 traced-tail blocks late, 0 late
+  Mix jobs (of 299,174/291,324 and 285,768/285,626), 0 late Query/Trace/Build jobs, audio update waits 1.20 to 2.26
+  and 1.27 to 2.37 ms on average (8.9 to 9.5 and 5.0 to 9.4 ms worst), so no starved placement pass. Acoustic worker:
+  1571 to 1629 runs and 1639 to 1310, answer age 43 to 41 ms and 40 to 52 ms average (291 to 153 and 153 to 138 ms worst);
+  echoes 280 to 277 and 280 to 276, age 17 to 19 ms both; reverb traces 171 to 160 and 171 to 159, late field 120 to 111
+  and 120 to 112 (their refresh timer runs a little later after the read-back); mixer 43/47 and 42/47 % to 43/48 and
+  43/46 %; nothing refused short of a stage. The acoustic worker's run count and age move both ways between the two
+  clean pairs, within the spread of the other clean runs (acoustic runs 1566 to 2330 before, 1233 to 1629 after; age
+  27 to 43 before, 41 to 56 after) and inside step 8's accepted eight-worker difference; the frame, snapshot and mixer
+  cores are equal. So stage 1 is done: one worker per spare core, no starved placement pass, nothing slower in the
+  placement pass or the frame, every stored stream and render equal to the bit.
+
   *Stage 1, the pool as built (step 1).* `WorkPool` in OpenFPS.Native/Platform, with its tests (WorkPoolTests), and no
   caller yet. Five classes, highest first (Mix, Placement, Query, Trace, Build), a queue each by earliest deadline;
   half the workers (the floor) serve only Mix and Placement; at most `cores - floor` Trace jobs run at once; a Trace
@@ -199,12 +221,97 @@ between a baked and a live answer is a number this plan measures and a guard hol
   about 376,000. The agent's `--city-load` runs on the cut build (three each, 8 s and 30 s) were no worse in mixer late
   blocks or starves. So with eight workers the answers are about 6 ms older on average, a third of a frame at 60 frames
   a second, and with seventeen they are fresher than main's. Not yet heard (decision 6: heard on the busy street).
-  Wire hash (1d7a2452ef53) and door fingerprint do not move.
+  *Stage 1, the traced reverb and late field as built.* `TracedReverb` and `LateField` no longer own a thread when a host
+  started the pool (`WorkPool.IsStarted`): each trace is one stepped Trace job, due on a timer a refresh after the last
+  one ends, with the simulator's run as step one and the read-back and publish as step two, so the read-back (which costs
+  more than the trace: stage 0's 58 % and 73 % of their threads) runs as a Trace step and never on a floor worker or the
+  placement pass. `EnsureReader` still brings the next trace forward, as its wake event did. With no pool started (tests,
+  labs that never started one) the thread, its nice value and the simulator's thread count are unchanged, so every stored
+  stream and render is equal to the bit. The after-read silence block through each reader's own effect (`Adopt`) is
+  unchanged and `IrSpectrumTests` passes. Tests (`TracedReverbPoolTests`, Steam Audio): a pooled reverb and late field
+  trace and read back as Trace jobs, own no thread, read back on `WorkPool.1` or higher (`WorkPool.0` is the floor) and not
+  on a placement thread; the existing `IrSpectrumTests` and `LateLawPlaceTests` pass. Wire hash (d66ff904e3cb) and door
+  fingerprint (90de782fe5a3) do not move.
+  *Stage 1, the stages' builder as built.* `TracedStages` makes its reverb stages as a Build job on the work pool
+  (`WorkPool.Current.Submit(JobClass.Build, ..., "TracedStages")`) instead of a `RunLowered` thread; `WaitForMaking` and
+  `Release` wait on the same task as before, which completes when the pool refuses the job too. A test
+  (`TracedReverbPoolTests.TheReverbStagesBuilderIsABuildJobOnThePool`) holds it to a Build job and no own thread. Wire hash
+  and door fingerprint do not move.
 - **Stage 2, significance and budgets.** Parts 2 and 3. Done when a crowded street holds placement at its rate by
   tracing quiet sources less often, logged. The engines shed too (decision 5): over budget, the least significant
   synthesised engines go to their tables, never one within 6 dB of the loudest at the ear and never the player's own car,
   and come back when the street is under budget again. It is behind a lab switch and a game command so Cody can
   hear it in game against synthesis always.
+  *Stage 2, significance as built.* Each source's significance is its level at the ear from the one rank the
+  binaural pool and the provider's orderings already use: `VoiceManager.HeardLevel` over the emitter's own numbers,
+  the render's headroom gain removed, with no path occlusion (the provider's `HeardHere`). `VoiceManager.HeardAtEar`
+  is that rank for a placed `SpatialEmitter`; `AudioWorld` writes it to `AudioSource.Significance` as each source is
+  placed, and the provider keeps its own `ActiveSound.Heard` from the same formula. No second ranking and no screen
+  size. Test (`ProviderOneRankTests.The_significance_is_the_one_rank`): the helper equals `VoiceManager.Audibility`
+  and the provider's `HeardHere` for a machine with headroom at 2, 15 and 80 m.
+  *Stage 2, budgets as built.* `StageBudgets` (in `OpenFPS.Audio.Core`, on `AudioWorldOptions.StageBudgets`, off by
+  default) gives each tracing system a share of a placement pass: paths 0.50, echoes 0.06, late field 0.10, reverb
+  0.15. A share is busy core-seconds per second of placement (1.0 = one core busy through the pass), because the
+  provider updates about four times per placement pass; the first attempt in milliseconds per provider pass never
+  engaged (levels stayed 0) and was replaced after measuring. The provider measures each system's busy seconds from
+  its own stats every 2 s over the wall time, moves a level up when over its share by more than 5 % and down when
+  under 40 % of it (hysteresis). Paths are slowed by significance: each level brings in sources 3 dB further under
+  the loudest path source (15, 12, 9, 6 dB under) and doubles every band already under, up to 16x, asking at most
+  every `base update rate * stride` frames (`AudioWorld` path loop); quiet sources are skipped first and never the
+  loudest. Echoes drop the quietest rigs (one a level, `ChooseEchoSources` keeps loudest first); the late field
+  drops the quietest two candidates a level (`LateCandidates` is loudest first); the traced reverb doubles its
+  refresh per level (`TracedReverb.RefreshScale`, inherited by rooms and cabins). One `Stage budgets` log line every
+  2 s carries each cost against its share, levels, slowed sources by stride, requests skipped, the interval between
+  successive path requests a source, echoes traced, late candidates and reverb scale. `StageBudgetTests` covers
+  off-is-identity, quietest-first slowing, each system's shedding and return, the hysteresis band and path refresh
+  counting. Nothing here changes placement: paths still ask base rates with budgets off, and placement passes are
+  never slowed.
+  *Stage 2, engines as built.* The engine render pool has a share too: 40 % of its workers busy (StageBudgets'
+  `EnginesShare`). Over 105 % of that share the budget tables two more engines (one when only a little over); under
+  40 % it brings one back. The candidates are the engines and machines the far/quiet rule leaves in full, never the
+  player's own car (an engine whose `EngineVoiceState.Interior` is set stays `Full`, as the synth already renders
+  it), and only when `Mix.ReducedFarEngines` and `Mix.FarEngineTables` are on, since this uses the existing
+  `EngineDetail.Reduced` table path and its crossfade. An untabled engine must be at least 9 dB under the loudest at
+  the ear to enter the budget; a tabled one returns as soon as it is within 6 dB (`QuietSpare`, the quiet rule's
+  floor), so a car crossing that line does not go to its table and back every second. A tabled engine also keeps a
+  3 dB place in the quietest-first order, so two engines at the edge do not swap tables. The target is clamped to
+  the number of eligible engines and `Stage budgets` logs the engines actually tabled against that target;
+  `DetailBase` keeps what the far/quiet rule chose before the budget so an engine returning to full does not stick
+  in the far rule's 12 dB hysteresis, and each budget hand-over logs `Engine budget: ... to its table` / `back to
+  full` (only when the detail actually changes to full). Tests
+  (`StageBudgetTests.The_engine_budget_sheds_only_quiet_engines_never_loud_or_own_car`, plus the existing
+  `EngineDetailTests` hand-over tests) cover the 6 dB floor, the 6-9 dB entry band, own car, quietest-first order,
+  return on budget off and without tables.
+  *Stage 2, the switch as built.* All of stage 2 is behind one lever, off by default: `AudioWorldOptions.StageBudgets`
+  (`StageBudgets.On`). In the game `/budgets on` and `/budgets off` turn it on and off live, and plain `/budgets`
+  says which and what each system last cost against its share and how many engines are tabled
+  (`AudioEngineFacade.StageBudgetsStatus`); in the lab
+  `--busy-street ... budgets=on` and `--city-load ... budgets=on` set the same lever (`AudioEngineFacade.SetStageBudgets`).
+  With it off every helper is the identity, `TracedReverb.RefreshScale` is 1, the engine detail path is the existing
+  far/quiet rule alone and no budget log is written.
+  *Stage 2, done.* Release lab under 12 CPUs with taskset, runs interleaved. **Busy street** (`--busy-street ...
+  sec=40 warm=15 graphics=cpu hour=12 info`), three clean runs each after discarding disturbed runs (stalls or
+  starves): process cores fell 7.43 to 6.87 median (WorkPool 5.81 to 5.36, all 7.414-7.545 to 6.851-7.055), the
+  acoustic worker 0.89 to 0.49 cores (answer age 21-24 to 8 ms, more but shorter runs 2509-2797 to 3762-3840),
+  echoes 0.08 to 0.07, reverb traces 167-169 to 96-97; placement worst pass per run 31/37/42 to 31/32/33 ms and
+  worst gap 31/38/43 to 31/33/34 ms, with per-window worst pass medians 17.5-20 ms off and 17-20.5 ms on, mixer
+  average 39-40 % both, no starves or stalls. On, paths settle at level 4: 51-55 sources slowed (35-46 of them x16,
+  5-9 x8, 3-4 x4, 2-4 x2), 841-874 path requests skipped per 2 s, each source's path request interval averaging
+  0.44-0.64 s and reaching 3-4.8 s (last line 0.44 s/3.2 s), costing 0.46-0.49 of 0.50. Echoes settle level 4 (2 of
+  6 rigs) at 0.07-0.08 of 0.06, over the share because ray tracing is the floor; the late field level 1-2 (12-14
+  sources) costs 0.08-0.09 of 0.10; reverb level 1 (refresh x2) costs 0.09-0.10 of 0.15; engines busy 44-48 % of
+  40 % with 0 tabled of target 1 at the end (the far/quiet rule already had 49 of 50 reduced; only two transient
+  hand-overs, step_van and diesel_truck). **City login** (`--city-load ... sec=20 prerun=20 repeat=1 warm=1`, spot
+  `/tp -14.2 157.1 0.1` Brandt Court stairwell, floor 0), three clean runs each (stalls/starves/high steady pass
+  discarded): steady worst pass 17/16/16 ms off against 15/11/19 ms on, steady mixer at most 31/30/31 against
+  27/25/27 %, worst startup placement pass 27/22/33 against 25/36/30 ms, position held 40-52 against 55-83 ms, no
+  starves. On, paths are over at max level 0.66-0.72 of 0.50 (52 sources slowed, mostly x16, ~1220 skipped per 2 s,
+  refresh mean ~0.40 s and max 2.7-3.0 s); echoes are over at max level 0.31-0.32 of 0.06 (2 of 6 rigs, ray floor);
+  late field is 0.00 of 0.10 (one source); reverb is level 3 (refresh x4) at 0.11-0.13 of 0.15; engines are 54-55 %
+  of 40 % with 5 tabled of target 7 at the last line and 24 table hand-overs over the 20 s load. The lab builds no
+  engine tables (0 ready), so tabled engines ran reduced detail/cycle cache there; in game the kept tables are
+  ready. `/budgets on|off` switches the lot live, off by default. Wire hash d66ff904e3cb and door fingerprint
+  90de782fe5a3 do not move.
 - **Stage 3, the bake.** The tail first (the listener only, smallest, easiest to check), then the routes, then the
   pairs if stage 0 allows. Each behind a lab switch and a game command (like `/enginedetail`) so Cody can hear
   baked and live side by side before it becomes the default. This is the one stage that changes what is heard: by

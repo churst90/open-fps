@@ -60,12 +60,42 @@ internal sealed class TracedReverb : IDisposable
     private readonly object _gate = new();
     private Thread? _thread;
     private volatile bool _running;
+    // Pooled: a host started the WorkPool, so a trace cycle is a stepped Trace job of the pool and this class owns no
+    // thread. Its two steps are the trace and the read-back, so the read-back runs off the floor workers and off the
+    // placement pass like any Trace job. Not pooled (tests, labs that never started a pool): the thread as before.
+    private readonly bool _pooled = OpenFPS.Native.Platform.WorkPool.IsStarted;
+    private System.Threading.Timer? _timer;
+    private readonly object _schedLock = new();
+    private bool _jobActive, _wakeNext;
+    private int _stepping, _phase;
+    private Vector3 _jobAt;
+    private int _jobPlace;
     private Vector3 _listener;
     private bool _haveScene;
 
     /// <summary>Diagnostics: runs so far and the last run's cost.</summary>
     public int Runs;
     public double LastRunMs;
+    /// <summary>How many times slower the refresh is paced (StageBudgets, before the placement pass): 1 is the
+    /// configured refresh.</summary>
+    public int RefreshScale
+    {
+        get => Volatile.Read(ref _refreshScale);
+        set => Volatile.Write(ref _refreshScale, Math.Clamp(value, 1, 16));
+    }
+    private int _refreshScale = 1;
+    private long _cycleBusyTicks;
+    private static long _statRuns, _statBusyTicks;
+    /// <summary>Traces and the wall time they held a thread so far (StageBudgets' measurement).</summary>
+    public static (long Runs, double BusySeconds) Stats()
+        => (Interlocked.Read(ref _statRuns), Interlocked.Read(ref _statBusyTicks) / (double)System.Diagnostics.Stopwatch.Frequency);
+    private static void Tally(long ticks)
+    {
+        Interlocked.Increment(ref _statRuns);
+        Interlocked.Add(ref _statBusyTicks, ticks);
+    }
+    /// <summary>Tests: called where the read-back starts, on the thread it runs on.</summary>
+    internal Action? ReadBackForTests;
 
     /// <summary>
     /// Read the traced IR back after every trace and publish the tail of the place you stand in
@@ -398,9 +428,23 @@ internal sealed class TracedReverb : IDisposable
         }
         if (_haveScene && _thread == null && !Manual)
         {
-            _running = true;
-            _thread = new Thread(Loop) { IsBackground = true, Name = "TracedReverb", Priority = ThreadPriority.BelowNormal };
-            _thread.Start(); OpenFPS.Audio.Core.Shutdown.Started(_thread);
+            if (_pooled)
+            {
+                lock (_schedLock)
+                {
+                    if (_timer == null)
+                    {
+                        _running = true;
+                        _timer = new System.Threading.Timer(static o => ((TracedReverb)o!).QueueNow(), this, 0, Timeout.Infinite);
+                    }
+                }
+            }
+            else
+            {
+                _running = true;
+                _thread = new Thread(Loop) { IsBackground = true, Name = "TracedReverb", Priority = ThreadPriority.BelowNormal };
+                _thread.Start(); OpenFPS.Audio.Core.Shutdown.Started(_thread);
+            }
         }
     }
 
@@ -412,7 +456,11 @@ internal sealed class TracedReverb : IDisposable
     {
         if (index <= 0 || index >= MaxReaders || _readers[index] != IntPtr.Zero || !IsValid) return;
         int bit = 1 << index;
-        if ((Interlocked.Or(ref _wantedReaders, bit) & bit) == 0) _wake.Set();
+        if ((Interlocked.Or(ref _wantedReaders, bit) & bit) == 0)
+        {
+            if (_pooled) QueueNow();
+            else _wake.Set();
+        }
     }
     private int _wantedReaders;
     private readonly ManualResetEventSlim _wake = new(false);
@@ -456,21 +504,142 @@ internal sealed class TracedReverb : IDisposable
     private readonly object _listenerGate = new();
     private int _place = int.MinValue;
 
+    /// <summary>Pooled: queues a trace cycle now, or brings the next one forward if one is running. Timer callback or
+    /// EnsureReader, never a thread that places sounds.</summary>
+    private void QueueNow()
+    {
+        lock (_schedLock)
+        {
+            if (!_running) return;
+            if (_jobActive) { _wakeNext = true; return; }
+            _jobActive = true; _phase = 0;
+            if (!OpenFPS.Native.Platform.WorkPool.Current.SubmitSteps(OpenFPS.Native.Platform.JobClass.Trace, PoolStep, name: "Traced reverb"))
+            { _jobActive = false; _running = false; }
+        }
+    }
+
+    private void EndJob()
+    {
+        lock (_schedLock)
+        {
+            _jobActive = false;
+            if (!_running) return;
+            if (_wakeNext)
+            {
+                _wakeNext = false; _jobActive = true; _phase = 0;
+                if (!OpenFPS.Native.Platform.WorkPool.Current.SubmitSteps(OpenFPS.Native.Platform.JobClass.Trace, PoolStep, name: "Traced reverb"))
+                { _jobActive = false; _running = false; }
+                return;
+            }
+            try { _timer?.Change(_refreshMs * RefreshScale, Timeout.Infinite); } catch (ObjectDisposedException) { }
+        }
+    }
+
+    /// <summary>
+    /// One trace cycle as two steps of one Trace job: the simulator's run, then the read-back and publish (which costs
+    /// more than the trace and must stay off the floor workers and the placement pass). Each step holds a Trace lease.
+    /// </summary>
+    private bool PoolStep()
+    {
+        lock (_schedLock)
+        {
+            if (!_running) { _jobActive = false; return false; }
+            _stepping++;
+        }
+        bool more = false;
+        try
+        {
+            more = _phase == 0 ? PoolTraceStep() : PoolReadBackStep();
+        }
+        catch (Exception ex) { Serilog.Log.Warning(ex, "Traced reverb: a trace failed."); _phase = 0; more = false; }
+        finally { lock (_schedLock) _stepping--; }
+        if (more) return true;
+        EndJob();
+        return false;
+    }
+
+    private bool PoolTraceStep()
+    {
+        if (!_running) return false;
+        if (Idle && Runs > 0 && Volatile.Read(ref _wantedReaders) == 0) return false;
+        Vector3 at; int place;
+        lock (_listenerGate) { at = _listener; place = _place; }
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        bool traced = false;
+        lock (_gate)
+        {
+            if (_haveScene)
+            {
+                _bakeNow = Bake != null && Bake.Use(_simulator, at);
+                var coord = Coord(at);
+                var shared = new Phonon.IPLSimulationSharedInputs
+                {
+                    listener = coord, numRays = _rays, numBounces = Bounces,
+                    duration = DurationSeconds, order = Order, irradianceMinDistance = 1.0f,
+                };
+                var inputs = new Phonon.IPLSimulationInputs
+                {
+                    flags = Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS,
+                    source = coord,
+                    reverbScale0 = 1f, reverbScale1 = 1f, reverbScale2 = 1f,
+                    hybridReverbTransitionTime = DurationSeconds, hybridReverbOverlapPercent = 0.25f,
+                };
+                MarkBaked(ref inputs);
+                AddWantedReaders();
+                if (_readersDirty) { Phonon.iplSimulatorCommit(_simulator); _readersDirty = false; }
+                foreach (var r in _readers)
+                    if (r != IntPtr.Zero) Phonon.iplSourceSetInputs(r, Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS, ref inputs);
+                Phonon.iplSimulatorSetSharedInputs(_simulator, Phonon.IPL_SIMULATIONFLAGS_REFLECTIONS, ref shared);
+                Phonon.iplSimulatorRunReflections(_simulator);
+                int tracedReaders = 0;
+                for (int r = 0; r < MaxReaders; r++) if (_readers[r] != IntPtr.Zero) tracedReaders |= 1 << r;
+                Volatile.Write(ref _tracedReaders, tracedReaders);
+                traced = true;
+            }
+        }
+        if (!traced) { _phase = 0; return false; }
+        _cycleBusyTicks = System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+        LastRunMs = _cycleBusyTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        Runs++;
+        _jobAt = at; _jobPlace = place;
+        if (!ExtractLate) { Tally(_cycleBusyTicks); _cycleBusyTicks = 0; _phase = 0; return false; }
+        _phase = 1;
+        return true;
+    }
+
+    private bool PoolReadBackStep()
+    {
+        if (!_running) return false;
+        long x0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        _pool.Reclaim();
+        if (ReadBack() is { } w) PublishTrace(w, _jobAt, _jobPlace);
+        long elapsed = System.Diagnostics.Stopwatch.GetTimestamp() - x0;
+        LastExtractMs = elapsed * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        _cycleBusyTicks += elapsed;
+        Tally(_cycleBusyTicks);
+        _cycleBusyTicks = 0;
+        _phase = 0;
+        return false;
+    }
+
     private void Loop()
     {
         // Priority = BelowNormal is a placebo on Linux; nice the thread so tracing loses to the mixer.
         OpenFPS.Native.Platform.BackgroundPriority.LowerThisThread("TracedReverb");
         while (_running)
         {
+            long cycleAt = 0;
+            bool ran = false;
             try
             {
-                if (Idle && Runs > 0 && Volatile.Read(ref _wantedReaders) == 0) { _wake.Wait(_refreshMs); _wake.Reset(); continue; }
+                if (Idle && Runs > 0 && Volatile.Read(ref _wantedReaders) == 0) { _wake.Wait(_refreshMs * RefreshScale); _wake.Reset(); continue; }
                 Vector3 at; int place;
                 lock (_listenerGate) { at = _listener; place = _place; }
                 long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 lock (_gate)
                 {
-                    if (!_haveScene) { Thread.Sleep(_refreshMs); continue; }
+                    if (!_haveScene) { Thread.Sleep(_refreshMs * RefreshScale); continue; }
+                    ran = true; cycleAt = System.Diagnostics.Stopwatch.GetTimestamp();
                     _bakeNow = Bake != null && Bake.Use(_simulator, at);
                     var coord = Coord(at);
                     var shared = new Phonon.IPLSimulationSharedInputs
@@ -507,8 +676,9 @@ internal sealed class TracedReverb : IDisposable
                 }
             }
             catch (Exception ex) { Serilog.Log.Warning(ex, "Traced reverb: a trace failed."); }
+            if (ran) Tally(System.Diagnostics.Stopwatch.GetTimestamp() - cycleAt);
             // Woken early by a stage asking for its reader (EnsureReader), so a new room is heard within a trace.
-            _wake.Wait(_refreshMs);
+            _wake.Wait(_refreshMs * RefreshScale);
             _wake.Reset();
         }
     }
@@ -620,6 +790,7 @@ internal sealed class TracedReverb : IDisposable
     /// </summary>
     private float[]? ReadBack()
     {
+        ReadBackForTests?.Invoke();
         if (!TryGetParams(ExtractReader, out var prm)) return null;
         EnsureAxes();
         int need = IrSize / FrameSize * FrameSize;
@@ -788,6 +959,18 @@ internal sealed class TracedReverb : IDisposable
     public void Dispose()
     {
         _running = false;
+        if (_pooled)
+        {
+            lock (_schedLock) { _timer?.Dispose(); _timer = null; _wakeNext = false; }
+            // A running step owns the simulator until it returns; a queued one finds _running false and touches nothing.
+            var wait = System.Diagnostics.Stopwatch.StartNew();
+            while (true)
+            {
+                lock (_schedLock) { if (_stepping == 0) break; }
+                if (wait.ElapsedMilliseconds >= 2000) { Serilog.Log.Warning("Audio shutdown: a Traced reverb pool step did not stop within 2000 ms."); break; }
+                Thread.Sleep(1);
+            }
+        }
         _wake.Set();
         OpenFPS.Audio.Core.Shutdown.Join(_thread, "TracedReverb thread", 2000);
         lock (_gate)
@@ -843,6 +1026,23 @@ internal sealed class TracedReverbSet
     private TailBakeReader? _bake;
     private string? _bakeFolder;
     private int _bakeRate;
+    private int _refreshScale = 1;
+    /// <summary>Paces every trace in the set (StageBudgets' reverb share): 1 is each trace's own refresh.</summary>
+    public void SetRefreshScale(int scale)
+    {
+        scale = Math.Clamp(scale, 1, 16);
+        List<TracedReverb> all = new();
+        lock (_gate)
+        {
+            if (_refreshScale == scale) return;
+            _refreshScale = scale;
+            if (_listener != null) all.Add(_listener);
+            foreach (var r in _rooms.Values) all.Add(r.Trace);
+            if (_cabin != null) all.Add(_cabin);
+            foreach (var c in _cabins.Values) if (c != null) all.Add(c.Trace);
+        }
+        foreach (var t in all) t.RefreshScale = scale;
+    }
     private readonly Dictionary<int, (TracedReverb Trace, Vector3 At)> _rooms = new();
     private readonly HashSet<int> _roomsMaking = new();
     /// <summary>At most this many rooms traced besides the listener's; the mixer only ever hears four.</summary>
@@ -910,7 +1110,7 @@ internal sealed class TracedReverbSet
         TracedReverb? madeListener = null; TracedEchoes? madeEchoes = null; LateField? madeLate = null;
         if (missing)
         {
-            madeListener = new TracedReverb(context, MixerRate, lab: Lab) { ExtractLate = true, Atmosphere = Atmosphere };
+            madeListener = new TracedReverb(context, MixerRate, lab: Lab) { ExtractLate = true, Atmosphere = Atmosphere, RefreshScale = _refreshScale };
             // On the scene without its open ground too: every voice carries its own ground bounce
             // (GroundReflection), and traced again a car at 30 m had it twice, a comb under a millisecond
             // late at about the direct level.
@@ -1038,7 +1238,7 @@ internal sealed class TracedReverbSet
     {
         Making("A room's trace");
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-        var t = new TracedReverb(context, MixerRate, refreshMs: 1000, lab: Lab) { Atmosphere = Atmosphere };
+        var t = new TracedReverb(context, MixerRate, refreshMs: 1000, lab: Lab) { Atmosphere = Atmosphere, RefreshScale = _refreshScale };
         if (t.IsValid) { t.SetListener(at); t.SetScene(scene); }
         bool keep;
         SteamAudioScene? newer = null;
@@ -1147,7 +1347,7 @@ internal sealed class TracedReverbSet
             scene.Build(boxes);
             if (scene.IsBuilt)
             {
-                trace = new TracedReverb(context, MixerRate, refreshMs: 1000, lab: Lab) { IsCabin = true, Atmosphere = Atmosphere };
+                trace = new TracedReverb(context, MixerRate, refreshMs: 1000, lab: Lab) { IsCabin = true, Atmosphere = Atmosphere, RefreshScale = _refreshScale };
                 // Its first trace from the middle of the cabin, until a seat is known.
                 if (trace.IsValid) { trace.SetListener(new Vector3(0f, g.FloorTop + g.Hc * 0.5f, g.Cz)); trace.SetScene(scene); }
                 else { trace.Dispose(); trace = null; }

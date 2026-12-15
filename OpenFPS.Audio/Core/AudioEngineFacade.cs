@@ -515,6 +515,25 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
     /// <summary>Turns the baked tail on or off (/bakedtail); the cells are where OPENFPS_TAIL_BAKE says.</summary>
     public void SetTailBake(bool on) => Options.TailBakeOn = on;
 
+    /// <summary>Turns stage 2's tracing and engine budgets on or off (/budgets, the lab's budgets=on); off by
+    /// default, and off every helper is the identity so every stored stream and render is as before.</summary>
+    public void SetStageBudgets(bool on) => Options.StageBudgets.On = on;
+
+    /// <summary>The /budgets readout: whether the budgets are on, and what each system last cost against its share.</summary>
+    public string StageBudgetsStatus()
+    {
+        var b = Options.StageBudgets;
+        if (!b.On)
+            return "Budgets off: every source is traced at its full rate and engines run by the far/quiet rule alone, as before.";
+        if (b.LastPassMs <= 0)
+            return "Budgets on: waiting for the first measurement.";
+        return $"Budgets on: paths {b.LastPathsShare:F2}/{b.PathsShare:F2} of a pass, echoes "
+             + $"{b.LastEchoesShare:F2}/{b.EchoesShare:F2}, late field {b.LastLateFieldShare:F2}/{b.LateFieldShare:F2}, "
+             + $"reverb {b.LastReverbShare:F2}/{b.ReverbShare:F2}, engines {b.LastEnginesBusy:P0}/{b.EnginesShare:P0} busy; "
+             + $"levels paths {b.PathsLevel}, echoes {b.EchoesLevel}, late field {b.LateFieldLevel}, reverb {b.ReverbLevel}, "
+             + $"engines {b.EnginesApplied} tabled of target {b.EnginesTabled}.";
+    }
+
     /// <summary>The /bakedtail readout (FmodAudioProvider.TailBakeStatus).</summary>
     public string TailBakeStatus()
         => (_provider as OpenFPS.Audio.Fmod.FmodAudioProvider)?.TailBakeStatus()

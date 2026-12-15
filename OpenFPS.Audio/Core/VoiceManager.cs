@@ -412,6 +412,16 @@ public class VoiceManager
     /// full scale (a rain patch, the larger fires) ranked 29 dB over a machine as loud, the shared headroom being 16.</summary>
     internal static float WithoutHeadroom(float volume, float headroomGain) => headroomGain > 0f ? volume / headroomGain : volume;
 
+    /// <summary>
+    /// How loud a source placed so is at the ear by what it radiates here: the one rank
+    /// (<see cref="HeardLevel"/>) with the gain only giving its render headroom left out, and no path occlusion
+    /// (as the binaural pool and the provider's orderings use it, FmodAudioProvider.HeardHere). Stage 2's
+    /// significance per source is this number.
+    /// </summary>
+    internal static float HeardAtEar(OpenFPS.Sound.Hearing.HearingSettings hearing, in SpatialEmitter e, float distance)
+        => HeardLevel(hearing, WithoutHeadroom(e.Volume, e.HeadroomGain), e.MinDistance, e.Range, distance, 0f,
+                      e.EarLevelDb, RankKey(e), IsPhysical(e), e.WorkingDistance);
+
     /// <summary>The key a voice's spectrum is measured and ranked under: its physical key, else its sound.</summary>
     internal static string RankKey(in SpatialEmitter e) => string.IsNullOrEmpty(e.PhysicalKey) ? e.SoundId ?? "" : e.PhysicalKey;
 

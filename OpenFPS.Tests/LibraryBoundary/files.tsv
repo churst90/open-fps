@@ -115,6 +115,7 @@ OpenFPS.Audio/Core/MovingLitter.cs	lib	Audio
 OpenFPS.Audio/Core/OneOffSounds.cs	lib	Audio	
 OpenFPS.Audio/Core/PlacementThread.cs	lib	Audio	
 OpenFPS.Audio/Core/RenderFiles.cs	lib	Audio	
+OpenFPS.Audio/Core/StageBudgets.cs	lib	Audio	
 OpenFPS.Audio/Core/VoiceManager.cs	lib	Audio	
 OpenFPS.Audio/Core/VoiceRegistry.Lifecycle.cs	lib	Audio	
 OpenFPS.Audio/Core/VoiceRegistry.cs	lib	Audio	

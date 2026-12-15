@@ -58,6 +58,83 @@
   name and renamed. Tests cover fresh WAL/version, the none-to-1 upgrade, same-day single copy, seven kept and the backup's
   contents. Wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
 - **Passwords change from both clients and reset with a one-time password; Settings opens in game (2026-12-15, account/server/client).** `IUserRepository.SetPassword` now sets a bcrypt password without a schema change, and `AuthService.ChangePassword` checks the old password with the login attempt limits and `ProblemWithNewPassword`. The wire moves (hash `d66ff904e3cb` to `8f4beb5db0bc`): appended `LoginRequest.NewPassword` and `LoginResponse.NewPasswordNeeded`, and added `ChangePasswordRequest`/`ChangePasswordResponse` as union 53/54. `/resetpassword NAME` (Admin only, not grantable, an owner only by an owner) creates a 24-hour, single-use one-time password in `password_resets.json` as a bcrypt hash; logging in with it requires a new password in the same round trip, and the old password still works until the new one is set. Both clients' Saved Servers have a Change password dialog with masked, reader-labelled fields that connects, changes, speaks the result and disconnects, updates a remembered password, and opens from a login refused for needing a new password. `GameMenuChoice` appends Settings and ChangePassword; both Escape menus show them, F2 opens the same Settings window over the game and applies live, and the modal guard stops game keys while it is open, returning focus to the game on close. Test counts: LoginHardeningTests 109, AdminCommandTests 7, StaffGateTests 118, ServerHardeningTests 95, ConnectionLifecycleTests 15, AnnouncementAndLoginTests 20, ScreenReaderKeyTests 13; the EnginePackages ratchet moved from 818 to 819 files after adding `PasswordResetRepository.cs`, while LibraryBoundary is unchanged. Door fingerprint `90de782fe5a3` does not move. No stored stream or render changed.
+- **The traced reverb and the late field run on the shared work pool (2026-12-15, client audio, `bake-pool`).** With a
+  host-started pool (`WorkPool.IsStarted`) `TracedReverb` and `LateField` own no thread: each trace is a stepped Trace
+  job, due on a timer a refresh after the last ends, its simulator run as step one and its read-back and publish as step
+  two. The read-back costs more than the trace (stage 0: 58 % and 73 % of their threads), so it runs as a Trace step,
+  which the pool serves only off the floor workers and never on the placement pass; the after-read silence block through
+  each reader's own effect (`Adopt`) is unchanged. With no pool started the threads are as before, and no stored stream or
+  render moves. `TracedReverbPoolTests` (2 tests, Steam Audio) and the 39 existing TracedReverb/LateField tests pass;
+  wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
+- **The traced reverb's stage builder is a Build job of the work pool (2026-12-15, client audio, `bake-pool`).**
+  `TracedStages` made its stages on a `RunLowered` thread; it now submits one Build job (through the pool's Build class,
+  off the floor and niced like the other builders), and `WaitForMaking`/`Release` wait on its task as before. Three
+  `TracedReverbPoolTests` and the existing stage tests (7 together with TracedPlacementTests) pass; wire hash
+  d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
+- **Stage 1 of the bake plan is done: one worker per spare core, nothing stalled (2026-12-15, client audio,
+  `bake-pool`).** The busy-street census (`Release`, 12 CPUs under taskset, 11 interleaved pairs against main
+  e44b7717, 40 s after 15 s warm, graphics=cpu, hour=12) has 8 WorkPool workers, floor 4, on 12 CPUs, no
+  `TracedReverb` or `LateField` thread (alive 54 to 52), and the reverb/late-field traces now among the pool's Trace
+  jobs (356 to 659 in 40 s) with no core added to the process (7.98 to 7.97 and 7.94 to 7.75 total in the two clean
+  pairs). Placement's worst gap/pass were 42/42 and 59/59 ms on main against 56/55 and 39/39 ms on the branch, with 0
+  starves, 0 late Mix/Query/Trace/Build jobs, 0 tail blocks late and audio update waits of 1.2-2.4 ms; acoustic
+  worker runs and answer age moved both ways (1571/43 ms and 1639/40 ms on main, 1629/41 ms and 1310/52 ms on the
+  branch), inside stage 8's accepted eight-worker difference. Wire hash d66ff904e3cb and door fingerprint
+  90de782fe5a3 do not move.
+- **Stage 2, significance: one rank per source for the tracing budgets (2026-12-15, client audio, `bake-pool`).**
+  `VoiceManager.HeardAtEar` is the level at the ear as the binaural pool ranks it (`HeardLevel`, the headroom gain
+  left out, no occlusion), and `AudioWorld` stores it on each placed `AudioSource` as `Significance`; the provider's
+  `ActiveSound.Heard` is the same number. Test (`ProviderOneRankTests.The_significance_is_the_one_rank`) matches it
+  to `VoiceManager.Audibility` and `FmodAudioProvider.HeardHere`; the 436 tests of the classes using AudioSource,
+  AudioWorld and VoiceManager pass (6 skipped), and no stored stream or render moves. Wire hash d66ff904e3cb and
+  door fingerprint 90de782fe5a3 do not move.
+- **Stage 2, budgets: each tracing system's share of a placement pass, shed by significance (2026-12-15, client audio,
+  `bake-pool`).** `StageBudgets` (off by default) measures paths, echoes, late field and traced reverb in shares of a
+  placement pass (busy seconds over wall seconds, 1.0 = one core busy through the pass; the first measurements in
+  milliseconds did not engage and were corrected in the final stage 2 commit): paths 0.50, echoes 0.06, late field
+  0.10, reverb 0.15. It logs one `Stage budgets` line every 2 s and moves each system's level with hysteresis (over
+  105 % of its share up, under 40 % down). Over its share, paths slow the quietest sources first (3 dB bands under
+  the loudest, 2x each, up to 16x), echoes drop the quietest rigs first, the late field drops the quietest two
+  candidates a level, and the traced reverb doubles its refresh per level. The log carries each share and budget,
+  levels, slowed sources by stride, skipped requests, the interval between path requests per source, echoes traced
+  and reverb refresh. `StageBudgetTests` covers the shares, hysteresis band, slowing, shed and return. Wire hash
+  d66ff904e3cb and door fingerprint 90de782fe5a3 unchanged; with budgets off every helper is the identity, so no
+  stored stream or render moves.
+- **Stage 2, engines: the least significant quiet engines go to their tables over the render pool's share (2026-12-15,
+  client audio, `bake-pool`).** `StageBudgets.EnginesShare` is 40 % of the render pool's workers busy; over 105 % two
+  more of the quietest eligible engines are tabled (one if only a little over), under 40 % one comes back. Eligible
+  are the engines/machines left in full by the far/quiet rule, not the player's own car, and only with
+  `Mix.ReducedFarEngines` and `Mix.FarEngineTables` (the existing Reduced/table path and crossfade). An engine not
+  yet tabled must be at least 9 dB under the loudest at ear to enter (3 dB below the 6 dB floor that brings a tabled
+  one back, so a car on the boundary does not flap); a tabled engine keeps a 3 dB place over a newcomer against
+  swapping. The budget's target is clamped to the eligible count and `Stage budgets` logs the engines actually
+  tabled against the target. `DetailBase` separates the base rule from the budget; `Engine budget` logs name each
+  hand-over. `StageBudgetTests` (5) and `EngineDetailTests`/`ProviderOneRankTests` pass (21). Wire hash
+  d66ff904e3cb and door fingerprint 90de782fe5a3 unchanged; budgets off restores every engine's base detail.
+- **Stage 2, the switch: all of it behind /budgets and the lab's budgets=on, off by default (2026-12-15, client audio,
+  `bake-pool`).** `AudioEngineFacade.SetStageBudgets`/`StageBudgetsStatus`, `/budgets on|off` (plain `/budgets` reads
+  the last costs and levels) and `budgets=on` on `--busy-street` and `--city-load` all set
+  `AudioWorldOptions.StageBudgets.On`. Off, every helper is the identity and no budget log is written. `StageBudgetTests`
+  (5) covers off-by-default and the command's on/off/status/bad-word answers. Builds: Tests, Server, Client.Gtk,
+  AudioLab and Windows Client at 0 warnings. Wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 unchanged.
+- **Stage 2, budgets and engines are done and measured: the busy street and the city login at the same placement
+  rate, with quiet tracing and engines shed (2026-12-15, client audio, `bake-pool`).** Release lab, 12 CPUs under
+  taskset, interleaved runs: three clean busy-street pairs (`--busy-street ... sec=40 warm=15 graphics=cpu hour=12
+  info`, disturbed runs discarded) took process cores from 7.43 to 6.87 median (WorkPool 5.81 to 5.36), the acoustic
+  worker from 0.89 to 0.49 cores (request answer age 21-24 to 8 ms), echoes 0.08 to 0.07, reverb traces 167-169 to
+  96-97, with placement worst pass 31/37/42 to 31/32/33 ms and worst gap 31/38/43 to 31/33/34 ms (no starves or
+  stalls). On, paths settle at level 4 (51-55 sources slowed, mostly x16, 841-874 requests skipped per 2 s, a
+  source's path refresh averaging 0.44-0.64 s and reaching 3-4.8 s) at 0.46-0.49 of 0.50; echoes at level 4 (2 of 6
+  rigs) stay 0.07-0.08 of 0.06 because tracing rays is the floor; late field at level 1-2 is 0.08-0.09 of 0.10 and
+  reverb at level 1 (refresh x2) 0.09-0.10 of 0.15; engines 44-48 % of 40 % with 0 tabled at the end (the far rule
+  already had 49 of 50 reduced). Three clean city-login pairs (same release, `--city-load ... sec=20 prerun=20
+  repeat=1 warm=1`, spot `/tp -14.2 157.1 0.1` Brandt Court stairwell, floor 0) read steady worst pass 16/16/17 ms
+  off against 15/11/19 ms on, steady mixer at most 30-31 % off against 25-27 % on, and zero starves; on, paths are
+  level 4 and still over (0.66-0.72 of 0.50), echoes level 4 at 0.31-0.32 of 0.06 (the same ray floor), late field
+  0.00 and reverb level 3 (x4) at 0.11-0.13 of 0.15, engines 54-55 % of 40 % with 5 tabled of target 7 at the end
+  (24 table hand-overs over the 20 s load; the lab builds no tables so they ran reduced detail, in game the kept
+  tables are ready). `/budgets on|off` switches it live, off by default; wire hash d66ff904e3cb and door fingerprint
+  90de782fe5a3 unchanged.
 - **The night's key darkens the picture instead of brightening it (2026-12-15, graphics, night-look).** Cody's hour-0
   capture from an underpass drew the street like a sunny day. `Photometer.AppliedEv100` folded Krawczyk's key in as
   log2(key / 0.18), which lowered the EV100 in the dark, and Filament's exposure is 1 / (1.2 x 2^EV100)

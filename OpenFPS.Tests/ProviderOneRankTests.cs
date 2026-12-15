@@ -79,6 +79,28 @@ public class ProviderOneRankTests
             }
     }
 
+    /// <summary>The per-source significance (AudioSource.Significance) is that same one rank, on the emitter's own
+    /// numbers: equal to the binaural pool's score and the provider's ordering for the same voice.</summary>
+    [Fact]
+    public void The_significance_is_the_one_rank()
+    {
+        var emitter = new SpatialEmitter
+        {
+            Volume = 0.2f, HeadroomGain = FireHeadroom, MinDistance = 2f, Range = 300f, EarLevelDb = 72f,
+            IsSynth = true, PhysicalKey = "machine:ac_window",
+        };
+        foreach (float d in new[] { 2f, 15f, 80f })
+        {
+            var a = new ActiveSound { Position = At(d), MinDistance = emitter.MinDistance, Range = emitter.Range, BaseVolume = emitter.Volume };
+            a.RankAs(emitter);
+            float provider = FmodAudioProvider.HeardHere(Law, a, Ear);
+            float budget = VoiceManager.Audibility(Law, emitter, d, playing: false);
+            float significance = VoiceManager.HeardAtEar(Law, emitter, d);
+            Assert.Equal(budget, significance);
+            Assert.InRange(significance / provider, 0.9999f, 1.0001f);
+        }
+    }
+
     /// <summary>
     /// The render pool renders the loudest first, so when it cannot keep every ring ahead the shortfall lands on the
     /// quietest voice. Nearest first, the fire pit's places beside you came before a car 8 m off and a bus 60 m off,

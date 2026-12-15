@@ -6,6 +6,7 @@ using OpenFPS.Sound;
 using OpenFPS.Sound.Core;
 using OpenFPS.Sound.Core.Nature;
 using OpenFPS.Audio.Data;
+using OpenFPS.Audio.Acoustics;
 using OpenFPS.Audio.SteamAudio;
 using OpenFPS.Models;
 using OpenFPS.Native.Platform;
@@ -709,6 +710,10 @@ public partial class FmodAudioProvider : IAudioProvider
         /// <summary>How loud it is at the ear by what it radiates here, the one rank (<see cref="HeardHere"/>),
         /// worked out once an update for every ordering the provider makes.</summary>
         public float Heard;
+        /// <summary>StageBudgets' base detail for an engine or machine, what the far/quiet rule chose before the
+        /// engine budget tabled it; held so coming back does not pass through the far rule's hysteresis.</summary>
+        public OpenFPS.Sound.Core.Engine.EngineDetail DetailBase;
+        public bool DetailQuiet, DetailWasBudgetTabled, BudgetTabled;
         public float Pitch;
         
         public float CurrentOcclusion;
@@ -872,8 +877,16 @@ public partial class FmodAudioProvider : IAudioProvider
     private System.Runtime.InteropServices.GCHandle _earWindHandle;
     private EngineRenderPool? _enginePool;
     private readonly List<IRenderedVoice> _engineSnapshot = new();
+    // StageBudgets' measurement (docs/BAKE_AND_SCHEDULE.md, parts 2 and 3).
+    private long _budgetPasses, _budgetPassAt;
+    private double _budgetAt;
+    private bool _budgetsPrimed, _budgetsWereOn;
+    private double _statPathsBusy, _statEchoesBusy, _statLateBusy, _statReverbBusy;
+    private float _renderPoolBusy;
+    private double _renderPoolBusyAt = double.NegativeInfinity;
 
     private readonly List<RenderSlot> _engineOrder = new();
+    private readonly List<ActiveSound> _budgetEligible = new();
 
     /// <summary>One entry of the render pool's list: a voice, or one of a train's lanes listed with the voice
     /// of that train it goes ahead of (<see cref="RenderAhead"/>).</summary>
@@ -1815,7 +1828,9 @@ public partial class FmodAudioProvider : IAudioProvider
     /// reduced too (<see cref="TrebleUnheard"/>), however quiet the street: on arrival 26 to 30 engines ran in full,
     /// and in a quiet moment, once the near car had gone, 23 did.</param>
     internal static void ChooseEngineDetail(List<ActiveSound> sounds, Vector3 listener, bool reduceFar,
-                                            Dictionary<string, EngineTreble>? trebles = null)
+                                            Dictionary<string, EngineTreble>? trebles = null,
+                                            StageBudgets? budgets = null, bool tablesOn = false,
+                                            List<ActiveSound>? eligibleScratch = null)
     {
         float loudest = 0f;
         foreach (var a in sounds)
@@ -1824,36 +1839,86 @@ public partial class FmodAudioProvider : IAudioProvider
             if (a.IsReflection || a.FadeTarget <= 0f) continue;
             loudest = MathF.Max(loudest, a.Heard);
         }
+        bool budgetOn = budgets?.On == true && reduceFar && tablesOn;
+        var eligible = eligibleScratch ?? new List<ActiveSound>();
+        eligible.Clear();
+
+        // The far/quiet rule first, from the detail before the budget (else the table's own hysteresis would hold
+        // a voice after its share came back). The quiet candidates for the budget are those it leaves in full.
         foreach (var a in sounds)
         {
             if (a.IsReflection) continue;
             if (a.MachineState is MachineVoiceState machine)
             {
-                // A machine with an engine (a mower): the same law.
-                var was = machine.Detail;
-                machine.Detail = DetailFor(was, a.Heard, loudest, reduceFar, AllEnginesReduced);
-                if (machine.Detail != was)
-                    Log.Debug("Engine detail: machine {Id} {Detail} at {Dist:F0} m, {Db:F1} dB under the loudest.",
-                              a.EntityId, machine.Detail, Vector3.Distance(listener, a.Position), 20f * MathF.Log10(loudest / MathF.Max(1e-9f, a.Heard)));
+                var nowBase = a.BudgetTabled ? a.DetailBase : machine.Detail;
+                var want = DetailFor(nowBase, a.Heard, loudest, reduceFar, AllEnginesReduced);
+                a.DetailBase = want; a.DetailQuiet = false;
+                a.DetailWasBudgetTabled = a.BudgetTabled; a.BudgetTabled = false;
+                if (budgetOn && want == OpenFPS.Sound.Core.Engine.EngineDetail.Full && loudest > 0f
+                    && a.Heard < loudest * (a.DetailWasBudgetTabled ? QuietSpare : BudgetEnterSpare))
+                    eligible.Add(a);
                 continue;
             }
             if (a.EngineState is not { } state) continue;
-            var now = state.Detail;
+            var now = a.BudgetTabled ? a.DetailBase : state.Detail;
             if (trebles != null) RememberTreble(trebles, state);
-            var want = DetailFor(now, a.Heard, loudest, reduceFar, AllEnginesReduced);
+            var wantE = state.Interior ? OpenFPS.Sound.Core.Engine.EngineDetail.Full
+                                        : DetailFor(now, a.Heard, loudest, reduceFar, AllEnginesReduced);
             bool quiet = false;
-            if (want == OpenFPS.Sound.Core.Engine.EngineDetail.Full && reduceFar && trebles != null
+            if (!state.Interior && wantE == OpenFPS.Sound.Core.Engine.EngineDetail.Full && reduceFar && trebles != null
                 && a.Heard < loudest * QuietSpare && a.Ear is { } ear && !float.IsNaN(ear.OpenDb) && trebles.TryGetValue(state.Vehicle.Name, out var treble)
                 && TrebleUnheard(ear.OpenDb - a.AirHighDb + ear.HighDb, treble, now == OpenFPS.Sound.Core.Engine.EngineDetail.Reduced))
             {
-                want = OpenFPS.Sound.Core.Engine.EngineDetail.Reduced;
+                wantE = OpenFPS.Sound.Core.Engine.EngineDetail.Reduced;
                 quiet = true;
             }
-            if (want == now) continue;
-            state.Detail = want;
-            Log.Debug("Engine detail: entity {Id} {Detail} at {Dist:F0} m, {Db:F1} dB under the loudest{Why}.",
-                      a.EntityId, want, Vector3.Distance(listener, a.Position), 20f * MathF.Log10(loudest / MathF.Max(1e-9f, a.Heard)),
-                      quiet ? ", its treble under the threshold of hearing" : "");
+            a.DetailBase = wantE; a.DetailQuiet = quiet;
+            a.DetailWasBudgetTabled = a.BudgetTabled; a.BudgetTabled = false;
+            if (budgetOn && !state.Interior && wantE == OpenFPS.Sound.Core.Engine.EngineDetail.Full && loudest > 0f
+                && a.Heard < loudest * (a.DetailWasBudgetTabled ? QuietSpare : BudgetEnterSpare))
+                eligible.Add(a);
+        }
+
+        if (budgetOn && budgets!.EnginesTabled > 0 && eligible.Count > 0)
+        {
+            // A tabled engine keeps its place until one 3 dB quieter comes, so two engines at the edge do not
+            // swap tables every pass as their levels move.
+            static float Key(ActiveSound a) => a.DetailWasBudgetTabled ? a.Heard * 0.708f : a.Heard;
+            eligible.Sort(static (x, y) => Key(x) != Key(y) ? Key(x).CompareTo(Key(y)) : x.EntityId.CompareTo(y.EntityId));
+            int take = Math.Min(budgets.EnginesTabled, eligible.Count);
+            for (int i = 0; i < take; i++) eligible[i].BudgetTabled = true;
+        }
+
+        foreach (var a in sounds)
+        {
+            if (a.IsReflection) continue;
+            if (a.MachineState is MachineVoiceState machine)
+            {
+                var machineBefore = machine.Detail;
+                var machineWant = a.BudgetTabled ? OpenFPS.Sound.Core.Engine.EngineDetail.Reduced : a.DetailBase;
+                machine.Detail = machineWant;
+                if (machineWant != machineBefore)
+                    Log.Debug("Engine detail: machine {Id} {Detail} at {Dist:F0} m, {Db:F1} dB under the loudest{Why}.",
+                              a.EntityId, machineWant, Vector3.Distance(listener, a.Position), 20f * MathF.Log10(loudest / MathF.Max(1e-9f, a.Heard)),
+                              a.BudgetTabled ? ", over the engine budget" : "");
+                if (a.BudgetTabled != a.DetailWasBudgetTabled && (a.BudgetTabled || machineWant == OpenFPS.Sound.Core.Engine.EngineDetail.Full))
+                    Log.Information("Engine budget: machine {Id} {What}, {Db:F1} dB under the loudest.",
+                                    a.EntityId, a.BudgetTabled ? "to its table" : "back to full", 20f * MathF.Log10(loudest / MathF.Max(1e-9f, a.Heard)));
+                continue;
+            }
+            if (a.EngineState is not { } state) continue;
+            var engineBefore = state.Detail;
+            var engineWant = a.BudgetTabled ? OpenFPS.Sound.Core.Engine.EngineDetail.Reduced : a.DetailBase;
+            if (engineWant != engineBefore)
+            {
+                state.Detail = engineWant;
+                Log.Debug("Engine detail: entity {Id} {Detail} at {Dist:F0} m, {Db:F1} dB under the loudest{Why}.",
+                          a.EntityId, engineWant, Vector3.Distance(listener, a.Position), 20f * MathF.Log10(loudest / MathF.Max(1e-9f, a.Heard)),
+                          a.BudgetTabled ? ", over the engine budget" : a.DetailQuiet ? ", its treble under the threshold of hearing" : "");
+            }
+            if (a.BudgetTabled != a.DetailWasBudgetTabled && (a.BudgetTabled || engineWant == OpenFPS.Sound.Core.Engine.EngineDetail.Full))
+                Log.Information("Engine budget: entity {Id} {Sound} {What}, {Db:F1} dB under the loudest.",
+                                a.EntityId, a.SoundId, a.BudgetTabled ? "to its table" : "back to full", 20f * MathF.Log10(loudest / MathF.Max(1e-9f, a.Heard)));
         }
     }
 
@@ -1883,6 +1948,9 @@ public partial class FmodAudioProvider : IAudioProvider
     /// stage 5) could be heard where the treble is not. At the garage the loudest car, 31 m off, went to its table.
     /// </summary>
     private static readonly float QuietSpare = MathF.Pow(10f, -6f / 20f);
+    /// <summary>An engine coming off its own engine has to be 9 dB under the loudest to enter the budget, 3 dB deeper
+    /// than the 6 dB it leaves at: a car moving across the floor does not go to its table and back every second.</summary>
+    private static readonly float BudgetEnterSpare = QuietSpare * 0.708f;
 
     /// <summary>
     /// How far over the threshold the treble must come before a reduced engine runs in full again, dB: an engine at
@@ -2140,6 +2208,7 @@ public partial class FmodAudioProvider : IAudioProvider
         if (lf == null || !TracedActive || !_steamAudioEnabled) { _lateLawK = float.NaN; _tailBias = Vector3.Zero; _lateCount = 0; return; }
         LateCandidates(_activeSounds, _listenerRegionId, _lateCandidates);
         int n = Math.Min(LateField.MaxSources, _lateCandidates.Count);
+        n = Options.StageBudgets.LateCandidates(n);
         _lateCount = n;
         _lateLevel.Clear();
         for (int i = 0; i < n; i++)
@@ -2278,7 +2347,7 @@ public partial class FmodAudioProvider : IAudioProvider
 
         var keep = _echoKeep;
         keep.Clear();
-        ChooseEchoSources(_activeSounds, _listenerPos, _echoRigs.Count, _echoCandidates, keep, _echoPerTrain);
+        ChooseEchoSources(_activeSounds, _listenerPos, Options.StageBudgets.EchoesAllowed(_echoRigs.Count), _echoCandidates, keep, _echoPerTrain);
         double nowS = System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;
         foreach (var a in _activeSounds)
         {
@@ -4290,6 +4359,74 @@ public partial class FmodAudioProvider : IAudioProvider
     /// <summary>FMOD's own DSP load, per cent of the mixer's deadline, now. The lab's cost figures.</summary>
     internal float DspCpuPercent() => _isInitialized && _system.getCPUUsage(out var u) == RESULT.OK ? u.dsp : float.NaN;
 
+    /// <summary>Stage 2's per-system budgets (docs/BAKE_AND_SCHEDULE.md): measured every couple of seconds
+    /// off the placement pass and applied to the tracing systems by significance. Off, every helper is the
+    /// identity and this does nothing.</summary>
+    private void UpdateStageBudgets(double nowSec)
+    {
+        var b = Options.StageBudgets;
+        if (!b.On)
+        {
+            if (_budgetsWereOn)
+            {
+                _budgetsWereOn = false; _budgetsPrimed = false;
+                Traced.SetRefreshScale(1);
+            }
+            return;
+        }
+        if (!_budgetsPrimed)
+        {
+            _budgetsPrimed = true; _budgetsWereOn = true;
+            _budgetAt = nowSec; _budgetPassAt = _budgetPasses;
+            SnapshotBudgetStats();
+            return;
+        }
+        double dt = nowSec - _budgetAt;
+        if (dt < StageBudgets.IntervalSeconds) return;
+        long passes = _budgetPasses - _budgetPassAt;
+        if (passes <= 0) return;
+        var paths = AsyncAcousticWorker.Stats();
+        var echoes = TracedEchoes.Stats();
+        var late = LateField.Stats();
+        var reverb = TracedReverb.Stats();
+        double pathsShare = DeltaBusy(paths.BusySeconds, _statPathsBusy) / dt;
+        double echoesShare = DeltaBusy(echoes.BusySeconds, _statEchoesBusy) / dt;
+        double lateShare = DeltaBusy(late.BusySeconds, _statLateBusy) / dt;
+        double reverbShare = DeltaBusy(reverb.BusySeconds, _statReverbBusy) / dt;
+        double passMs = dt * 1000.0 / passes;
+        b.Update(pathsShare, echoesShare, lateShare, reverbShare, passMs, _renderPoolBusy);
+        Traced.SetRefreshScale(b.ReverbRefreshScale);
+        double pathAgeMs = b.PathRefreshAgeCount > 0 ? b.PathRefreshAgeSum / b.PathRefreshAgeCount * 1000.0 : 0;
+        Log.Information(
+            "Stage budgets: paths {Paths:F2}/{PathsBudget:F2} of a pass, echoes {Echoes:F2}/{EchoesBudget:F2}, late field {Late:F2}/{LateBudget:F2}, reverb {Reverb:F2}/{ReverbBudget:F2}, engines {Engines:P0}/{EnginesBudget:P0} busy; "
+            + "levels paths {PL}, echoes {EL}, late field {LL}, reverb {RL}; engines {ET} tabled of target {ETTarget}; paths {ShedSources} source(s) slowed (x2 {S2}, x4 {S4}, x8 {S8}, x16 {S16}; {Skipped} skipped; refresh {AgeMean:F0}/{AgeMax:F0} ms), echoes {EchoTraced}/{EchoRigs} rig(s), late field {LateCount} source(s), reverb refresh x{ReverbScale}",
+            pathsShare, b.PathsShare, echoesShare, b.EchoesShare, lateShare, b.LateFieldShare, reverbShare, b.ReverbShare, _renderPoolBusy, b.EnginesShare,
+            b.PathsLevel, b.EchoesLevel, b.LateFieldLevel, b.ReverbLevel, b.EnginesApplied, b.EnginesTabled,
+            b.PathsShedSources, b.PathsAtStride2, b.PathsAtStride4, b.PathsAtStride8, b.PathsAtStride16,
+            b.PathsSkipped, pathAgeMs, b.PathRefreshAgeMax * 1000.0, _tracedEchoIds.Length, _echoRigs.Count, _lateCount, b.ReverbRefreshScale);
+        b.PathsSkipped = 0; b.PathRefreshAgeSum = 0; b.PathRefreshAgeMax = 0; b.PathRefreshAgeCount = 0;
+        _budgetAt = nowSec; _budgetPassAt = _budgetPasses;
+        SnapshotBudgetStats();
+    }
+
+    private void SnapshotBudgetStats()
+    {
+        _statPathsBusy = AsyncAcousticWorker.Stats().BusySeconds;
+        _statEchoesBusy = TracedEchoes.Stats().BusySeconds;
+        _statLateBusy = LateField.Stats().BusySeconds;
+        _statReverbBusy = TracedReverb.Stats().BusySeconds;
+    }
+
+    private static double DeltaBusy(double now, double before)
+        => now < before ? Math.Max(0, now) : now - before; // the lab resets the worker's counters at warm's end
+
+    private void SampleRenderPoolBusy(double nowSec)
+    {
+        if (nowSec - _renderPoolBusyAt < StageBudgets.IntervalSeconds) return;
+        _renderPoolBusyAt = nowSec;
+        _renderPoolBusy = _enginePool?.TakeBusy() ?? 0f;
+    }
+
     /// <summary>
     /// Samples the mixer's load for <see cref="MixerLoad"/> and logs the mixer's health. Clipping (a
     /// wrong level reference) and starving (a missed deadline) are both called "crackling"; the dsp
@@ -4365,7 +4502,7 @@ public partial class FmodAudioProvider : IAudioProvider
                         _unheard - _lastUnheard, _outranked - _lastOutranked, _stagesLetGo - _lastStagesLetGo,
                         starves - _lastStarves, gen0 - _lastGen0, gen1 - _lastGen1, gen2 - _lastGen2, pauseMs - _lastPauseMs,
                         _lateDetaches - _lastLateDetaches, _failedDetaches - _lastFailedDetaches,
-                        _sendDropsOnWrongBus, _enginePool?.TakeBusy() ?? 0f, TailWorkers.Late - _lastTailLate);
+                        _sendDropsOnWrongBus, Options.StageBudgets.On ? _renderPoolBusy : (_enginePool?.TakeBusy() ?? 0f), TailWorkers.Late - _lastTailLate);
         _lastTailLate = TailWorkers.Late;
         // Where the mixer's time went: our own units by kind; the rest of the dsp figure is FMOD's.
         string profile = MixerProfile.Take(out float ours);
@@ -4450,9 +4587,13 @@ public partial class FmodAudioProvider : IAudioProvider
             : Math.Clamp((now - _attributeTickAt) / (float)System.Diagnostics.Stopwatch.Frequency, 0f, 0.25f);
         _attributeTickAt = now;
         StepOverload(Clock.Now, _attributeDt);
+        _budgetPasses++;
+        double nowSec = Clock.Now;
+        if (Options.StageBudgets.On) SampleRenderPoolBusy(nowSec);
 
         _updateTimer.Restart();
         ReportMixerLoad();
+        UpdateStageBudgets(nowSec);
 
         DrainDeferredPlays();
         _builds?.Sweep();
@@ -4471,7 +4612,15 @@ public partial class FmodAudioProvider : IAudioProvider
                 RankVoices(Hearing, _activeSounds, lPosVec);
                 RankStages(Clock.Now);
                 UpdateTracedEchoes();
-                ChooseEngineDetail(_activeSounds, lPosVec, Mix.ReducedFarEngines, EngineDetail.QuietReduced ? _engineTreble : null);
+                ChooseEngineDetail(_activeSounds, lPosVec, Mix.ReducedFarEngines, EngineDetail.QuietReduced ? _engineTreble : null,
+                                   Options.StageBudgets, Mix.FarEngineTables, _budgetEligible);
+                if (Options.StageBudgets.On)
+                {
+                    int tabled = 0;
+                    foreach (var a in _budgetEligible) if (a.BudgetTabled) tabled++;
+                    Options.StageBudgets.EnginesApplied = tabled;
+                    Options.StageBudgets.ClampEngines(_budgetEligible.Count);
+                }
                 UpdateLateField();
                 ApplySimulatedReverb();
 

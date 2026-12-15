@@ -703,6 +703,14 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         // ...and the owner of every voice of a moving thing (last frame's: they are placed later on): a siren's
         // car, a held horn's, the sources a train's voices are heard through.
         _pathIds.UnionWith(_voices.Owners);
+        var budgets = _audio.Options.StageBudgets;
+        bool budgetOn = budgets.On;
+        float pathLoudest = 0f;
+        if (budgetOn)
+            foreach (var id in _pathIds)
+                if (_sources.TryGet(id, out var s) && s.Significance > pathLoudest) pathLoudest = s.Significance;
+        int pathShed = 0, pathSlowest = 1;
+        int pathAt2 = 0, pathAt4 = 0, pathAt8 = 0, pathAt16 = 0;
         foreach (var id in _pathIds)
         {
             // Asked about things in the world only, never about a voice's own id: a copy, a talker, your own
@@ -722,10 +730,36 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             int updateRate = 1;
             if (dist > 50.0f) updateRate = 10;
             else if (dist > 15.0f) updateRate = 2;
-            
-            if (_frameCount % updateRate == Math.Abs(id) % updateRate)
+            int stride = budgetOn ? budgets.PathsStride(src.Significance, pathLoudest) : 1;
+            int period = updateRate * stride;
+            bool baseDue = _frameCount % updateRate == Math.Abs(id) % updateRate;
+            bool due = _frameCount % period == Math.Abs(id) % period;
+
+            if (due)
             {
+                if (budgetOn)
+                {
+                    if (src.LastPathRequestAt > 0 && nowSec > src.LastPathRequestAt)
+                    {
+                        double age = nowSec - src.LastPathRequestAt;
+                        if (age < 60.0)
+                        {
+                            budgets.PathRefreshAgeSum += age;
+                            budgets.PathRefreshAgeCount++;
+                            if (age > budgets.PathRefreshAgeMax) budgets.PathRefreshAgeMax = age;
+                        }
+                    }
+                    src.LastPathRequestAt = nowSec;
+                }
                 _acousticWorker.EnqueueRequest(Asked(src, visualEyePos, sourcePos, sourceRadius));
+            }
+            if (stride > 1)
+            {
+                pathShed++;
+                if (stride > pathSlowest) pathSlowest = stride;
+                if (stride == 2) pathAt2++; else if (stride == 4) pathAt4++;
+                else if (stride == 8) pathAt8++; else if (stride >= 16) pathAt16++;
+                if (baseDue && !due) { budgets.PathsSkipped++; budgets.PathsSkippedTotal++; }
             }
             
             // Only an answer for this source and this ear: an entity's from a moment ago, never a pooled id's
@@ -833,6 +867,17 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             // No answer this frame: its walls' copies sound on where they were, and stay its.
             else if (_reflectionSlots.ContainsKey(id))
                 for (int slot = 0; slot < EarlyReflections.MaxArrivals; slot++) _voices.Keep(ReflectionVoiceId(id, slot));
+        }
+        if (budgetOn)
+        {
+            budgets.PathsShedSources = pathShed; budgets.PathsSlowestStride = pathSlowest;
+            budgets.PathsAtStride2 = pathAt2; budgets.PathsAtStride4 = pathAt4;
+            budgets.PathsAtStride8 = pathAt8; budgets.PathsAtStride16 = pathAt16;
+        }
+        else
+        {
+            budgets.PathsShedSources = 0; budgets.PathsSlowestStride = 1;
+            budgets.PathsAtStride2 = budgets.PathsAtStride4 = budgets.PathsAtStride8 = budgets.PathsAtStride16 = 0;
         }
 
         Stage(1, ref stageTicks);     // 5: the acoustic paths of every active voice
@@ -3915,6 +3960,8 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         _partMs[PartGround] += Ms(groundAt);
         Spreading? spreading = extentLayout != null ? SpreadOf(src, extentLayout, ref emitter, eyePos, engineDt, now) : null;
         _placed[src.Id] = (emitter.Volume, emitter.MinDistance, emitter.Range);
+        // The one rank (VoiceManager.HeardAtEar), for the tracing budgets (docs/BAKE_AND_SCHEDULE.md, stage 2).
+        src.Significance = OpenFPS.Audio.Core.VoiceManager.HeardAtEar(_audio.Hearing, emitter, Vector3.Distance(eyePos, emitter.Position));
         // Every middle goes to the budget; a wood's pieces follow it (PlacePieces), so a wood the budget holds while
         // its pieces still sound cannot leave its pieces naming a voice that is not playing.
         // A played once sound that has been heard is placed and never started over (AudioWorld.Play).

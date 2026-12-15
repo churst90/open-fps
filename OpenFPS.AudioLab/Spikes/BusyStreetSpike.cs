@@ -36,7 +36,8 @@ namespace OpenFPS.AudioLab.Spikes;
 /// warming (ThreadCpu). info: the provider's five-second "Mixer load" and budget lines to the lab log. graphics: the
 /// pictures' CPU side with a renderer (needs a GPU); graphics=cpu: the same per-tick work with no renderer, each frame
 /// taken as drawn when published, on the game's old 5 ms loop; hour=12 or 22 sets the light. With OPENFPS_PROFILE=1
-/// the loop's parts are timed (PerfProbe's loop.* names).
+/// the loop's parts are timed (PerfProbe's loop.* names). budgets=on turns stage 2's tracing and engine budgets on
+/// (off by default; docs/BAKE_AND_SCHEDULE.md), the same lever as the game's /budgets.
 /// </summary>
 public static class BusyStreetSpike
 {
@@ -154,6 +155,7 @@ public static class BusyStreetSpike
         OpenFPS.AudioLab.Spikes.LabPool.Start();
         var facade = new AudioEngineFacade(provider, paths: new AudioDataPaths(sounds, null, null));
         if (Arg(args, "bake") == "on") facade.SetTailBake(true);
+        if (Arg(args, "budgets") == "on") facade.SetStageBudgets(true);
         facade.InitializeSteppedByHand(sounds);
         if (!facade.IsInitialized) { Console.WriteLine("FAIL: provider init failed"); return 1; }
         var player = new LocalPlayerState { Position = feet, Yaw = yawDeg * MathF.PI / 180f };
