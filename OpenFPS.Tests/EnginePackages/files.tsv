@@ -352,6 +352,7 @@ OpenFPS.Graphics/LampFittings.cs	Graphics
 OpenFPS.Graphics/Lamps.cs	Graphics	
 OpenFPS.Graphics/MeasuredBody.cs	Graphics	
 OpenFPS.Graphics/MeshCensus.cs	Graphics	
+OpenFPS.Graphics/NightColour.cs	Graphics	
 OpenFPS.Graphics/Paints.cs	Graphics	
 OpenFPS.Graphics/PeopleLod.cs	Graphics	
 OpenFPS.Graphics/PeopleLook.cs	Graphics	
@@ -373,8 +374,8 @@ OpenFPS.Graphics/SurfaceTextures.cs	Graphics
 OpenFPS.Graphics/Wardrobe.cs	Graphics	
 OpenFPS.Graphics/WetMap.cs	Graphics	
 OpenFPS.Graphics/Wetness.cs	Graphics	
-OpenFPS.Graphics/WhiteBalance.cs	Graphics	
 OpenFPS.Graphics/Wheels.cs	Graphics	
+OpenFPS.Graphics/WhiteBalance.cs	Graphics	
 OpenFPS.Graphics/WorldPicture.cs	Graphics	
 OpenFPS.Materials/AcousticRegistry.cs	Materials	
 OpenFPS.Materials/Air.cs	Materials	

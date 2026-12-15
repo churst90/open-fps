@@ -210,7 +210,7 @@ public class NetworkService : INetEventListener
     /// <summary>
     /// One packet of a tick: everything the client is told about itself, and some of the states. Every
     /// piece carries all of the update's own fields; a piece without RidingEntityId told a driver every
-    /// tick that they were on foot.
+    /// tick that they were on foot, and one without PushingEntityId let go of a cart every packet.
     /// </summary>
     public static ServerStateUpdate Piece(ServerStateUpdate whole, byte[] packed) => new()
     {
@@ -221,6 +221,7 @@ public class NetworkService : INetEventListener
         RidingControls = whole.RidingControls,
         Packed = packed,
         Held = whole.Held,
+        PushingEntityId = whole.PushingEntityId,
     };
 
     public NetPeer? GetPeer(int id) => _netManager?.GetPeerById(id);
