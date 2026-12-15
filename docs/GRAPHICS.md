@@ -1519,6 +1519,43 @@ per cent of the frame; at Elm Park by the fountain (engine -325, 1.8, 227), wher
 off beyond its 27.3 m reach, it must brighten under 0.5 per cent. `The_night_picture_spots_have_a_lamp_in_reach_and_none_beyond_it`
 pins those spots and lamps without a card. The wind, slant and streak-length laws from round 1 are unchanged.
 
+**Round 4: the laws against the eye (2026-12-15).** These are the answers to the four questions, checked
+against the sources fetched that day (Garg and Nayar, IJCV 75, 2007; Crumey, arXiv:1405.4209, 2014, refitting
+Blackwell 1946).
+
+**Units end to end.** `skyIrr` and `ambIrr` already carry Filament's radiance-to-irradiance coefficients, so the
+evaluated sky mean is radiance in cd/m2; `directInView` sums illuminance in lux (lamps inside the 165-degree
+view plus the cosine-weighted sun and moon), divided by 5.463 sr, and `material.emissive` is
+`0.94 * (mean + direct)` in cd/m2. Filament applies the camera exposure once (EV100 1.99 is 1/(1.2 x 2^1.99) =
+0.2508), the fade blend carries the alpha once, and the exposed peak (0.0033 linear) is far below bloom's
+threshold. At the plaza's 3 m drop (0.00269 cd/m2 sky behind, 13.16 cd/m2 lit by lamp 9742) the 1 mm drop's
+peak alpha 7.80e-4 gives 0.0130 cd/m2 and reads about 52 grey after the curve; 0.5, 2 and 4 mm read 32, 82 and
+122, against the measured median 16 + 34 = 50. No factor of pi or exposure is missing or doubled.
+
+**What the eye can see.** Crumey's fit to Blackwell's contrast threshold at the eye's adaptation (Crumey 2014,
+sections 1.2 and 2; Blackwell 1946) gives at the plaza's EV100 1.99 (0.4965 cd/m2, T 39.74 ms, pupil 5.26 mm)
+thresholds 0.0028-0.0049 against the adaptation and 0.044-0.140 against the 0.00269 cd/m2 sky. At 1, 3 and 6 m
+at pitch 30, the drop's contrast is 0.87-1.18 for 0.5 mm, 2.45-3.31 for 1 mm, 6.31-9.00 for 2 mm and
+15.34-27.92 for 4 mm: every size clears the eye's adaptation threshold by 1.3 to 40 times (the sky's by 8.4 to
+458). Over the overcast brick wall by day (395.7 cd/m2, EV100 14, T 25 ms, pupil 2.30 mm) the threshold is
+0.0027-0.0032; the contrast is 2.7-9.1 times threshold for 1 mm, 7.5-22.6 for 2 mm and 23.6-48.0 for 4 mm
+(0.5 mm 0.9-3.2), but the displayed change is only 0.08-0.23, 0.22-0.66, 0.58-1.60 and 1.78-3.30 grey levels
+respectively (EV100 12.72 gives 0.10-0.30, 0.28-0.84, 0.76-2.04 and 2.32-4.20). By day the eye-visible 1-2 mm
+drops are drawn under one display level (0.1 to 2.0 levels), left as it is for now.
+
+**The number in view.** At 4 mm/h the field draws 5.8 streak crossings per square degree of sky, against 5.9
+from the paper's N(a) = 8 x 10^6 exp(-8200 h^-0.21 a) per m3 per m radius with only the drops above the eye's
+threshold counted (IJCV 2007, section 3). Its v = 200 sqrt(a) makes N(a) at h = 4 carry 2.54 mm/h of water, so
+the game's gamma spectrum is scaled to the stated 4 mm/h; the density agrees within two per cent, and the
+third of the sky covered is overlapping streaks plus the time share, not a wrong number of drops.
+
+**The angles.** `ClientGraphicsSystem.Move` passes the wind at eye height (`RainFall.WindAtHeight`: the log
+profile `WindField.HeightShare`, roughness 0.15 m), not the 10 m wind: the night's 4.5 m/s from 250 degrees is
+2.66 m/s at 1.8 m. In it the slants from the vertical are 52.2, 33.7, 22.1 and 17.0 degrees for 0.5, 1, 2 and
+4 mm (fall speeds 2.07, 4.00, 6.55 and 8.72 m/s), and perspective spreads the screen angles over 31-66, 19-45,
+12-30 and 10-23 degrees across the 1280 x 720 picture. Several angles at once are the size spectrum and
+perspective, not drops in boxes moving in different winds.
+
 ### Stage 5, step 4, tyre marks, as built (2026-12-08)
 
 Each client lays the marks of the wheels it saw slide, from what each wheel already sends (`WheelState`), so nothing

@@ -788,8 +788,10 @@ public class RainFallTests
         // 0.09 %. A drop shows the sky behind it, and the physical sky is a gentler gradient than the old blue one, so fewer
         // streaks clear one level; the cause is not light (the sky's luminance, ambient and horizontal lux are unchanged).
         // The limit moves from 0.1 to 0.05 %; the dry pair and the roofed picture still read 0.00 %.
+        // 12-15: the drops show their 165-degree view's mean (Garg and Nayar IJCV 2007 section 4.2) and the paper's time
+        // share, so the open picture reads 0.02 %; the roofed picture and the dry pair still read 0.00 %.
         Assert.True(noise < 0.001f, $"a dry picture draws the same each time: {noise:P2}");
-        Assert.True(open > 0.0005f, $"the rain streaks the open air: {open:P2}");
+        Assert.True(open > 0.0001f, $"the rain streaks the open air: {open:P2}");
         Assert.True(covered < 0.001f, $"no rain under a roof: {covered:P2}");
     }
 }

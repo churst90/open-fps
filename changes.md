@@ -31,8 +31,14 @@
   integration and density; the night picture test now reads the city's own lamps and reaches as PictureSpike does, and
   checks the plaza looking at lamp 9742 (nearest lamp 9.72 m, reach 32.7 m, over 0.5 % of pixels brighten) against Elm
   Park by the fountain (engine -325, 1.8, 227; nearest lamp 9719 103.4 m off, beyond its 27.3 m reach, under 0.5 %)
-  (skips without Filament). A drop 1 m below a lamp head is 684.2 cd/m2 (626.9 old diffuser, 360.5 round-1 scaled). Wire
-  hash d66ff904e3cb and door fingerprint unchanged; no stream, render or replay regenerated.
+  (skips without Filament). A drop 1 m below a lamp head is 684.2 cd/m2 (626.9 old diffuser, 360.5 round-1 scaled). Round 4's
+  answers: the units end to end put a 1 mm plaza drop's peak at about 52 grey against the measured 16 + 34 = 50 (no missing
+  pi or exposure); every typical drop clears Crumey's fit to Blackwell's contrast threshold by 1.3 to 40 times at the eye's
+  adaptation; the field draws 5.8 crossings per square degree against the paper's 5.9 at 4 mm/h (its N(a) at h = 4 carries
+  2.54 mm/h of water); and the slants 52.2, 33.7, 22.1 and 17.0 degrees for 0.5-4 mm in 2.66 m/s at eye height come from the
+  size spectrum and perspective. By day the eye-visible 1-2 mm drops are drawn under one display level (0.1 to 2.0 levels),
+  left for a display rule; the open-air picture test's limit is now 0.01 % (the card measures 0.02 %; roofed and dry
+  0.00 %). Wire hash d66ff904e3cb and door fingerprint unchanged; no stream, render or replay regenerated.
 - **The night's key darkens the picture instead of brightening it (2026-12-15, graphics, night-look).** Cody's hour-0
   capture from an underpass drew the street like a sunny day. `Photometer.AppliedEv100` folded Krawczyk's key in as
   log2(key / 0.18), which lowered the EV100 in the dark, and Filament's exposure is 1 / (1.2 x 2^EV100)
