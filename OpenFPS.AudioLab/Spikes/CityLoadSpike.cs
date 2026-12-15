@@ -390,8 +390,9 @@ public static class CityLoadSpike
             var byState = census.GroupBy(r => r.State).OrderBy(g => g.Key)
                                 .Select(g => $"{g.Key} {g.Count()}");
             int near = census.Count(r => r.UnderDb < 15f);
+            int dormant = census.Count(r => r.Voice is EngineVoiceState { IsDormant: true });
             Console.WriteLine($"    s{second,3}: pool {cores:F2} cores; {census.Count} voices ({string.Join(", ", byState)}); "
-                            + $"{near} within 15 dB of the loudest");
+                            + $"{near} within 15 dB of the loudest; {dormant} dormant");
             Console.WriteLine($"          pool jobs: {WorkPool.Current.Census(8)}");
         }
         void EngineTable(int load, double span)
@@ -402,7 +403,7 @@ public static class CityLoadSpike
             {
                 double c = (costs.GetValueOrDefault(r.Voice) - costsAtLoad.GetValueOrDefault(r.Voice)) / (double)Stopwatch.Frequency / span;
                 Console.WriteLine($"    {c,5:F3}  {r.Sound,-34} #{r.Id,-6} {r.Distance,6:F1} m  {r.UnderDb,5:F1} dB under  {r.State,-8} "
-                                + $"fade {r.Fade:F1}  starves {r.Starves}");
+                                + $"{(r.Voice is EngineVoiceState { IsDormant: true } ? "dormant " : "")}fade {r.Fade:F1}  starves {r.Starves}");
             }
             costsAtLoad = new Dictionary<IRenderedVoice, long>(costs);
         }

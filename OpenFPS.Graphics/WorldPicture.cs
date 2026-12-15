@@ -275,18 +275,42 @@ public sealed partial class WorldPicture
     public void Update(Scene scene, TriangleWorld? world, IReadOnlyList<Body>? bodies, double budgetMs = 4.0,
                        Glide? glide = null, float progress = 1f)
     {
+        long t0 = Stopwatch.GetTimestamp();
         if (!ReferenceEquals(world, _world))
         {
             _world = world;
             Interlocked.Increment(ref Worlds);
             Follow(scene, world ?? TriangleWorld.Empty);
         }
+        long t1 = Stopwatch.GetTimestamp();
         Build(scene, budgetMs);
+        long t2 = Stopwatch.GetTimestamp();
         BuildWheels(bodies ?? Array.Empty<Body>());
+        long t3 = Stopwatch.GetTimestamp();
         Move(scene, bodies ?? Array.Empty<Body>(), glide, progress);
+        long t4 = Stopwatch.GetTimestamp();
         BuildLeaves(scene);
         Arrive(scene);
+        long t5 = Stopwatch.GetTimestamp();
+        Spent.Follow += t1 - t0; Spent.Build += t2 - t1; Spent.Wheels += t3 - t2; Spent.Move += t4 - t3; Spent.Rest += t5 - t4;
     }
+
+    /// <summary>
+    /// Where <see cref="Update"/>'s time went since <see cref="Spent"/> was last taken, in Stopwatch ticks, so the
+    /// client's log can say which part of a slow frame hook it was.
+    /// </summary>
+    public sealed class UpdateTimes
+    {
+        public long Follow, Build, Wheels, Move, Rest;
+        public string Take(double frames)
+        {
+            double ms = 1000.0 / Stopwatch.Frequency / Math.Max(1, frames);
+            string text = $"world {Follow * ms:F2}, pieces {Build * ms:F2}, wheels {Wheels * ms:F2}, bodies {Move * ms:F2}, leaves and textures {Rest * ms:F2}";
+            Follow = Build = Wheels = Move = Rest = 0;
+            return text;
+        }
+    }
+    public readonly UpdateTimes Spent = new();
 
     /// <summary>
     /// Waits until every set asked for has arrived or failed and is uploaded, so a picture taken next is drawn with

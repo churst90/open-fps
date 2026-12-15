@@ -431,7 +431,7 @@ public static class PictureSpike
                             if (System.Environment.GetEnvironmentVariable("OPENFPS_LAB_HOURJUMP") is { Length: > 0 } jump && jump.Split(',') is [var at, var to]
                                 && t >= double.Parse(at, CultureInfo.InvariantCulture) && !jumped)
                             { jumped = true; drawing.SetWorldTime(float.Parse(to, CultureInfo.InvariantCulture), day, t + 1000.0); }
-                            if ((int)t != lastReport) { lastReport = (int)t; Console.WriteLine($"  t={t:F0}s {drawing.ExposureReport()}"); }
+                            if ((int)t != lastReport) { lastReport = (int)t; Console.WriteLine($"  t={t:F0}s {drawing.ExposureReport()}"); Console.WriteLine($"    hook parts, ms a frame: {drawing.TakeHookParts()}"); }
                             Thread.Sleep(8);
                         }
                         drawing.Detach();
