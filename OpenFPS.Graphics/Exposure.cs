@@ -5,9 +5,10 @@ namespace OpenFPS.Graphics;
 /// reaching it, EV100 = log2(E x 100 / 250), and the eye's adaptation as Krawczyk, Myszkowski and Seidel model it
 /// ("Perceptual effects in real-time tone mapping", SCCG 2005): a cone time constant of 0.1 s to brighter light,
 /// a rod time constant of 0.4 s to darker (their equations 5 and 6), and their key value from the adapting
-/// luminance (equation 11). The key is held at the photopic 0.18, so the dark's low key keeps night dim instead of
-/// lifting it to a daylight exposure; their paper does not simulate the minutes of dark adaptation either. The meter
-/// stands where the eye does: in a room it reads the sky the room sees, not the street's.
+/// luminance (equation 11). The key is capped at the photopic 0.18, so the dark's low key raises the applied EV100
+/// (a darker picture) instead of lifting it to a daylight exposure; their paper does not simulate the minutes of
+/// dark adaptation either. The meter stands where the eye does: in a room it reads the sky the room sees, not the
+/// street's.
 /// </summary>
 public static class Photometer
 {
@@ -98,14 +99,16 @@ public static class Photometer
     /// <summary>
     /// The exposure the picture is given: the meter's EV100 with the eye's key folded in. The key is capped at
     /// 0.18, so brighter than that changes nothing (a sunny day is exposed as the meter says) and the dark's low
-    /// key makes the night darker, never a daylight exposure. The luminance the key reads is the meter's
-    /// illuminance over pi, a Lambertian scene's average, since the renderer has no frame buffer to average.
+    /// key raises the EV100, a darker picture, never a daylight exposure. A higher EV100 is a smaller exposure
+    /// (Filament's exposure is 1 / (1.2 x 2^EV100)), so the key is subtracted in stops. The luminance the key
+    /// reads is the meter's illuminance over pi, a Lambertian scene's average, since the renderer has no frame
+    /// buffer to average.
     /// </summary>
     public static double AppliedEv100(SkyLight light, double skyLux, double lampLux = 0.0, Sight? sight = null)
     {
         double lux = Lux(light, skyLux, lampLux, sight);
         double key = Math.Min(PhotopicKey, Key(lux / Math.PI));
-        return Ev100(lux) + Math.Log2(key / PhotopicKey);
+        return Ev100(lux) - Math.Log2(key / PhotopicKey);
     }
 
     /// <summary>

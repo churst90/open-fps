@@ -221,7 +221,12 @@ public class LampsTests
         double each = rho * field.All[0].Fitting.Lumens * (1.6 / d) / (Math.PI * d * d);
         Assert.InRange(gap.PoolLux, 0.9 * 2 * each, 1.1 * 2 * each);
         // Seen at a grazing angle they are dim beside a pool underfoot, but they lift the meter well above the moon's figure.
-        Assert.True(seen - moon > 2.0, $"the pools in view moved the meter {seen - moon:F2} stops from the moon's {moon:F2}");
+        double moonLux = Photometer.Lux(night, sky, gap.EyeLux, level);
+        double seenLux = Photometer.Lux(night, sky, gap.EyeLux, level with { PoolLux = gap.PoolLux });
+        Assert.True(Photometer.Ev100(seenLux) - Photometer.Ev100(moonLux) > 2.0,
+                    $"the pools in view lifted the meter {Photometer.Ev100(seenLux) - Photometer.Ev100(moonLux):F2} stops above the moon's");
+        // The key dims the dark by less once the eye is out of it, so the applied lift is smaller than the meter's, 1.6 stops here.
+        Assert.True(seen - moon > 1.0, $"in the gap {seen:F2} against the moon alone {moon:F2}");
         Assert.True(seen < inPool, $"in the gap {seen:F2}, in a pool {inPool:F2}, the moon alone {moon:F2}");
         // No pools in sight, nothing changes: the moonlit dark is the number it was.
         Assert.Equal(moon, Photometer.TargetEv100(ExposureMode.Eye, night, sky, 0.0, level with { PoolLux = 0.0 }), 9);
