@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-14
+- **Closer doors shut again (2026-12-14, server).** Cody heard the Selby House lobby's reverb on Main Street: its front door
+  stood open on the server, and of the city's 51 closer doors only 5 ever shut again. Three causes. A leaf's Jolt body took
+  the door's transform for its foot, but every collider's transform is its middle, so since 2026-12-05 the body stood half
+  its height up, in the wall over the door, and wedged. A leaf laps its jambs and head by gen_city's DOOR_LAP and stands in
+  its floor's finish, so a body as big as the leaf wedged there too: the body is now only the part that swings clear,
+  measured by rays against the fixed world round the shut leaf and the floor under its whole swing (carpet and tile out of
+  the doorway stand higher than the slab under it). And a closer started only from fully open; it now also starts from a
+  leaf driven open that has come to rest short. All 51 open fully and shut again (EveryCloserOnTheCityOpensFullyAndShuts...).
+  No wire, door model or render change. Not yet heard.
 - **White balance: the night picture is no longer brown (2026-12-14, graphics).** Cody's captures had a peach cast over
   the whole night and the garage cream. Cause, measured with grey cards under a lantern: the lantern's 4000 K light
   (1.41, 0.92, 0.53 in linear sRGB) went to the display, whose white is D65, with nothing adapting to it; the tone curve

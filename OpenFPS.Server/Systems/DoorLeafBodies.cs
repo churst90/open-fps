@@ -61,6 +61,51 @@ public sealed class DoorLeafBodies : IDisposable
         live.Quieted = true;
     }
 
+    /// <summary>
+    /// How far the fixed world stands from a shut leaf's middle, metres, toward its hinge, toward its free edge, up and down:
+    /// the jambs, head and floor of its opening, or infinity where nothing fixed is within reach. Asked just off both faces,
+    /// so the leaf's own mesh is not what answers.
+    /// </summary>
+    public (float Hinge, float Free, float Head, float Floor) Opening(Vector3 middle, Quaternion shut, float hingeSide, float halfThick,
+                                                          float across, float up)
+    {
+        var x = Vector3.Transform(Vector3.UnitX, shut) * hingeSide;
+        var z = Vector3.Transform(Vector3.UnitZ, shut);
+        float hinge = float.PositiveInfinity, free = float.PositiveInfinity, head = float.PositiveInfinity, floor = float.PositiveInfinity;
+        for (int face = -1; face <= 1; face += 2)
+        {
+            var from = middle + z * (face * (halfThick + 0.02f));
+            hinge = MathF.Min(hinge, Fixed(from, x * across));
+            free = MathF.Min(free, Fixed(from, -x * across));
+            head = MathF.Min(head, Fixed(from, Vector3.UnitY * up));
+            floor = MathF.Min(floor, Fixed(from, -Vector3.UnitY * up));
+        }
+        return (hinge, free, head, floor);
+    }
+
+    /// <summary>How far down from <paramref name="hinge"/>'s height the highest fixed floor under a leaf's swing stands,
+    /// metres: out of the doorway the floor's finish (carpet, tile, a pavement) is higher than the slab under the leaf.</summary>
+    public float FloorUnderSwing(Vector3 hinge, float shutYaw, float sign, float swingRadians, float hingeSide, float width, float down)
+    {
+        float floor = float.PositiveInfinity;
+        for (int a = 1; a <= SweepSteps; a++)
+        {
+            var along = Vector3.Transform(new Vector3(-hingeSide, 0f, 0f),
+                                          Quaternion.CreateFromYawPitchRoll(shutYaw + sign * swingRadians * a / SweepSteps, 0f, 0f));
+            for (int r = 1; r <= SweepSteps; r++)
+                floor = MathF.Min(floor, Fixed(hinge + along * (width * r / SweepSteps), -Vector3.UnitY * down));
+        }
+        return floor;
+    }
+
+    /// <summary>Angles and radii a swing is sampled at; the first angle is a quarter swing, clear of the leaf's own mesh.</summary>
+    private const int SweepSteps = 4;
+
+    private float Fixed(Vector3 from, Vector3 along)
+        => _world.CastRay(from, along, -1, out var hit) && _world.MotionOf(hit.Body) == BodyMotion.Static
+            ? hit.Fraction * along.Length()
+            : float.PositiveInfinity;
+
     public void Drop(int entityId)
     {
         if (!_live.Remove(entityId, out var live)) return;
