@@ -260,6 +260,7 @@ public sealed class Renderer : IDisposable
             }
             if (scene == null) { Fail(error); return; }
             Backend = scene.Backend;
+            OpenFPS.Native.Platform.GraphicsThreads.Claim();
             Running = true;
             _started.Set();
             var clock = System.Diagnostics.Stopwatch.StartNew();

@@ -360,15 +360,42 @@ public sealed class WorkPool
         return true;
     }
 
+    // Time on a worker per job name since the last Census: where the pool's cores go. Two interlocked adds a job.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long[]> _spent = new();
+    private long _censusAt = Stopwatch.GetTimestamp();
+
+    /// <summary>
+    /// Where the workers' time went since the last call, as "name 1.23 cores (456 runs)" for the busiest <paramref name="top"/>
+    /// names, and the sum. A job's own wall time, so a job blocked on a lock counts too. Empty when nothing ran.
+    /// </summary>
+    public string Census(int top = 6)
+    {
+        long now = Stopwatch.GetTimestamp();
+        double seconds = Math.Max(1e-3, (now - Interlocked.Exchange(ref _censusAt, now)) / (double)Stopwatch.Frequency);
+        var rows = new List<(string Name, double Cores, long Runs)>();
+        foreach (var (name, t) in _spent)
+        {
+            long ticks = Interlocked.Exchange(ref t[0], 0), runs = Interlocked.Exchange(ref t[1], 0);
+            if (runs > 0) rows.Add((name, ticks / (double)Stopwatch.Frequency / seconds, runs));
+        }
+        if (rows.Count == 0) return "";
+        rows.Sort((a, b) => b.Cores.CompareTo(a.Cores));
+        return $"{rows.Sum(r => r.Cores):0.0} cores in jobs: " + string.Join(", ", rows.Take(top).Select(r => $"{r.Name} {r.Cores:0.00} ({r.Runs} runs)"));
+    }
+
     private void RunOne(Job job)
     {
         bool more = false;
+        long began = Stopwatch.GetTimestamp();
         try
         {
             if (job.Once != null) job.Once();
             else more = job.Steps!();
         }
         catch (Exception ex) { Failure(job, ex); }
+        var spent = _spent.GetOrAdd(job.Name ?? job.Class.ToString() + " (unnamed)", _ => new long[2]);
+        Interlocked.Add(ref spent[0], Stopwatch.GetTimestamp() - began);
+        Interlocked.Increment(ref spent[1]);
         if (!more) Finished(job);
         lock (_lock)
         {

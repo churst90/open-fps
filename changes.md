@@ -1,6 +1,16 @@
 # Changes
 
 ## 2026-12-14
+- **The render and Filament backend threads are raised, and the work pool says where its cores go (2026-12-14, client).** Cody's log
+  showed 40-60 fps with a "GPU" figure of 12-20 ms and 350-1230 refused frames per 10 s at night. In the lab (plaza, 2560x1600,
+  scale 0.75) 24 busy nice-10 threads took Filament's GPU figure from 7.2 to 9.9-10.6 ms and refused 98-1352 frames, while
+  nvidia-smi's utilisation stayed at 33 % and the fast cores dropped from 4.05 to 3.4 GHz: on OpenGL the backend thread makes the
+  frame's GL calls and the figure spans its first to last call, so a starved thread reads as GPU time. `GraphicsThreads.Claim` puts
+  the render thread and FEngine::loop in real time 8 (under the mixer's 10), else nice -10, else nothing; OPENFPS_GRAPHICS_THREADS=plain
+  turns it off. Same load, same spot: GPU 10.6 ms and 1352 refused unclaimed, 8.1 ms and 0 refused claimed (a second pair: 9.5 / 98
+  against 7.1 / 28); with the real audio load beside it, 6.8 and 6.5 ms. `WorkPool.Census` logs "Work pool, in cores" every 10 s with
+  the top job names; in the lab the pool's 7-9 cores are engine voices. Wire hash and door fingerprint do not move; no native change;
+  no render changes.
 - **Night: faces turned from every lamp are lit by the ground's bounce (2026-12-14, graphics).** Cody's capture had a city bus beside
   the parking garage whose near side read olive-brown, darker than the asphalt. Measured: the side faces away from the only lamp near
   it, no drawn or culled lamp lights it (the 16-lamp cap is not the cause: 64 drawn lamps change it by one grey level), and the cube's

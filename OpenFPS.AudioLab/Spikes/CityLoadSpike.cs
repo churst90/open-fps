@@ -392,6 +392,7 @@ public static class CityLoadSpike
             int near = census.Count(r => r.UnderDb < 15f);
             Console.WriteLine($"    s{second,3}: pool {cores:F2} cores; {census.Count} voices ({string.Join(", ", byState)}); "
                             + $"{near} within 15 dB of the loudest");
+            Console.WriteLine($"          pool jobs: {WorkPool.Current.Census(8)}");
         }
         void EngineTable(int load, double span)
         {

@@ -117,6 +117,9 @@ internal sealed class GraphicsHost : IDisposable
         {
             string census = _census.Since(8, "Render", "FEngine::loop", "JobSystem::loop");
             if (census.Length > 0) Serilog.Log.Information("Graphics threads, in cores: {Census}", census);
+            // What the pool's cores were spent on, by job name, so the next log says which job to cut.
+            string jobs = OpenFPS.Native.Platform.WorkPool.Current.Census();
+            if (jobs.Length > 0) Serilog.Log.Information("Work pool, in cores: {Jobs}", jobs);
         });
         _gc0 = gen0; _gc1 = gen1; _gc2 = gen2;
         _framesAtLog = frames;
