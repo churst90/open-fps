@@ -60,6 +60,19 @@ public class ScreenReaderKeyTests
         }
     }
 
+    [Fact]
+    public void F2OpensSettingsAndTheNewGameMenuChoicesKeepTheOldNumbers()
+    {
+        var session = NewSession();
+        Assert.DoesNotContain(GameKey.F2, ClientGameSession.ScreenReaderKeys);
+        Assert.True(session.IsBound(InputContext.Global, GameKey.F2));
+        Assert.Equal(0, (int)GameMenuChoice.KeepPlaying);
+        Assert.Equal(1, (int)GameMenuChoice.MainMenu);
+        Assert.Equal(2, (int)GameMenuChoice.Quit);
+        Assert.Equal(3, (int)GameMenuChoice.Settings);
+        Assert.Equal(4, (int)GameMenuChoice.ChangePassword);
+    }
+
     /// <summary>The trigger exists and is on a key a blind player can find by touch.</summary>
     [Fact]
     public void TheTriggerIsReachableAndIsNotAModifier()

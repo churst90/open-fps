@@ -67,6 +67,8 @@ public sealed partial class ClientGameSession
     private string _changeNewPassword = "";
     private bool _changeSentNewAtLogin;
     private bool _changeLoggedIn;
+    private bool _inGameChangePending;
+    private string _inGameNewPassword = "";
 
     /// <summary>The tries of a connect or a reconnect, while the server has not answered; null once it has.</summary>
     private volatile ConnectRetry? _retry;
@@ -109,6 +111,12 @@ public sealed partial class ClientGameSession
 
     /// <summary>True while a connect from the menu is trying again because the server did not answer.</summary>
     public bool IsRetrying => _link == LinkState.Connecting && _retry is { Retrying: true };
+
+    /// <summary>The server address (host:port) of the current login, for updating a remembered password.</summary>
+    public string ConnectedAddress => $"{_host}:{_port}";
+
+    /// <summary>The username of the current login.</summary>
+    public string ConnectedUser => _user;
 
     /// <summary>Raised on the game-loop thread when the player cancels a connect with Escape. Already
     /// said; the head's connect form only shows it.</summary>
@@ -186,6 +194,28 @@ public sealed partial class ClientGameSession
         _network.Start();
         if (_link != LinkState.ChangingPassword) return;
         _network.Connect(_host, _port);
+    }
+
+    /// <summary>
+    /// Changes the logged-in player's password over the live connection. Callable from any thread; runs
+    /// on the game-loop thread. The result is spoken and raised as <see cref="PasswordChangeFinished"/>.
+    /// </summary>
+    public void ChangePassword(string currentPassword, string newPassword)
+    {
+        _queued.Enqueue(() =>
+        {
+            if (_link != LinkState.LoggedIn || !_network.IsConnected)
+            {
+                const string reason = "You are not connected to a server.";
+                _speech.Speak(reason, interrupt: true);
+                PasswordChangeFinished?.Invoke(false, reason);
+                return;
+            }
+            if (_inGameChangePending) return;
+            _inGameChangePending = true;
+            _inGameNewPassword = newPassword;
+            _network.Send(new ChangePasswordRequest { OldPassword = currentPassword, NewPassword = newPassword });
+        });
     }
 
     /// <summary>
@@ -362,6 +392,15 @@ public sealed partial class ClientGameSession
         if (_link == LinkState.ChangingPassword)
         {
             FinishPasswordChange(response.Success, response.Message);
+            return;
+        }
+        if (_inGameChangePending)
+        {
+            _inGameChangePending = false;
+            if (response.Success) _pass = _inGameNewPassword;
+            _inGameNewPassword = "";
+            _speech.Speak(response.Message, interrupt: true);
+            PasswordChangeFinished?.Invoke(response.Success, response.Message);
             return;
         }
         Serilog.Log.Information("Ignored a ChangePasswordResponse with no password change in flight: {Message}.", response.Message);
@@ -583,6 +622,8 @@ public sealed partial class ClientGameSession
         {
             case GameMenuChoice.MainMenu: Leave(toMenu: true); break;
             case GameMenuChoice.Quit: Leave(toMenu: false); break;
+            case GameMenuChoice.Settings: _shell.ShowSettings(); break;
+            case GameMenuChoice.ChangePassword: _shell.ShowChangePassword(); break;
             default: Ui.Play(UiCue.MenuBack); break;
         }
     }
@@ -628,6 +669,8 @@ public sealed partial class ClientGameSession
         _audioSystem.OwnEntityId = -1;
         _state.RidingEntityId = -1;
         _state.RidingControls = false;
+        _inGameChangePending = false;
+        _inGameNewPassword = "";
         NotePushing(-1);
         _world.Clear(_world.CurrentMapSize);
         _others.Clear();

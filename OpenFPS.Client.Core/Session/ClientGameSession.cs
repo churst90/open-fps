@@ -395,6 +395,7 @@ public sealed partial class ClientGameSession : IDisposable
         _bindings.Bind(InputContext.Gameplay, GameKey.Y, KeyModifiers.Shift, () => CalibreKey(-1));
 
         // The plain key asks about the server, Shift narrows it to here (or to yours).
+        _bindings.Bind(GameKey.F2, ShowSettingsInGame);
         _bindings.Bind(GameKey.F5, () => _network.Send(new PlayerListRequest { Scope = PlayerListScope.Server }));
         _bindings.Bind(GameKey.F5, KeyModifiers.Shift, () => _network.Send(new PlayerListRequest { Scope = PlayerListScope.Map }));
         _bindings.Bind(GameKey.F6, () => _network.Send(new MapListRequest { Scope = MapListScope.Server }));
@@ -430,6 +431,8 @@ public sealed partial class ClientGameSession : IDisposable
         // = raises the audio camera; - and Escape bring it home.
         RegisterCameraBindings();
     }
+
+    private void ShowSettingsInGame() => _shell.ShowSettings();
 
     /// <summary>
     /// Keys nothing in gameplay may be bound to. Control silences every screen reader and Alt is the
@@ -507,9 +510,9 @@ public sealed partial class ClientGameSession : IDisposable
         "Shift K all driving sounds, Z the road, Shift H your health.",
         "Scope, on the keypad with Num Lock on: star raises it, 8 2 4 6 aim, 5 what is on the crosshair, 7 and 9 the targets in view,",
         "plus and minus zoom, 1 and 3 the turret, period the rangefinder, 0 held to hold your breath, slash or Enter to fire.",
-        "V voice, F5 players, F6 maps, F8 friends, F11 full screen, F12 the world editor, Control B to build (on a map you may edit),",
+        "V voice, F2 settings, F5 players, F6 maps, F8 friends, F11 full screen, F12 the world editor, Control B to build (on a map you may edit),",
         "brackets to read chat, slash for the command console.",
-        "Escape for the game menu: keep playing, main menu, or quit.");
+        "Escape for the game menu: keep playing, main menu, quit, settings, or change password.");
 
     /// <summary>Whether anything is bound to a key in a context. For a settings screen, and for the
     /// test that keeps a screen reader's keys free of game actions (see <see cref="ScreenReaderKeys"/>).</summary>
@@ -663,7 +666,7 @@ public sealed partial class ClientGameSession : IDisposable
             if (menuOpen && EditorKeys.Enabled && _shiftHeldThisStep
                 && _menus.Current?.Tag.StartsWith(EditorTagPrefix, StringComparison.Ordinal) == true
                 && EditorKeys.CommandFor(key) is { } editorCommand) { SendTyped(editorCommand); continue; }
-            if (menuOpen && key is not (GameKey.F5 or GameKey.F6 or GameKey.F8 or GameKey.F12)
+            if (menuOpen && key is not (GameKey.F2 or GameKey.F5 or GameKey.F6 or GameKey.F8 or GameKey.F12)
                 && new GameKeyChord(key, modifiers) != BuildDialog.Key) { _menus.HandleKey(key); continue; }
             _bindings.Execute(context, key, modifiers);
         }

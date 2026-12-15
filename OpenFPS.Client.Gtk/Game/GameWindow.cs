@@ -244,4 +244,14 @@ internal sealed class GameWindow
 
     /// <summary>The toplevel, so dialogs can be made transient for it.</summary>
     public Window? Toplevel => _window;
+
+    /// <summary>Takes focus back after a modal dialog over the game closes.</summary>
+    public void Refocus()
+    {
+        if (_window == null) return;
+        _window.Present();
+        IsActive = true;
+        _input.Clear();
+        _focusTarget?.GrabFocus();
+    }
 }

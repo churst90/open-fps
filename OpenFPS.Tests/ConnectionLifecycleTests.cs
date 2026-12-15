@@ -100,6 +100,78 @@ public class ConnectionLifecycleTests
     }
 
     [Fact]
+    public void TheGameMenuOffersSettingsAndChangePasswordAndF2OpensSettings()
+    {
+        using var server = new FakeServer();
+        var (session, _, shell, network) = NewSession();
+        LogIn(session, server, network);
+        session.HandleMessage(new PlayerSpawned { EntityId = 5 });
+
+        session.Input.SetKey(GameKey.Escape, true);
+        session.SimStep(1f / 30f);
+        Assert.NotNull(shell.Menu);
+        shell.Menu!(GameMenuChoice.Settings);
+        session.Tick();
+        Assert.Equal(1, shell.SettingsShown);
+        Assert.True(session.IsInGame);
+        Assert.True(network.IsConnected);
+
+        session.Input.Clear();
+        session.Input.SetKey(GameKey.F2, true);
+        session.SimStep(1f / 30f);
+        Assert.Equal(2, shell.SettingsShown);
+        session.Input.SetKey(GameKey.F2, false);
+
+        session.Input.Clear();
+        session.Input.SetKey(GameKey.Escape, true);
+        session.SimStep(1f / 30f);
+        shell.Menu!(GameMenuChoice.ChangePassword);
+        session.Tick();
+        Assert.Equal(1, shell.ChangePasswordShown);
+        Assert.True(session.IsInGame);
+        Assert.True(network.IsConnected);
+    }
+
+    [Fact]
+    public void ChangingAPasswordInGameUsesTheLiveConnectionAndUpdatesReconnect()
+    {
+        using var server = new FakeServer();
+        var (session, speech, _, network) = NewSession();
+        session.ReconnectInterval = TimeSpan.FromMilliseconds(100);
+        LogIn(session, server, network);
+        session.HandleMessage(new PlayerSpawned { EntityId = 5 });
+        bool? finished = null;
+        string? said = null;
+        session.PasswordChangeFinished += (success, message) => { finished = success; said = message; };
+
+        session.ChangePassword("pw", "new password");
+
+        Assert.True(Pump(() => finished != null, server, network, session), "the in-game change never finished");
+        Assert.True(finished);
+        Assert.Equal("Password changed.", said);
+        Assert.Contains(speech.Spoken, s => s.Contains("Password changed."));
+        var change = Assert.Single(server.PasswordChanges);
+        Assert.Equal(("pw", "new password"), (change.OldPassword, change.NewPassword));
+        Assert.Equal("new password", server.ExpectedPassword);
+        Assert.True(network.IsConnected);
+        Assert.True(session.IsInGame);
+
+        finished = null;
+        said = null;
+        session.ChangePassword("pw", "another password");
+        Assert.True(Pump(() => finished != null, server, network, session), "the refusal never finished");
+        Assert.False(finished);
+        Assert.Equal("The current password is not right.", said);
+        Assert.Equal("new password", server.ExpectedPassword);
+        Assert.True(network.IsConnected);
+
+        server.Net.DisconnectAll();
+        Assert.True(Pump(() => server.LoginRequests.Count >= 2 && !session.IsReconnecting, server, network, session),
+            "the session did not reconnect with the changed password");
+        Assert.Equal("new password", server.LoginRequests[^1].Password);
+    }
+
+    [Fact]
     public void ABatchOfDefinitionsIsFiledAsIfEachCameAlone()
     {
         var (session, _, shell, _) = NewSession();
@@ -405,7 +477,7 @@ public class ConnectionLifecycleTests
     {
         public readonly List<string> Loading = new();
         public Action<GameMenuChoice>? Menu;
-        public int ReturnedToMenu, Quits;
+        public int ReturnedToMenu, Quits, SettingsShown, ChangePasswordShown;
         public bool IsGameInputActive { get; set; } = true;
         public event Action<string>? CommandEntered { add { } remove { } }
         public void ShowLoading(string status, bool speak = true) => Loading.Add(status);
@@ -413,6 +485,8 @@ public class ConnectionLifecycleTests
         public void EnterGame() { }
         public void OpenCommandConsole() { }
         public void ShowGameMenu(Action<GameMenuChoice> chosen) => Menu = chosen;
+        public void ShowSettings() => SettingsShown++;
+        public void ShowChangePassword() => ChangePasswordShown++;
         public void ReturnToMenu() => ReturnedToMenu++;
         public void Quit() => Quits++;
     }

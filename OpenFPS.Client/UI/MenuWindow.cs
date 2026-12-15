@@ -233,7 +233,8 @@ public sealed class MenuWindow : Form
     /// connects, changes the password, says the result and disconnects; on success a remembered password
     /// for that server is updated and the dialog closes.
     /// </summary>
-    private void ShowChangePasswordDialog(Form? owner, string address, string user, string currentPassword, string? serverName)
+    private void ShowChangePasswordDialog(Form? owner, string address, string user, string currentPassword, string? serverName,
+        bool inGame = false, Action<Form>? opened = null)
     {
         if (_changeForm is { IsDisposed: false }) { _changeForm.Activate(); return; }
         var form = Dialog("Change Password", 460, 430);
@@ -258,8 +259,9 @@ public sealed class MenuWindow : Form
             _changeAddress = address;
             _changeUser = user;
             _changeNewPassword = newPass.Text;
-            status.Text = "Connecting...";
-            _services.ChangePassword(address, user, current.Text, newPass.Text, serverName);
+            status.Text = inGame ? "Changing password..." : "Connecting...";
+            if (inGame) _services.ChangePasswordInGame(current.Text, newPass.Text);
+            else _services.ChangePassword(address, user, current.Text, newPass.Text, serverName);
         }
         var change = MenuButton("Change password", Submit);
         var cancel = MenuButton("Cancel", () => form.Close());
@@ -285,8 +287,12 @@ public sealed class MenuWindow : Form
                 _speech.Speak($"Change password for {user} on {where}. Current password or one-time password.", true);
             }
         };
+        opened?.Invoke(form);
         form.ShowDialog(owner ?? this);
     }
+
+    internal void ShowInGameChangePassword(Form owner, Action<Form>? opened = null)
+        => ShowChangePasswordDialog(owner, _services.ConnectedAddress(), _services.ConnectedUser(), "", null, inGame: true, opened: opened);
 
     /// <summary>A password change outcome. On success the remembered password is updated and the dialog
     /// closes; on failure the reason stays in the status field and is focused for a screen reader.</summary>
@@ -422,7 +428,11 @@ public sealed class MenuWindow : Form
 
     // ── Settings ───────────────────────────────────────────────────────────────────────────────
 
-    private void ShowSettings()
+    private void ShowSettings() => ShowSettings(this, null);
+
+    internal void ShowSettingsOver(Form owner, Action<Form>? opened = null) => ShowSettings(owner, opened);
+
+    private void ShowSettings(Form owner, Action<Form>? opened)
     {
         var form = Dialog("Settings", 460, 540);
         var layout = Column();
@@ -539,7 +549,8 @@ public sealed class MenuWindow : Form
         form.CancelButton = cancel;
         form.Controls.Add(layout);
         form.Shown += (_, _) => output.Focus();
-        form.ShowDialog(this);
+        opened?.Invoke(form);
+        form.ShowDialog(owner);
     }
 
     private void OpenLogFolder()
@@ -638,6 +649,10 @@ public sealed class MenuServices
     public required Action<string, string, string, bool, string?> Connect { get; init; }
     /// <summary>Address, username, current password, new password, and the saved server's name or null.</summary>
     public required Action<string, string, string, string, string?> ChangePassword { get; init; }
+    /// <summary>Current and new password, over the live connection.</summary>
+    public required Action<string, string> ChangePasswordInGame { get; init; }
+    public required Func<string> ConnectedAddress { get; init; }
+    public required Func<string> ConnectedUser { get; init; }
     public required Action<UiCue> Cue { get; init; }
     public required Func<IReadOnlyList<string>> OutputDevices { get; init; }
     public required Func<IReadOnlyList<string>> InputDevices { get; init; }

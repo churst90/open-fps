@@ -51,11 +51,19 @@ public interface IClientShell
     void ShowEditorDialog(EditorDialog dialog) => OpenCommandConsole("/edit ");
 
     /// <summary>
-    /// Escape in game: the game menu (Keep playing, Main menu, Quit), with Keep playing focused so a
-    /// stray Enter does nothing. Escape or closing it is <see cref="GameMenuChoice.KeepPlaying"/>. The
-    /// session does the logging out; the shell only asks.
+    /// Escape in game: the game menu (Keep playing, Main menu, Quit, Settings, Change password), with
+    /// Keep playing focused so a stray Enter does nothing. Escape or closing it is
+    /// <see cref="GameMenuChoice.KeepPlaying"/>. The session does the logging out; the shell only asks.
     /// </summary>
     void ShowGameMenu(Action<GameMenuChoice> chosen);
+
+    /// <summary>Opens the Settings window over the game. Changes apply at once and closing returns focus
+    /// to the game window. A head without it does nothing.</summary>
+    void ShowSettings() { }
+
+    /// <summary>Opens the Change Password dialog over the game for the logged-in player. Closing returns
+    /// focus to the game window. A head without it does nothing.</summary>
+    void ShowChangePassword() { }
 
     /// <summary>
     /// A connect is under way, from the menu or getting back in after a drop: focus leaves every menu
@@ -101,5 +109,5 @@ public interface IClientShell
     event Action<string>? CommandEntered;
 }
 
-/// <summary>What the player chose from the game menu.</summary>
-public enum GameMenuChoice { KeepPlaying, MainMenu, Quit }
+/// <summary>What the player chose from the game menu. Appended: old values keep their numbers.</summary>
+public enum GameMenuChoice { KeepPlaying, MainMenu, Quit, Settings, ChangePassword }

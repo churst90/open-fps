@@ -297,7 +297,8 @@ internal static partial class GtkClientProgram
     /// one-time password needs a new one. It connects, changes the password, says the result and
     /// disconnects; on success a remembered password for that server is updated and the dialog closes.
     /// </summary>
-    private static void ShowChangePasswordDialog(Window? parent, string address, string user, string currentPassword, string? serverName)
+    private static Window ShowChangePasswordDialog(Window? parent, string address, string user, string currentPassword,
+        string? serverName, bool inGame = false, Action? closed = null)
     {
         var window = Dialog("Change Password", 440, 360, parent);
         var box = VBox(16);
@@ -313,16 +314,16 @@ internal static partial class GtkClientProgram
         var newPass = LabeledPasswordEntry(box, "New password, at least 8 characters", "");
         var again = LabeledPasswordEntry(box, "New password again", "");
 
-        bool busy = false, closed = false;
+        bool busy = false, ended = false;
         string submittedNew = "";
         void Finished(bool success, string message)
         {
-            if (closed) return;
+            if (ended) return;
             busy = false;
             if (success)
             {
                 _settings.UpdateRememberedPassword(address, user, submittedNew);
-                _focusSpeechFollows = true;
+                if (!inGame) _focusSpeechFollows = true;
                 window.Close();
                 return;
             }
@@ -335,8 +336,9 @@ internal static partial class GtkClientProgram
         _session.PasswordChangeFinished += Finished;
         window.OnCloseRequest += (_, _) =>
         {
-            closed = true;
+            ended = true;
             _session.PasswordChangeFinished -= Finished;
+            closed?.Invoke();
             return false;
         };
 
@@ -356,9 +358,10 @@ internal static partial class GtkClientProgram
             }
             busy = true;
             submittedNew = newValue;
-            statusText = "Connecting...";
+            statusText = inGame ? "Changing password..." : "Connecting...";
             status.SetText(statusText);
-            _session.ChangePassword(address, user, current.GetText(), newValue, serverName);
+            if (inGame) _session.ChangePassword(current.GetText(), newValue);
+            else _session.ChangePassword(address, user, current.GetText(), newValue, serverName);
         }
 
         box.Append(MenuButton("Change password", Submit));
@@ -371,16 +374,25 @@ internal static partial class GtkClientProgram
         current.GrabFocus();
         string where = string.IsNullOrWhiteSpace(serverName) ? address : serverName;
         _speech.Speak($"Change password for {user} on {where}. Current password or one-time password.", true);
+        return window;
     }
 
     private static void ShowChangePasswordPrompt(Window? parent, string address, string user, string currentPassword, string? serverName)
         => ShowChangePasswordDialog(parent, address, user, currentPassword, serverName);
 
+    internal static Window ShowInGameChangePassword(Window? parent, Action closed)
+        => ShowChangePasswordDialog(parent, _session.ConnectedAddress, _session.ConnectedUser, "", null, inGame: true, closed: closed);
+
     // ── Settings ───────────────────────────────────────────────────────────────────────────────
 
-    private static void ShowSettings()
+    private static void ShowSettings() => ShowSettings(null, null);
+
+    internal static Window ShowSettingsWindow(Window? parent, Action? closed) => ShowSettings(parent, closed);
+
+    private static Window ShowSettings(Window? parent, Action? closed)
     {
-        var window = Dialog("Settings", 460, 570);
+        var window = Dialog("Settings", 460, 570, parent);
+        window.OnCloseRequest += (_, _) => { closed?.Invoke(); return false; };
         var box = VBox(16);
 
         var outputs = new List<string> { "System default" };
@@ -554,6 +566,7 @@ internal static partial class GtkClientProgram
         window.Present();
         output.GrabFocus();
         _speech.Speak("Settings.", true);
+        return window;
     }
 
     /// <summary>A labelled drop-down that says its value as it gains focus and as it changes.</summary>

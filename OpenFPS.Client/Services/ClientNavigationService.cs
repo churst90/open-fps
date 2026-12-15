@@ -60,6 +60,20 @@ public sealed class ClientNavigationService : ApplicationContext
     public void ReportNewPasswordNeeded() =>
         EnqueueUIAction(() => Menu?.ShowNewPasswordPrompt());
 
+    /// <summary>Opens the main menu's Settings window over the game window.</summary>
+    public void ShowSettingsOverGame() => EnqueueUIAction(() =>
+    {
+        if (_gameWindow is { IsDisposed: false } game && _menu is { IsDisposed: false } menu)
+            game.ShowSettings(menu);
+    });
+
+    /// <summary>Opens the Change Password dialog over the game window.</summary>
+    public void ShowChangePasswordOverGame() => EnqueueUIAction(() =>
+    {
+        if (_gameWindow is { IsDisposed: false } game && _menu is { IsDisposed: false } menu)
+            game.ShowChangePassword(menu);
+    });
+
     public void ShowMenu() => EnqueueUIAction(() =>
     {
         if (_menu == null || _menu.IsDisposed)

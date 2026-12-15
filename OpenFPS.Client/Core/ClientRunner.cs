@@ -72,6 +72,9 @@ public class ClientRunner
             {
                 Connect = (address, user, pass, register, name) => _session.Connect(address, user, pass, register, name),
                 ChangePassword = (address, user, current, replacement, name) => _session.ChangePassword(address, user, current, replacement, name),
+                ChangePasswordInGame = (current, replacement) => _session.ChangePassword(current, replacement),
+                ConnectedAddress = () => _session.ConnectedAddress,
+                ConnectedUser = () => _session.ConnectedUser,
                 Cue = cue => _session?.Ui.Play(cue),
                 OutputDevices = () => _session.Audio.OutputDevices(),
                 InputDevices = () => _session.Audio.InputDevices(),

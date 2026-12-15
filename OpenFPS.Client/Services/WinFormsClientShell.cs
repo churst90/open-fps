@@ -96,6 +96,10 @@ public sealed class WinFormsClientShell : IClientShell
         OnGameWindow(win => win.ShowGameMenu(chosen));
     }
 
+    public void ShowSettings() => _navigation.ShowSettingsOverGame();
+
+    public void ShowChangePassword() => _navigation.ShowChangePasswordOverGame();
+
     // NVDA reads the menu as it takes focus; without it the game says where you are.
     public void ReturnToMenu() => _navigation.ReturnToMenu(() =>
     {
