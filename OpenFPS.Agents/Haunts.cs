@@ -56,8 +56,25 @@ public static class HauntFinder
     /// <summary>Two entrances of the same name nearer than this are one: the two leaves of a bi-parting door.</summary>
     public const float SameEntranceMetres = 2f;
 
+    /// <summary>Entrances looked at, and places joined to the pavements, between two steps of
+    /// <see cref="FindSteps"/>: a few milliseconds each.</summary>
+    public const int EntrancesPerStep = 4, AccessPerStep = 4;
+
     public static List<Haunt> Find(IPeopleWorld world, MapData data, Pavements paths,
                                    IReadOnlyList<Pavements.Solid> solids)
+    {
+        List<Haunt>? found = null;
+        foreach (var step in FindSteps(world, data, paths, solids)) found = step ?? found;
+        return found!;
+    }
+
+    /// <summary>
+    /// <see cref="Find"/> in steps: null at each pause, then the places. The city's take most of a second in
+    /// one go, so a host that cannot stall a tick takes a step a tick; the answer is the same however it is
+    /// stepped, while the world holds still.
+    /// </summary>
+    public static IEnumerable<List<Haunt>?> FindSteps(IPeopleWorld world, MapData data, Pavements paths,
+                                                      IReadOnlyList<Pavements.Solid> solids)
     {
         var found = new List<Haunt>();
         float Ground(Vector3 p)
@@ -77,6 +94,7 @@ public static class HauntFinder
                 && !name.Contains("roof", StringComparison.OrdinalIgnoreCase) && box.Solid && !box.Moves)
                 shelterParts.Add(box.Centre);
         }
+        yield return null;
         foreach (var stop in data.RoadStops ?? new List<RoadStopData>())
         {
             if (!string.Equals(stop.Kind, "bus_stop", StringComparison.OrdinalIgnoreCase)) continue;
@@ -104,14 +122,18 @@ public static class HauntFinder
             found.Add(h);
         }
 
+        yield return null;
+
         // ── Entrances: the pavement outside, and the lobby in ──────────────────────────────────
         var regions = new List<RegionBody>();
         world.Regions(regions);
         var entranceWorld = new PeopleEntranceWorld(world, regions);
         var entrances = new List<EntranceBody>();
         world.Entrances(entrances);
+        int looked = 0;
         foreach (var entrance in entrances)
         {
+            if (++looked % EntrancesPerStep == 0) yield return null;
             if (!Entrances.IsEntrance(entranceWorld, entrance)) continue;
             DoorBody door = default;
             bool hasDoor = entrance.Door && world.TryDoor(entrance.Id, out door);
@@ -196,6 +218,8 @@ public static class HauntFinder
                 });
         }
 
+        yield return null;
+
         // ── Squares and parks ───────────────────────────────────────────────────────────────────
         foreach (var r in regions)
         {
@@ -224,19 +248,27 @@ public static class HauntFinder
         found = unique;
 
         // Where each joins the pavements: the nearest point on them it can walk to in a straight line.
+        int joined = 0;
         foreach (var h in found)
         {
+            if (++joined % AccessPerStep == 0) yield return null;
             // A lobby is reached through its door, from the pavement outside it.
             var from = h.Kind == HauntKind.Lobby ? new Vector2(h.Outside.X, h.Outside.Z) : new Vector2(h.Stand.X, h.Stand.Z);
             if (paths.IsEmpty) { h.Access = from; continue; }
             (Vector2 At, int Edge) pick = (paths.Nearest(from, out int edge), edge);
-            foreach (var cand in paths.NearestPoints(from).Take(12))
-                if (!Pavements.LineBlocked(solids, from, cand.At)) { pick = cand; break; }
+            // The twelve nearest, and the solids that lie anywhere near the lines to them: each line is
+            // tried every quarter metre, and every try would otherwise read every solid on the map.
+            var cands = paths.NearestPoints(from).Take(12).ToList();
+            var lo = from; var hi = from;
+            foreach (var cand in cands) { lo = Vector2.Min(lo, cand.At); hi = Vector2.Max(hi, cand.At); }
+            var near = Pavements.Near(solids, lo, hi);
+            foreach (var cand in cands)
+                if (!Pavements.LineBlocked(near, from, cand.At)) { pick = cand; break; }
             h.Access = pick.At;
             h.AccessEdge = pick.Edge;
         }
         // In a fixed order, so every choice made from the list is the same every time.
-        return found.OrderBy(h => h.Kind).ThenBy(h => h.Name, StringComparer.Ordinal).ToList();
+        yield return found.OrderBy(h => h.Kind).ThenBy(h => h.Name, StringComparer.Ordinal).ToList();
     }
 
     /// <summary>"Marlow Tower" from "Marlow Tower front entrance", "1 Elm Street" from its back door.</summary>

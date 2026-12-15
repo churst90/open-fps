@@ -41,6 +41,8 @@ public sealed class CharacterSystem
         public Pavements Paths = Pavements.Build(Array.Empty<Pavements.Strip>());
         public List<Pavements.Solid> Solids = new();
         public bool Ready;
+        /// <summary>The finding of his places, part way: a step a tick when <see cref="CharacterSystem.FindInSteps"/>.</summary>
+        public IEnumerator<bool>? Finding;
 
         public Doing Now = Doing.Lingering;
         public Haunt? At;
@@ -116,6 +118,14 @@ public sealed class CharacterSystem
         => double.TryParse(System.Environment.GetEnvironmentVariable("OPENFPS_CHARACTER_PACE"), System.Globalization.NumberStyles.Float,
                            System.Globalization.CultureInfo.InvariantCulture, out double p) && p > 0 ? p : 1.0;
 
+    /// <summary>
+    /// Whether a character's places are found a step a tick (the server) or all in the tick that asks (tests and
+    /// tools). On the city the finding is most of a second: the pavements' network, the solids to walk round,
+    /// every entrance and the way from each place to the pavements. In steps no tick takes more than a few
+    /// milliseconds and he is out a few seconds later; the places found are the same.
+    /// </summary>
+    public bool FindInSteps { get; set; }
+
     public CharacterSystem(int seed = 20261006) { _seed = seed; }
 
     /// <summary>The characters every map declares. Their bodies are made once the map's places are known.</summary>
@@ -177,6 +187,7 @@ public sealed class CharacterSystem
             && world.IsAlive(c.Entity) && world.Has<Pedestrian>(c.Entity))
             world.Get<Pedestrian>(c.Entity).Voice = data.Voice;
         if (c.Ready) c.Ready = false;
+        c.Finding = null;
     }
 
     /// <summary>The places a character's day keeps to: those named, if any of them is on the map.</summary>
@@ -204,7 +215,17 @@ public sealed class CharacterSystem
             if (!c.Ready)
             {
                 if (now < FindAfterSeconds || _maps == null || !_maps.TryGetMapData(mapId, out var data)) continue;
-                Prepare(c, view, data);
+                if (FindInSteps)
+                {
+                    c.Finding ??= PrepareSteps(c, view, data).GetEnumerator();
+                    bool more;
+                    try { more = c.Finding.MoveNext(); }
+                    catch { c.Finding = null; c.Ready = true; throw; }     // not tried again every tick
+                    if (more) continue;
+                    c.Finding = null;
+                }
+                else
+                    foreach (var _ in PrepareSteps(c, view, data)) { }
                 if (c.Haunts.Count == 0) continue;
             }
             if (c.Haunts.Count == 0) continue;
@@ -239,12 +260,26 @@ public sealed class CharacterSystem
         _manners.Update(mapId, world, dt);
     }
 
-    private void Prepare(Character c, IPeopleWorld view, MapData data)
+    /// <summary>Finds a character's places, pausing (true) between the parts of it; <see cref="Character.Ready"/> when it ends.</summary>
+    private IEnumerable<bool> PrepareSteps(Character c, IPeopleWorld view, MapData data)
     {
-        c.Ready = true;
-        c.Paths = Pavements.Build(Pavements.StripsOf(view));
+        var strips = Pavements.StripsOf(view);
+        yield return true;
+        foreach (var net in Pavements.BuildSteps(strips))
+        {
+            if (net == null) { yield return true; continue; }
+            c.Paths = net;
+        }
         c.Solids = Pavements.SolidsOf(view);
-        c.Haunts = KeptTo(c, HauntFinder.Find(view, data, c.Paths, c.Solids));
+        yield return true;
+        List<Haunt>? places = null;
+        foreach (var step in HauntFinder.FindSteps(view, data, c.Paths, c.Solids))
+        {
+            if (step == null) { yield return true; continue; }
+            places = step;
+        }
+        c.Ready = true;
+        c.Haunts = KeptTo(c, places!);
         Log.Information("CHARACTER {Name} on {Map}: {Count} places ({Kinds}) on {Nodes} pavement corners: {Names}",
                         c.Data.Name, c.MapId, c.Haunts.Count,
                         string.Join(", ", c.Haunts.GroupBy(h => h.Kind).Select(g => $"{g.Count()} {g.Key}")),

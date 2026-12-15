@@ -55,6 +55,7 @@ public sealed class ServerHearing
             {
                 var snapshot = Snapshot(read, data, key.Item1);
                 var hearing = new Hearing(snapshot);
+                WarmUp(hearing, data);
                 var sight = new Sight(snapshot);
                 lock (_lock)
                 {
@@ -66,6 +67,32 @@ public sealed class ServerHearing
                 }
             });
             return entry.Hearing;
+        }
+    }
+
+    /// <summary>
+    /// Asks the new hearing one question off the tick thread. The first question costs tens of milliseconds the
+    /// once (code compiled on first use, first-touched tables), and the first shot's reactions were asking it on
+    /// the tick; asked here, the tick finds it warm.
+    /// </summary>
+    private static void WarmUp(Hearing hearing, OpenFPS.Server.Repositories.MapData data)
+    {
+        try
+        {
+            // Y is height. A ring of ears near and far, so the code and tables a question touches are all warm.
+            var at = new System.Numerics.Vector3(0f, 1.5f, 0f);
+            var ears = new System.Numerics.Vector3[16];
+            for (int i = 0; i < ears.Length; i++)
+            {
+                float angle = i * 0.7854f * 0.5f, reach = 4f + 8f * i;
+                ears[i] = new System.Numerics.Vector3(MathF.Cos(angle) * reach, 1.6f, MathF.Sin(angle) * reach);
+            }
+            var into = new Heard[ears.Length];
+            hearing.At(-1, at, new SourceLevel(90f, 90f, 90f), ears, into);
+        }
+        catch (Exception)
+        {
+            // only a warm-up: the real questions answer for themselves
         }
     }
 

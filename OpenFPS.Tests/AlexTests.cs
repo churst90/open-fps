@@ -190,6 +190,84 @@ public class AlexTests
         Assert.Equal(new Vector2(-8, 60), route[^1]);
     }
 
+    // ── In steps (the server's tick must not stall) ──────────────────────────────────────────────
+
+    private static MapManager CityMaps()
+    {
+        var prefabs = new PrefabRepository(Path.Combine(AppContext.BaseDirectory, "prefabs"));
+        var maps = new MapManager(new MapRepository(Path.Combine(AppContext.BaseDirectory, "maps")), prefabs);
+        maps.Initialize();
+        return maps;
+    }
+
+    [Fact]
+    public void Finding_his_places_in_steps_finds_the_same_places_and_takes_many_steps()
+    {
+        var maps = CityMaps();
+        Assert.True(maps.TryGetMap("city", out World world, out _, out var grid, out _));
+        Assert.True(maps.TryGetMapData("city", out var data));
+        var view = ServerPeopleView.Of(world, grid);
+        var strips = Pavements.StripsOf(view);
+
+        int netSteps = 0;
+        Pavements? stepped = null;
+        foreach (var step in Pavements.BuildSteps(strips)) { if (step == null) netSteps++; else stepped = step; }
+        var net = Pavements.Build(strips);
+        _ = netSteps;     // the city's pavements are few enough to be one step; the answer is what is pinned
+        var probe = new Vector2(10, 10);
+        Assert.Equal(net.Nearest(probe, out int edge), stepped!.Nearest(probe, out int steppedEdge));
+        Assert.Equal(edge, steppedEdge);
+
+        var solids = Pavements.SolidsOf(view);
+        var whole = HauntFinder.Find(view, data, net, solids);
+        int pauses = 0;
+        List<Haunt>? places = null;
+        foreach (var step in HauntFinder.FindSteps(view, data, net, solids)) { if (step == null) pauses++; else places = step; }
+        Assert.True(pauses >= 20, $"the places came in {pauses} pauses");
+        Assert.Equal(whole.Select(h => (h.Name, h.Kind, h.Stand, h.Access, h.AccessEdge)),
+                     places!.Select(h => (h.Name, h.Kind, h.Stand, h.Access, h.AccessEdge)));
+    }
+
+    [Fact]
+    public void The_solids_near_a_line_give_the_same_answer_as_all_of_them()
+    {
+        var maps = CityMaps();
+        Assert.True(maps.TryGetMap("city", out World world, out _, out var grid, out _));
+        var solids = Pavements.SolidsOf(ServerPeopleView.Of(world, grid));
+        var rng = new Random(7);
+        int blocked = 0;
+        for (int i = 0; i < 300; i++)
+        {
+            var a = new Vector2(rng.Next(-150, 150), rng.Next(-150, 150));
+            var b = a + new Vector2(rng.Next(-30, 30), rng.Next(-30, 30));
+            var near = Pavements.Near(solids, Vector2.Min(a, b), Vector2.Max(a, b));
+            bool all = Pavements.LineBlocked(solids, a, b);
+            Assert.Equal(all, Pavements.LineBlocked(near, a, b));
+            if (all) blocked++;
+        }
+        Assert.True(blocked > 0, "no line met a solid, so the test proves nothing");
+    }
+
+    [Fact]
+    public void On_the_server_he_is_placed_over_several_ticks_not_in_one()
+    {
+        var maps = CityMaps();
+        var characters = new CharacterSystem { FindInSteps = true };
+        characters.Spawn(maps);
+        Assert.True(maps.TryGetMap("city", out World world, out _, out var grid, out _));
+        var env = new WorldEnvironmentComponent { GameTime = 9f, Temperature = 15f, DayOfYear = 100 };
+        int Bodies() { int n = 0; world.Query(new QueryDescription().WithAll<Pedestrian>(), (Entity _) => n++); return n; }
+        int before = Bodies();
+        int sincePast = 0, placedAt = -1;
+        for (int tick = 0; tick < 6000 && placedAt < 0; tick++)
+        {
+            characters.Update("city", world, grid, 0.05f, env, WeatherType.Clear);
+            if (tick * 0.05 >= CharacterSystem.FindAfterSeconds) sincePast++;
+            if (Bodies() > before) placedAt = sincePast;
+        }
+        Assert.True(placedAt >= 5, $"he was placed {placedAt} ticks after the wait: finding was not stepped");
+    }
+
     // ── On the city ─────────────────────────────────────────────────────────────────────────────
 
     [Fact]

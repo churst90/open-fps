@@ -1,6 +1,7 @@
 using System.Numerics;
 using Arch.Core;
 using OpenFPS.Models;
+using OpenFPS.Geometry;
 using OpenFPS.Common.Components;
 using OpenFPS.Sound;
 using OpenFPS.Environment;
@@ -638,7 +639,8 @@ public sealed partial class PedestrianSpeech
                 var ears = new Vector3[take];
                 for (int e = 0; e < take; e++) ears[e] = pending.Ears[pending.Next + e].Ear;
                 var into = new Heard[take];
-                hearing.At(pending.Sound.Source, pending.Sound.At, pending.Sound.Level, ears, into);
+                using (PerfProbe.Measure("speech.ears"))
+                    hearing.At(pending.Sound.Source, pending.Sound.At, pending.Sound.Level, ears, into);
                 Array.Copy(into, 0, pending.Heard, pending.Next, take);
                 pending.Next += take;
                 budget -= take;
