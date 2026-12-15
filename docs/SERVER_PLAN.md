@@ -35,7 +35,7 @@ None of these change the wire.
 Done 2026-12-14 (changes.md): maps nobody is on sleep, the shelter search is asked once in two seconds, one error
 boundary per system, and the places to pull in are found at start. A sleeping map's clock stops instead of being
 caught up: rail has no timetable (only dwell at stops), so trains and traffic go on from where they stopped, fires
-wait, and only the weather on its roads and ground goes on, a second at a time. Left: keeping people apart, the
+wait, and only the weather on its roads and ground goes on, a second at a time. Left: the
 static visits and map-wide sets, the tile budget.
 
 Measure first: a Release server on the city with test players (the other session's Bot.dll) and
