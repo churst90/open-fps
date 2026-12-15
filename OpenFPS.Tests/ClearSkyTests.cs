@@ -297,6 +297,27 @@ public class ClearSkyTests
         Assert.Null(night.Aureole);
     }
 
+    [Fact]
+    public void The_aureoles_law_falls_to_nothing_at_its_reach_without_a_step()
+    {
+        // Cut off at its reach the law still held 1.8e-4 of its peak, a few thousand cd/m2: a circle with a hard edge round the
+        // sun. The window brings it to zero with no slope, and leaves the inner half as it was.
+        Assert.Equal(1.0, ClearSky.AureoleShape(0.0), 12);
+        Assert.Equal(0.5, ClearSky.AureoleShape(ClearSky.AureoleRadius), 12);
+        double inner = ClearSky.AureoleReach * 0.5;
+        Assert.Equal(1.0 / (1.0 + inner * inner / (ClearSky.AureoleRadius * ClearSky.AureoleRadius)), ClearSky.AureoleShape(inner), 12);
+        Assert.Equal(0.0, ClearSky.AureoleShape(ClearSky.AureoleReach), 12);
+        double previous = ClearSky.AureoleShape(0.0);
+        for (int i = 1; i <= 2000; i++)
+        {
+            double share = ClearSky.AureoleShape(ClearSky.AureoleReach * i / 2000.0);
+            Assert.True(share <= previous, $"the aureole never brightens going outward: {share} after {previous} at step {i}");
+            previous = share;
+        }
+        double nearReach = ClearSky.AureoleShape(ClearSky.AureoleReach * 0.999);
+        Assert.True(nearReach < 1e-8, $"no step at the reach: {nearReach} left a thousandth short of it");
+    }
+
     private static float Luma(Vector3 c) => 0.2126f * c.X + 0.7152f * c.Y + 0.0722f * c.Z;
     private static float BlueShare(Vector3 c) => c.Z / MathF.Max(1e-6f, c.X + c.Y + c.Z);
 }

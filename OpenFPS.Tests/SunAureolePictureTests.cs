@@ -86,4 +86,58 @@ public class SunAureolePictureTests
         _out.WriteLine($"EV100 {Ev}: reach {reach} px, worst rise of the {Window}-px mean outward from the sun {worst:F2} levels, at {worstAt} px on the ray at {worstAngle} degrees");
         Assert.True(worst < 2.0, $"the sky never brightens going away from the sun: {worst:F2} levels at {worstAt} px, {worstAngle} degrees");
     }
+
+    /// <summary>
+    /// The mean of the sky over the rays rising from the sun (the ground is below it), at each radius. A ring is a rise going outward, and the reach's old
+    /// hard edge was a fall of 13 to 19 levels in a few pixels; averaged over the circle the dither's noise is gone and
+    /// what is left is the picture's own slope.
+    /// </summary>
+    private static double[] RadialMean(byte[] rgba, int from, int to)
+    {
+        var mean = new double[to];
+        for (int r = from; r < to; r++)
+        {
+            double sum = 0.0;
+            int count = 0;
+            for (int degrees = 10; degrees <= 170; degrees += 2)
+            {
+                double angle = degrees * Math.PI / 180.0;
+                int x = (int)Math.Round(W / 2.0 + r * Math.Cos(angle)), y = (int)Math.Round(H / 2.0 - r * Math.Sin(angle));
+                if (x < 0 || y < 0 || x >= W || y >= H) continue;
+                sum += Luma(rgba, x, y);
+                count++;
+            }
+            mean[r] = count > 70 ? sum / count : double.NaN;
+        }
+        return mean;
+    }
+
+    [GraphicsFact]
+    public void The_sky_round_the_sun_has_no_ring_and_no_edge_where_the_aureole_ends()
+    {
+        // Rings were the tone curve's 32-node table drawing the aureole's ten stops of fall as steps (the table is 64 now), and
+        // the edge was the aureole cut off at its reach with 1.8e-4 of its peak left. Neither is in the law, so the picture's
+        // circular mean must fall at every radius from 3 degrees out to a little past the reach, by no more than a gentle
+        // slope and without a rise.
+        const float Ev = 19f;
+        var rgba = SunStill("sun-aureole-rings", Ev);
+        double pixelsPerDegree = (H / 2.0) / Math.Tan(30.0 * Math.PI / 180.0) * Math.PI / 180.0;
+        int from = (int)(3.0 * pixelsPerDegree);
+        int to = (int)(ClearSky.AureoleReach * 180.0 / Math.PI * pixelsPerDegree) + (int)(3.0 * pixelsPerDegree);
+        var mean = RadialMean(rgba, from, to);
+        double worstRise = 0.0, worstFall = 0.0;
+        int riseAt = 0, fallAt = 0;
+        const int Span = 3;
+        int tail = (int)(15.0 * pixelsPerDegree); // the core falls steeply by nature; the tail beyond it is gentle
+        for (int r = from + Span; r < to; r++)
+        {
+            if (double.IsNaN(mean[r]) || double.IsNaN(mean[r - Span])) continue;
+            double change = mean[r] - mean[r - Span];
+            if (change > worstRise) { worstRise = change; riseAt = r; }
+            if (r >= tail && -change > worstFall) { worstFall = -change; fallAt = r; }
+        }
+        _out.WriteLine($"EV100 {Ev}: from {from} to {to} px, worst rise over {Span} px {worstRise:F2} levels at {riseAt}, worst fall over {Span} px {worstFall:F2} levels at {fallAt}");
+        Assert.True(worstRise < 0.5, $"a ring: the sky's circular mean rises {worstRise:F2} levels going outward, at {riseAt} px");
+        Assert.True(worstFall < 3.0, $"an edge: the sky's circular mean falls {worstFall:F2} levels in {Span} px, at {fallAt} px");
+    }
 }

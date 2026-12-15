@@ -77,10 +77,23 @@ public static class ClearSky
     /// <summary>The aureole's half-brightness radius: the sun's own, 0.27 degrees, so it joins the disc without a step.</summary>
     public const double AureoleRadius = 0.27 * Math.PI / 180.0;
 
-    /// <summary>The aureole's reach, the angle past which its tail is cut, 20 degrees.</summary>
+    /// <summary>The aureole's reach, the angle past which it is nothing, 20 degrees. The tail is faded out over its outer half.</summary>
     public const double AureoleReach = 20.0 * Math.PI / 180.0;
 
-    /// <summary>The flux of a unit-peak aureole, L = 1 / (1 + (g / r)^2), over its reach: sr.</summary>
+    /// <summary>
+    /// The aureole's radiance at an angle from the sun's centre as a share of its peak (aureole.mat draws the same law):
+    /// 1 / (1 + (g / r)^2), windowed by cos^2 over the outer half of the reach so that it falls to nothing with no slope
+    /// there. Cut off where it still held 1.8e-4 of the peak, a few thousand cd/m2, it drew a circle with a hard edge.
+    /// </summary>
+    public static double AureoleShape(double angle)
+    {
+        double t = Math.Clamp((angle / AureoleReach - 0.5) * 2.0, 0.0, 1.0);
+        double window = Math.Cos(Math.PI / 2.0 * t);
+        return window * window / (1.0 + angle * angle / (AureoleRadius * AureoleRadius));
+    }
+
+    /// <summary>The flux of a unit-peak aureole, L = 1 / (1 + (g / r)^2), over its reach: sr. The window takes 7 per cent
+    /// of that flux off, which is left out of the normalisation so the day looks as it did.</summary>
     private static readonly double AureoleFlux = Math.PI * AureoleRadius * AureoleRadius
         * Math.Log(1.0 + AureoleReach * AureoleReach / (AureoleRadius * AureoleRadius));
 
