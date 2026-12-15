@@ -41,6 +41,8 @@ public sealed partial class VehicleSystem
             v.MindArrived = false;
             v.MindRejoining = false;
             v.MindShelter = null;
+            v.ShelterSeen = null;
+            v.ShelterAskedUntil = double.NegativeInfinity;
             v.MindFleeTarget = null;
             v.MindCalled = false;
         }
@@ -63,7 +65,16 @@ public sealed partial class VehicleSystem
         bool canFlee = mind.LastThreatWhere is { } threat && Vector3.Distance(at, threat) > 3f;
         Haunt? shelter = v.MindShelter;
         if (shelter == null && (mind.Fear > 0.2f || v.MindDrive == Drive.Hide))
-            shelter = FindShelter(world, at);
+        {
+            // Asked again every ShelterAskSeconds of the walker's own time, not every tick: under gunfire
+            // dozens of walkers searched every door each tick, most of the tick (open-fps-8f's measurement).
+            if (now >= v.ShelterAskedUntil)
+            {
+                v.ShelterSeen = FindShelter(world, at);
+                v.ShelterAskedUntil = now + ShelterAskSeconds;
+            }
+            shelter = v.ShelterSeen;
+        }
         var drive = mind.Tick(now, new MindSituation(canFlee, shelter != null, v.HasPhone, at));
 
         if (drive != v.MindDrive)
@@ -237,6 +248,12 @@ public sealed partial class VehicleSystem
         return new Vector3(p.X, at.Y, p.Z);
     }
 
+    /// <summary>How often a frightened walker looks again for a way in, seconds of its own time: long enough that
+    /// a crowd under fire costs little, short enough that a door opened since is soon found.</summary>
+    public const double ShelterAskSeconds = 2.0;
+
+    private readonly List<DoorBody> _shelterDoors = new();
+
     /// <summary>
     /// The nearest place a walker can get in out of what frightened them: a door it can reach that is
     /// open, or whose doorway it can stand in. Null if none is within reach.
@@ -244,7 +261,8 @@ public sealed partial class VehicleSystem
     private Haunt? FindShelter(World world, Vector3 at)
     {
         var view = ServerPeopleView.Of(world, null);
-        var doors = new List<DoorBody>();
+        var doors = _shelterDoors;
+        doors.Clear();
         view.Doors(doors);
         DoorBody best = default;
         float bestDistance = 30f;
