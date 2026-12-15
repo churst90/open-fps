@@ -38,11 +38,11 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   "sound great"), and the built tables are kept on disk, recorded once instead of at every start. Released in 0.9.0.
 - Worked out ahead, run on one pool (docs/BAKE_AND_SCHEDULE.md, Cody 2026-12-12: right after the efficiency runs of
   2026-12-12): all five decisions answered; stage 0 measured 2026-12-13 (BAKE_AND_SCHEDULE.md, "Stage 0,
-  measured"): stage 3 bakes the tail and the late field's ratio in rooms, not the routes or barriers. Stage 1's steps
-  are built (the pool, the engine tables, the loaders, the acoustic worker, the echoes, the reverb tail, the acoustic
-  worker, the traced reverb and late field with their read-back off the floor and placement, and the stages' builder);
-  its census is next, then stage 2. Decay time and late direction are held to no worse than live against live (Cody,
-  2026-12-13).
+  measured"): stage 3 bakes the tail and the late field's ratio in rooms, not the routes or barriers. Stage 1 is
+  done and measured 2026-12-15 (BAKE_AND_SCHEDULE.md, "Stage 1, done"): one worker per spare core, no starved
+  placement pass, nothing slower; next is stage 2, significance per source, per-system budgets, engines shedding to
+  their tables, behind a lab switch and game command off by default. Decay time and late direction are held to no
+  worse than live against live (Cody, 2026-12-13).
 - Graphics (docs/GRAPHICS.md, Cody 2026-12-07: engine work, near the top, beside the rest): the world drawn in the
   same client by Filament used as a library, a settings checkbox, its own thread, in the window or full screen.
   Stages 0 to 2 are in on Linux and in library v0.6.0 (changes.md). Stage 3, light (GRAPHICS.md 7.1): all six

@@ -80,6 +80,28 @@ between a baked and a live answer is a number this plan measures and a guard hol
   the bit after each. Done when the census shows one worker per spare core, no starved placement pass on the
   busy street, and nothing slower.
 
+  *Stage 1, done.* Census on `--busy-street sec=40 warm=15 graphics=cpu hour=12` in the Release lab, 12 CPUs under
+  taskset (`nice -n 10`, `info` log under the artifacts folder), 11 interleaved pairs against main e44b7717. Runs with
+  engine starves, late Mix jobs or an acoustic answer over 1 s were discarded as disturbed, as step 8 did; pairs 4 and
+  10 were clean on both sides. `WorkPool` has 8 workers on 12 CPUs: the reserve is 4 (`ReservedFor(12)`), so one
+  worker per spare core, floor 4, 4 trace leases, unchanged before and after; its thread group reads 23 on both sides
+  because it holds the 8 workers and Steam Audio's 15 helper threads, which it already did in stage 0. The threads
+  named `TracedReverb` (2) and `LateField` (1) are gone: alive 54 before and 52 after in both clean pairs (the list is
+  otherwise the same, plus a transient .NET BGC thread). Trace jobs rose 356 to 659 and 352 to 658 in 40 s (the
+  reverb's and late field's steps now among them); their own threads' 0.177 + 0.096 cores on main became WorkPool's
+  5.940 to 6.194 and 5.919 to 6.008, total process cores 7.979 to 7.966 and 7.938 to 7.745. Placement pass: worst gap
+  42 to 56 ms and 59 to 39 ms, worst pass 42 to 55 ms and 59 to 39 ms, 0 starves, 0 traced-tail blocks late, 0 late
+  Mix jobs (of 299,174/291,324 and 285,768/285,626), 0 late Query/Trace/Build jobs, audio update waits 1.20 to 2.26
+  and 1.27 to 2.37 ms on average (8.9 to 9.5 and 5.0 to 9.4 ms worst), so no starved placement pass. Acoustic worker:
+  1571 to 1629 runs and 1639 to 1310, answer age 43 to 41 ms and 40 to 52 ms average (291 to 153 and 153 to 138 ms worst);
+  echoes 280 to 277 and 280 to 276, age 17 to 19 ms both; reverb traces 171 to 160 and 171 to 159, late field 120 to 111
+  and 120 to 112 (their refresh timer runs a little later after the read-back); mixer 43/47 and 42/47 % to 43/48 and
+  43/46 %; nothing refused short of a stage. The acoustic worker's run count and age move both ways between the two
+  clean pairs, within the spread of the other clean runs (acoustic runs 1566 to 2330 before, 1233 to 1629 after; age
+  27 to 43 before, 41 to 56 after) and inside step 8's accepted eight-worker difference; the frame, snapshot and mixer
+  cores are equal. So stage 1 is done: one worker per spare core, no starved placement pass, nothing slower in the
+  placement pass or the frame, every stored stream and render equal to the bit.
+
   *Stage 1, the pool as built (step 1).* `WorkPool` in OpenFPS.Native/Platform, with its tests (WorkPoolTests), and no
   caller yet. Five classes, highest first (Mix, Placement, Query, Trace, Build), a queue each by earliest deadline;
   half the workers (the floor) serve only Mix and Placement; at most `cores - floor` Trace jobs run at once; a Trace

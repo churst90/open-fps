@@ -14,6 +14,16 @@
   off the floor and niced like the other builders), and `WaitForMaking`/`Release` wait on its task as before. Three
   `TracedReverbPoolTests` and the existing stage tests (7 together with TracedPlacementTests) pass; wire hash
   d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
+- **Stage 1 of the bake plan is done: one worker per spare core, nothing stalled (2026-12-15, client audio,
+  `bake-pool`).** The busy-street census (`Release`, 12 CPUs under taskset, 11 interleaved pairs against main
+  e44b7717, 40 s after 15 s warm, graphics=cpu, hour=12) has 8 WorkPool workers, floor 4, on 12 CPUs, no
+  `TracedReverb` or `LateField` thread (alive 54 to 52), and the reverb/late-field traces now among the pool's Trace
+  jobs (356 to 659 in 40 s) with no core added to the process (7.98 to 7.97 and 7.94 to 7.75 total in the two clean
+  pairs). Placement's worst gap/pass were 42/42 and 59/59 ms on main against 56/55 and 39/39 ms on the branch, with 0
+  starves, 0 late Mix/Query/Trace/Build jobs, 0 tail blocks late and audio update waits of 1.2-2.4 ms; acoustic
+  worker runs and answer age moved both ways (1571/43 ms and 1639/40 ms on main, 1629/41 ms and 1310/52 ms on the
+  branch), inside stage 8's accepted eight-worker difference. Wire hash d66ff904e3cb and door fingerprint
+  90de782fe5a3 do not move.
 - **The night's key darkens the picture instead of brightening it (2026-12-15, graphics, night-look).** Cody's hour-0
   capture from an underpass drew the street like a sunny day. `Photometer.AppliedEv100` folded Krawczyk's key in as
   log2(key / 0.18), which lowered the EV100 in the dark, and Filament's exposure is 1 / (1.2 x 2^EV100)
