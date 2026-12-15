@@ -254,13 +254,60 @@ public class RainFallTests
         double luxAtDrop = lamp.IlluminanceFacing(at);
         var eye2 = new Vector3(0f, 1.8f, -10f);
         var direct = RainFall.LampDirect(eye2, at, lamp);
-        _output.WriteLine($"lamp 1 m below head: {luxAtDrop:F1} lux, direct {LumaF(direct):F1} cd/m2, drop {LumaF(RainFall.DropRadiance(Vector3.Zero, direct)):F1}");
-        Assert.True(RainFall.InDropView(eye2, at, lamp.At - eye2));
+        Vector3 headView = Vector3.Normalize(at - eye2);
+        float oldHeadCos = Vector3.Dot(headView, Vector3.Normalize(lamp.At - eye2));
+        float newHeadCos = Vector3.Dot(headView, Vector3.Normalize(lamp.At - at));
+        _output.WriteLine($"lamp 1 m below head: {luxAtDrop:F1} lux, direct {LumaF(direct):F1} cd/m2, drop {LumaF(RainFall.DropRadiance(Vector3.Zero, direct)):F1}; "
+                        + $"view cosine old {oldHeadCos:F3} new {newHeadCos:F3}");
+        Assert.True(oldHeadCos >= RainFall.ViewConeCosine);
+        Assert.True(RainFall.InDropView(eye2, at, lamp.At - at));
         Assert.Equal(0.94f * luxAtDrop / RainFall.ViewSolidAngle, LumaF(RainFall.DropRadiance(Vector3.Zero, direct)), 2);
         // The same lamp behind the drop is outside its view and adds nothing.
         var behind = new Vector3(0f, 8f, -20f);
-        Assert.False(RainFall.InDropView(eye2, behind, lamp.At - eye2));
+        Assert.False(RainFall.InDropView(eye2, behind, lamp.At - behind));
         Assert.Equal(Vector3.Zero, RainFall.LampDirect(eye2, behind, lamp));
+    }
+
+    [Fact]
+    public void A_spot_lamp_lights_drops_below_its_head_and_only_inside_its_cone_and_view()
+    {
+        // A downward spot: 3976 cd (the main-street fitting), inner 60 and outer 75 degrees, a reach of 1000 m so its
+        // falloff window is exactly 1 at these drops (the window itself is the same law as Lamp.Illuminance).
+        const float candela = 3976f, innerCos = 0.5f, outerCos = 0.258819f, reach = 1000f;
+        var lampAt = new Vector3(0f, 9f, 0f);
+        var beam = -Vector3.UnitY;
+        // 3 m straight below the lamp, seen from an eye 6 m south at 1.8 m: the beam cosine is 1, so candela / 9.
+        var eye = new Vector3(0f, 1.8f, -6f);
+        var under = new Vector3(0f, 6f, 0f);
+        float underLux = RainFall.SpotLampIlluminance(eye, under, lampAt, beam, candela, innerCos, outerCos, reach);
+        _output.WriteLine($"3 m under a {candela:F0} cd lamp: {underLux:F3} lux (candela/9 = {candela / 9f:F3})");
+        Assert.Equal(candela / 9f, underLux, 3);
+        // A drop above the lamp head, seen from above it so the view admits the lamp: the beam points down, so 0.
+        var aboveEye = new Vector3(0f, 12f, 0f);
+        var above = new Vector3(0f, 10f, 0f);
+        Assert.True(RainFall.InDropView(aboveEye, above, lampAt - above));
+        Assert.Equal(0f, RainFall.SpotLampIlluminance(aboveEye, above, lampAt, beam, candela, innerCos, outerCos, reach));
+        // Beside the lamp outside the outer cone (81 degrees from the beam axis), in the view: 0.
+        var besideEye = new Vector3(9f, 8f, 0f);
+        var beside = new Vector3(5f, 8f, 0f);
+        Assert.True(RainFall.InDropView(besideEye, beside, lampAt - beside));
+        Assert.Equal(0f, RainFall.SpotLampIlluminance(besideEye, beside, lampAt, beam, candela, innerCos, outerCos, reach));
+        // A lamp behind the eye, with the eye between it and the drop, lies opposite the drop's view: 0 even when its
+        // beam (turned towards the drop) would light it.
+        var frontDrop = new Vector3(0f, 1.8f, 5f);
+        var behindLamp = new Vector3(0f, 1.8f, -5f);
+        var behindBeam = Vector3.UnitZ;
+        Assert.False(RainFall.InDropView(Vector3.Zero, frontDrop, behindLamp - frontDrop));
+        Assert.Equal(0f, RainFall.SpotLampIlluminance(Vector3.Zero, frontDrop, behindLamp, behindBeam, candela, innerCos, outerCos, reach));
+        // A lamp in front, beyond the drop, lies inside the view and lights it.
+        var aheadLamp = new Vector3(0f, 10f, 10f);
+        var aheadDrop = new Vector3(0f, 2f, 5f);
+        Assert.True(RainFall.InDropView(eye, aheadDrop, aheadLamp - aheadDrop));
+        float aheadLux = RainFall.SpotLampIlluminance(eye, aheadDrop, aheadLamp, beam, candela, innerCos, outerCos, reach);
+        float aheadD2 = Vector3.DistanceSquared(aheadLamp, aheadDrop);
+        _output.WriteLine($"lamp beyond the drop: {aheadLux:F3} lux (candela/d2 = {candela / aheadD2:F3})");
+        Assert.InRange(aheadLux, 0.8f * candela / aheadD2, 1.001f * candela / aheadD2);
+        Assert.True(aheadLux > 0f);
     }
 
     [Fact]
@@ -281,19 +328,22 @@ public class RainFallTests
             var view = new Vector3(0f, MathF.Sin(p), MathF.Cos(p));
             var drop = eye + view * dist;
             double lux = lamp.IlluminanceFacing(drop);
-            bool inside = RainFall.InDropView(eye, drop, lamp.At - eye);
+            bool inside = RainFall.InDropView(eye, drop, lamp.At - drop);
+            float oldViewCos = Vector3.Dot(view, Vector3.Normalize(lamp.At - eye));
             float cosShader = MathF.Max(0f, Vector3.Dot(view, Vector3.Normalize(lamp.At - drop)));
             float paper = LumaF(RainFall.DropRadiance(Vector3.Zero, RainFall.LampDirect(eye, drop, lamp)));
             // The old lit drop: 0.94 times the diffuser's (E/pi) N.L times pi/Omega.
             float old = (float)(RainFall.DropBrightness * lux * cosShader / RainFall.ViewSolidAngle);
-            _output.WriteLine($"  {dist} m pitch {pitch}: E {lux:F2} lux, cone {(inside ? "IN" : "OUT")}, N.L {cosShader:F3}, "
+            _output.WriteLine($"  {dist} m pitch {pitch}: E {lux:F2} lux, cone {(inside ? "IN" : "OUT")}, view cos old {oldViewCos:F3} new {cosShader:F3}, "
                             + $"paper {paper:F2}, old lit {old:F2} ({old / paper:F2} of paper)");
             Assert.True(inside);
+            Assert.True(oldViewCos >= RainFall.ViewConeCosine);
             Assert.Equal(paper, 0.94f * (float)lux / RainFall.ViewSolidAngle, 2);
             Assert.InRange(old / paper, 0.1f, 0.95f);
         }
         // A lamp behind the drop is outside the drop's view cone.
-        Assert.False(RainFall.InDropView(eye, new Vector3(-42.5f, 2f, -206f), lamp.At - eye));
+        var behindDrop = new Vector3(-42.5f, 2f, -206f);
+        Assert.False(RainFall.InDropView(eye, behindDrop, lamp.At - behindDrop));
     }
 
     [Fact]
@@ -504,6 +554,56 @@ public class RainFallTests
         Assert.Equal(0.025f, RainFall.IntegrationSeconds(RainFall.LuminanceOfEv100(14f)));
     }
 
+    [Fact]
+    public void The_night_picture_spots_have_a_lamp_in_reach_and_none_beyond_it()
+    {
+        var city = LoadCityNight();
+        double ambient = ClientGraphicsSystem.AmbientLux(city.Light);
+        // The plaza at engine (-42.5, 1.8, -198.3): lamp 9742 is 9.72 m off, 3976 cd, reach 32.7 m, and its beam reaches
+        // the drops 2 and 6 m ahead along heading 0 at pitches 10, 30 and 60 degrees.
+        var plaza = new Vector3(-42.5f, 1.8f, -198.3f);
+        var near = Nearest(city.On, plaza);
+        var nearLanded = Landed(near, city.Geometry);
+        double nearDist = Vector3.Distance(near.At, plaza);
+        _output.WriteLine($"plaza nearest lamp {near.Id} at {near.At.X:F1},{near.At.Y:F1},{near.At.Z:F1}: dist {nearDist:F2} m, "
+                        + $"reach {nearLanded.FalloffMetres:F1} m, {near.Fitting.Candela:F0} cd");
+        Assert.Equal(9742, near.Id);
+        Assert.InRange(nearDist, 9.6, 9.8);
+        Assert.InRange(nearLanded.FalloffMetres, 32.0, 33.0);
+        Assert.Contains(city.Lamps.Choose(plaza, ambient, true, city.Geometry).Lamps, l => l.Id == 9742);
+        float inner = (float)Math.Cos(near.Fitting.InnerDegrees * Math.PI / 180.0);
+        float outer = (float)Math.Cos(near.Fitting.OuterDegrees * Math.PI / 180.0);
+        foreach (float dist in new[] { 2f, 6f })
+        foreach (float pitch in new[] { 10f, 30f, 60f })
+        {
+            float p = pitch * MathF.PI / 180f;
+            var view = new Vector3(0f, MathF.Sin(p), MathF.Cos(p));
+            var drop = plaza + view * dist;
+            float lux = RainFall.SpotLampIlluminance(plaza, drop, nearLanded.At, nearLanded.Axis, (float)nearLanded.Fitting.Candela,
+                                                     inner, outer, (float)nearLanded.FalloffMetres);
+            Assert.True(lux > 0f, $"lamp 9742 does not reach the {dist} m pitch {pitch} drop");
+        }
+        // Elm Park by the fountain at engine (-325, 1.8, 227): the nearest lamp is 103.4 m off, beyond its 27.3 m reach,
+        // so no lamp's light covers the drops near the eye.
+        var park = new Vector3(-325f, 1.8f, 227f);
+        var far = Nearest(city.On, park);
+        var farLanded = Landed(far, city.Geometry);
+        double farDist = Vector3.Distance(far.At, park);
+        _output.WriteLine($"Elm Park nearest lamp {far.Id} at {far.At.X:F1},{far.At.Y:F1},{far.At.Z:F1}: dist {farDist:F1} m, "
+                        + $"reach {farLanded.FalloffMetres:F1} m, {far.Fitting.Candela:F0} cd");
+        Assert.Equal(9719, far.Id);
+        Assert.InRange(farDist, 103.0, 104.0);
+        Assert.InRange(farLanded.FalloffMetres, 27.0, 28.0);
+        Assert.True(farDist > farLanded.FalloffMetres, $"nearest lamp {farDist:F1} m is inside its reach {farLanded.FalloffMetres:F1} m");
+        foreach (var lamp in city.On)
+        {
+            double d = Vector3.Distance(lamp.At, park);
+            if (d > 150.0) continue;
+            var landed = Landed(lamp, city.Geometry);
+            Assert.True(d > landed.FalloffMetres, $"lamp {lamp.Id} at {d:F1} m reaches {landed.FalloffMetres:F1} m");
+        }
+    }
+
     // ── Pictures ────────────────────────────────────────────────────────────────────────────────
 
     private const int PW = 320, PH = 200;
@@ -563,75 +663,105 @@ public class RainFallTests
         return (float)brighter / (PW * PH);
     }
 
-    /// <summary>The share of a rectangle's pixels brighter in one picture than another by more than <paramref name="levels"/>.</summary>
-    private static float BrighterIn(byte[] lit, byte[] plain, int x0, int y0, int x1, int y1, float levels = 1f)
+    /// <summary>The city at night as PictureSpike reads it: its lit lamps, its triangle world and the light at hour 0.</summary>
+    private sealed record CityNight(LampField Lamps, IReadOnlyList<Lamp> On, TriangleWorld Geometry, SkyLight Light);
+
+    private static CityNight LoadCityNight()
     {
-        int brighter = 0, total = (x1 - x0) * (y1 - y0);
-        for (int y = y0; y < y1; y++)
-            for (int x = x0; x < x1; x++)
-            {
-                int i = (y * PW + x) * 4;
-                if (Luma(lit, i) - Luma(plain, i) > levels) brighter++;
-            }
-        return (float)brighter / total;
+        var prefabs = new PrefabRepository(Path.Combine(AppContext.BaseDirectory, "prefabs"));
+        var maps = new MapRepository(Path.Combine(AppContext.BaseDirectory, "maps"));
+        var manager = new MapManager(maps, prefabs);
+        manager.Initialize();
+        Assert.True(manager.TryGetMap("city", out World world, out _, out _, out _));
+        Assert.True(manager.TryGetMapData("city", out var data));
+        var defs = EntityDefinitionFactory.StaticDefinitions(world);
+        var snapshot = new WorldSnapshot();
+        foreach (var d in defs) snapshot.Entities[d.EntityId] = new EntitySnapshot { Id = d.EntityId, Definition = d, Transform = d.Transform };
+        var lamps = ClientGraphicsSystem.LampsOf(snapshot);
+        var statics = new List<SolidSpec>();
+        var movers = new List<SolidSpec>();
+        foreach (var d in defs)
+        {
+            var role = EntityGeometry.RoleOf(d);
+            if (role is GeometryRole.Static or GeometryRole.SightOnly) statics.Add(EntityGeometry.SpecOf(d, d.Transform, role));
+            else if (role == GeometryRole.Mover) movers.Add(EntityGeometry.SpecOf(d, d.Transform, role));
+        }
+        var geometry = new TriangleWorldBuilder(data.TileMetres > 0 ? data.TileMetres : 250f).Build(statics, movers);
+        var light = ClientGraphicsSystem.LightAt(0f, 1);
+        var on = lamps.On(ClientGraphicsSystem.AmbientLux(light), true);
+        return new CityNight(lamps, on, geometry, light);
     }
 
-    /// <summary>
-    /// A night sky over a warm, lamp-lit town ground glow (the plaza's 1.49 cd/m2 ground bounce in the sky cube's lower
-    /// hemisphere), with one downward spot lamp 9 m ahead and 2.8 m up: drops in the open sky far from the lamp or none,
-    /// and the lamp lights the drops in its cone. Drawn with and without rain at EV100 3.
-    /// </summary>
-    private static byte[] NightSky(bool raining)
+    private static Lamp Nearest(IReadOnlyList<Lamp> lamps, Vector3 eye)
     {
-        Vector3 eye = new(0f, 1.7f, 0f);
-        var night = ClientGraphicsSystem.LightAt(0f, 349);
-        var values = new Vector3[ClearSky.Glow.Heights.Length * ClearSky.Glow.Bearings];
-        var glow = new ClearSky.Glow(values) { Ground = new Vector3(2.11f, 1.38f, 0.80f) };
+        Lamp nearest = lamps[0];
+        float best = Vector3.DistanceSquared(nearest.At, eye);
+        foreach (var lamp in lamps)
+        {
+            float d = Vector3.DistanceSquared(lamp.At, eye);
+            if (d < best) { best = d; nearest = lamp; }
+        }
+        return nearest;
+    }
+
+    private static Lamp Landed(Lamp lamp, TriangleWorld geometry)
+        => lamp with { LandingMetres = LampField.Reach(lamp, geometry) };
+
+    /// <summary>
+    /// A night rain picture from <paramref name="eye"/> looking along <paramref name="forward"/>: the city's clear-sky
+    /// cube with its lamp glow and its lit lamps handed to rain.mat as the client hands them. No surfaces are drawn, so
+    /// the frame is sky and rain alone: dry and raining differ only in the drops.
+    /// </summary>
+    private static byte[] CityNightPicture(CityNight city, Vector3 eye, Vector3 forward, bool raining)
+    {
+        var night = city.Light;
+        var glow = ClearSky.GlowOf(city.On, eye);
         var cube = ClearSky.Make(night.SunTo, ClearSky.CubeSize, ClientGraphicsSystem.Bands, glow);
+        var lit = city.Lamps.Choose(eye, ClientGraphicsSystem.AmbientLux(night), true, city.Geometry);
         var fall = RainFall.Build(new Precipitation(PrecipitationKind.Rain, 25f), RainFall.FocalPixels(PH));
-        Vector3 lampAt = new(2.5f, 4.5f, 9f);
-        const float inner = 0.35f, outer = 0.55f;
-        double cosIn = Math.Cos(inner), cosOut = Math.Cos(outer);
-        double lumens = 3976.0 * 2.0 * Math.PI * ((1.0 - cosIn) + (cosIn - cosOut) / 3.0);
-        var fitting = new Luminaire(lumens, 3000.0, inner * 180.0 / Math.PI, outer * 180.0 / Math.PI);
-        var lamp = new Lamp(1, lampAt, -Vector3.UnitY, fitting, false) { LandingMetres = 25.0 };
-        var lampColour = ColourTemperature.Linear(3000.0);
         byte[]? rgba = Renderer.Picture(PW, PH, scene =>
         {
             scene.ExposureEv100(3f);
             scene.Sun(travel: new Vector3(0f, -1f, 0f), lux: 0f, color: Vector3.One);
             scene.SkyCube(cube.Size, cube.Faces, cube.RadianceSh);
-            scene.Spot(0, lampAt, -Vector3.UnitY, (float)fitting.Candela, inner, outer, (float)lamp.FalloffMetres, lampColour, shadows: false);
-            var (lp, ln, li) = GShapes.Box(new Vector3(0.18f, 0.08f, 0.18f));
-            int fixture = scene.Mesh(lp, ln, li, new Vector3(0.08f), 0.4f, 0f, castsShadow: false);
-            scene.Place(fixture, lampAt, Quaternion.Identity);
-            scene.Lamp(fixture, new Vector3(0.5f), 0.3f, lampColour, (float)fitting.Candela);
-            Assert.True(ClientGraphicsSystem.RainLights(scene, new[] { lamp }, null, eye));
+            Assert.True(ClientGraphicsSystem.RainLights(scene, lit.Lamps, night, eye));
             if (raining)
             {
                 Assert.True(scene.Rain(fall.Starts, fall.Drops, fall.Count, fall.Brightness, fall.Refracts, out string why), why);
                 ClientGraphicsSystem.Move(scene, 3.0, 3f, Vector3.Zero, default);
             }
-            scene.Camera(eye, eye + new Vector3(0f, 0f, 1f));
+            scene.Camera(eye, eye + forward);
         }, out string error);
         Assert.True(rgba != null, error);
         return rgba!;
     }
 
-    /// <summary>At night the warm ground glow no longer lights drops across the sky; one lamp lights the drops near it.</summary>
+    /// <summary>
+    /// At night rain shows round a lamp whose beam reaches the drops near the eye (the plaza at engine
+    /// (-42.5, 1.8, -198.3), looking at lamp 9742, 9.72 m off with a 32.7 m reach), and not where no lamp's reach
+    /// covers the drops near the eye (Elm Park by the fountain at engine (-325, 1.8, 227), where the nearest lamp is
+    /// 103.4 m off, beyond its 27.3 m reach). Both drawn at EV100 3 in 25 mm/h.
+    /// </summary>
     [GraphicsFact]
     public void Night_sky_far_from_a_lamp_draws_no_streaks_and_near_the_lamp_does()
     {
-        byte[] dry = NightSky(raining: false), rain = NightSky(raining: true);
-        GraphicsForTests.Keep("stage5-fall-night-dry", dry, PW, PH);
-        GraphicsForTests.Keep("stage5-fall-night-rain", rain, PW, PH);
-        // Top left of the frame looks at open sky well away from the lamp at pixel about (208, 46).
-        float far = BrighterIn(rain, dry, 0, 0, 110, 80);
-        float near = BrighterIn(rain, dry, 155, 35, 260, 110);
-        _output.WriteLine($"night rain: far sky {far:P2}, lamp surroundings {near:P2}");
-        Assert.True(far < 0.005f, $"sky far from the lamp shows streaks: {far:P2}");
-        Assert.True(near > 0.005f, $"the lamp's surroundings show no streaks: {near:P2}");
-        Assert.True(near > 3f * far, $"the lamp's surroundings ({near:P2}) are not brighter than the far sky ({far:P2})");
+        var city = LoadCityNight();
+        var plaza = new Vector3(-42.5f, 1.8f, -198.3f);
+        var toLamp = Vector3.Normalize(Nearest(city.On, plaza).At - plaza);
+        var park = new Vector3(-325f, 1.8f, 227f);
+        byte[] plazaDry = CityNightPicture(city, plaza, toLamp, raining: false);
+        byte[] plazaRain = CityNightPicture(city, plaza, toLamp, raining: true);
+        byte[] parkDry = CityNightPicture(city, park, Vector3.UnitZ, raining: false);
+        byte[] parkRain = CityNightPicture(city, park, Vector3.UnitZ, raining: true);
+        GraphicsForTests.Keep("stage5-fall-night-plaza-dry", plazaDry, PW, PH);
+        GraphicsForTests.Keep("stage5-fall-night-plaza-rain", plazaRain, PW, PH);
+        GraphicsForTests.Keep("stage5-fall-night-park-dry", parkDry, PW, PH);
+        GraphicsForTests.Keep("stage5-fall-night-park-rain", parkRain, PW, PH);
+        float near = Brighter(plazaRain, plazaDry, 1f);
+        float far = Brighter(parkRain, parkDry, 1f);
+        _output.WriteLine($"night rain: plaza round lamp 9742 {near:P2}, Elm Park far from any lamp {far:P2}");
+        Assert.True(near > 0.005f, $"rain round the lamp shows too little: {near:P2}");
+        Assert.True(far < 0.005f, $"rain where no lamp reaches shows streaks: {far:P2}");
     }
 
     /// <summary>Rain draws streaks brighter than the wall and floor behind them in the open, and none under a roof.</summary>

@@ -30,8 +30,8 @@ public static class RainFall
     /// <summary>The solid angle of the drop's view, sr: a cone of half-angle 82.5 degrees, 2 pi (1 - cos 82.5).</summary>
     public static readonly float ViewSolidAngle = 2f * MathF.PI * (1f - MathF.Cos(ViewDegrees * MathF.PI / 360f));
 
-    /// <summary>The cosine of the drop view's half-angle, 82.5 degrees: a light whose direction from the eye lies
-    /// inside this cone is in the drop's view (IJCV 2007, section 4.2.2).</summary>
+    /// <summary>The cosine of the drop view's half-angle, 82.5 degrees: a light whose direction from the drop lies
+    /// inside this cone about the direction from the eye through the drop is in its view (IJCV 2007, section 4.2.2).</summary>
     public static readonly float ViewConeCosine = MathF.Cos(ViewDegrees * MathF.PI / 360f);
 
     /// <summary>An estimate, for the eye to judge: a flake's albedo, nearly snow's own.</summary>
@@ -124,9 +124,9 @@ public static class RainFall
     }
 
     /// <summary>
-    /// Whether <paramref name="point"/> lies inside the drop's 165-degree view as seen from <paramref name="eye"/>:
-    /// the cone centred on the direction from the eye through <paramref name="drop"/>, with
-    /// <paramref name="towardLight"/> the direction from the eye to the light, or the direction to a body at infinity.
+    /// Whether a light lies inside the drop's 165-degree view as seen from <paramref name="eye"/>: the cone centred on
+    /// the direction from the eye through <paramref name="drop"/>, with <paramref name="towardLight"/> the direction
+    /// from the drop to the light, or the direction to a body at infinity (IJCV 2007, section 4.2.2).
     /// </summary>
     public static bool InDropView(Vector3 eye, Vector3 drop, Vector3 towardLight)
     {
@@ -139,9 +139,11 @@ public static class RainFall
     /// illuminance facing the lamp over the view's solid angle, zero when the lamp is outside the view.</summary>
     public static Vector3 LampDirect(Vector3 eye, Vector3 drop, Lamp lamp)
     {
-        if (!InDropView(eye, drop, lamp.At - eye)) return Vector3.Zero;
-        double lux = lamp.IlluminanceFacing(drop);
-        return ColourTemperature.Linear(lamp.Fitting.Kelvin) * (float)(lux / ViewSolidAngle);
+        double cosInner = Math.Cos(lamp.Fitting.InnerDegrees * Math.PI / 180.0);
+        double cosOuter = Math.Cos(lamp.Fitting.OuterDegrees * Math.PI / 180.0);
+        float lux = SpotLampIlluminance(eye, drop, lamp.At, lamp.Axis, (float)lamp.Fitting.Candela,
+                                        (float)cosInner, (float)cosOuter, (float)lamp.FalloffMetres);
+        return ColourTemperature.Linear(lamp.Fitting.Kelvin) * (lux / ViewSolidAngle);
     }
 
     /// <summary>The radiance the lighting body (sun or moon) adds to a drop's view mean, before
@@ -163,6 +165,28 @@ public static class RainFall
     /// </summary>
     public static Vector3 DropRadiance(Vector3 behind, Vector3 directInView)
         => DropBrightness * (behind + directInView);
+
+    /// <summary>
+    /// The illuminance a spot lamp puts on a drop, lux, zero when the lamp lies outside the drop's 165-degree view:
+    /// candela times the fitting's squared cone ramp against the cosine from the lamp towards the drop, over the
+    /// square of the distance with Filament's falloff window (IJCV 2007, section 4.2.2; rain.mat's directInView).
+    /// </summary>
+    public static float SpotLampIlluminance(Vector3 eye, Vector3 drop, Vector3 lampPosition, Vector3 beamAxis,
+                                            float candela, float innerCos, float outerCos, float reach)
+    {
+        Vector3 toLamp = lampPosition - drop;
+        if (!InDropView(eye, drop, toLamp)) return 0f;
+        float d2 = MathF.Max(toLamp.LengthSquared(), 1e-4f);
+        float d = MathF.Sqrt(d2);
+        float axisLength = beamAxis.Length();
+        if (axisLength < 1e-6f) return 0f;
+        float cosOut = Vector3.Dot(drop - lampPosition, beamAxis) / (d * axisLength);
+        if (cosOut <= 0f) return 0f;
+        float ramp = Math.Clamp((cosOut - outerCos) / MathF.Max(innerCos - outerCos, 1e-4f), 0f, 1f);
+        float r2 = reach * reach;
+        float window = Math.Clamp(1f - d2 * d2 / MathF.Max(r2 * r2, 1e-6f), 0f, 1f);
+        return candela * ramp * ramp / d2 * window * window;
+    }
 
     /// <summary>
     /// The share of a pixel a drop's light covers over the integration time (IJCV 2007, sections 4.3 and 10.3): the

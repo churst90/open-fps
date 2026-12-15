@@ -113,9 +113,10 @@ fragment {
         return max(e, vec3(0.0));
     }
 
-    // Lamps and the sun or moon in the drop's view, as illuminance times colour in lux. A lamp counts only inside
-    // the 82.5-degree cone about the direction from the eye through the drop, as seen from the eye; the directional
-    // light keeps its cosine so the day's broad beam does not grow.
+    // Lamps and the sun or moon in the drop's view, as illuminance times colour in lux. A lamp counts only when the
+    // direction from the drop to it lies inside the 82.5-degree cone about the direction from the eye through the
+    // drop (IJCV 2007, section 4.2.2); the beam is weighed from the lamp towards the drop. Mirrors
+    // RainFall.SpotLampIlluminance. The directional light keeps its cosine so the day's broad beam does not grow.
     highp vec3 directInView(highp vec3 p, highp vec3 eye, highp vec3 behindDir) {
         highp vec3 sum = vec3(0.0);
         highp vec3 toBody = normalize(materialParams.toLight);
@@ -124,14 +125,12 @@ fragment {
         for (int i = 0; i < 8; i++) {
             if (i >= count) break;
             highp vec4 pos = materialParams.lampPos[i];
-            highp vec3 toLampFromEye = pos.xyz - eye;
-            highp float eyeDistance = length(toLampFromEye);
-            if (eyeDistance <= 1e-4 || dot(behindDir, toLampFromEye / eyeDistance) < viewHalfCos) continue;
-            highp vec4 axis = materialParams.lampAxis[i];
             highp vec3 to = pos.xyz - p;
             highp float d2 = max(dot(to, to), 1e-4);
             highp float d = sqrt(d2);
-            highp float cosOut = dot(to, axis.xyz) / d;
+            if (dot(behindDir, to / d) < viewHalfCos) continue;
+            highp vec4 axis = materialParams.lampAxis[i];
+            highp float cosOut = dot(p - pos.xyz, axis.xyz) / d;
             if (cosOut <= 0.0) continue;
             highp vec4 cone = materialParams.lampCone[i];
             highp float ramp = clamp((cosOut - cone.y) / max(cone.x - cone.y, 1e-4), 0.0, 1.0);

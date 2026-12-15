@@ -1403,8 +1403,9 @@ ground, and flakes unchanged. The direct lamps and moon still lit drops through 
 fittings: a drop's mean radiance over its 165-degree view is 0.94 times the view's mean (IJCV 75, 2007, sections
 4.2.2 and 4.2.3; the view is 165 degrees in 4.2.2, the average brightness of a stationary drop in 4.2.3). A small
 light inside that view adds its illuminance over the view's solid angle, 2 pi (1 - cos 82.5 degrees) = 5.463 sr, and
-outside it adds nothing. The view is the cone centred on the direction from the eye through the drop, as seen from the
-eye. The glass, sizes, spectrum and wet map are unchanged.
+outside it adds nothing. The view is the cone centred on the direction from the eye through the drop, and a lamp is
+in it when the direction from the drop to the lamp lies within 82.5 degrees of that (section 4.2.2), not the
+direction from the eye to the lamp. The glass, sizes, spectrum and wet map are unchanged.
 
 **Lamps as uniforms.** `Scene.RainLights` packs up to `Scene.MaxRainLamps` = 8 lamps nearest the eye from the drawn
 set (`LampField.Lit.Lamps`) and `openfps_filament.cpp`'s `ofg_rain_lights` hands them to `rain.mat` (position and
@@ -1412,14 +1413,34 @@ candela, axis and reach, inner and outer cone cosines, linear colour). Eight is 
 drawn lamp is beyond 100 m, and the eighth is 68 m out, while a main-street lamp's landed reach is at most 32.7 m and
 the field's boxes stop at 3 f D; a lamp farther than the eighth cannot reach a visible drop. No pass per light per
 drop: `rain.mat` loops over those eight uniforms once per fragment, computes the same spot profile and inverse-square
-window as `Lamp.IlluminanceFacing`, rejects a lamp whose direction from the eye is outside the 82.5-degree cone
-(cosine below 0.130526), and adds E * colour / 5.463. Drops are drawn with `baseColor.rgb` zero, so Filament's lit
-model no longer shapes them; their emissive is `brightness * (mean + direct / 5.463)` and Fade supplies the cover.
+window as `RainFall.SpotLampIlluminance` (and `Lamp.IlluminanceFacing`), rejects a lamp whose direction from the drop
+is outside the 82.5-degree cone about the eye-to-drop direction (cosine below 0.130526), and adds E * colour / 5.463.
+The beam cosine is taken from the lamp towards the drop, `dot(p - pos, axis) / d`. Drops are drawn with `baseColor.rgb`
+zero, so Filament's lit model no longer shapes them; their emissive is `brightness * (mean + direct / 5.463)` and Fade
+supplies the cover.
 The sun and moon, the single directional light, keep a cosine-weighted term (`lightColourLux * N.L / 5.463`) rather
 than the cone: applying the cone to the sun raised the noon drop radiance by up to 1.75 times at 60 degrees and would
 have made day rain stronger, which the task forbids. The moon's share is below the eye's threshold against the night
 sky (0.01239 cd/m2 at 60 degrees against 0.00158 sky, and the streak alpha is under 0.001); the lamps are fixed by
 the paper's cone.
+
+**Round 3: the sign and the drop's own view.** Commit e958e29d1's `directInView` took `to = pos - p`, from the drop
+to the lamp, and dotted it with the lamp's downward axis, so `cosOut` was negative for every drop below a lamp and
+every lamp was skipped: the e958e29d1 plaza render equalled the round-1 render with the drops' `baseColor` set to 0
+(mean 24.6, streak share 0.00 against main 32.3/0.37), and negating `cosOut` brought the lamps back (32.1/0.36).
+The cosine is now `dot(p - pos, axis) / d`, from the lamp towards the drop. The view test now uses
+`dot(behindDir, to / d)` as section 4.2.2 says; before it used the direction from the eye to the lamp. At the plaza
+the change in view cosine (old eye-direction, new drop-direction, threshold 0.130526) is: 2 m pitch 10 0.716 to
+0.590, 2 m pitch 30 0.887 to 0.828, 2 m pitch 60 0.940 to 0.907; 6 m pitch 10 0.716 to 0.140, 6 m pitch 30 0.887 to
+0.505, 6 m pitch 60 0.940 to 0.687. All six stay inside the view (the closest is 81.9 degrees at 6 m pitch 10, 0.6
+degrees inside), so their paper radiances in the table below are unchanged; the new view cosine is the old lit model's
+N dot L of the same table. For a drop 1 m below a lamp head seen from 10 m south and 1.8 m up the cosine falls from
+0.998 (4.0 degrees) to 0.527 (58.2 degrees), still inside, so its 684.2 cd/m2 stands. The lamp term's law is
+`RainFall.SpotLampIlluminance(eye, drop, lampPosition, beamAxis, candela, innerCos, outerCos, reach)`: the illuminance
+a spot gives the drop (zero when outside the view, from candela, the squared cone ramp and Filament's falloff window,
+against the lamp-to-drop cosine), mirrored by `rain.mat`'s `directInView`, and its tests cover candela / 9 at 3 m
+below a 3976 cd lamp (441.778 lux), above the head 0, beside it outside the outer cone 0, a lamp behind the eye 0,
+and a lamp in front beyond the drop counting.
 
 **Time share.** `rain.mat` now draws `alpha = D^2 / (v T (max(D, pixel) + pupil))`, the paper's motion-blurred,
 defocused drop change (IJCV 2007, Eqs. 21, 22 and 24): D/(v T) is the share of the integration time a drop covers a
@@ -1487,10 +1508,16 @@ is unchanged from round 1 (no lamps in that test): from 15 to 60 degrees the dro
 diffuser; its red/blue ratio is 1.30 to 1.37. By day at noon equinox the drop radiance is unchanged from round 1
 (0.51 to 0.84 of the old diffuser across 0.5 to 60 degrees; overcast 5052.1 cd/m2 unchanged), and the new alpha
 makes the drawn streak 0.58 to 0.67 of round 1's at the spot's sizes, so day rain is weaker, not stronger.
-`Night_sky_far_from_a_lamp_draws_no_streaks_and_near_the_lamp_does` (skips without a graphics card) now hands its
-custom spot to `RainLights` too and keeps far sky under 0.5 per cent brighter pixels and the lamp's surroundings
-over 0.5 per cent and over three times the far sky. The wind, slant and streak-length laws from round 1 are
-unchanged.
+Day rain does not change: the sky part, the sun and moon cosine term, the time share, the integration time and the
+uniforms are untouched, and by day the street lamps are off, while the only lit lamps are room panels under roofs
+where no rain falls. `Day_noon_rain_gets_no_stronger_under_the_new_law` still gives 0.51 to 0.84 of the old diffuser
+across 0.5 to 60 degrees (overcast 5052.1 cd/m2), and the drawn day streak stays 0.58 to 0.67 of round 1's.
+`Night_sky_far_from_a_lamp_draws_no_streaks_and_near_the_lamp_does` (skips without a graphics card) now uses the
+city map's own lamps and geometry read as `PictureSpike` reads them: at the plaza (engine -42.5, 1.8, -198.3) looking
+at lamp 9742 (9.72 m away, reach 32.7 m), whose beam reaches the drops 2 and 6 m ahead, rain must brighten over 0.5
+per cent of the frame; at Elm Park by the fountain (engine -325, 1.8, 227), where the nearest lamp 9719 is 103.4 m
+off beyond its 27.3 m reach, it must brighten under 0.5 per cent. `The_night_picture_spots_have_a_lamp_in_reach_and_none_beyond_it`
+pins those spots and lamps without a card. The wind, slant and streak-length laws from round 1 are unchanged.
 
 ### Stage 5, step 4, tyre marks, as built (2026-12-08)
 

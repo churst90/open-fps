@@ -7,24 +7,32 @@
   `rain.mat`, `rainIrrFromCube` in `openfps_filament.cpp`), drops against the ground keep the full cube's ambient, and
   flakes are unchanged. Round 2 moves the fittings' direct light out of Filament's N dot L lit model by Garg and Nayar's
   law (IJCV 2007 sections 4.2.2, 4.2.3, 4.3 and 10.3): a drop shows 0.94 times the mean of its 165-degree view, and a
-  lamp inside the view (direction from the eye inside 82.5 degrees of the drop's direction) adds its illuminance at the
-  drop over 5.463 sr, in its colour. `Scene.RainLights` passes the 8 drawn lamps nearest the eye to `rain.mat`
-  (`ofg_rain_lights`), one loop per fragment, no per-light pass; the shader repeats `Lamp.IlluminanceFacing`'s cone and
-  falloff and emits `brightness * (mean + direct / 5.463)` with `baseColor.rgb` zero. At the plaza only lamp 9742 is
-  within 20 m (9.72 m, 14 500 lm, 3976 cd, reach 32.7 m); for drops at 2 and 6 m along heading 0, pitches 10, 30 and
-  60 degrees it lies inside the view, its E facing them is 55.8-147.1 lux, the paper's radiance 9.6-25.3 cd/m2, and the
-  old lit model gave 0.14 to 0.91 of the paper. The streak's time share is now
-  D^2/(speed T(max(D,pixel)+pupil)) (paper Eqs. 21, 22, 24), 0.58-0.67 of the old alpha for 0.5-4 mm drops at 2 and 6 m at
-  this spot's EV100 1.99: luminance 0.4965 cd/m2, T 39.74 ms (mesopic, from the applied exposure, not the sky's 100 ms),
-  pupil 5.26 mm. The sun and moon directional term stays cosine-weighted (the cone raised noon sun-facing drops by up to
-  1.75 times and day rain must not get stronger; the moon's share is below the eye's threshold); by day drop radiance is
-  unchanged from round 1 (0.51-0.84 of the old diffuser) and the new alpha makes drawn day streaks 0.58-0.67 of round
-  1's. At 4 mm/h the paper's Marshall-Palmer density predicts 0.131 mean drops in view per pixel and 0.506 of pixels
-  affected during T (measured 0.31 above 20 grey levels is the visible subset, so sizes and gamma spectrum stay).
-  Tests added for the lamp cone/radiance numbers, time share, mesopic integration and density; the night picture test
-  now hands its spot to `RainLights` (skips without Filament). A drop 1 m below a lamp head is 684.2 cd/m2 (626.9 old
-  diffuser, 360.5 round-1 scaled). Wire hash d66ff904e3cb and door fingerprint unchanged; no stream, render or replay
-  regenerated.
+  lamp inside the view adds its illuminance at the drop over 5.463 sr, in its colour. Round 3 fixes the beam cosine to
+  be taken from the lamp towards the drop (`dot(p - pos, axis) / d`; the old `dot(to, axis)` with `to` from drop to
+  lamp was negative under every downward lamp, so every lamp was skipped and the plaza render equalled baseColor 0:
+  mean 24.6, share 0.00 against 32.3/0.37 before), and the view test to use the direction from the drop to the lamp
+  (`dot(behindDir, to / d)`, section 4.2.2), not from the eye: the plaza view cosines at 2 and 6 m are now 0.590-0.907
+  and 0.140-0.687 (old eye-direction 0.716-0.940), all still inside 82.5 degrees (closest 81.9 degrees at 6 m pitch
+  10), and the 1 m-below-head drop goes 0.998 to 0.527, still inside. `Scene.RainLights` passes the 8 drawn lamps
+  nearest the eye to `rain.mat` (`ofg_rain_lights`), one loop per fragment, no per-light pass; `RainFall.SpotLampIlluminance`
+  holds the same spot law in C# (candela, squared cone ramp, falloff window, view check) and `rain.mat` mirrors it,
+  emitting `brightness * (mean + direct / 5.463)` with `baseColor.rgb` zero. At the plaza only lamp 9742 is within 20 m
+  (9.72 m, 14 500 lm, 3976 cd, reach 32.7 m); for drops at 2 and 6 m along heading 0, pitches 10, 30 and 60 degrees its E
+  facing them is 55.8-147.1 lux, the paper's radiance 9.6-25.3 cd/m2, and the old lit model gave 0.14 to 0.91 of the
+  paper. The streak's time share is D^2/(speed T(max(D,pixel)+pupil)) (paper Eqs. 21, 22, 24), 0.58-0.67 of the old
+  alpha for 0.5-4 mm drops at 2 and 6 m at this spot's EV100 1.99: luminance 0.4965 cd/m2, T 39.74 ms (mesopic, from the
+  applied exposure, not the sky's 100 ms), pupil 5.26 mm. The sun and moon directional term stays cosine-weighted (the
+  cone raised noon sun-facing drops by up to 1.75 times and day rain must not get stronger; the moon's share is below
+  the eye's threshold); day rain is unchanged (drop radiance 0.51-0.84 of the old diffuser, overcast 5052.1 cd/m2, drawn
+  day streaks 0.58-0.67 of round 1's). At 4 mm/h the paper's Marshall-Palmer density predicts 0.131 mean drops in view
+  per pixel and 0.506 of pixels affected during T (measured 0.31 above 20 grey levels is the visible subset, so sizes and
+  gamma spectrum stay). Tests added for the spot lamp law (3 m under gets candela/9 = 441.778 lux, above the head 0,
+  outside the outer cone 0, behind the eye 0, beyond the drop counts), the lamp cone/radiance numbers, time share, mesopic
+  integration and density; the night picture test now reads the city's own lamps and reaches as PictureSpike does, and
+  checks the plaza looking at lamp 9742 (nearest lamp 9.72 m, reach 32.7 m, over 0.5 % of pixels brighten) against Elm
+  Park by the fountain (engine -325, 1.8, 227; nearest lamp 9719 103.4 m off, beyond its 27.3 m reach, under 0.5 %)
+  (skips without Filament). A drop 1 m below a lamp head is 684.2 cd/m2 (626.9 old diffuser, 360.5 round-1 scaled). Wire
+  hash d66ff904e3cb and door fingerprint unchanged; no stream, render or replay regenerated.
 - **The night's key darkens the picture instead of brightening it (2026-12-15, graphics, night-look).** Cody's hour-0
   capture from an underpass drew the street like a sunny day. `Photometer.AppliedEv100` folded Krawczyk's key in as
   log2(key / 0.18), which lowered the EV100 in the dark, and Filament's exposure is 1 / (1.2 x 2^EV100)
