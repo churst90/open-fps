@@ -1,5 +1,18 @@
 # Changes
 
+## 2026-12-15
+- **The rings round the sun and the faint hard disc are gone (2026-12-15, graphics).** Cody's F9 captures at hour 13 showed
+  concentric rings within a few degrees of the sun and a faint large disc with a hard edge. Both come from the aureole layer,
+  not the post chain as the notes said: `aureole=off` in the lab removes both, and they stay with `noglare`, `nolocal` and at
+  render scale 1. The disc was the aureole cut at 20 degrees with 1.8e-4 of its peak left (a step of 13 to 19 levels); the law
+  is windowed to zero over its outer half now (cos^2, `ClearSky.AureoleShape`, same in `aureole.mat`). The rings were the tone
+  curve's 32-node table drawing the aureole's ten stops as bands; the table is 64 now (ripple rms 0.82 to 0.37 along a ray,
+  0.2 without the aureole). The peak keeps its old normalisation, so the sky near the sun reads as before. Pin test
+  `The_sky_round_the_sun_has_no_ring_and_no_edge_where_the_aureole_ends` fails on the old library (rise 1.03 levels, fall 4.80
+  at the edge) and passes on the new. Lab: `--picture aureole=off|REACH[,RADIUS[,PEAKSCALE]]` and `cube=N`. The Linux library
+  is rebuilt (the old one is kept as `lib/libopenfps_filament.so.before-sunrings`); the Windows DLL comes from CI. Wire hash and
+  door fingerprint do not move.
+
 ## 2026-12-14
 - **A long room's reverb tail plays its whole decay (2026-12-14, client audio, `reverb-tail-length`).** The traced tail
   was cut at 2 s while the City Hall lobby rings for 4.2 to 4.5 s: -61..-68 dB at 1.2 s, then digital silence from 2.0 s.

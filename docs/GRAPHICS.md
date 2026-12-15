@@ -609,7 +609,7 @@ orange. `SkyChroma` (a generated table by sun height, view height and bearing fr
 gives the colour and the Preetham distribution only the luminance, which it fits well.
 
 The sun's disc stays Filament's. The aureole is added in the picture (per pixel since 2026-12-14, see below): a Lorentzian in the angle from the sun's centre, half
-brightness at the disc's own radius (0.27 degrees), cut at 20 degrees, in the sun's colour, holding 2 per cent of the
+brightness at the disc's own radius (0.27 degrees), faded to nothing by 20 degrees (see the last paragraph of this section), in the sun's colour, holding 2 per cent of the
 direct beam (circumsolar ratios of 1 to 5 per cent at this turbidity, Grether, Hunt and Wahlig 1976; Buie, Dey and Bhatt
 2003): 3e5 cd/m2 at 1 degree from the disc, where Buie's profile puts about 5e5. It is in the picture only: the sun's
 illuminance already holds that light, so the harmonics and the level figure leave it out. (Until 2026-12-14 it was baked into
@@ -619,7 +619,7 @@ the 64-a-face cube, averaged over 25 samples a texel; see the next paragraph for
 aureole's core 0.27, so the skybox's bilinear sampling of the baked cusp drew wobbly polygon contours and a lighter ring
 round the sun in the stills. `aureole.mat` (an unlit, additive, device-domain fullscreen triangle at the far plane, as
 `field.mat` and `adapt.mat` are) now draws the same law per pixel: the angle to the sun by atan(|v x s|, v . s), 1/(1+(g/r)^2)
-with r = 0.27 degrees, nothing past 20 degrees, times a peak (about 3e7 cd/m2) that `ClearSky` still works out from its flux
+with r = 0.27 degrees, windowed to nothing at 20 degrees, times a peak (about 3e7 cd/m2) that `ClearSky` still works out from its flux
 (pi r^2 ln(1+reach^2/r^2)) so the aureole holds 2 per cent of the direct beam, times the camera's exposure (an unlit material
 gets none from Filament). `Cube.Aureole` carries the eight floats (sun direction in Filament's axes, peak colour, radius,
 reach) to `ofg_sky_cube`, which shows or removes the triangle; the faces are the plain sky, so the harmonics, the level figure
@@ -633,11 +633,32 @@ Measured on the city noon still (at 1.8,97.5,0 heading 180, hour 13, sun at 614,
 the luma, 8 px out to 86 px, runs 252.1, 250.0, 248.3, 247.3 ... 239.9 before and 251.6, 249.4, 247.7, 246.5 ... 239.9 after, so
 the mean profile was already monotone in the saturated tone-curve zone and the ring cannot be told from the polygons there;
 the contours show in an equalised crop (polygons before, circles after). On the speedway at hour 9 (sun about 8 degrees up) the
-mean from 8 to 98 px is the same to 0.8 levels. The faint rings that remain in the pictures come from the post chain (local
-adaptation at about 2, 4.5 and 10 degrees and the glare), not from the sky. The test that fails on the old cube is
+mean from 8 to 98 px is the same to 0.8 levels. The test that fails on the old cube is
 `The_sun_has_an_aureole_in_the_picture_and_not_in_the_light` (the faces carry no aureole); the picture test
 `SunAureolePictureTests` holds that the sky never brightens by more than 2 levels going away from the sun, 3 degrees out to 20,
 and read 1.54 on the new library (it cannot tell the old cube, whose rise is the same size, which is stated here rather than hidden).
+
+**The rings and the hard disc that remained (2026-12-15).** Cody's captures at hour 13 (sun 21 degrees up, 2560x1600) still
+showed concentric rings within a few degrees of the sun and, much fainter, a large disc with a hard circular edge. The text
+above blamed the post chain; the lab says otherwise. With `--picture ... aureole=off` (a lab switch that draws the sky again
+without the aureole) both are gone, and they stay with `noglare` (no bloom), `nolocal` (no local adaptation) and at a render
+scale of 1, so they are not the glare, the adaptation or the upscale. They are two faults of the aureole layer.
+The disc was the cut at the reach: the law still held 1.8e-4 of its peak at 20 degrees, a few thousand cd/m2, so the luma fell
+13 to 19 levels in a few pixels along a circle (at 1280x800, 11.5 px a degree, from 219.9 to 206.4 at 225 to 240 px). The law
+is now windowed by cos^2 over the outer half of its reach (`ClearSky.AureoleShape`, the same in `aureole.mat`), which brings
+it to zero with no slope; the inner half is unchanged, and the peak is still normalised on the old closed form, so the
+day's sky near the sun reads the same (the window takes 7 per cent of the flux, left out on purpose).
+The rings were the tone curve. Filament looks the picture up in a 3D table, 32 nodes an axis by default, trilinear between
+nodes, and the aureole falls through ten stops in a few degrees, so the table's straight pieces between nodes drew its tone
+as bands a degree apart (ripple of 3 levels in a channel, rms 0.82 along the ray). The table is now built at 64, the most
+Filament makes (`toneCurve` in `openfps_filament.cpp`), and the ripple is rms 0.37 (0.2 is the dither's floor with no aureole). Raising the table is
+the only change in the post chain; it is built once when the curve is set, not per frame. The tone mapper matters: the same
+HDR picture ripples 0.2 under ACES legacy, 0.37 under PBR Neutral at 64 and 0.55 under AgX, so the curve's own bend sets what
+a table of any size can follow.
+`SunAureolePictureTests.The_sky_round_the_sun_has_no_ring_and_no_edge_where_the_aureole_ends` averages the sky over the
+rays rising from the sun and holds that it never rises going outward by 0.5 levels (the old library read 1.03) and that it
+falls by less than 3 levels in 3 px beyond 15 degrees (the old read 4.80 at the edge); `The_aureoles_law_falls_to_nothing_at_its_reach_without_a_step`
+holds the law itself. A lab switch `cube=N` draws the sky cube at N texels a face, which was used to rule the cube out.
 
 ### Covered spaces by day, as built (2026-12-11)
 

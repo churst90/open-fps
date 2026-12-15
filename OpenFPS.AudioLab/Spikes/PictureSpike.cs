@@ -53,7 +53,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// time=N draws the settled view N frames one after another as the game's render loop does, none read back, and prints the
 /// median and 95th percentile of the time between frames, of the CPU's part of a frame (textures, beginFrame, render,
 /// endFrame) and of the GPU's own time as Filament times it: what limits the frame rate. scale= is the client's render scale,
-/// fastgpu draws OpenGL on the fast card as the game does. cascades=N sets the sun's shadow cascades, nolampshadow takes the street lamps' shadows off, unshadowed the car beams'. noglare and noao turn the bloom and the ambient occlusion off, to see what each costs.
+/// fastgpu draws OpenGL on the fast card as the game does. cascades=N sets the sun's shadow cascades, nolampshadow takes the street lamps' shadows off, unshadowed the car beams'. noglare and noao turn the bloom and the ambient occlusion off, to see what each costs. aureole=off draws the sky without the sun's aureole, aureole=REACH[,RADIUS[,PEAKSCALE]] with the law changed (degrees, degrees, a factor), and cube=N with a sky cube of N texels a face: to tell what a ring or an edge round the sun is made of.
 /// Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
 /// </summary>
 public static class PictureSpike
@@ -378,6 +378,26 @@ public static class PictureSpike
                         if (taken[j] is { } frame)
                             Png.Save(Path.ChangeExtension(output, null) + $"-h{headingDeg:F0}-r{j:D3}.png", frame, (int)size[0], (int)size[1]);
                     Console.WriteLine($"  run: {taken.Count(t => t != null)} of {run} frames in {runClock.ElapsedMilliseconds} ms");
+                }
+                // aureole=off|DEG: the sky drawn again without the sun's aureole, or with its reach cut at that many degrees, to tell what
+                // each of the sun's rings and edges is made of.
+                // cube=N: the sky cube at N texels a face instead of 64.
+                string? aureoleArg;
+                if (Arg(args, "aureole") != null || Arg(args, "cube") != null)
+                {
+                    aureoleArg = Arg(args, "aureole") ?? "";
+                    var again = ClearSky.Make(sky.SunTo, Arg(args, "cube") is { } cubeArg ? int.Parse(cubeArg) : ClearSky.CubeSize, ClientGraphicsSystem.Bands);
+                    var law = again.Aureole;
+                    if (aureoleArg == "off") law = null;
+                    else if (law != null && aureoleArg != "")
+                    {
+                        // REACH[,RADIUS[,PEAKSCALE]] in degrees and a factor.
+                        var parts = aureoleArg.Split(',').Select(v => float.Parse(v, CultureInfo.InvariantCulture)).ToArray();
+                        law[7] = parts[0] * MathF.PI / 180f;
+                        if (parts.Length > 1) law[6] = parts[1] * MathF.PI / 180f;
+                        if (parts.Length > 2) for (int c = 3; c < 6; c++) law[c] *= parts[2];
+                    }
+                    scene.SkyCube(again.Size, again.Faces, again.RadianceSh, aureole: law);
                 }
                 if (args.Contains("noglare")) scene.Glare(false);
                 if (args.Contains("nolocal")) scene.LocalAdaptation(false);

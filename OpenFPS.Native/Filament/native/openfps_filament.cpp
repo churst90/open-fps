@@ -718,6 +718,10 @@ static int32_t toneCurve(Graphics* g, int32_t kind, float shadowGamma, float mid
         AgxToneMapper punchy(AgxToneMapper::AgxLook::PUNCHY);
         ToneMapper const* tones[] = { &aces, &neutral, &agx, &punchy };
         ColorGrading::Builder b;
+        // The curve is a 3D table the picture is looked up in, 32 nodes to an axis by default, trilinear between them. The sun's
+        // aureole falls through ten stops in a few degrees, and the table's straight pieces between nodes drew its tone as
+        // rings a degree apart; the largest table Filament builds (64) halves them. It is made once, here, not per frame.
+        b.dimensions(64);
         b.toneMapper(tones[kind]);
         if (toe) b.curves(float3(shadowGamma), float3(midPoint), float3(1.0f));
         made = b.build(*g->engine);
