@@ -861,7 +861,10 @@ public class GameServer
             // asks for something counts as the player being there.
             if (req.MoveDirection != Vector3.Zero || req.LookDelta != Vector2.Zero || req.Jump) Touch(id);
             if (QueueInput(s, req))
+            {
+                _healthDroppedInputs++;
                 _dispatcher.Limits.Abuse.Note(s.Username, "input", $"input queue full; dropping inputs ({s.DroppedInputs} so far)");
+            }
         });
         _dispatcher.RegisterHandler<TextCommand>((id, req, reply) => {
             // No UDP peer lookup: a MUD session has none, and the guard would drop its every command.
@@ -973,6 +976,7 @@ public class GameServer
     {
         var stopwatch = Stopwatch.StartNew();
         double accumulator = 0;
+        _healthSinceUtc = DateTime.UtcNow;
 
         while (_isRunning)
         {
@@ -1008,6 +1012,51 @@ public class GameServer
     private int _behindTicks, _behindPasses;
     private DateTime _behindSaidAt = DateTime.MinValue;
 
+    /// <summary>The minute's health line: players, tick time, drops, batch 2's faults and awake maps.</summary>
+    public static readonly TimeSpan HealthEvery = TimeSpan.FromMinutes(1);
+    private long _healthTicks;
+    private double _healthTotalMs, _healthWorstMs;
+    private long _healthDroppedTicks, _healthDroppedInputs;
+    private int _healthFaultsSeen;
+    private DateTime _healthSinceUtc = DateTime.UtcNow;
+
+    internal static string HealthLine(int players, long ticks, double meanMs, double worstMs,
+                                      long droppedTicks, long droppedInputs, int faults,
+                                      int awakeMaps, int maps)
+        => $"Health: {players} player(s) online; tick mean {meanMs:F2} ms, worst {worstMs:F2} ms over {ticks} ticks; "
+         + $"drops {droppedTicks} loop tick(s), {droppedInputs} input(s); {faults} fault(s); "
+         + $"maps {awakeMaps}/{maps} awake.";
+
+    private void RecordHealthTick(long elapsedTicks)
+    {
+        double ms = elapsedTicks * 1000.0 / Stopwatch.Frequency;
+        _healthTicks++;
+        _healthTotalMs += ms;
+        if (ms > _healthWorstMs) _healthWorstMs = ms;
+    }
+
+    private void MaybeLogHealth(DateTime nowUtc)
+    {
+        if (nowUtc - _healthSinceUtc < HealthEvery) return;
+        int awake = 0, maps = 0;
+        if (_maps is not null)
+            foreach (var map in _maps.GetAllMaps())
+            {
+                maps++;
+                if (!_sleep.IsAsleep(map.Key)) awake++;
+            }
+        int faultsNow = _faults.FaultCount;
+        int faults = faultsNow - _healthFaultsSeen;
+        _healthFaultsSeen = faultsNow;
+        double mean = _healthTicks > 0 ? _healthTotalMs / _healthTicks : 0;
+        Log.Information("{Health}", HealthLine(_sessions.Count, _healthTicks, mean, _healthWorstMs,
+                                               _healthDroppedTicks, _healthDroppedInputs, faults, awake, maps));
+        _healthTicks = 0;
+        _healthTotalMs = _healthWorstMs = 0;
+        _healthDroppedTicks = _healthDroppedInputs = 0;
+        _healthSinceUtc = nowUtc;
+    }
+
     /// <summary>Time the loop dropped: owed to every player's inputs, and said once in ten seconds, not once a
     /// pass (it was 4,000 lines on 2026-12-14, written on the tick that was already late).</summary>
     private void FellBehind(float seconds, int ticks)
@@ -1015,6 +1064,7 @@ public class GameServer
         foreach (var session in _sessions.GetAllSessions())
             session.InputCredit = MathF.Min(session.InputCredit + seconds, MaxInputCreditSeconds);
         _behindTicks += ticks;
+        _healthDroppedTicks += ticks;
         _behindPasses++;
         var now = DateTime.UtcNow;
         if ((now - _behindSaidAt).TotalSeconds < 10) return;
@@ -1073,6 +1123,7 @@ public class GameServer
 
     private void Update(long tick, bool broadcast = true)
     {
+        long healthStart = Stopwatch.GetTimestamp();
         using var _perf = PerfProbe.Measure("server.tick");
         try
         {
@@ -1247,11 +1298,13 @@ public class GameServer
 
             if (tick % TickRate == 0)  // once per second
             {
-                Autosave(DateTime.UtcNow);
-                _userRepo.BackupIfDue(DateTime.UtcNow);
+                var nowUtc = DateTime.UtcNow;
+                Autosave(nowUtc);
+                _userRepo.BackupIfDue(nowUtc);
                 BroadcastEnvironment();
                 CloseConnectionsThatNeverLoggedIn();
-                UpdatePresenceForAll(DateTime.UtcNow);
+                UpdatePresenceForAll(nowUtc);
+                MaybeLogHealth(nowUtc);
             }
 
             if (broadcast)
@@ -1260,6 +1313,10 @@ public class GameServer
         catch (Exception ex)
         {
             Log.Error(ex, "Fatal error in Update loop for tick {Tick}", tick);
+        }
+        finally
+        {
+            RecordHealthTick(Stopwatch.GetTimestamp() - healthStart);
         }
     }
 
@@ -2752,13 +2809,19 @@ public class GameServer
 
 public class Program
 {
+    /// <summary>Each server log file is capped at 10 MB and at most seven files are kept (about 70 MB).</summary>
+    public const long LogFileSizeLimitBytes = 10 * 1024 * 1024;
+    public const int LogFilesKept = 7;
+
     /// <summary>Exits 1 when the server dies of an error, so a service manager restarts it; 0 only when asked to stop.</summary>
     public static int Main(string[] args)
     {
         // Serilog first, so startup errors are captured; written off the tick (BackgroundLogSink).
         var writer = new LoggerConfiguration()
             .WriteTo.Console()
-            .WriteTo.File("logs/server.log", rollingInterval: RollingInterval.Day)
+            .WriteTo.File("logs/server.log", rollingInterval: RollingInterval.Day,
+                          rollOnFileSizeLimit: true, fileSizeLimitBytes: LogFileSizeLimitBytes,
+                          retainedFileCountLimit: LogFilesKept)
             .CreateLogger();
         Log.Logger = new LoggerConfiguration()
             .WriteTo.Sink(new OpenFPS.Server.Core.BackgroundLogSink(writer))

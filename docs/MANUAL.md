@@ -1551,7 +1551,9 @@ network unless you mean to.
 
 ## Logs
 
-- The server logs to the terminal and to `OpenFPS.Server/logs/server` plus the date `.log`.
+- The server logs to the terminal and to `OpenFPS.Server/logs/server` plus the date `.log`, rolled at
+  10 MB with at most 7 files kept; a `Health:` line is logged every minute with players, tick time, drops,
+  system faults and awake maps.
 - If the server fails to start it prints `[FATAL ERROR] Server failed to start:` and the reason.
 - Admin gun vaporizations, kicks and mutes are logged with who did them.
 

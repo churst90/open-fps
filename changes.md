@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-15
+- **The server log is capped and a health line is logged every minute (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").**
+  Serilog's file sink now rolls by size at 10 MB and keeps at most 7 files (about 70 MB), still daily-rolled; the
+  console and background writer are unchanged. Every minute the server logs one `Health: ...` line with players online,
+  mean and worst tick time over the minute's ticks, dropped catch-up ticks and dropped input frames, batch 2's
+  system-fault count, and how many maps are awake. A test pins the line and the numbers. Wire hash d66ff904e3cb and
+  door fingerprint 90de782fe5a3 do not move.
 - **The text gateway is loopback-only and closes idle connections (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").**
   `MudGateway` now binds `127.0.0.1` by default; `OPENFPS_MUD_BIND` names another IP address or `any` (e.g. `0.0.0.0`)
   for an operator who wants it reachable, and an unreadable value falls back to loopback. A connection with no line

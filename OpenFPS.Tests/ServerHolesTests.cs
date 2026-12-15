@@ -179,6 +179,28 @@ public class ServerHolesTests
         Assert.Equal("line 499", seen.Last());
     }
 
+    [Fact]
+    public void TheHealthLineReportsPlayersTickDropsFaultsAndAwakeMaps()
+    {
+        string line = GameServer.HealthLine(12, 1800, 1.25, 8.5, 3, 7, 2, 4, 5);
+
+        Assert.Contains("12 player(s)", line);
+        Assert.Contains("mean 1.25 ms", line);
+        Assert.Contains("worst 8.50 ms", line);
+        Assert.Contains("over 1800 ticks", line);
+        Assert.Contains("drops 3 loop tick(s), 7 input(s)", line);
+        Assert.Contains("2 fault(s)", line);
+        Assert.Contains("maps 4/5 awake", line);
+        Assert.Equal(TimeSpan.FromMinutes(1), GameServer.HealthEvery);
+    }
+
+    [Fact]
+    public void TheServerLogIsRolledAtTenMegabytesAndKeepsSevenFiles()
+    {
+        Assert.Equal(10L * 1024 * 1024, Program.LogFileSizeLimitBytes);
+        Assert.Equal(7, Program.LogFilesKept);
+    }
+
     private sealed class Collect(System.Collections.Concurrent.ConcurrentQueue<string> into) : Serilog.Core.ILogEventSink
     {
         public void Emit(Serilog.Events.LogEvent e) => into.Enqueue(e.RenderMessage());

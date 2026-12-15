@@ -89,3 +89,5 @@ The default admin/admin123 login is refused from outside the server machine, wit
 Change password action; loopback login still works.
 The text gateway listens on loopback unless `OPENFPS_MUD_BIND` says otherwise and closes a connection idle for 30
 minutes.
+The server log is rolled at 10 MB with at most 7 files kept, and one health line a minute gives players, tick mean
+and worst, drops, system faults and awake maps.

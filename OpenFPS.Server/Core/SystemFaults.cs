@@ -23,6 +23,9 @@ public sealed class SystemFaults
     private readonly Action<Exception?, string> _log;
     private readonly Func<DateTime> _clock;
 
+    /// <summary>How many faults have been reported since start, cheaply counted for the health line.</summary>
+    public int FaultCount { get; private set; }
+
     /// <param name="log">Where the reports go: the first fault with its exception, the repeats with none.</param>
     public SystemFaults(Action<Exception?, string> log, Func<DateTime>? clock = null)
     {
@@ -41,6 +44,7 @@ public sealed class SystemFaults
     /// <summary>A system threw: said in full the first time, then counted and said once per <see cref="RepeatEvery"/>.</summary>
     public void Report(string mapId, string system, Exception ex)
     {
+        FaultCount++;
         var now = _clock();
         if (!_faults.TryGetValue((mapId, system), out var f))
         {
