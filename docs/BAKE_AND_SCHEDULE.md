@@ -242,6 +242,13 @@ between a baked and a live answer is a number this plan measures and a guard hol
   synthesised engines go to their tables, never one within 6 dB of the loudest at the ear and never the player's own car,
   and come back when the street is under budget again. It is behind a lab switch and a game command so Cody can
   hear it in game against synthesis always.
+  *Stage 2, significance as built.* Each source's significance is its level at the ear from the one rank the
+  binaural pool and the provider's orderings already use: `VoiceManager.HeardLevel` over the emitter's own numbers,
+  the render's headroom gain removed, with no path occlusion (the provider's `HeardHere`). `VoiceManager.HeardAtEar`
+  is that rank for a placed `SpatialEmitter`; `AudioWorld` writes it to `AudioSource.Significance` as each source is
+  placed, and the provider keeps its own `ActiveSound.Heard` from the same formula. No second ranking and no screen
+  size. Test (`ProviderOneRankTests.The_significance_is_the_one_rank`): the helper equals `VoiceManager.Audibility`
+  and the provider's `HeardHere` for a machine with headroom at 2, 15 and 80 m.
 - **Stage 3, the bake.** The tail first (the listener only, smallest, easiest to check), then the routes, then the
   pairs if stage 0 allows. Each behind a lab switch and a game command (like `/enginedetail`) so Cody can hear
   baked and live side by side before it becomes the default. This is the one stage that changes what is heard: by

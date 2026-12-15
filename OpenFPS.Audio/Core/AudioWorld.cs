@@ -3915,6 +3915,8 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         _partMs[PartGround] += Ms(groundAt);
         Spreading? spreading = extentLayout != null ? SpreadOf(src, extentLayout, ref emitter, eyePos, engineDt, now) : null;
         _placed[src.Id] = (emitter.Volume, emitter.MinDistance, emitter.Range);
+        // The one rank (VoiceManager.HeardAtEar), for the tracing budgets (docs/BAKE_AND_SCHEDULE.md, stage 2).
+        src.Significance = OpenFPS.Audio.Core.VoiceManager.HeardAtEar(_audio.Hearing, emitter, Vector3.Distance(eyePos, emitter.Position));
         // Every middle goes to the budget; a wood's pieces follow it (PlacePieces), so a wood the budget holds while
         // its pieces still sound cannot leave its pieces naming a voice that is not playing.
         // A played once sound that has been heard is placed and never started over (AudioWorld.Play).

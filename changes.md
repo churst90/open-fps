@@ -24,6 +24,13 @@
   worker runs and answer age moved both ways (1571/43 ms and 1639/40 ms on main, 1629/41 ms and 1310/52 ms on the
   branch), inside stage 8's accepted eight-worker difference. Wire hash d66ff904e3cb and door fingerprint
   90de782fe5a3 do not move.
+- **Stage 2, significance: one rank per source for the tracing budgets (2026-12-15, client audio, `bake-pool`).**
+  `VoiceManager.HeardAtEar` is the level at the ear as the binaural pool ranks it (`HeardLevel`, the headroom gain
+  left out, no occlusion), and `AudioWorld` stores it on each placed `AudioSource` as `Significance`; the provider's
+  `ActiveSound.Heard` is the same number. Test (`ProviderOneRankTests.The_significance_is_the_one_rank`) matches it
+  to `VoiceManager.Audibility` and `FmodAudioProvider.HeardHere`; the 436 tests of the classes using AudioSource,
+  AudioWorld and VoiceManager pass (6 skipped), and no stored stream or render moves. Wire hash d66ff904e3cb and
+  door fingerprint 90de782fe5a3 do not move.
 - **The night's key darkens the picture instead of brightening it (2026-12-15, graphics, night-look).** Cody's hour-0
   capture from an underpass drew the street like a sunny day. `Photometer.AppliedEv100` folded Krawczyk's key in as
   log2(key / 0.18), which lowered the EV100 in the dark, and Filament's exposure is 1 / (1.2 x 2^EV100)

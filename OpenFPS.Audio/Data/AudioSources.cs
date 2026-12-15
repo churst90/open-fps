@@ -119,6 +119,9 @@ public sealed class AudioSource
     public float ProbeRadius;
     /// <summary>The host has it switched off (open-fps: a beacon whose category is off): its voice is stopped.</summary>
     public bool Silenced;
+    /// <summary>The level at the ear this source radiates, the one rank (VoiceManager.HeardLevel, what the binaural
+    /// pool ranks by), as of the last pass that placed it. Zero until placed: a tracing budget leaves it alone.</summary>
+    public float Significance;
     /// <summary>The id of the vehicle body whose sound this is, when it is not the thing's own (a host that plays a
     /// vehicle's engine, tyres and exhaust as sounds of their own ids beside the body); null: the thing is its own
     /// body, as in open-fps. The body's shell then neither shadows nor answers this sound, wherever the body is found.</summary>
