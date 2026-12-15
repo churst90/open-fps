@@ -56,7 +56,7 @@ public class GameServer
     private Core.ServerHearing? _hearing;
     /// <summary>The minds of every person, shared by the ears, the walkers and Alex.</summary>
     private readonly PeopleMinds _minds = new();
-    private readonly CharacterSystem _characters = new();
+    private readonly CharacterSystem _characters = new() { FindInSteps = true };
     private readonly RailSystem _rail = new();
     private CrossingSystem _crossings = null!;
 

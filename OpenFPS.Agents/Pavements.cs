@@ -33,8 +33,23 @@ public sealed class Pavements
 
     private Pavements(IReadOnlyList<Strip> strips) { Strips = strips; }
 
+    /// <summary>Pairs of pavements tried between two steps of <see cref="BuildSteps"/>: a few milliseconds.</summary>
+    public const int PairsPerStep = 10_000;
+
     /// <summary>The network made of these pavements: their lines, joined where they meet.</summary>
     public static Pavements Build(IEnumerable<Strip> strips)
+    {
+        Pavements? net = null;
+        foreach (var step in BuildSteps(strips)) net = step ?? net;
+        return net!;
+    }
+
+    /// <summary>
+    /// <see cref="Build"/> in steps: null at each pause, then the network. The pairs of pavements are the cost
+    /// (the city's take tens of milliseconds), so a host that cannot stall a tick takes a step a tick; the
+    /// answer is the same however it is stepped.
+    /// </summary>
+    public static IEnumerable<Pavements?> BuildSteps(IEnumerable<Strip> strips)
     {
         var list = strips.Where(s => Vector2.Distance(s.A, s.B) > 0.5f).ToList();
         var net = new Pavements(list);
@@ -45,7 +60,9 @@ public sealed class Pavements
             along[i].Add((0f, net.NodeAt(list[i].A)));
             along[i].Add((1f, net.NodeAt(list[i].B)));
         }
+        int tried = 0;
         for (int i = 0; i < list.Count; i++)
+        {
             for (int j = i + 1; j < list.Count; j++)
                 if (Meet(list[i], list[j], out float ti, out float tj, out var at))
                 {
@@ -53,13 +70,16 @@ public sealed class Pavements
                     along[i].Add((ti, node));
                     along[j].Add((tj, node));
                 }
+            tried += list.Count - i - 1;
+            if (tried >= PairsPerStep) { tried = 0; yield return null; }
+        }
         for (int i = 0; i < list.Count; i++)
         {
             var points = along[i].OrderBy(p => p.T).ToList();
             for (int k = 1; k < points.Count; k++)
                 if (points[k].Node != points[k - 1].Node) net.Link(points[k - 1].Node, points[k].Node);
         }
-        return net;
+        yield return net;
     }
 
     /// <summary>Where two pavements' lines meet, as fractions along each, allowing a corner's reach past
@@ -215,6 +235,24 @@ public sealed class Pavements
                 && MathF.Abs(local.Y) <= s.Half.Y + 0.8f) return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// The solids that <see cref="Blocked"/> could answer yes for at some point inside a box on the ground:
+    /// the same reach test, so asking the short list gives the answer asking the whole list does. For a search
+    /// that tries many points in one neighbourhood, so each does not read every solid on the map.
+    /// </summary>
+    public static List<Solid> Near(IReadOnlyList<Solid> solids, Vector2 min, Vector2 max)
+    {
+        var near = new List<Solid>();
+        foreach (var s in solids)
+        {
+            float reach = MathF.Max(s.Half.X, s.Half.Z) * 1.42f + BodyMetres + 0.01f;
+            if (s.Centre.X < min.X - reach || s.Centre.X > max.X + reach
+                || s.Centre.Z < min.Y - reach || s.Centre.Z > max.Y + reach) continue;
+            near.Add(s);
+        }
+        return near;
     }
 
     /// <summary>Whether the straight line between two points passes through anything solid.</summary>

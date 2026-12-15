@@ -38,7 +38,8 @@ caught up: rail has no timetable (only dwell at stops), so trains and traffic go
 wait, and only the weather on its roads and ground goes on, a second at a time. Done 2026-12-15 (changes.md): doors at rest and the body world's two map-wide sets are not
 walked every tick (doors 0.32 to 0.08 ms and bodies 0.24 to 0.03 ms on albany_or), and a pass lets go at most 6 ms of
 tiles. Parked cars were measured and left (about 0.1 ms each, and a parked car still has a state to step). Keeping people
-apart is done too (0.6-0.8 to 0.3-0.5 ms a tick).
+apart is done too (0.6-0.8 to 0.3-0.5 ms a tick), and the two single spikes: the characters' first
+finding, 211 ms to 25, and the first shot's hearing, 118 ms to 18. Batch 2 is done.
 
 Measure first: a Release server on the city with test players (the other session's Bot.dll) and
 `OPENFPS_PROFILE=1`, to rank these.

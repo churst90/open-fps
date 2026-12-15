@@ -64,6 +64,22 @@
   suspension, so skipping it changes what it does each tick), parents, occupancy, geometry, grid and windows (each under
   0.04 ms). Wire hash and door fingerprint do not move (no Common, Geometry, Physics or Sound file changed). No stream,
   render or replay changed.
+- **Batch 2's two single spikes: the characters' first finding and the first shot's hearing (2026-12-15, server, `server-spikes`).**
+  A Release city server with the bot (4 baseline runs, 3 after each change) showed both every run, not once. The
+  characters spike was `Prepare`, which `CharacterSystem.Update` runs in one tick when a map's clock reaches 3 s (and
+  again after `Change` or `AddLive`): the pavements' network, the solids, then `HauntFinder.Find`, 211 ms in that tick.
+  870 ms of about 1000 ms was Find's last loop, where each of the 153 places tries its 12 nearest pavement points,
+  each line tried every quarter metre against every solid on the map. The speech spike was the first `hearing.At` after a
+  shot, 63 ms the first time (code and tables met for the first time, on the tick thread), with the later reactions
+  few ms. Fixes. The access loop reads only the solids near the lines (`Pavements.Near`, the same answers as all of
+  them: a test draws 300 lines on the city and compares), 1000 ms to 232 ms. `Pavements.BuildSteps`,
+  `HauntFinder.FindSteps` and `CharacterSystem.PrepareSteps` do the rest in steps (`FindInSteps`, on in the server's
+  Program.cs, off in tests and tools so every stored hour and haunts.tsv is found in one call as before), a step a
+  tick; Alex appears a few seconds after the map's 3 s, about 190 steps of up to 25 ms (the strips and the solids are the two
+  biggest, 17 to 24 ms each, still whole). `ServerHearing` asks each new hearing one question for 16 ears off the tick
+  thread. After, over 3 runs: `server.map.characters` max 19 to 25 ms (was 211), `server.map.speech` max 15 to 18 ms
+  (was 118). No stream, replay, wire hash or door fingerprint moves (the finding gives the same places; tests
+  compare). Probe `speech.ears` kept in the speech system.
 
 ## 2026-12-14
 - **A long room's reverb tail plays its whole decay (2026-12-14, client audio, `reverb-tail-length`).** The traced tail
