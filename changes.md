@@ -1,6 +1,21 @@
 # Changes
 
 ## 2026-12-14
+- **Maps nobody is on sleep, and gunfire no longer stalls the server (2026-12-14, server, docs/SERVER_PLAN.md batch 2).**
+  Cody: "maps with no one on them probably shouldn't even get updates". Every map was stepped every tick, three of the four
+  empty (albany_or alone holds 54,149 entities). Now a map is stepped for its first five seconds, so its one-off work is done
+  at start (drivers, walkers' minds, and the 107 places to pull in beside a door, a third of a second that otherwise fell on
+  the first arrival), and after that only while a player is on it. A sleeping map's own clock stops, so its timers are not
+  all due on waking; trains and traffic go on from where they stopped (rail keeps no timetable), fires wait, and only the
+  rain on its roads and ground goes on, a second at a time. An empty Release server went from 9 ms a tick with 100 ms peaks
+  to 0.45 ms with 3 ms peaks. Under gunfire a frightened walker searched every door for shelter every tick (85-90 % of the
+  tick, ticks of 11-36 ms with a 190 ms worst, measured by the other session); now each walker asks once in two seconds of
+  its own time and the door list is reused. Measured with a firing bot on the city for six minutes: 3.6-4.5 ms a tick, the
+  worst 52 ms, and a second arrival wakes the city in 68 ms at most. Each system on each map has its own error boundary and
+  its own profile line (server.map.doors, server.map.traffic and so on): one that throws misses its own step, is logged in
+  full once and then counted every ten seconds, and the systems after it still run. The traffic stage has profile lines for
+  its parts (traffic.apart, traffic.loop and the rest). Wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 do not
+  move; no render changes.
 - **The render and Filament backend threads are raised, and the work pool says where its cores go (2026-12-14, client).** Cody's log
   showed 40-60 fps with a "GPU" figure of 12-20 ms and 350-1230 refused frames per 10 s at night. In the lab (plaza, 2560x1600,
   scale 0.75) 24 busy nice-10 threads took Filament's GPU figure from 7.2 to 9.9-10.6 ms and refused 98-1352 frames, while

@@ -158,6 +158,10 @@ public sealed partial class VehicleSystem
         public bool MindArrived;
         public bool MindRejoining;
         public Haunt? MindShelter;
+        /// <summary>The last shelter search's answer, found or not, and when it may be asked again: a
+        /// frightened walker searched every door on every tick (docs/SERVER_PLAN.md, batch 2).</summary>
+        public Haunt? ShelterSeen;
+        public double ShelterAskedUntil = double.NegativeInfinity;
         public Vector3? MindFleeTarget;
         public double MindCallAt;
         public bool MindCalled;
@@ -586,14 +590,13 @@ public sealed partial class VehicleSystem
 
     public void Update(string mapId, World world, float dt, double? now = null)
     {
-        EnsureDrivers(mapId, world);
-        EnsureWalkerMinds(mapId, world);
-        UpdateStreetLife(mapId, world, dt);
+        using (PerfProbe.Measure("traffic.ensure")) { EnsureDrivers(mapId, world); EnsureWalkerMinds(mapId, world); }
+        using (PerfProbe.Measure("traffic.streetlife")) UpdateStreetLife(mapId, world, dt);
         // Building doors pulled to behind the people from parked cars.
-        _manners.Update(mapId, world, dt);
-        IndexLanes(mapId);
-        IndexCrosswalks(mapId);
-        RestoreWalkers(mapId, world);
+        using (PerfProbe.Measure("traffic.manners")) _manners.Update(mapId, world, dt);
+        using (PerfProbe.Measure("traffic.index")) { IndexLanes(mapId); IndexCrosswalks(mapId); }
+        using (PerfProbe.Measure("traffic.restore")) RestoreWalkers(mapId, world);
+        using (PerfProbe.Measure("traffic.loop"))
         foreach (var v in _vehicles)
         {
             if (v.MapId != mapId) continue;
@@ -794,7 +797,7 @@ public sealed partial class VehicleSystem
                 vc.Speed = v.Speed;
             }
         }
-        KeepPeopleApart(mapId, world, dt);
+        using (PerfProbe.Measure("traffic.apart")) KeepPeopleApart(mapId, world, dt);
     }
 
     /// <summary>An aircraft's power lever from what it is being flown through (MachinePower.AircraftLever).</summary>

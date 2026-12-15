@@ -497,6 +497,7 @@ OpenFPS.Server/Core/HandsService.cs	game
 OpenFPS.Server/Core/IMessageDispatcher.cs	game	
 OpenFPS.Server/Core/MapManager.Rooms.cs	game	
 OpenFPS.Server/Core/MapManager.cs	game	
+OpenFPS.Server/Core/MapSleep.cs	game	
 OpenFPS.Server/Core/MapTemplates.cs	game	host
 OpenFPS.Server/Core/MapTiles.cs	game	host: adapts entities to World's tiles
 OpenFPS.Server/Core/MessageDispatcher.cs	game	
@@ -520,6 +521,7 @@ OpenFPS.Server/Core/ServerPeopleView.cs	game
 OpenFPS.Server/Core/SessionManager.cs	game	
 OpenFPS.Server/Core/StandingSpots.cs	game	
 OpenFPS.Server/Core/StockComponent.cs	game	
+OpenFPS.Server/Core/SystemFaults.cs	game	
 OpenFPS.Server/Core/Teleporter.cs	game	
 OpenFPS.Server/Core/TerrainTiles.cs	game	host: World's terrain as entities
 OpenFPS.Server/Core/TileStreamer.cs	game	host: World's tiles to each session
