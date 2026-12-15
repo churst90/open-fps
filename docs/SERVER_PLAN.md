@@ -35,8 +35,10 @@ None of these change the wire.
 Done 2026-12-14 (changes.md): maps nobody is on sleep, the shelter search is asked once in two seconds, one error
 boundary per system, and the places to pull in are found at start. A sleeping map's clock stops instead of being
 caught up: rail has no timetable (only dwell at stops), so trains and traffic go on from where they stopped, fires
-wait, and only the weather on its roads and ground goes on, a second at a time. Left: the
-static visits and map-wide sets, the tile budget.
+wait, and only the weather on its roads and ground goes on, a second at a time. Done 2026-12-15 (changes.md): doors at rest and the body world's two map-wide sets are not
+walked every tick (doors 0.32 to 0.08 ms and bodies 0.24 to 0.03 ms on albany_or), and a pass lets go at most 6 ms of
+tiles. Parked cars were measured and left (about 0.1 ms each, and a parked car still has a state to step). Keeping people
+apart is done too (0.6-0.8 to 0.3-0.5 ms a tick).
 
 Measure first: a Release server on the city with test players (the other session's Bot.dll) and
 `OPENFPS_PROFILE=1`, to rank these.

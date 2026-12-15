@@ -137,6 +137,12 @@ public sealed class WorldMaps
     /// <summary>How long a tick may spend putting read tiles into frames (<see cref="Pump"/>).</summary>
     public static readonly TimeSpan PumpBudget = TimeSpan.FromMilliseconds(6);
 
+    /// <summary>The time one pass may spend letting tiles go. A tile of a town is tens of thousands of entities
+    /// (albany_or 54,149 in all), and destroying them was the one unbudgeted step: a player leaving a quarter let
+    /// them all go in one tick. At least one tile goes per pass, so the rest wait for the next pass (every 8 ticks)
+    /// and are let go a little later, which nobody can hear. Settable for tests.</summary>
+    public TimeSpan UnloadBudget { get; set; } = TimeSpan.FromMilliseconds(6);
+
     public static bool IsWorldMap(string mapId) => mapId.StartsWith(IdPrefix, StringComparison.OrdinalIgnoreCase);
 
     public bool TryGetFrame(string mapId, out Frame frame)
@@ -480,6 +486,8 @@ public sealed class WorldMaps
         List<Held> holding;
         lock (_held) holding = _held.ToList();
         var ranks = new Dictionary<WorldTileKey, double>();
+        var unloading = System.Diagnostics.Stopwatch.StartNew();
+        bool unloaded = false;
         foreach (var frame in frames)
         {
             if (!_maps.TryGetTiles(frame.Id, out var tiles)) continue;
@@ -512,6 +520,8 @@ public sealed class WorldMaps
                     if (wanted.ContainsKey(k) || held.Contains(k)) continue;
                     if (!frame.UnwantedSince.TryGetValue(k, out var since)) { frame.UnwantedSince[k] = now; continue; }
                     if (now - since < UnloadAfter) continue;
+                    if (unloaded && unloading.Elapsed >= UnloadBudget) break;
+                    unloaded = true;
                     tiles.RemoveEntities(frame.Loaded[k].Select(e => e.Id));
                     foreach (var e in frame.Loaded[k]) _maps.DestroyEntity(frame.Id, e);
                     DropRunoff(frame, tiles, k);

@@ -150,6 +150,41 @@ public class WorldMapsTests : IDisposable
     }
 
     /// <summary>
+    /// Tiles nobody is near are let go after 30 s, and a pass lets go no more than its budget allows (at least
+    /// one): with no budget left every pass lets one go, with a long one the first pass lets them all go, and
+    /// the same tiles are gone either way.
+    /// </summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100_000)]
+    public void Tiles_nobody_is_near_go_a_budget_at_a_time(int budgetMs)
+    {
+        var (maps, sessions, server, _) = Rig();
+        var alice = new UserSession { ConnectionId = 1, Username = "alice", CurrentMapId = "speedway", Welcomed = true };
+        sessions.AddSession(1, alice);
+        server.World!.Arrive(alice, Bobcat, _ => { });
+        Until(server, () => WorldMaps.IsWorldMap(alice.CurrentMapId) && alice.Entity != Entity.Null);
+        Assert.True(server.World.TryGetFrame(alice.CurrentMapId, out var frame));
+        Until(server, () => frame.Loaded.Count >= 25);
+        int loaded = frame.Loaded.Count;
+        // Everyone leaves; the clock runs on.
+        Assert.True(sessions.TryRemoveSession(1, out _));
+        var now = DateTime.UtcNow;
+        server.World.Clock = () => now;
+        server.World.UnloadBudget = TimeSpan.FromMilliseconds(budgetMs);
+        server.WorldTickForTest();          // each tile is marked as unwanted
+        Assert.Equal(loaded, frame.Loaded.Count);
+        now += WorldMaps.UnloadAfter + TimeSpan.FromSeconds(1);
+        server.WorldTickForTest();
+        int left = frame.Loaded.Count;
+        _o.WriteLine($"budget {budgetMs} ms: {loaded} loaded, {left} left after the first pass");
+        if (budgetMs == 0) Assert.True(left == loaded - 1, $"one tile a pass, but {loaded - left} went");
+        else Assert.Equal(0, left);
+        for (int i = 0; i < loaded + 2 && frame.Loaded.Count > 0; i++) server.WorldTickForTest();
+        Assert.Empty(frame.Loaded);
+    }
+
+    /// <summary>
     /// Walking into a tile that is not built yet is stopped a body's radius short of its edge, by the
     /// server's own movement; when the tile arrives, the same walk goes on into it.
     /// </summary>

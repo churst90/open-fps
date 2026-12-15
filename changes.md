@@ -41,6 +41,29 @@
   either side of cell edges, exactly at reach, stacks on one spot, the held, people leaning to a vehicle, negative
   coordinates; and a no-allocation check) hold the new code against the old all-pairs code kept in the test, bit for bit.
   Wire hash and door fingerprint do not move (server only); no stream or replay moved.
+- **Doors at rest and the body world's sets are not walked every tick, and letting tiles go has a budget (2026-12-15, server, docs/SERVER_PLAN.md batch 2).**
+  Measured first with a Release server and the test bot walking, 30 s blocks, ticks 30 a second (OPENFPS_PROFILE=1).
+  (1) Every door was stepped every tick: collect, `Step`, the portal's announce lookup. Now `DoorSystem` keeps, per
+  world, the whole `DoorComponent` as it stood after a step that found nothing to do (not travelling, no key, no
+  sensor, no closer or motor with work, no live leaf body, aperture announced), and a door whose component is still
+  byte for byte that is not visited. Anything that writes the door (a hand, a key, the editor, a reset, a closer's own
+  change) wakes it by changing those bytes, so no writer needed a hook and no component was added (the wire is
+  unchanged). Doors a tick: city 0.109 to 0.073 ms (6 of 532 doors are stepped a tick: the closers in motion),
+  albany_or 0.320 to 0.076 ms (1,917 doors), magnolia_tx 0.200 to 0.041 ms. (2) `MapBodies.Update` rebuilt its wanted
+  tile and leaf sets and called `PieceBodies.Follow` (two new hash sets, a walk over every instance, a `MoveLeaf` each)
+  every tick. Now they are redone while the geometry's world is a new one, and once more after it stops changing (the
+  leaves are moved to the pose they stand at and so are left at no speed), and while a piece is still being made;
+  after that the same world gives the same sets. The body part of a tick: city 0.078 to 0.043 ms (the rest is the
+  Jolt step), albany_or 0.244 to 0.025 ms, magnolia_tx 0.187 to 0.022 ms; 852 of 900 ticks on the city and every tick
+  on the big maps are kept. (3) Tile loads were already budgeted (`Pump`, 6 ms a pass; nothing loads tiles on a
+  fixed map at run time). Letting tiles go was not: a tile unwanted for 30 s was destroyed whole, all of a quarter in
+  one pass (albany_or has 54,149 entities, magnolia_tx 39,450). `WorldMaps.UnloadBudget` (6 ms) now ends a pass's
+  unloads, at least one tile a pass, the rest waiting for the next pass eight ticks later; a test pins one tile a pass
+  at no budget and all at once with a long one. Left as measured: parked cars (a car with its engine off is stepped
+  at about 0.1 ms a tick, 0.19 to 0.27 ms for the city's three driven cars; its step also ages its controls and its
+  suspension, so skipping it changes what it does each tick), parents, occupancy, geometry, grid and windows (each under
+  0.04 ms). Wire hash and door fingerprint do not move (no Common, Geometry, Physics or Sound file changed). No stream,
+  render or replay changed.
 
 ## 2026-12-14
 - **A long room's reverb tail plays its whole decay (2026-12-14, client audio, `reverb-tail-length`).** The traced tail

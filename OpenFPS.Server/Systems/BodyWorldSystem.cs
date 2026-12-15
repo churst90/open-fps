@@ -272,6 +272,9 @@ public static class BodyWorldSystem
         private readonly Thread _worker;
         private readonly float _minimumY;
         private int _wantedTiles;
+        private long _followedVersion = -1;
+        private int _followedPasses;
+        private int _followedLacking;
         private volatile bool _disposed;
 
         private readonly record struct PendingPiece(bool Leaf, TileKey Key, ulong Signature, GeometryPiece Piece);
@@ -315,29 +318,43 @@ public static class BodyWorldSystem
                            Action<Entity>? gone)
         {
             if (_disposed) return;
-            _tilesWanted.Clear();
-            _leavesWanted.Clear();
-            int wanted = 0;
-            foreach (ref readonly var inst in geometry.World.Instances)
+            // The geometry is a new world only when something in it moved or came or went; the same world as the last two
+            // ticks, with every piece it names in, gives the same sets and the same poses, so they are kept. Two, not
+            // one: the first tick after a change still has to move the leaves to where they now stand and hold them
+            // there (a leaf moved to a pose it is already at has no velocity left).
+            long version = geometry.World.Version;
+            bool kept = version == _followedVersion && _followedPasses >= 2 && _followedLacking == 0;
+            PerfProbe.Count(kept ? "bodies.kept" : "bodies.followed");
+            if (!kept)
             {
-                if (inst.Piece.IsEmpty) continue;
-                if (inst.Owner >= 0) _leavesWanted.Add(inst.Piece.Signature);
-                else { _tilesWanted.Add((inst.Piece.Key, inst.Piece.Signature)); wanted++; }
+                using (PerfProbe.Measure("bodies.wanted"))
+                {
+                    _tilesWanted.Clear();
+                    _leavesWanted.Clear();
+                    int wanted = 0;
+                    foreach (ref readonly var inst in geometry.World.Instances)
+                    {
+                        if (inst.Piece.IsEmpty) continue;
+                        if (inst.Owner >= 0) _leavesWanted.Add(inst.Piece.Signature);
+                        else { _tilesWanted.Add((inst.Piece.Key, inst.Piece.Signature)); wanted++; }
+                    }
+                    _wantedTiles = wanted;
+                }
+                // Nothing here is heavy: the difference to the last world, and a few bodies of the queue.
+                using (PerfProbe.Measure("bodies.follow")) _followedLacking = _pieces.Follow(geometry.World, Prepared);
+                _followedPasses = version == _followedVersion ? _followedPasses + 1 : 1;
+                _followedVersion = version;
             }
-            _wantedTiles = wanted;
-
-            // Nothing here is heavy: the difference to the last world, and a few bodies of the queue.
-            _pieces.Follow(geometry.World, Prepared);
-            _pieces.Pump(BodiesPerTick);
+            using (PerfProbe.Measure("bodies.pump")) _pieces.Pump(BodiesPerTick);
 
             Intend(world);
             if (Doors.Count > 0) WakeItemsInTheSwing(world);
-            _world.Tick(contacts, _beforeStep);
+            using (PerfProbe.Measure("bodies.tick")) _world.Tick(contacts, _beforeStep);
             Doors.Observe();
-            Sounded(world, geometry.World, contacts, heard);
-            Slid(geometry.World, contacts);
+            using (PerfProbe.Measure("bodies.sounded")) { Sounded(world, geometry.World, contacts, heard);
+            Slid(geometry.World, contacts); }
             if (heard != null) People.Sounded(contacts, heard);
-            People.Follow(world);
+            using (PerfProbe.Measure("bodies.people")) People.Follow(world);
             FollowFlights(world);
             FollowImmersed(world, gone);
             FollowRides(world, told);
