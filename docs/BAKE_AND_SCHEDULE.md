@@ -249,6 +249,21 @@ between a baked and a live answer is a number this plan measures and a guard hol
   placed, and the provider keeps its own `ActiveSound.Heard` from the same formula. No second ranking and no screen
   size. Test (`ProviderOneRankTests.The_significance_is_the_one_rank`): the helper equals `VoiceManager.Audibility`
   and the provider's `HeardHere` for a machine with headroom at 2, 15 and 80 m.
+  *Stage 2, budgets as built.* `StageBudgets` (in `OpenFPS.Audio.Core`, on `AudioWorldOptions.StageBudgets`, off by
+  default) gives each tracing system a share of a placement pass in milliseconds of work a pass: paths 10.0, echoes
+  1.0, late field 1.2, reverb 2.0 (each under the busy street's measured cost, so a quiet street never sheds). The
+  provider measures each system's busy seconds from its own stats every 2 s, divides by the placement passes in that
+  interval, and moves its level one step when over its share by more than 5 % and one step back when under by more
+  than 20 % (hysteresis). Paths are slowed by significance: each level brings in sources 3 dB further under the
+  loudest path source (15, 12, 9, 6 dB under) and doubles every band already under, up to 16x, asking at most
+  every `base update rate * stride` frames (`AudioWorld` path loop); quiet sources are skipped first and never the
+  loudest. Echoes drop the quietest rigs (one a level, `ChooseEchoSources` keeps loudest first); the late field
+  drops the quietest two candidates a level (`LateCandidates` is loudest first); the traced reverb doubles its
+  refresh per level (`TracedReverb.RefreshScale`, inherited by rooms and cabins). One `Stage budgets` log line every
+  2 s carries the pass time, each system's cost against its share, levels, sources slowed and rates, skipped path
+  requests, rigs, late sources and reverb scale. `StageBudgetTests` covers off-is-identity, quietest-first slowing,
+  each system's shedding and return, and the hysteresis band. Nothing here changes placement: paths still ask base
+  rates with budgets off, and placement passes are never slowed.
 - **Stage 3, the bake.** The tail first (the listener only, smallest, easiest to check), then the routes, then the
   pairs if stage 0 allows. Each behind a lab switch and a game command (like `/enginedetail`) so Cody can hear
   baked and live side by side before it becomes the default. This is the one stage that changes what is heard: by

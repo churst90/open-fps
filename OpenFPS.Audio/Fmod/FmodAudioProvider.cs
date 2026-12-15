@@ -6,6 +6,7 @@ using OpenFPS.Sound;
 using OpenFPS.Sound.Core;
 using OpenFPS.Sound.Core.Nature;
 using OpenFPS.Audio.Data;
+using OpenFPS.Audio.Acoustics;
 using OpenFPS.Audio.SteamAudio;
 using OpenFPS.Models;
 using OpenFPS.Native.Platform;
@@ -872,6 +873,13 @@ public partial class FmodAudioProvider : IAudioProvider
     private System.Runtime.InteropServices.GCHandle _earWindHandle;
     private EngineRenderPool? _enginePool;
     private readonly List<IRenderedVoice> _engineSnapshot = new();
+    // StageBudgets' measurement (docs/BAKE_AND_SCHEDULE.md, parts 2 and 3).
+    private long _budgetPasses, _budgetPassAt;
+    private double _budgetAt;
+    private bool _budgetsPrimed, _budgetsWereOn;
+    private double _statPathsBusy, _statEchoesBusy, _statLateBusy, _statReverbBusy;
+    private float _renderPoolBusy;
+    private double _renderPoolBusyAt = double.NegativeInfinity;
 
     private readonly List<RenderSlot> _engineOrder = new();
 
@@ -2140,6 +2148,7 @@ public partial class FmodAudioProvider : IAudioProvider
         if (lf == null || !TracedActive || !_steamAudioEnabled) { _lateLawK = float.NaN; _tailBias = Vector3.Zero; _lateCount = 0; return; }
         LateCandidates(_activeSounds, _listenerRegionId, _lateCandidates);
         int n = Math.Min(LateField.MaxSources, _lateCandidates.Count);
+        n = Options.StageBudgets.LateCandidates(n);
         _lateCount = n;
         _lateLevel.Clear();
         for (int i = 0; i < n; i++)
@@ -2278,7 +2287,7 @@ public partial class FmodAudioProvider : IAudioProvider
 
         var keep = _echoKeep;
         keep.Clear();
-        ChooseEchoSources(_activeSounds, _listenerPos, _echoRigs.Count, _echoCandidates, keep, _echoPerTrain);
+        ChooseEchoSources(_activeSounds, _listenerPos, Options.StageBudgets.EchoesAllowed(_echoRigs.Count), _echoCandidates, keep, _echoPerTrain);
         double nowS = System.Diagnostics.Stopwatch.GetTimestamp() / (double)System.Diagnostics.Stopwatch.Frequency;
         foreach (var a in _activeSounds)
         {
@@ -4290,6 +4299,72 @@ public partial class FmodAudioProvider : IAudioProvider
     /// <summary>FMOD's own DSP load, per cent of the mixer's deadline, now. The lab's cost figures.</summary>
     internal float DspCpuPercent() => _isInitialized && _system.getCPUUsage(out var u) == RESULT.OK ? u.dsp : float.NaN;
 
+    /// <summary>Stage 2's per-system budgets (docs/BAKE_AND_SCHEDULE.md): measured every couple of seconds
+    /// off the placement pass and applied to the tracing systems by significance. Off, every helper is the
+    /// identity and this does nothing.</summary>
+    private void UpdateStageBudgets(double nowSec)
+    {
+        var b = Options.StageBudgets;
+        if (!b.On)
+        {
+            if (_budgetsWereOn)
+            {
+                _budgetsWereOn = false; _budgetsPrimed = false;
+                Traced.SetRefreshScale(1);
+            }
+            return;
+        }
+        if (!_budgetsPrimed)
+        {
+            _budgetsPrimed = true; _budgetsWereOn = true;
+            _budgetAt = nowSec; _budgetPassAt = _budgetPasses;
+            SnapshotBudgetStats();
+            return;
+        }
+        double dt = nowSec - _budgetAt;
+        if (dt < StageBudgets.IntervalSeconds) return;
+        long passes = _budgetPasses - _budgetPassAt;
+        if (passes <= 0) return;
+        var paths = AsyncAcousticWorker.Stats();
+        var echoes = TracedEchoes.Stats();
+        var late = LateField.Stats();
+        var reverb = TracedReverb.Stats();
+        double pathsMs = DeltaBusy(paths.BusySeconds, _statPathsBusy) / passes * 1000.0;
+        double echoesMs = DeltaBusy(echoes.BusySeconds, _statEchoesBusy) / passes * 1000.0;
+        double lateMs = DeltaBusy(late.BusySeconds, _statLateBusy) / passes * 1000.0;
+        double reverbMs = DeltaBusy(reverb.BusySeconds, _statReverbBusy) / passes * 1000.0;
+        double passMs = dt * 1000.0 / passes;
+        b.Update(pathsMs, echoesMs, lateMs, reverbMs, passMs);
+        Traced.SetRefreshScale(b.ReverbRefreshScale);
+        Log.Information(
+            "Stage budgets, pass {Pass:F1} ms: paths {Paths:F1}/{PathsBudget:F1} ms, echoes {Echoes:F1}/{EchoesBudget:F1}, late field {Late:F1}/{LateBudget:F1}, reverb {Reverb:F1}/{ReverbBudget:F1}; "
+            + "levels paths {PL}, echoes {EL}, late field {LL}, reverb {RL}; paths {ShedSources} source(s) slowed to x{Stride} ({Skipped} skipped), echoes {EchoTraced}/{EchoRigs} rig(s), late field {LateCount} source(s), reverb refresh x{ReverbScale}",
+            passMs, pathsMs, b.PathsMs, echoesMs, b.EchoesMs, lateMs, b.LateFieldMs, reverbMs, b.ReverbMs,
+            b.PathsLevel, b.EchoesLevel, b.LateFieldLevel, b.ReverbLevel,
+            b.PathsShedSources, b.PathsSlowestStride, b.PathsSkipped, _tracedEchoIds.Length, _echoRigs.Count, _lateCount, b.ReverbRefreshScale);
+        b.PathsSkipped = 0;
+        _budgetAt = nowSec; _budgetPassAt = _budgetPasses;
+        SnapshotBudgetStats();
+    }
+
+    private void SnapshotBudgetStats()
+    {
+        _statPathsBusy = AsyncAcousticWorker.Stats().BusySeconds;
+        _statEchoesBusy = TracedEchoes.Stats().BusySeconds;
+        _statLateBusy = LateField.Stats().BusySeconds;
+        _statReverbBusy = TracedReverb.Stats().BusySeconds;
+    }
+
+    private static double DeltaBusy(double now, double before)
+        => now < before ? Math.Max(0, now) : now - before; // the lab resets the worker's counters at warm's end
+
+    private void SampleRenderPoolBusy(double nowSec)
+    {
+        if (nowSec - _renderPoolBusyAt < StageBudgets.IntervalSeconds) return;
+        _renderPoolBusyAt = nowSec;
+        _renderPoolBusy = _enginePool?.TakeBusy() ?? 0f;
+    }
+
     /// <summary>
     /// Samples the mixer's load for <see cref="MixerLoad"/> and logs the mixer's health. Clipping (a
     /// wrong level reference) and starving (a missed deadline) are both called "crackling"; the dsp
@@ -4365,7 +4440,7 @@ public partial class FmodAudioProvider : IAudioProvider
                         _unheard - _lastUnheard, _outranked - _lastOutranked, _stagesLetGo - _lastStagesLetGo,
                         starves - _lastStarves, gen0 - _lastGen0, gen1 - _lastGen1, gen2 - _lastGen2, pauseMs - _lastPauseMs,
                         _lateDetaches - _lastLateDetaches, _failedDetaches - _lastFailedDetaches,
-                        _sendDropsOnWrongBus, _enginePool?.TakeBusy() ?? 0f, TailWorkers.Late - _lastTailLate);
+                        _sendDropsOnWrongBus, Options.StageBudgets.On ? _renderPoolBusy : (_enginePool?.TakeBusy() ?? 0f), TailWorkers.Late - _lastTailLate);
         _lastTailLate = TailWorkers.Late;
         // Where the mixer's time went: our own units by kind; the rest of the dsp figure is FMOD's.
         string profile = MixerProfile.Take(out float ours);
@@ -4450,9 +4525,13 @@ public partial class FmodAudioProvider : IAudioProvider
             : Math.Clamp((now - _attributeTickAt) / (float)System.Diagnostics.Stopwatch.Frequency, 0f, 0.25f);
         _attributeTickAt = now;
         StepOverload(Clock.Now, _attributeDt);
+        _budgetPasses++;
+        double nowSec = Clock.Now;
+        if (Options.StageBudgets.On) SampleRenderPoolBusy(nowSec);
 
         _updateTimer.Restart();
         ReportMixerLoad();
+        UpdateStageBudgets(nowSec);
 
         DrainDeferredPlays();
         _builds?.Sweep();

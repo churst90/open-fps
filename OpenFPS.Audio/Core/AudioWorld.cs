@@ -703,6 +703,13 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         // ...and the owner of every voice of a moving thing (last frame's: they are placed later on): a siren's
         // car, a held horn's, the sources a train's voices are heard through.
         _pathIds.UnionWith(_voices.Owners);
+        var budgets = _audio.Options.StageBudgets;
+        bool budgetOn = budgets.On;
+        float pathLoudest = 0f;
+        if (budgetOn)
+            foreach (var id in _pathIds)
+                if (_sources.TryGet(id, out var s) && s.Significance > pathLoudest) pathLoudest = s.Significance;
+        int pathShed = 0, pathSlowest = 1;
         foreach (var id in _pathIds)
         {
             // Asked about things in the world only, never about a voice's own id: a copy, a talker, your own
@@ -722,10 +729,20 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             int updateRate = 1;
             if (dist > 50.0f) updateRate = 10;
             else if (dist > 15.0f) updateRate = 2;
-            
-            if (_frameCount % updateRate == Math.Abs(id) % updateRate)
+            int stride = budgetOn ? budgets.PathsStride(src.Significance, pathLoudest) : 1;
+            int period = updateRate * stride;
+            bool baseDue = _frameCount % updateRate == Math.Abs(id) % updateRate;
+            bool due = _frameCount % period == Math.Abs(id) % period;
+
+            if (due)
             {
                 _acousticWorker.EnqueueRequest(Asked(src, visualEyePos, sourcePos, sourceRadius));
+            }
+            if (stride > 1)
+            {
+                pathShed++;
+                if (stride > pathSlowest) pathSlowest = stride;
+                if (baseDue && !due) { budgets.PathsSkipped++; budgets.PathsSkippedTotal++; }
             }
             
             // Only an answer for this source and this ear: an entity's from a moment ago, never a pooled id's
@@ -834,6 +851,8 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             else if (_reflectionSlots.ContainsKey(id))
                 for (int slot = 0; slot < EarlyReflections.MaxArrivals; slot++) _voices.Keep(ReflectionVoiceId(id, slot));
         }
+        if (budgetOn) { budgets.PathsShedSources = pathShed; budgets.PathsSlowestStride = pathSlowest; }
+        else { budgets.PathsShedSources = 0; budgets.PathsSlowestStride = 1; }
 
         Stage(1, ref stageTicks);     // 5: the acoustic paths of every active voice
 

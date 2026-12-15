@@ -55,6 +55,10 @@ public sealed class AudioWorldOptions
     }
     private int _tailBakeOn;
 
+    /// <summary>Stage 2's tracing budgets for this world (docs/BAKE_AND_SCHEDULE.md); off by default, the lab's
+    /// switch and the game's /budgets turn them on.</summary>
+    public StageBudgets StageBudgets { get; init; } = new();
+
     /// <summary>The shipped world, unless OPENFPS_WIDE_SOURCES, OPENFPS_EXTENT_RULE or OPENFPS_CABIN_PATHS says
     /// otherwise.</summary>
     public static AudioWorldOptions FromEnvironment() => From(System.Environment.GetEnvironmentVariable);

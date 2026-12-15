@@ -76,6 +76,24 @@ internal sealed class TracedReverb : IDisposable
     /// <summary>Diagnostics: runs so far and the last run's cost.</summary>
     public int Runs;
     public double LastRunMs;
+    /// <summary>How many times slower the refresh is paced (StageBudgets, before the placement pass): 1 is the
+    /// configured refresh.</summary>
+    public int RefreshScale
+    {
+        get => Volatile.Read(ref _refreshScale);
+        set => Volatile.Write(ref _refreshScale, Math.Clamp(value, 1, 16));
+    }
+    private int _refreshScale = 1;
+    private long _cycleBusyTicks;
+    private static long _statRuns, _statBusyTicks;
+    /// <summary>Traces and the wall time they held a thread so far (StageBudgets' measurement).</summary>
+    public static (long Runs, double BusySeconds) Stats()
+        => (Interlocked.Read(ref _statRuns), Interlocked.Read(ref _statBusyTicks) / (double)System.Diagnostics.Stopwatch.Frequency);
+    private static void Tally(long ticks)
+    {
+        Interlocked.Increment(ref _statRuns);
+        Interlocked.Add(ref _statBusyTicks, ticks);
+    }
     /// <summary>Tests: called where the read-back starts, on the thread it runs on.</summary>
     internal Action? ReadBackForTests;
 
@@ -513,7 +531,7 @@ internal sealed class TracedReverb : IDisposable
                 { _jobActive = false; _running = false; }
                 return;
             }
-            try { _timer?.Change(_refreshMs, Timeout.Infinite); } catch (ObjectDisposedException) { }
+            try { _timer?.Change(_refreshMs * RefreshScale, Timeout.Infinite); } catch (ObjectDisposedException) { }
         }
     }
 
@@ -580,10 +598,11 @@ internal sealed class TracedReverb : IDisposable
             }
         }
         if (!traced) { _phase = 0; return false; }
-        LastRunMs = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        _cycleBusyTicks = System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+        LastRunMs = _cycleBusyTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         Runs++;
         _jobAt = at; _jobPlace = place;
-        if (!ExtractLate) { _phase = 0; return false; }
+        if (!ExtractLate) { Tally(_cycleBusyTicks); _cycleBusyTicks = 0; _phase = 0; return false; }
         _phase = 1;
         return true;
     }
@@ -594,7 +613,11 @@ internal sealed class TracedReverb : IDisposable
         long x0 = System.Diagnostics.Stopwatch.GetTimestamp();
         _pool.Reclaim();
         if (ReadBack() is { } w) PublishTrace(w, _jobAt, _jobPlace);
-        LastExtractMs = (System.Diagnostics.Stopwatch.GetTimestamp() - x0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        long elapsed = System.Diagnostics.Stopwatch.GetTimestamp() - x0;
+        LastExtractMs = elapsed * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        _cycleBusyTicks += elapsed;
+        Tally(_cycleBusyTicks);
+        _cycleBusyTicks = 0;
         _phase = 0;
         return false;
     }
@@ -605,15 +628,18 @@ internal sealed class TracedReverb : IDisposable
         OpenFPS.Native.Platform.BackgroundPriority.LowerThisThread("TracedReverb");
         while (_running)
         {
+            long cycleAt = 0;
+            bool ran = false;
             try
             {
-                if (Idle && Runs > 0 && Volatile.Read(ref _wantedReaders) == 0) { _wake.Wait(_refreshMs); _wake.Reset(); continue; }
+                if (Idle && Runs > 0 && Volatile.Read(ref _wantedReaders) == 0) { _wake.Wait(_refreshMs * RefreshScale); _wake.Reset(); continue; }
                 Vector3 at; int place;
                 lock (_listenerGate) { at = _listener; place = _place; }
                 long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 lock (_gate)
                 {
-                    if (!_haveScene) { Thread.Sleep(_refreshMs); continue; }
+                    if (!_haveScene) { Thread.Sleep(_refreshMs * RefreshScale); continue; }
+                    ran = true; cycleAt = System.Diagnostics.Stopwatch.GetTimestamp();
                     _bakeNow = Bake != null && Bake.Use(_simulator, at);
                     var coord = Coord(at);
                     var shared = new Phonon.IPLSimulationSharedInputs
@@ -650,8 +676,9 @@ internal sealed class TracedReverb : IDisposable
                 }
             }
             catch (Exception ex) { Serilog.Log.Warning(ex, "Traced reverb: a trace failed."); }
+            if (ran) Tally(System.Diagnostics.Stopwatch.GetTimestamp() - cycleAt);
             // Woken early by a stage asking for its reader (EnsureReader), so a new room is heard within a trace.
-            _wake.Wait(_refreshMs);
+            _wake.Wait(_refreshMs * RefreshScale);
             _wake.Reset();
         }
     }
@@ -999,6 +1026,23 @@ internal sealed class TracedReverbSet
     private TailBakeReader? _bake;
     private string? _bakeFolder;
     private int _bakeRate;
+    private int _refreshScale = 1;
+    /// <summary>Paces every trace in the set (StageBudgets' reverb share): 1 is each trace's own refresh.</summary>
+    public void SetRefreshScale(int scale)
+    {
+        scale = Math.Clamp(scale, 1, 16);
+        List<TracedReverb> all = new();
+        lock (_gate)
+        {
+            if (_refreshScale == scale) return;
+            _refreshScale = scale;
+            if (_listener != null) all.Add(_listener);
+            foreach (var r in _rooms.Values) all.Add(r.Trace);
+            if (_cabin != null) all.Add(_cabin);
+            foreach (var c in _cabins.Values) if (c != null) all.Add(c.Trace);
+        }
+        foreach (var t in all) t.RefreshScale = scale;
+    }
     private readonly Dictionary<int, (TracedReverb Trace, Vector3 At)> _rooms = new();
     private readonly HashSet<int> _roomsMaking = new();
     /// <summary>At most this many rooms traced besides the listener's; the mixer only ever hears four.</summary>
@@ -1066,7 +1110,7 @@ internal sealed class TracedReverbSet
         TracedReverb? madeListener = null; TracedEchoes? madeEchoes = null; LateField? madeLate = null;
         if (missing)
         {
-            madeListener = new TracedReverb(context, MixerRate, lab: Lab) { ExtractLate = true, Atmosphere = Atmosphere };
+            madeListener = new TracedReverb(context, MixerRate, lab: Lab) { ExtractLate = true, Atmosphere = Atmosphere, RefreshScale = _refreshScale };
             // On the scene without its open ground too: every voice carries its own ground bounce
             // (GroundReflection), and traced again a car at 30 m had it twice, a comb under a millisecond
             // late at about the direct level.
@@ -1194,7 +1238,7 @@ internal sealed class TracedReverbSet
     {
         Making("A room's trace");
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-        var t = new TracedReverb(context, MixerRate, refreshMs: 1000, lab: Lab) { Atmosphere = Atmosphere };
+        var t = new TracedReverb(context, MixerRate, refreshMs: 1000, lab: Lab) { Atmosphere = Atmosphere, RefreshScale = _refreshScale };
         if (t.IsValid) { t.SetListener(at); t.SetScene(scene); }
         bool keep;
         SteamAudioScene? newer = null;
@@ -1303,7 +1347,7 @@ internal sealed class TracedReverbSet
             scene.Build(boxes);
             if (scene.IsBuilt)
             {
-                trace = new TracedReverb(context, MixerRate, refreshMs: 1000, lab: Lab) { IsCabin = true, Atmosphere = Atmosphere };
+                trace = new TracedReverb(context, MixerRate, refreshMs: 1000, lab: Lab) { IsCabin = true, Atmosphere = Atmosphere, RefreshScale = _refreshScale };
                 // Its first trace from the middle of the cabin, until a seat is known.
                 if (trace.IsValid) { trace.SetListener(new Vector3(0f, g.FloorTop + g.Hc * 0.5f, g.Cz)); trace.SetScene(scene); }
                 else { trace.Dispose(); trace = null; }

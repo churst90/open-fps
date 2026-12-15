@@ -75,6 +75,16 @@ internal sealed class LateField : IDisposable
 
     public int Runs;
     public double LastRunMs;
+    private long _jobBusyTicks;
+    private static long _statRuns, _statBusyTicks;
+    /// <summary>Traces and the wall time they held a thread so far (StageBudgets' measurement).</summary>
+    public static (long Runs, double BusySeconds) Stats()
+        => (Interlocked.Read(ref _statRuns), Interlocked.Read(ref _statBusyTicks) / (double)System.Diagnostics.Stopwatch.Frequency);
+    private static void Tally(long ticks)
+    {
+        Interlocked.Increment(ref _statRuns);
+        Interlocked.Add(ref _statBusyTicks, ticks);
+    }
     /// <summary>Tests: called where the read-back answers are taken, on the thread they are read on.</summary>
     internal Action? ReadBackForTests;
     private readonly OpenFPS.Sound.IAudioClock _clock;
@@ -235,7 +245,9 @@ internal sealed class LateField : IDisposable
         if (count == 0) return false;
         _jobListener = listener; _jobPlace = place; _jobCount = count;
         _jobStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        _jobBusyTicks = 0;
         lock (_simGate) RunTrace(listener, place, _jobIds, _jobAt, count);
+        _jobBusyTicks += System.Diagnostics.Stopwatch.GetTimestamp() - _jobStart;
         _phase = 1;
         return true;
     }
@@ -243,9 +255,13 @@ internal sealed class LateField : IDisposable
     private bool PoolMeasureStep()
     {
         if (!_running) return false;
+        long x0 = System.Diagnostics.Stopwatch.GetTimestamp();
         lock (_simGate) PublishAnswers(_jobListener, _jobPlace, _jobIds, _jobAt, _jobCount);
         LastRunMs = (System.Diagnostics.Stopwatch.GetTimestamp() - _jobStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         Runs++;
+        _jobBusyTicks += System.Diagnostics.Stopwatch.GetTimestamp() - x0;
+        Tally(_jobBusyTicks);
+        _jobBusyTicks = 0;
         _phase = 0;
         return false;
     }
@@ -258,6 +274,7 @@ internal sealed class LateField : IDisposable
         var at = new Vector3[MaxSources];
         while (_running)
         {
+            long t0 = 0; bool ran = false;
             try
             {
                 Vector3 listener; int place, count;
@@ -267,12 +284,14 @@ internal sealed class LateField : IDisposable
                     Array.Copy(_wantId, ids, count); Array.Copy(_wantAt, at, count);
                 }
                 if (!_haveScene || count == 0) { Thread.Sleep(RefreshMs); continue; }
-                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                 lock (_simGate) Trace(listener, place, ids, at, count);
                 LastRunMs = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
                 Runs++;
+                ran = true;
             }
             catch (Exception ex) { Serilog.Log.Warning(ex, "Late field: a trace failed."); }
+            if (ran) Tally(System.Diagnostics.Stopwatch.GetTimestamp() - t0);
             Thread.Sleep(RefreshMs);
         }
     }

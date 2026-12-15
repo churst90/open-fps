@@ -31,6 +31,14 @@
   to `VoiceManager.Audibility` and `FmodAudioProvider.HeardHere`; the 436 tests of the classes using AudioSource,
   AudioWorld and VoiceManager pass (6 skipped), and no stored stream or render moves. Wire hash d66ff904e3cb and
   door fingerprint 90de782fe5a3 do not move.
+- **Stage 2, budgets: each tracing system's share of a placement pass, shed by significance (2026-12-15, client audio,
+  `bake-pool`).** `StageBudgets` (off by default) measures paths, echoes, late field and traced reverb in ms of work
+  a pass, logs one `Stage budgets` line every 2 s, and moves each system's level with hysteresis (over 105 % of its
+  share up, under 80 % down). Over its share, paths slow the quietest sources first (3 dB bands under the loudest,
+  2x each, up to 16x), echoes drop the quietest rigs first, the late field drops the quietest candidates first, and
+  the traced reverb doubles its refresh per level. `StageBudgetTests` (3) and the 60 tests of the touched tracing,
+  audio-world and provider classes pass. Wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 unchanged; with
+  budgets off every helper is the identity, so no stored stream or render moves.
 - **The night's key darkens the picture instead of brightening it (2026-12-15, graphics, night-look).** Cody's hour-0
   capture from an underpass drew the street like a sunny day. `Photometer.AppliedEv100` folded Krawczyk's key in as
   log2(key / 0.18), which lowered the EV100 in the dark, and Filament's exposure is 1 / (1.2 x 2^EV100)
