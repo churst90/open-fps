@@ -76,6 +76,14 @@ public static class Perception
 
     /// <summary>The physical normal voice's reach for voice chat, the 40 m a normal voice is made out.</summary>
     public static readonly float VoiceReach = ReachOf(Speech.NormalDb);
+
+    /// <summary>Whether one player's voice chat reaches another player's ear, at the normal voice's level
+    /// and cut by the walls in <see cref="ServerHearing"/>.</summary>
+    public static bool VoiceAudible(Hearing? hearing, int sourceId, Vector3 sourceEar, Vector3 listenerEar)
+    {
+        float distance = Vector3.Distance(sourceEar, listenerEar);
+        return Audible(hearing, sourceId, sourceEar, Speech.NormalDb, listenerEar, distance);
+    }
 }
 
 /// <summary>One map's cells of what the broadcast can send, each cell holding the widest reach of the

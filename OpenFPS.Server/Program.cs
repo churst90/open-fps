@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using MemoryPack;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using LiteNetLib;
@@ -962,20 +963,32 @@ public class GameServer
             if (senderSession.Entity == Entity.Null || req.OpusData.Length > MaxVoiceBytes) return;
             req.SenderId = senderSession.Entity.Id;
             Touch(id);
-            // Relayed to everyone else on the same map, at once; each listener places it at the sender.
+            // Relayed to everyone else on the same map who can hear a normal voice, at once; each listener
+            // places it at the sender. The frame is written once for all of them and one flush sends the pass.
             int relayed = 0;
-            foreach (var s in _sessions.GetAllSessions())
+            if (_maps.TryGetMap(senderSession.CurrentMapId, out var world, out _, out _, out _)
+                && world.IsAlive(senderSession.Entity))
             {
-                if (s.ConnectionId == id) continue;
-                if (s.CurrentMapId != senderSession.CurrentMapId) continue;
-                var peer = _network.GetPeer(s.ConnectionId);
-                if (peer != null)
+                Vector3 sourceEar = world.Get<Transform>(senderSession.Entity).Position
+                                  + new Vector3(0f, PedestrianSpeech.EarHeight, 0f);
+                var hearing = HearingFor(senderSession.CurrentMapId);
+                byte[]? frame = null;
+                foreach (var s in _sessions.GetAllSessions())
                 {
-                    _network.SendMessage(peer, req, LiteNetLib.DeliveryMethod.Unreliable);
+                    if (s.ConnectionId == id) continue;
+                    if (s.CurrentMapId != senderSession.CurrentMapId) continue;
+                    if (s.Entity == Entity.Null || !world.IsAlive(s.Entity)) continue;
+                    var peer = _network.GetPeer(s.ConnectionId);
+                    if (peer == null) continue;
+                    Vector3 listenerEar = world.Get<Transform>(s.Entity).Position
+                                        + new Vector3(0f, PedestrianSpeech.EarHeight, 0f);
+                    if (!Perception.VoiceAudible(hearing, senderSession.Entity.Id, sourceEar, listenerEar)) continue;
+                    frame ??= MemoryPackSerializer.Serialize<IMessage>(req);
+                    _network.SendSerialized(peer, frame, LiteNetLib.DeliveryMethod.Unreliable);
                     relayed++;
                 }
             }
-            _network.Flush();
+            if (relayed > 0) _network.Flush();
             NoteVoice(senderSession, req.OpusData.Length, relayed);
         });
     }

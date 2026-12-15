@@ -97,6 +97,22 @@ public class NetworkService : INetEventListener
         }
     }
 
+    /// <summary>Sends an already written message frame to one peer; a voice frame pays serialization once
+    /// however many listeners it reaches.</summary>
+    public int SendSerialized(NetPeer peer, byte[] data, DeliveryMethod deliveryMethod)
+    {
+        try
+        {
+            peer.Send(data, deliveryMethod);
+            return data.Length;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "FAILED to send a {Bytes}-byte message to peer {Id}", data.Length, peer.Id);
+            return 0;
+        }
+    }
+
     /// <summary>
     /// Sends a world-state update split into as many packets as it takes to fit, each with the same Tick
     /// for the client to reassemble. LiteNetLib does not fragment unreliable packets: one too big throws

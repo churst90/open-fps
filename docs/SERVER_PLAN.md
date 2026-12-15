@@ -95,3 +95,5 @@ The broadcast now sends what each player can perceive: transients and long-range
 physical level and the library's spreading law, cut by the walls in ServerHearing; silent things and anything
 inside sight distance go by the 1 km sight range. Candidates sit in 50 m cells per map carrying each cell's widest
 reach, so a player skips cells that cannot reach them, and a new sound source is defined before its event.
+Voice chat is relayed only to same-map listeners in the normal voice's earshot and through walls as
+ServerHearing allows; the frame is serialized once for all listeners and flushed once per pass.

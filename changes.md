@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-15
+- **Voice chat is relayed only to listeners in earshot, one frame written and flushed once (2026-12-15,
+  server, SERVER_PLAN.md "Batch 3").** A voice frame reaches same-map listeners whose ears are within the normal
+  voice's 40 m reach and through walls as `ServerHearing` allows; the sender's own client still plays locally. The
+  `VoiceData` frame is serialized once for all listeners (`NetworkService.SendSerialized`) and `NetworkService.Flush`
+  runs once for the pass, skipping the flush when nobody could hear it. Tests in ServerHolesTests cover open-air
+  voice reach and a wall cutting it. Wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
 - **What a player is sent is what they can see or hear (2026-12-15, server, SERVER_PLAN.md "Batch 3").**
   Each transient's reach comes from its physical level (`TransientSound.LevelDb`, recorded speech after its
   buffer headroom) and `Loudness`'s spreading law down to the walkers' speech threshold (`Speech.NormalDb` at

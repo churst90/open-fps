@@ -482,6 +482,32 @@ public class ServerHolesTests
     }
 
     [Fact]
+    public void VoiceChatReachesNeighbouringEarsAndAWallCutsIt()
+    {
+        AcousticRegistry.EnsureInitialized();
+        var open = new WorldSnapshot();
+        var wall = new WorldSnapshot();
+        var transform = new Transform { Position = new Vector3(5f, 1.5f, 0f), Rotation = Quaternion.Identity };
+        wall.Entities[1] = new EntitySnapshot
+        {
+            Id = 1,
+            Transform = transform,
+            Definition = new EntityDefinition
+            {
+                EntityId = 1,
+                Type = EntityType.StaticObject,
+                Transform = transform,
+                Collider = new ColliderComponent { Shape = ColliderShape.Box, Size = new Vector3(0.6f, 3f, 20f), IsSolid = true },
+                Material = new MaterialComponent { Material = "Concrete" },
+            },
+        };
+        var sourceEar = new Vector3(0f, 1.6f, 0f);
+        Assert.True(Perception.VoiceAudible(new Hearing(open), -1, sourceEar, new Vector3(20f, 1.6f, 0f)));
+        Assert.False(Perception.VoiceAudible(new Hearing(open), -1, sourceEar, new Vector3(45f, 1.6f, 0f)));
+        Assert.False(Perception.VoiceAudible(new Hearing(wall), -1, sourceEar, new Vector3(10f, 1.6f, 0f)));
+    }
+
+    [Fact]
     public void AJetAcrossTheCityIsStillSent()
     {
         var maps = LoadShippedMaps();
