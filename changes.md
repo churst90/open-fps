@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-15
+- **A pushed cart is held through the whole packet (2026-12-15, push-pieces).** Cody took hold of the flat-bed
+  trolley in the garage's cart shelter and heard only his own steps. His client logged "Pushing entity 8874" and "No
+  longer pushing" 817 times in under three minutes. The city's update is split into packets every tick, and
+  `NetworkService.Piece` rebuilt each packet without `PushingEntityId`, so every packet said -1: the client let go,
+  took hold on the next, and reset its prediction each time. The riding seat was lost the same way before, and
+  `StateSplitTests` checks every field by reflection, but its sample update left `PushingEntityId` and `Held` at their
+  defaults, where a dropped field reads back the same. The sample now gives both a value, and the test fails if any
+  field is left at its default. Server only: the wire hash is unchanged, and the client needs no update.
 - **The night's key darkens the picture instead of brightening it (2026-12-15, graphics, night-look).** Cody's hour-0
   capture from an underpass drew the street like a sunny day. `Photometer.AppliedEv100` folded Krawczyk's key in as
   log2(key / 0.18), which lowered the EV100 in the dark, and Filament's exposure is 1 / (1.2 x 2^EV100)
