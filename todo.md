@@ -40,9 +40,9 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   2026-12-12): all five decisions answered; stage 0 measured 2026-12-13 (BAKE_AND_SCHEDULE.md, "Stage 0,
   measured"): stage 3 bakes the tail and the late field's ratio in rooms, not the routes or barriers. Stage 1 is
   done and measured 2026-12-15 (BAKE_AND_SCHEDULE.md, "Stage 1, done"): one worker per spare core, no starved
-  placement pass, nothing slower; stage 2 is in progress 2026-12-15: significance per source and the per-system
-  tracing budgets are built (off by default), next engines shedding to their tables, behind a lab switch and game
-  command.
+  placement pass, nothing slower; stage 2 is in progress 2026-12-15: significance per source, the per-system
+  tracing budgets and engines shedding to their tables are built (off by default), next the lab switch and game
+  command, then the interleaved measurements.
   Decay time and late direction are held to no worse than live against live (Cody, 2026-12-13).
 - Graphics (docs/GRAPHICS.md, Cody 2026-12-07: engine work, near the top, beside the rest): the world drawn in the
   same client by Filament used as a library, a settings checkbox, its own thread, in the window or full screen.

@@ -264,6 +264,19 @@ between a baked and a live answer is a number this plan measures and a guard hol
   requests, rigs, late sources and reverb scale. `StageBudgetTests` covers off-is-identity, quietest-first slowing,
   each system's shedding and return, and the hysteresis band. Nothing here changes placement: paths still ask base
   rates with budgets off, and placement passes are never slowed.
+  *Stage 2, engines as built.* The engine render pool has a share too: 40 % of its workers busy (StageBudgets'
+  `EnginesShare`). Over 105 % of that share the budget tables two more engines (one when only a little over); under
+  80 % it brings one back. The candidates are the engines and machines the far/quiet rule leaves in full
+  (StageBudgets' `EnginesTabled` count), more than 6 dB under the loudest at the ear (the same `QuietSpare` the quiet
+  rule uses), and never the player's own car (an engine whose `EngineVoiceState.Interior` is set stays `Full`, as the
+  synth already renders it); only when `Mix.ReducedFarEngines` and
+  `Mix.FarEngineTables` are on, since this uses the existing `EngineDetail.Reduced` table path and its crossfade.
+  They are chosen quietest first by `ActiveSound.Heard` (the one rank), `DetailBase` keeps what the far/quiet rule
+  chose before the budget so an engine returning to full does not stick in the far rule's 12 dB hysteresis, and each
+  budget hand-over logs `Engine budget: ... to its table` / `back to full`. Tests
+  (`StageBudgetTests.The_engine_budget_sheds_only_quiet_engines_never_loud_or_own_car`, plus the existing
+  `EngineDetailTests` hand-over tests) cover the 6 dB floor, own car, quietest-first order, return on budget off and
+  without tables.
 - **Stage 3, the bake.** The tail first (the listener only, smallest, easiest to check), then the routes, then the
   pairs if stage 0 allows. Each behind a lab switch and a game command (like `/enginedetail`) so Cody can hear
   baked and live side by side before it becomes the default. This is the one stage that changes what is heard: by

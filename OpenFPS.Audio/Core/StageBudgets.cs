@@ -28,8 +28,12 @@ public sealed class StageBudgets
     public double EchoesMs { get; init; } = 1.0;
     public double LateFieldMs { get; init; } = 1.2;
     public double ReverbMs { get; init; } = 2.0;
+    /// <summary>The engine render pool's share of its workers, 0..1 busy: over it the least significant engines go
+    /// to their tables.</summary>
+    public double EnginesShare { get; init; } = 0.40;
 
     public const int PathsMaxLevel = 4, EchoesMaxLevel = 4, LateFieldMaxLevel = 4, ReverbMaxLevel = 3;
+    public const int EnginesMaxTabled = 64;
 
     /// <summary>How many steps over its share each system is, 0 when within.</summary>
     public int PathsLevel => Volatile.Read(ref _pathsLevel);
@@ -44,6 +48,11 @@ public sealed class StageBudgets
     public double LastLateFieldMs { get; private set; }
     public double LastReverbMs { get; private set; }
     public double LastPassMs { get; private set; }
+    public double LastEnginesBusy { get; private set; }
+
+    /// <summary>How many of the quietest eligible engines are held on their tables by the budget.</summary>
+    public int EnginesTabled => Volatile.Read(ref _enginesTabled);
+    private int _enginesTabled;
 
     /// <summary>The paths slowed on the last pass and the requests they skipped: diagnostics for the log.</summary>
     public int PathsShedSources;
@@ -77,15 +86,24 @@ public sealed class StageBudgets
 
     /// <summary>Moves each level one step when its system is over its share (by more than 5 %), and one step back
     /// when it is under (by more than 20 %): the hysteresis keeps a level from moving every pass.</summary>
-    public void Update(double pathsMs, double echoesMs, double lateFieldMs, double reverbMs, double passMs = 0)
+    public void Update(double pathsMs, double echoesMs, double lateFieldMs, double reverbMs, double passMs = 0,
+                       double enginesBusy = -1)
     {
         LastPathsMs = pathsMs; LastEchoesMs = echoesMs; LastLateFieldMs = lateFieldMs; LastReverbMs = reverbMs;
-        LastPassMs = passMs;
+        LastPassMs = passMs; LastEnginesBusy = enginesBusy;
         if (!On) { Reset(); return; }
         Volatile.Write(ref _pathsLevel, Step(PathsLevel, PathsMaxLevel, pathsMs, PathsMs));
         Volatile.Write(ref _echoesLevel, Step(EchoesLevel, EchoesMaxLevel, echoesMs, EchoesMs));
         Volatile.Write(ref _lateLevel, Step(LateFieldLevel, LateFieldMaxLevel, lateFieldMs, LateFieldMs));
         Volatile.Write(ref _reverbLevel, Step(ReverbLevel, ReverbMaxLevel, reverbMs, ReverbMs));
+        if (enginesBusy >= 0)
+        {
+            if (enginesBusy > EnginesShare * 1.05)
+                Volatile.Write(ref _enginesTabled, Math.Min(EnginesMaxTabled,
+                    EnginesTabled + (enginesBusy > EnginesShare * 1.25 ? 2 : 1)));
+            else if (enginesBusy < EnginesShare * 0.80)
+                Volatile.Write(ref _enginesTabled, Math.Max(0, EnginesTabled - 1));
+        }
     }
 
     private static int Step(int level, int max, double ms, double budget)
@@ -101,6 +119,7 @@ public sealed class StageBudgets
     {
         Volatile.Write(ref _pathsLevel, 0); Volatile.Write(ref _echoesLevel, 0);
         Volatile.Write(ref _lateLevel, 0); Volatile.Write(ref _reverbLevel, 0);
+        Volatile.Write(ref _enginesTabled, 0);
         PathsShedSources = 0; PathsSlowestStride = 1; PathsSkipped = 0;
     }
 }

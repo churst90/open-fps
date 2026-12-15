@@ -1,4 +1,7 @@
+using System.Numerics;
 using OpenFPS.Audio.Core;
+using OpenFPS.Sound.Core.Engine;
+using OpenFPS.Models;
 using Xunit;
 
 namespace OpenFPS.Tests;
@@ -76,5 +79,73 @@ public class StageBudgetTests
         Assert.Equal(0, b.PathsLevel);
         Assert.Equal(1, b.ReverbRefreshScale);
         Assert.Equal(6, b.EchoesAllowed(6));
+    }
+    [Fact]
+    public void The_engine_budget_sheds_only_quiet_engines_never_loud_or_own_car()
+    {
+        static OpenFPS.Audio.Fmod.FmodAudioProvider.ActiveSound Car(int id, float heard, bool interior = false)
+        {
+            var state = new OpenFPS.Audio.Fmod.EngineVoiceState(
+                MachineRegistry.VehicleFor("i4_midsize"), 48000, id)
+            { Detail = OpenFPS.Sound.Core.Engine.EngineDetail.Full, Interior = interior };
+            return new OpenFPS.Audio.Fmod.FmodAudioProvider.ActiveSound
+            {
+                EntityId = id, SoundId = "engine:i4_midsize", EngineState = state, Heard = heard,
+                Position = Vector3.Zero, FadeTarget = 1f,
+            };
+        }
+        var loud = Car(1, 0.80f);
+        var near = Car(2, 0.50f);        // 4.1 dB under: never shed
+        var own = Car(3, 0.01f, true);   // player's car: never shed
+        var mid = Car(4, 0.30f);         // 8.5 dB under
+        var quiet = Car(5, 0.20f);       // 12.0 dB under
+        var quietest = Car(6, 0.16f);    // 14.0 dB under
+        var far = Car(7, 0.05f);         // 24 dB under: already base-reduced
+        var listed = new List<OpenFPS.Audio.Fmod.FmodAudioProvider.ActiveSound> { loud, near, own, mid, quiet, quietest, far };
+
+        var b = new StageBudgets { On = true };
+        b.Update(0, 0, 0, 0, 20, enginesBusy: 0.45); // over share by 12.5 %: one engine
+        Assert.Equal(1, b.EnginesTabled);
+        OpenFPS.Audio.Fmod.FmodAudioProvider.ChooseEngineDetail(listed, new Vector3(10, 1.6f, 0), reduceFar: true,
+            trebles: null, budgets: b, tablesOn: true);
+        Assert.Equal(EngineDetail.Reduced, quietest.EngineState!.Detail);
+        Assert.True(quietest.BudgetTabled);
+        Assert.Equal(EngineDetail.Full, quiet.EngineState!.Detail);
+        Assert.Equal(EngineDetail.Full, mid.EngineState!.Detail);
+        Assert.Equal(EngineDetail.Full, loud.EngineState!.Detail);
+        Assert.Equal(EngineDetail.Full, near.EngineState!.Detail);
+        Assert.Equal(EngineDetail.Full, own.EngineState!.Detail);
+        Assert.Equal(EngineDetail.Reduced, far.EngineState!.Detail);
+        Assert.False(far.BudgetTabled);
+
+        b.Update(0, 0, 0, 0, 20, enginesBusy: 0.60); // far over: two more
+        Assert.Equal(3, b.EnginesTabled);
+        OpenFPS.Audio.Fmod.FmodAudioProvider.ChooseEngineDetail(listed, new Vector3(10, 1.6f, 0), reduceFar: true,
+            trebles: null, budgets: b, tablesOn: true);
+        Assert.Equal(EngineDetail.Reduced, quietest.EngineState.Detail);
+        Assert.Equal(EngineDetail.Reduced, quiet.EngineState.Detail);
+        Assert.Equal(EngineDetail.Reduced, mid.EngineState.Detail);
+        Assert.Equal(EngineDetail.Full, loud.EngineState.Detail);
+        Assert.Equal(EngineDetail.Full, near.EngineState.Detail);
+        Assert.Equal(EngineDetail.Full, own.EngineState.Detail);
+
+        // Off again: the budget-tabled engines come back, the far one stays reduced by its own rule.
+        b.On = false;
+        OpenFPS.Audio.Fmod.FmodAudioProvider.ChooseEngineDetail(listed, new Vector3(10, 1.6f, 0), reduceFar: true,
+            trebles: null, budgets: b, tablesOn: true);
+        Assert.Equal(EngineDetail.Full, quietest.EngineState.Detail);
+        Assert.Equal(EngineDetail.Full, quiet.EngineState.Detail);
+        Assert.Equal(EngineDetail.Full, mid.EngineState.Detail);
+        Assert.Equal(EngineDetail.Reduced, far.EngineState.Detail);
+        Assert.All(listed, a => Assert.False(a.BudgetTabled));
+
+        // Without the tables path the budget does not shed either.
+        var b2 = new StageBudgets { On = true };
+        b2.Update(0, 0, 0, 0, 20, enginesBusy: 0.60);
+        OpenFPS.Audio.Fmod.FmodAudioProvider.ChooseEngineDetail(listed, new Vector3(10, 1.6f, 0), reduceFar: true,
+            trebles: null, budgets: b2, tablesOn: false);
+        Assert.Equal(EngineDetail.Full, mid.EngineState.Detail);
+        Assert.Equal(EngineDetail.Full, quiet.EngineState.Detail);
+        Assert.Equal(EngineDetail.Full, quietest.EngineState.Detail);
     }
 }

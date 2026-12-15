@@ -39,6 +39,15 @@
   the traced reverb doubles its refresh per level. `StageBudgetTests` (3) and the 60 tests of the touched tracing,
   audio-world and provider classes pass. Wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 unchanged; with
   budgets off every helper is the identity, so no stored stream or render moves.
+- **Stage 2, engines: the least significant quiet engines go to their tables over the render pool's share (2026-12-15,
+  client audio, `bake-pool`).** `StageBudgets.EnginesShare` is 40 % of the render pool's workers busy; over 105 % two
+  more of the quietest eligible engines are tabled (one if only a little over), under 80 % one comes back. Eligible
+  are the engines/machines left in full by the far/quiet rule, more than 6 dB under the loudest at ear, not the
+  player's own car, and only with `Mix.ReducedFarEngines` and `Mix.FarEngineTables` (the existing Reduced/table path
+  and crossfade). `DetailBase` separates the base rule from the budget; `Engine budget` logs name each hand-over.
+  `StageBudgetTests` (4) and `EngineDetailTests`/`ProviderOneRankTests` pass (20), the 313-test broad sweep of the
+touched audio classes and guards passes (0 skipped). Wire hash d66ff904e3cb and door
+  fingerprint 90de782fe5a3 unchanged; budgets off restores every engine's base detail.
 - **The night's key darkens the picture instead of brightening it (2026-12-15, graphics, night-look).** Cody's hour-0
   capture from an underpass drew the street like a sunny day. `Photometer.AppliedEv100` folded Krawczyk's key in as
   log2(key / 0.18), which lowered the EV100 in the dark, and Filament's exposure is 1 / (1.2 x 2^EV100)
