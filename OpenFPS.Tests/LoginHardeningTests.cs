@@ -479,6 +479,46 @@ public class LoginHardeningTests : IDisposable
         Assert.True(auth.CheckChangePassword("192.0.2.10", "alice", "old password", "new password").Success);
     }
 
+    [Fact]
+    public void LoginAndChangePasswordMessagesKeepTheirFields()
+    {
+        var login = Assert.IsType<LoginRequest>(MemoryPackSerializer.Deserialize<IMessage>(
+            MemoryPackSerializer.Serialize<IMessage>(new LoginRequest
+            {
+                Username = "alice", Password = "old password", Build = "build", NewPassword = "new password"
+            })));
+        Assert.Equal("alice", login.Username);
+        Assert.Equal("old password", login.Password);
+        Assert.Equal("build", login.Build);
+        Assert.Equal("new password", login.NewPassword);
+
+        var response = Assert.IsType<LoginResponse>(MemoryPackSerializer.Deserialize<IMessage>(
+            MemoryPackSerializer.Serialize<IMessage>(new LoginResponse
+            {
+                Success = false, Message = "A new password is needed.", Username = "", Role = UserRole.Player,
+                NewPasswordNeeded = true
+            })));
+        Assert.False(response.Success);
+        Assert.True(response.NewPasswordNeeded);
+        Assert.Equal("A new password is needed.", response.Message);
+
+        var request = Assert.IsType<ChangePasswordRequest>(MemoryPackSerializer.Deserialize<IMessage>(
+            MemoryPackSerializer.Serialize<IMessage>(new ChangePasswordRequest
+            {
+                OldPassword = "old password", NewPassword = "new password"
+            })));
+        Assert.Equal("old password", request.OldPassword);
+        Assert.Equal("new password", request.NewPassword);
+
+        var changed = Assert.IsType<ChangePasswordResponse>(MemoryPackSerializer.Deserialize<IMessage>(
+            MemoryPackSerializer.Serialize<IMessage>(new ChangePasswordResponse
+            {
+                Success = true, Message = "Password changed."
+            })));
+        Assert.True(changed.Success);
+        Assert.Equal("Password changed.", changed.Message);
+    }
+
     // ── Sessions ────────────────────────────────────────────────────────────────────────────────
 
     private (GameServer Server, SessionManager Sessions, List<(UserSession To, IMessage What)> Sent) Server(SqliteUserRepository repo)
@@ -569,6 +609,39 @@ public class LoginHardeningTests : IDisposable
 
         Assert.Equal(AuthService.InvalidCredentials, Assert.IsType<LoginResponse>(Assert.Single(replies)).Message);
         Assert.True(sessions.IsEmpty);
+    }
+
+    [Fact]
+    public async Task ALoggedInPlayerChangesTheirPasswordThroughTheServer()
+    {
+        var repo = Repo();
+        repo.AddUser("alice", "old password", UserRole.Player);
+        var (server, sessions, _) = Server(repo);
+        await LogIn(server, 10001, "alice", "old password");
+
+        Assert.Equal("You are not logged in.",
+            Assert.IsType<ChangePasswordResponse>(await ChangePassword(server, 10002, "old password", "new password")).Message);
+
+        var wrongOld = Assert.IsType<ChangePasswordResponse>(await ChangePassword(server, 10001, "wrong password", "new password"));
+        Assert.False(wrongOld.Success);
+        Assert.Equal("The current password is not right.", wrongOld.Message);
+
+        var changed = Assert.IsType<ChangePasswordResponse>(await ChangePassword(server, 10001, "old password", "new password"));
+        Assert.True(changed.Success);
+        Assert.Equal("Password changed.", changed.Message);
+        Assert.True(sessions.TryGetSession(10001, out var session));
+        Assert.Equal("alice", session.Username);
+        Assert.False(repo.VerifyPassword("alice", "old password"));
+        Assert.True(repo.VerifyPassword("alice", "new password"));
+    }
+
+    private static async Task<IMessage> ChangePassword(GameServer server, int connection, string oldPassword, string newPassword)
+    {
+        var replies = new List<IMessage>();
+        await server.ChangePassword(connection, new ChangePasswordRequest { OldPassword = oldPassword, NewPassword = newPassword }, replies.Add)
+            .Within(TestDeadline.Login, $"password change for connection {connection}");
+        server.DrainCommandBuffer();
+        return Assert.Single(replies);
     }
 
     [Fact]

@@ -65,6 +65,9 @@ namespace OpenFPS.Common.Networking;
 [MemoryPackUnion(51, typeof(CameraPlace))]
 // Loose things sliding on floors (docs/PHYSICS_BOUNDARY.md 18.25).
 [MemoryPackUnion(52, typeof(ContactSlides))]
+// Changing a password from a logged-in session.
+[MemoryPackUnion(53, typeof(ChangePasswordRequest))]
+[MemoryPackUnion(54, typeof(ChangePasswordResponse))]
 public partial interface IMessage { }
 
 /// <summary>What choosing an item of the world editor's menu does.</summary>
@@ -895,6 +898,9 @@ public partial class LoginRequest : IMessage
     /// <summary>The client's <see cref="WireContract.Hash"/>. The server refuses a network login whose
     /// contract differs from its own, because the two would misread every message after this one.</summary>
     public string Build = string.Empty;
+    /// <summary>Appended for a one-time password: the new password to set as this login finishes; empty
+    /// in an ordinary login.</summary>
+    public string NewPassword = string.Empty;
 }
 
 [MemoryPackable]
@@ -904,6 +910,8 @@ public partial class LoginResponse : IMessage
     public string Message = string.Empty;
     public string Username = string.Empty;
     public UserRole Role;
+    /// <summary>Appended: the login was refused because a one-time password needs a new password first.</summary>
+    public bool NewPasswordNeeded;
 }
 
 [MemoryPackable]
@@ -914,6 +922,20 @@ public partial class RegisterRequest : IMessage { public string Username = strin
 
 [MemoryPackable]
 public partial class RegisterResponse : IMessage { public bool Success; public string Message = string.Empty; }
+
+[MemoryPackable]
+public partial class ChangePasswordRequest : IMessage
+{
+    public string OldPassword = string.Empty;
+    public string NewPassword = string.Empty;
+}
+
+[MemoryPackable]
+public partial class ChangePasswordResponse : IMessage
+{
+    public bool Success;
+    public string Message = string.Empty;
+}
 
 [MemoryPackable]
 public partial class TextCommand : IMessage { public string Command = string.Empty; public string[] Args = Array.Empty<string>(); }

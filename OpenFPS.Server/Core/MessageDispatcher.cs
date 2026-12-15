@@ -35,7 +35,7 @@ public class MessageDispatcher : IMessageDispatcher
         typeof(InteractRequest), typeof(VoiceData), typeof(RegisterRequest), typeof(LogoutRequest),
         typeof(MapDataRequest), typeof(PlayerListRequest), typeof(FriendListRequest), typeof(MapListRequest),
         typeof(ScopedShot), typeof(InventoryRequest), typeof(MeshAssetRequest),
-        typeof(ReachRequest), typeof(ReachTake), typeof(CameraPlace),
+        typeof(ReachRequest), typeof(ReachTake), typeof(CameraPlace), typeof(ChangePasswordRequest),
     };
 
     /// <summary>What a connection may send before it has logged in.</summary>
