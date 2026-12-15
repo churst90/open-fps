@@ -125,6 +125,7 @@ public static class Permissions
         ["throttled"] = (AdminOnly, "list addresses being held back", false),
         ["unlock"] = (AdminOnly, "unlock an account", false),
         ["setrole"] = (AdminOnly, "change a player's role", false),
+        ["resetpassword"] = (AdminOnly, "give a player a one-time password to set a new one at their next login", false),
         ["role"] = (AdminOnly, "make and change custom roles", false),
         [Owners] = (AdminOnly, "make somebody an owner, or change an owner's role; owners only", false),
     };
@@ -158,7 +159,7 @@ public static class Permissions
     /// <summary>What a custom role or a /grant may carry: any permission but the ones that hand out
     /// permissions and roles. Those stay with administrators.</summary>
     public static bool Grantable(string permission)
-        => IsGated(permission) && permission is not ("grant" or "revoke" or "setrole" or "role" or GrantAny or Owners);
+        => IsGated(permission) && permission is not ("grant" or "revoke" or "setrole" or "resetpassword" or "role" or GrantAny or Owners);
 
     /// <summary>Whether a role has a permission without any grant.</summary>
     public static bool RoleHas(UserRole role, string permission) => role switch

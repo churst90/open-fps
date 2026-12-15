@@ -125,6 +125,22 @@ public partial class CommandHandler
     }
 
     /// <summary>
+    /// /resetpassword NAME: a one-time password for a player who forgot theirs, said only to the admin who
+    /// asked. It works once, with a new password, for 24 hours; the old password still works until then.
+    /// An admin cannot reset an owner's password, or an admin could take over the owner's account.
+    /// </summary>
+    private void HandleResetPassword(UserSession session, string[] args, Action<IMessage> reply)
+    {
+        if (args.Length < 1) { Say(reply, "Usage: /resetpassword NAME"); return; }
+        if (_users == null || _users.GetUser(args[0]) is not { } record) { Say(reply, $"There is no account called {args[0]}."); return; }
+        if (record.Role == UserRole.Owner && !session.Can(Permissions.Owners))
+        { Say(reply, "Only an owner can reset an owner's password."); return; }
+        string oneTime = _server.Auth.ResetPasswords.Create(record.Username, DateTime.UtcNow);
+        Log.Information("Admin: {Admin} made a one-time password for '{User}'.", session.Username, AuthService.ForLog(record.Username));
+        Say(reply, $"{record.Username}: one-time password {oneTime}. It works once, with a new password, for 24 hours. Tell it only to them; their old password still works until they set the new one.");
+    }
+
+    /// <summary>
     /// /grant and /revoke NAME PERMISSION: one permission on top of the account's role, kept with the
     /// account: a command's main name (tp, not move) or a named one such as fire-any. /perms lists them.
     /// </summary>

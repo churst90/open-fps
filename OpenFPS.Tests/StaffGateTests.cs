@@ -81,6 +81,7 @@ public class StaffGateTests : IDisposable
         { "mint", new[] { "other", "1" }, UserRole.Admin },
         { "feed", new[] { "other", "10" }, UserRole.Dev },
         { "setrole", new[] { "other", "dev" }, UserRole.Admin },
+        { "resetpassword", new[] { "other" }, UserRole.Admin },
         { "grant", new[] { "other", "give" }, UserRole.Dev },
         { "revoke", new[] { "other", "give" }, UserRole.Dev },
         { "role", new[] { "create", "builder", "tp" }, UserRole.Admin },
@@ -124,10 +125,12 @@ public class StaffGateTests : IDisposable
     [InlineData("throttled", UserRole.Dev)]
     [InlineData("unlock", UserRole.Dev)]
     [InlineData("setrole", UserRole.Dev)]
+    [InlineData("resetpassword", UserRole.Dev)]
     [InlineData("role", UserRole.Dev)]
     [InlineData("sessions", UserRole.Moderator)]
     [InlineData("user", UserRole.Moderator)]
     [InlineData("setrole", UserRole.Moderator)]
+    [InlineData("resetpassword", UserRole.Moderator)]
     [InlineData("grant", UserRole.Moderator)]
     [InlineData("revoke", UserRole.Moderator)]
     public void TheAccountCommandsAreAdminsAlone(string command, UserRole role)
@@ -212,7 +215,7 @@ public class StaffGateTests : IDisposable
         Assert.NotEqual(before, admin.Fingerprint());
     }
 
-    private static bool ReadOnly(string command) => command is "sessions" or "user" or "account" or "throttled" or "ratelimit" or "where" or "locate" or "bans";
+    private static bool ReadOnly(string command) => command is "sessions" or "user" or "account" or "throttled" or "ratelimit" or "where" or "locate" or "bans" or "resetpassword";
 
     [Fact]
     public void APlayerWithEmptyHandsNamingAWeaponFiresNothing()

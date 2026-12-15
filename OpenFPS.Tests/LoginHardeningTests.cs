@@ -519,6 +519,70 @@ public class LoginHardeningTests : IDisposable
         Assert.Equal("Password changed.", changed.Message);
     }
 
+    [Fact]
+    public void AOneTimePasswordOnlyWorksWithANewPasswordAndThenIsGone()
+    {
+        var clock = new Clock();
+        var repo = Repo();
+        var auth = new AuthService(repo, () => clock.Utc, () => clock.Ms)
+        {
+            ResetPasswords = new PasswordResetRepository(null, workFactor: 4)
+        };
+        Assert.True(repo.AddUser("alice", "old password", UserRole.Player));
+        string oneTime = auth.ResetPasswords.Create("alice", clock.Utc);
+
+        Assert.True(auth.Check("192.0.2.10", "alice", "old password").Success);   // old still works until the new one is set
+
+        var need = auth.Check("192.0.2.10", "alice", oneTime);
+        Assert.False(need.Success);
+        Assert.True(need.NewPasswordNeeded);
+        Assert.Equal(AuthService.NewPasswordNeededMessage, need.Message);
+
+        var tooShort = auth.Check("192.0.2.10", "alice", oneTime, "short");
+        Assert.False(tooShort.Success);
+        Assert.True(tooShort.NewPasswordNeeded);
+        Assert.Equal("A password must be at least 8 characters.", tooShort.Message);
+        Assert.True(auth.ResetPasswords.Has("alice", clock.Utc));
+        Assert.True(repo.VerifyPassword("alice", "old password"));
+
+        var changed = auth.Check("192.0.2.10", "alice", oneTime, "new password");
+        Assert.True(changed.Success);
+        Assert.False(changed.NewPasswordNeeded);
+        Assert.True(repo.VerifyPassword("alice", "new password"));
+        Assert.False(repo.VerifyPassword("alice", "old password"));
+        Assert.False(auth.ResetPasswords.Has("alice", clock.Utc));
+
+        var reused = auth.Check("192.0.2.10", "alice", oneTime, "another password");
+        Assert.False(reused.Success);
+        Assert.False(reused.NewPasswordNeeded);
+        Assert.Equal(AuthService.InvalidCredentials, reused.Message);
+    }
+
+    [Fact]
+    public void AOneTimePasswordLasts24HoursAndIsKeptHashedInItsOwnFile()
+    {
+        string path = Path.Combine(_dir, "password_resets.json");
+        var start = new DateTime(2026, 10, 2, 12, 0, 0, DateTimeKind.Utc);
+        var repo = new PasswordResetRepository(path, workFactor: 4);
+        string oneTime = repo.Create("Alice", start);
+
+        Assert.True(File.Exists(path));
+        Assert.False(File.Exists(path + ".tmp"));
+        Assert.DoesNotContain(oneTime, File.ReadAllText(path));
+        Assert.True(repo.Has("alice", start + TimeSpan.FromHours(23)));
+        Assert.True(repo.Verify("alice", oneTime, start + TimeSpan.FromHours(23)));
+        Assert.False(repo.Verify("alice", oneTime, start + TimeSpan.FromHours(24)));
+        Assert.False(repo.Has("alice", start + TimeSpan.FromHours(24)));
+
+        string second = repo.Create("alice", start);
+        var reread = new PasswordResetRepository(path, workFactor: 4);
+        Assert.True(reread.Has("alice", start + TimeSpan.FromHours(1)));
+        Assert.True(reread.Verify("alice", second, start + TimeSpan.FromHours(1)));
+        Assert.True(reread.Remove("alice"));
+        Assert.False(reread.Verify("alice", second, start + TimeSpan.FromHours(1)));
+        Assert.False(new PasswordResetRepository(path, workFactor: 4).Has("alice", start + TimeSpan.FromHours(1)));
+    }
+
     // ── Sessions ────────────────────────────────────────────────────────────────────────────────
 
     private (GameServer Server, SessionManager Sessions, List<(UserSession To, IMessage What)> Sent) Server(SqliteUserRepository repo)
@@ -642,6 +706,43 @@ public class LoginHardeningTests : IDisposable
             .Within(TestDeadline.Login, $"password change for connection {connection}");
         server.DrainCommandBuffer();
         return Assert.Single(replies);
+    }
+
+    [Fact]
+    public async Task ALoginWithAOneTimePasswordNeedsAndSetsANewPassword()
+    {
+        var repo = Repo();
+        repo.AddUser("alice", "old password", UserRole.Player);
+        var (server, sessions, _) = Server(repo);
+        server.Auth.ResetPasswords = new PasswordResetRepository(null, workFactor: 4);
+        string oneTime = server.Auth.ResetPasswords.Create("alice", DateTime.UtcNow);
+
+        var need = await Login(server, 10001, new LoginRequest { Username = "alice", Password = oneTime });
+        var needReply = Assert.IsType<LoginResponse>(Assert.Single(need));
+        Assert.False(needReply.Success);
+        Assert.True(needReply.NewPasswordNeeded);
+        Assert.Equal(AuthService.NewPasswordNeededMessage, needReply.Message);
+        Assert.True(sessions.IsEmpty);
+
+        var changed = await Login(server, 10001, new LoginRequest { Username = "alice", Password = oneTime, NewPassword = "new password" });
+        Assert.True(Assert.IsType<LoginResponse>(changed[0]).Success);
+        Assert.True(sessions.TryGetSession(10001, out var session));
+        Assert.Equal("alice", session.Username);
+        Assert.True(repo.VerifyPassword("alice", "new password"));
+        Assert.False(repo.VerifyPassword("alice", "old password"));
+        Assert.False(server.Auth.ResetPasswords.Has("alice", DateTime.UtcNow));
+
+        var reused = await Login(server, 10002, new LoginRequest { Username = "alice", Password = oneTime, NewPassword = "another password" });
+        Assert.False(Assert.IsType<LoginResponse>(Assert.Single(reused)).Success);
+        Assert.True(repo.VerifyPassword("alice", "new password"));
+    }
+
+    private static async Task<List<IMessage>> Login(GameServer server, int connection, LoginRequest request)
+    {
+        var replies = new List<IMessage>();
+        await server.Login(connection, request, replies.Add).Within(TestDeadline.Login, $"{request.Username}'s login");
+        server.DrainCommandBuffer();
+        return replies;
     }
 
     [Fact]

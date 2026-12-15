@@ -117,6 +117,7 @@ public static class CommandCatalog
         E("Moderation", "bans", "/bans", "who is banned, by whom, when, until when and why"),
         E("Administration", "mint", "/mint PLAYER AMOUNT [REASON]", "issue new money from the world's mint into a player's wallet; AMOUNT is dollars, or dollars and cents, and every mint is logged"),
         E("Administration", "setrole", "/setrole NAME ROLE", "give a player a role: player, moderator, dev, admin, owner, or one you made. Only an owner makes or changes an owner, and the last owner stays one"),
+        E("Administration", "resetpassword", "/resetpassword NAME", "give a player a one-time password, good for 24 hours, to set a new password at their next login"),
         E("Administration", "role", "/role list|create|add|remove|show|delete ...", "make roles of your own; the built-in roles cannot be changed"),
         E("Administration", "grant", "/grant NAME PERMISSION", "give a player one permission; a developer can grant only what they have, and only to players"),
         E("Administration", "revoke", "/revoke NAME PERMISSION", "take it back"),

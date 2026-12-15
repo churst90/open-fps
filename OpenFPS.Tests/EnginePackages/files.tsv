@@ -553,6 +553,7 @@ OpenFPS.Server/Repositories/IUserRepository.cs	game
 OpenFPS.Server/Repositories/MapAccessRepository.cs	game	
 OpenFPS.Server/Repositories/MoneyLedger.cs	game	
 OpenFPS.Server/Repositories/MoneySchema.cs	game	
+OpenFPS.Server/Repositories/PasswordResetRepository.cs	game	
 OpenFPS.Server/Repositories/PrefabRepository.cs	game	host: World's prefabs made into entities
 OpenFPS.Server/Repositories/RoleRepository.cs	game	
 OpenFPS.Server/Repositories/SqliteUserRepository.cs	game	
