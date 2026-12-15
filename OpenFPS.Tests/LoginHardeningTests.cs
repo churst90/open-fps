@@ -212,6 +212,36 @@ public class LoginHardeningTests : IDisposable
     }
 
     [Theory]
+    [InlineData("127.0.0.1", true)]
+    [InlineData("::1", true)]
+    [InlineData("::ffff:127.0.0.1", true)]
+    [InlineData("192.0.2.1", false)]
+    [InlineData("conn:10001", false)]
+    [InlineData("", false)]
+    public void OnlyLoopbackCountsAsTheMachineItself(string address, bool local)
+        => Assert.Equal(local, AuthService.IsLocalAddress(address));
+
+    [Fact]
+    public void TheDefaultAdminPasswordIsRefusedFromAnywhereButTheMachineItself()
+    {
+        var repo = Repo();
+        var auth = new AuthService(repo);
+
+        var remote = auth.Check("203.0.113.1", "admin", "admin123");
+        Assert.False(remote.Success);
+        Assert.Equal(AuthService.DefaultAdminRefusal, remote.Message);
+
+        // From the machine itself the same login still works, over IPv4 and IPv6 loopback.
+        Assert.True(auth.Check("127.0.0.1", "admin", "admin123").Success);
+        Assert.True(auth.Check("::1", "admin", "admin123").Success);
+
+        // A wrong password is still the generic refusal, and other accounts are unaffected.
+        Assert.Equal(AuthService.InvalidCredentials, auth.Check("203.0.113.2", "admin", "wrong").Message);
+        Assert.True(repo.AddUser("alice", "correct horse", UserRole.Player));
+        Assert.True(auth.Check("203.0.113.3", "alice", "correct horse").Success);
+    }
+
+    [Theory]
     [InlineData("", "password")]
     [InlineData("   ", "password")]
     [InlineData("alice", "")]
@@ -571,6 +601,20 @@ public class LoginHardeningTests : IDisposable
         Assert.True(sessions.TryGetSession(10002, out _));
         Assert.Single(sessions.GetAllSessions());
         Assert.Contains(sent, s => s.To == first && s.What is TextEvent t && t.Text.Contains("logged in from somewhere else"));
+    }
+
+    [Fact]
+    public async Task TheDefaultAdminPasswordIsRefusedOverTheNetwork()
+    {
+        var repo = Repo();
+        var (server, sessions, _) = Server(repo);
+
+        var replies = await LogIn(server, 10001, "admin", "admin123");
+
+        var refused = Assert.IsType<LoginResponse>(Assert.Single(replies));
+        Assert.False(refused.Success);
+        Assert.Equal(AuthService.DefaultAdminRefusal, refused.Message);
+        Assert.True(sessions.IsEmpty);
     }
 
     [Fact]

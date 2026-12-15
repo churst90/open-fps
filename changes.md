@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-15
+- **The seeded admin/admin123 is refused from anywhere but the server machine itself (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").**
+  A login that verifies as `admin` with the seeded password `admin123` from any address that is not IPv4/IPv6 loopback
+  is refused without recording a login, with the message "Change the admin password from the machine itself first: log in
+  there and choose Change password in the game menu." Loopback logins (including IPv4-mapped IPv6) still work, and wrong
+  passwords and other accounts keep their old answers. Tests pin the loopback rule, the refusal message and a successful
+  local login. Wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
 - **The JSON stores replace their files whole (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").**
   `RoleRepository`, `FriendRepository`, `TeamRepository` and `MapAccessRepository` now share `AtomicFile.WriteAllText`:
   it writes the complete new JSON to a `.tmp` file, flushes it through the file system (`Flush(flushToDisk: true)`),

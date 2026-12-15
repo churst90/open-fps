@@ -85,3 +85,5 @@ Done 2026-12-15 (changes.md): the accounts database is in WAL mode, carries sche
 step from no version to 1) and writes a consistent daily copy with SQLite's backup call, seven kept beside it.
 The friends, roles, teams and map-access JSON files are written through one helper to a flushed temporary file and
 renamed over the old one.
+The default admin/admin123 login is refused from outside the server machine, with the refusal naming the game menu's
+Change password action; loopback login still works.
