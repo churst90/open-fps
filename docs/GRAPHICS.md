@@ -415,10 +415,14 @@ reach, a degree to a bloom pixel, drew the far lamps as squares and laid a brown
 horizontal one, and gives EV100 = log2(E x 100 / 250). It moves the exposure towards that with Krawczyk,
 Myszkowski and Seidel's (SCCG 2005) time constants: 0.1 s for the cones to brighten, 0.4 s for the rods to darken.
 Their key, 1.03 - 2 / (2 + log10(Y + 1)), is capped at the photopic 0.18, so a bright day is exposed as the meter
-says and the dark's low key keeps night dim rather than lifting it to daylight; the paper does not simulate the
-minutes of dark adaptation. At the equinox noon the meter reads about 15.6 EV100, at civil twilight 4.07, and
-under the 40-degree full moon -3.47, which the key lowers to -5.48. The C face's `ofg_exposure_ev100` sets
-Filament's exposure; pictures use the settled meter value.
+says and the dark's low key raises the applied EV100, a darker picture, rather than lifting it to daylight; the
+paper does not simulate the minutes of dark adaptation. A higher EV100 is a smaller exposure: Filament's
+`Exposure::exposure(ev100)` is `1 / (1.2 * 2^EV100)` (`filament/src/Exposure.cpp`), which `ofg_exposure_ev100`
+reaches as f/1 at ISO 100 for 2^-EV100 seconds. At the equinox noon the meter reads about 15.10 EV100, with the sun
+6 degrees below the horizon 0.06, and under the synthetic 40-degree full moon (0.31 lux) -3.03, which the key raises
+to -1.17. The key reaches the 0.18 cap at 1.254 cd/m2 (3.94 lux), so every scene above that is the meter's EV100 to
+the last digit, while the underpass capture above (0.0196 lux) goes from -9.52 applied to -4.48. The C face's
+`ofg_exposure_ev100` sets Filament's exposure; pictures use the settled meter value.
 
 **Shadows and indoors.** The sun's shadow map is 2,048 texels a side with four cascades to 80 m; screen-space
 contact shadows are off until a GPU can measure them. Screen-space ambient occlusion is on, 0.5 m, medium quality.

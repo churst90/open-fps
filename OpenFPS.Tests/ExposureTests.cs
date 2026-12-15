@@ -74,14 +74,35 @@ public class ExposureTests
         double nightLux = Photometer.Lux(moon, Sunlight.NightSkyLux);
         double meter = Photometer.Ev100(nightLux);
         double applied = Photometer.AppliedEv100(moon, Sunlight.NightSkyLux);
-        Assert.True(applied < meter - 0.5, $"the dark's key lowers the exposure: {applied:F2} against {meter:F2}");
-        Assert.InRange(applied, -7.0, -1.0);
+        // A higher EV100 is a smaller exposure (Filament: 1 / (1.2 x 2^EV100)), so the dark's key raises it.
+        Assert.True(applied > meter + 0.5, $"the dark's key raises the exposure: {applied:F2} against {meter:F2}");
+        Assert.InRange(applied, -2.5, -0.5);
 
         var noon = ClientGraphicsSystem.LightAt(12f, 80);
         double noonApplied = Photometer.AppliedEv100(noon, ClearSky.Make(noon.SunTo, 16).HorizontalLux);
         Assert.Equal(Photometer.Ev100(Photometer.Lux(noon, ClearSky.Make(noon.SunTo, 16).HorizontalLux)),
                      noonApplied, 9);
         Assert.True(noonApplied > 15.0, $"noon is exposed as the meter says: {noonApplied:F2}");
+    }
+
+    [Fact]
+    public void The_key_raises_the_exposure_in_the_dark_and_never_moves_a_scene_at_or_above_the_cap()
+    {
+        // A moonless sky with no lamp: Photometer.Lux is the sky's lux itself, so the sweep is exact.
+        var dark = Light(-30.0, 0.0, 0.0);
+        for (int i = 0; i <= 1000; i++)
+        {
+            double lux = 0.0002 * Math.Pow(100000.0 / 0.0002, i / 1000.0);
+            double meter = Photometer.Ev100(lux);
+            double applied = Photometer.AppliedEv100(dark, lux);
+            Assert.True(applied >= meter, $"{lux:G3} lux: applied {applied:F4} below the meter {meter:F4}");
+            // Krawczyk's key reaches the 0.18 cap at 1.254 cd/m2, 3.94 lux: from there the picture is the meter's.
+            if (lux >= 3.94) Assert.Equal(meter, applied, 12);
+        }
+        // The low end is a real lift, and the cap's edges are exact.
+        Assert.True(Photometer.AppliedEv100(dark, 0.0002) > Photometer.Ev100(0.0002) + 2.0);
+        Assert.Equal(Photometer.Ev100(3.94), Photometer.AppliedEv100(dark, 3.94), 12);
+        Assert.Equal(Photometer.Ev100(20.0), Photometer.AppliedEv100(dark, 20.0), 12);
     }
 
     [Fact]

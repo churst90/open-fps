@@ -1,6 +1,17 @@
 # Changes
 
 ## 2026-12-15
+- **The night's key darkens the picture instead of brightening it (2026-12-15, graphics, night-look).** Cody's hour-0
+  capture from an underpass drew the street like a sunny day. `Photometer.AppliedEv100` folded Krawczyk's key in as
+  log2(key / 0.18), which lowered the EV100 in the dark, and Filament's exposure is 1 / (1.2 x 2^EV100)
+  (`filament/src/Exposure.cpp`), so every dim scene was drawn up to 5 stops brighter than meant. The key is now
+  subtracted. A scene at or above the 0.18 cap (1.254 cd/m2, 3.94 lux on the meter) is the meter's EV100 to the last
+  digit, so no day moves. Computed: the 40-degree full moon goes from -4.88 applied to -1.17, the underpass capture
+  from -9.52 to -4.48, the moonless sky from -14.54 to -9.38, and 1 lux from -2.38 to -0.27. Rendered: the underpass
+  -9.47 to -4.43 (mean level 31 to 25, the sky through the opening grey instead of day blue), a lantern street at hour
+  23 -0.34 to 0.33, noon 6.39 both. The test that pinned the inverted direction and docs/GRAPHICS.md's night figures
+  are corrected. The eye's low-light colour (rods) is a separate step. Wire hash d66ff904e3cb and door fingerprint
+  unchanged.
 - **The rings round the sun and the faint hard disc are gone (2026-12-15, graphics).** Cody's F9 captures at hour 13 showed
   concentric rings within a few degrees of the sun and a faint large disc with a hard edge. Both come from the aureole layer,
   not the post chain as the notes said: `aureole=off` in the lab removes both, and they stay with `noglare`, `nolocal` and at
