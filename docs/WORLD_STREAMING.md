@@ -1074,6 +1074,14 @@ behind every few ticks, and everything anyone heard trailed what it belonged to 
 60d2fc4e). The grid holds exactly the collidable entities, so one pass over the world now finds the same
 set once, with no repeats, and each player filters it.
 
+Batch 3 replaced the one map-wide radius with perception (docs/SERVER_PLAN.md, 2026-12-15). Each transient's
+reach comes from its own level and the library's spreading law (a normal voice 40 m; a jet capped at 3,000 m),
+and walls cut it through ServerHearing's graph; a sounding emitter uses its range, while silent things and
+anything within sight distance (1,000 m) are sent by sight. The candidates are filed once a tick into 50 m cells
+per map, each cell keeping the widest reach among its entities; a player visits only cells whose widest reach
+covers them, instead of comparing every entity on the map. A source a listener has not been sent is defined
+before the event that carries its sound.
+
 Items are gathered as well, because they have no collider: you walk over a gun on the floor and a shot
 does not stop on it. A broadcast that chose only from the collidable never mentioned an item, so one made
 by /give, or picked up and put down, never reached a client and its item beacon had nothing to sound from

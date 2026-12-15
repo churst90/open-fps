@@ -91,3 +91,7 @@ The text gateway listens on loopback unless `OPENFPS_MUD_BIND` says otherwise an
 minutes.
 The server log is rolled at 10 MB with at most 7 files kept, and one health line a minute gives players, tick mean
 and worst, drops, system faults and awake maps.
+The broadcast now sends what each player can perceive: transients and long-range emitters come from their
+physical level and the library's spreading law, cut by the walls in ServerHearing; silent things and anything
+inside sight distance go by the 1 km sight range. Candidates sit in 50 m cells per map carrying each cell's widest
+reach, so a player skips cells that cannot reach them, and a new sound source is defined before its event.

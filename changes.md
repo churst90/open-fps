@@ -1,6 +1,17 @@
 # Changes
 
 ## 2026-12-15
+- **What a player is sent is what they can see or hear (2026-12-15, server, SERVER_PLAN.md "Batch 3").**
+  Each transient's reach comes from its physical level (`TransientSound.LevelDb`, recorded speech after its
+  buffer headroom) and `Loudness`'s spreading law down to the walkers' speech threshold (`Speech.NormalDb` at
+  `PedestrianSpeech.HeardMetres`, about 30 dB SPL): a normal voice carries 40 m, a shot or a jet is capped at
+  3,000 m. Walls cut both transients and long-range emitters through `ServerHearing`'s graph. A sounding emitter
+  uses its own `Range`; a silent thing, or anything within sight distance (1,000 m), is sent by sight. The
+  broadcast files candidates into 50 m cells per map with each cell's widest reach and skips cells that cannot
+  reach the player; when a sound's source is not yet known to a listener its definition is sent before the event.
+  Tests in ServerHolesTests cover a jet 1.2 km across the city, a wall cutting a voice, a 45 m voice not sent,
+  and the talker's definition preceding the first word at 20 m. Wire hash d66ff904e3cb and door fingerprint
+  90de782fe5a3 do not move.
 - **The server log is capped and a health line is logged every minute (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").**
   Serilog's file sink now rolls by size at 10 MB and keeps at most 7 files (about 70 MB), still daily-rolled; the
   console and background writer are unchanged. Every minute the server logs one `Health: ...` line with players online,

@@ -16,6 +16,7 @@ using OpenFPS.Server.Repositories;
 using OpenFPS.Server.Systems;
 using OpenFPS.Server.Services;
 using OpenFPS.Geometry;
+using OpenFPS.Acoustics;
 using OpenFPS.Sound;
 using OpenFPS.Environment;
 using OpenFPS.Models;
@@ -340,10 +341,19 @@ public class GameServer
         SyncAudioComponent(session.Entity.Id);
     }
 
+    /// <summary>The map's hearing graph, made lazily for a test rig and by Start for the server.</summary>
+    internal OpenFPS.Acoustics.Hearing? HearingFor(string mapId)
+    {
+        if (_hearing == null && _maps != null) _hearing = new Core.ServerHearing(_maps);
+        return _hearing?.For(mapId);
+    }
+
     /// <summary>
-    /// Tells everyone in earshot that something just happened: the one channel for every short sound.
+    /// Tells everyone who can hear it that something just happened: the one channel for every short sound.
     /// Sent reliably, because nothing resends a one-off event (a dropped door is a door that opened in
-    /// silence). Earshot is the map's broadcast radius, sized from its loudest source.
+    /// silence). Reach comes from each sound's own level and the library's spreading law, cut by the walls
+    /// in <see cref="ServerHearing"/>; a source the listener does not know yet is defined before its event
+    /// so the entity is complete before it is heard.
     /// </summary>
     public void EmitWorldAudio(string mapId, int sourceEntityId, string label,
                                IReadOnlyList<TransientSound> sounds)
@@ -353,13 +363,13 @@ public class GameServer
         // People in the street hear it too, and some of them say so.
         _speech.Heard(mapId, sourceEntityId, label, sounds, _sleep.Now(mapId, Clock.Now));
 
-        // Where it happened, for the earshot test: the loudest of its own sounds.
+        // Where it happened, for the text player's words and the log: the loudest of its own sounds.
         Vector3 at = sounds[0].Position;
         float loudest = float.MinValue;
         foreach (var sound in sounds)
             if (sound.LevelDb > loudest) { loudest = sound.LevelDb; at = sound.Position; }
 
-        float earshot = _maps.GetEarshotRange(mapId);
+        var hearing = HearingFor(mapId);
         var message = new WorldAudioEvent
         {
             SourceEntityId = sourceEntityId,
@@ -371,13 +381,33 @@ public class GameServer
         foreach (var session in _sessions.GetSessionsInMap(mapId))
         {
             if (session.Entity == Entity.Null || !world.IsAlive(session.Entity)) continue;
-            float apart = Vector3.Distance(world.Get<Transform>(session.Entity).Position, at);
-            if (apart > earshot) continue;
+            ref var body = ref world.Get<Transform>(session.Entity);
+            Vector3 ear = body.Position + new Vector3(0f, PedestrianSpeech.EarHeight, 0f);
+            bool audible = false;
+            foreach (var sound in sounds)
+            {
+                float level = Perception.LevelOf(sound);
+                if (Perception.Audible(hearing, sourceEntityId, sound.Position, level, ear,
+                                       Vector3.Distance(ear, sound.Position)))
+                { audible = true; break; }
+            }
+            if (!audible) continue;
+            float apart = Vector3.Distance(body.Position, at);
             // A text player is told the words, so only the words they could make out.
             if (session.IsTextClient && label.StartsWith("speech: ", StringComparison.Ordinal)
                 && apart > Speech.MadeOutMetres) continue;
+            DefineSourceBeforeHeard(session, world, lookup, sourceEntityId);
             SendToSession(session, message);
         }
+    }
+
+    /// <summary>Sends the definition of a sound's source to a listener who does not know it yet, so the
+    /// entity arrives whole before the event that places a sound on it.</summary>
+    private void DefineSourceBeforeHeard(UserSession session, World world, Dictionary<int, Entity> lookup, int sourceEntityId)
+    {
+        if (sourceEntityId < 0 || !lookup.TryGetValue(sourceEntityId, out var source) || !world.IsAlive(source)) return;
+        if (!session.KnownEntities.Add(sourceEntityId)) return;
+        SendToSession(session, CreateDefinition(world, source));
     }
 
     // The sessions told of a slide last tick, by connection: the one each is told once that its last slide stopped.
@@ -1964,10 +1994,10 @@ public class GameServer
     private readonly HashSet<int> _visibleDynamicBuffer = new();
     /// <summary>What a tick's broadcast chooses from, gathered once for the map rather than once for
     /// every player: each collidable entity, whether it moves, and whether it moved this tick.</summary>
-    private readonly List<(Entity Entity, bool Dynamic, bool Dirty)> _broadcastCandidates = new();
-    /// <summary>The spatial grid's cell (MapManager makes it 10 m): things up to a cell beyond earshot are
-    /// sent, as when the broadcast asked the grid.</summary>
+    /// <summary>The old broadcast's cell margin, still used by the physics replay's own client world.</summary>
     internal const float BroadcastCellMetres = 10f;
+    private readonly List<(Entity Entity, bool Dynamic, bool Dirty)> _broadcastCandidates = new();
+    private readonly Dictionary<string, PerceptionGrid> _perceptionGrids = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<(string? MapId, int Id)> _dirtyAudioBuffer = new();
     /// <summary>Whether this broadcast sends an entity's definition again: asked for on its own map, or on none.</summary>
     private bool Resent(string mapId, int id) => _dirtyAudioBuffer.Contains((mapId, id)) || _dirtyAudioBuffer.Contains((null, id));
@@ -2052,11 +2082,15 @@ public class GameServer
             var sessionsInMap = _sessions.GetSessionsInMap(mapEntry.Key).ToList();
             if (sessionsInMap.Count == 0) goto ClearDirty;
 
-            // One pass over the world for the map, then each player filters it. A grid query per player
-            // overran the VPS tick with two players on the city: docs/WORLD_STREAMING.md, "What the
+            // One pass over the world for the map, then a cell index carrying each cell's widest reach:
+            // each player asks only the cells that can reach them. docs/WORLD_STREAMING.md, "What the
             // broadcast chooses from".
             using (PerfProbe.Measure("server.broadcast.gather"))
                 GatherBroadcastCandidates(world, _broadcastCandidates);
+            if (!_perceptionGrids.TryGetValue(mapEntry.Key, out var perception))
+                _perceptionGrids[mapEntry.Key] = perception = new PerceptionGrid();
+            perception.Fill(world, _broadcastCandidates);
+            var hearing = HearingFor(mapEntry.Key);
             // A map streamed in tiles: each client is sent the tiles near it, and only what stands in them.
             _maps.TryGetTiles(mapEntry.Key, out var tiles);
 
@@ -2068,7 +2102,7 @@ public class GameServer
                     if (!world.IsAlive(session.Entity)) continue;
                     using var _sessionPerf = PerfProbe.Measure("server.broadcast.session");
                     var pPos = world.Get<Transform>(session.Entity).Position;
-                    float earshot = _maps.GetEarshotRange(mapEntry.Key);
+                    Vector3 ear = pPos + new Vector3(0f, PedestrianSpeech.EarHeight, 0f);
                     var peer = _network.GetPeer(session.ConnectionId);
                     if (peer == null && Broadcasted == null) continue;
 
@@ -2094,25 +2128,35 @@ public class GameServer
                     _reliableBroadcast.PushingEntityId = pushing;
                     _reliableBroadcast.States.Clear();
                     _visibleDynamicBuffer.Clear();
-                    float reach = earshot + BroadcastCellMetres;
 
                     if (tiles != null)
                         using (PerfProbe.Measure("server.broadcast.tiles"))
                             StreamTiles(peer, session, tiles, world, mapEntry.Value.lookup, pPos);
 
                     var scan = PerfProbe.Measure("server.broadcast.scan");
-                    foreach (var (e, isDynamic, isDirty) in _broadcastCandidates)
+                    foreach (var cell in perception.Used)
                     {
+                        // A cell whose widest reach does not cover the player is skipped whole.
+                        if (PerceptionGrid.DistanceToCell(cell, pPos) > cell.MaxReach) continue;
+                        foreach (var item in cell.Items)
+                        {
+                        var e = item.Entity;
+                        bool isDynamic = item.Dynamic;
                         // Unmoved geometry this client already has: most of the city, settled by one lookup.
                         bool known = session.KnownEntities.Contains(e.Id);
-                        if (!isDynamic && !isDirty && known && !Resent(mapEntry.Key, e.Id)) continue;
                         // On a streamed map the map's own geometry is the tile streamer's to send.
                         if (!isDynamic && !known && tiles != null && tiles.IsTiled(e.Id)) continue;
                         // Removed earlier this tick: asking a dead entity anything throws and would skip
                         // this player's whole update.
                         if (!world.IsAlive(e)) continue;
                         ref var t = ref world.Get<Transform>(e);
-                        if (MathF.Abs(t.Position.X - pPos.X) > reach || MathF.Abs(t.Position.Z - pPos.Z) > reach) continue;
+                        bool isDirty = t.IsDirty;
+                        if (!isDynamic && !isDirty && known && !Resent(mapEntry.Key, e.Id)) continue;
+                        float apart = Vector3.Distance(t.Position, pPos);
+                        float reach = MathF.Max(Sight.RangeMetres, item.SoundReach);
+                        if (apart > reach) continue;
+                        if (apart > Sight.RangeMetres && !Perception.EmitterAudible(hearing, e.Id, t.Position,
+                                item.SoundReach, ear, apart)) continue;
                         // ...and everything else only while it stands in a tile this client has.
                         if (tiles != null && e != session.Entity && !tiles.IsTiled(e.Id) && !tiles.IsGlobal(e.Id)
                             && !tiles.Holds(t.Position, session.Tiles.Levels)) continue;
@@ -2184,6 +2228,7 @@ public class GameServer
                             session.SentStates[e.Id].Riding = seatedIn;
                         }
                         else _reliableBroadcast.States.Add(state);
+                        }
                     }
 
                     scan.Dispose();
