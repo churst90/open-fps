@@ -147,6 +147,66 @@ public sealed class AuthService
         return new AuthOutcome(true, "Authenticated", _users.GetUser(name) ?? user);
     }
 
+    // ── Changing a password ────────────────────────────────────────────────────────────────────
+
+    /// <summary>Admit and CheckChangePassword together, for a caller with no tick thread to protect.</summary>
+    public AuthOutcome ChangePassword(string address, string username, string oldPassword, string newPassword)
+        => Admit(address) ? CheckChangePassword(address, username, oldPassword, newPassword) : new AuthOutcome(false, TooManyAttempts);
+
+    /// <summary>
+    /// Checks the old password with the login's limits and lockout, holds the new one to
+    /// <see cref="ProblemWithNewPassword"/>, then sets it. Slow (bcrypt) and thread-safe, so the server
+    /// runs it off the tick thread as it does a login.
+    /// </summary>
+    public AuthOutcome CheckChangePassword(string address, string username, string oldPassword, string newPassword)
+    {
+        username ??= "";
+        oldPassword ??= "";
+        newPassword ??= "";
+        if (username.Trim().Length == 0 || username.Length > MaxLoginFieldLength || oldPassword.Length == 0
+            || oldPassword.Length > MaxLoginFieldLength || newPassword.Length > MaxLoginFieldLength || HasControl(username))
+        {
+            Log.Warning("Auth: password change REJECTED for '{User}' from {Address}: not a well-formed name and password.",
+                        ForLog(username), ForLog(address));
+            return new AuthOutcome(false, InvalidCredentials);
+        }
+
+        string name = Fold(username);
+        var now = _utcNow();
+        var user = _users.GetUser(name);
+
+        if (IsLocked(name, now, out var until)
+            && !(user?.LastLoginAddress is { } home && home == address))
+        {
+            int minutes = Math.Max(1, (int)Math.Ceiling((until - now).TotalMinutes));
+            Log.Warning("Auth: password change REFUSED for '{User}' from {Address}: the name is locked for {Minutes} more minute(s).",
+                        ForLog(name), ForLog(address), minutes);
+            return new AuthOutcome(false, $"Too many failed logins for that name. Try again in {minutes} minute{(minutes == 1 ? "" : "s")}.");
+        }
+
+        if (ProblemWithNewPassword(newPassword, name) is { } problem)
+            return new AuthOutcome(false, problem);
+
+        bool oldRight = _users.VerifyPassword(name, oldPassword) && user != null;
+        if (!oldRight)
+        {
+            Strike(name, now);
+            if (user != null) _users.RecordFailedLogin(name, address, now);
+            Log.Warning("Auth: password change REJECTED for '{User}' from {Address}: the current password is not right.",
+                        ForLog(name), ForLog(address));
+            return new AuthOutcome(false, "The current password is not right.");
+        }
+
+        if (!_users.SetPassword(name, newPassword))
+        {
+            Log.Warning("Auth: password could not be changed for '{User}'.", ForLog(name));
+            return new AuthOutcome(false, "Passwords cannot be changed on this server.");
+        }
+        _strikes.TryRemove(name, out _);
+        Log.Information("Auth: password changed for '{User}' from {Address}.", ForLog(name), ForLog(address));
+        return new AuthOutcome(true, "Password changed.", user);
+    }
+
     // ── Registration ────────────────────────────────────────────────────────────────────────────
 
     public AuthOutcome Register(string address, string username, string password)

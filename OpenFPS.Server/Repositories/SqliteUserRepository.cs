@@ -261,6 +261,14 @@ public class SqliteUserRepository : IUserRepository
         return ok;
     }
 
+    public bool SetPassword(string username, string newPassword)
+    {
+        string hash = BCrypt.Net.BCrypt.HashPassword(newPassword, WorkFactor);
+        bool changed = Update(username, r => r.PasswordHash = hash);
+        if (changed) Log.Information("UserRepository: password changed for '{User}'.", Normalize(username));
+        return changed;
+    }
+
     public void RecordLogin(string username, string address, DateTime utc) => Update(username, r =>
     {
         r.LastLoginUtc = utc;

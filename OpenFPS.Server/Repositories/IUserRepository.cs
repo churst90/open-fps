@@ -16,6 +16,9 @@ public interface IUserRepository
     /// <summary>Whether the password is right. An unknown name must take as long to answer as a known
     /// one, so the time a refusal takes does not say whether the account exists.</summary>
     bool VerifyPassword(string username, string password);
+    /// <summary>Replaces a user's password, hashed as <see cref="AddUser"/> hashes it. False if there is
+    /// no such user or this store cannot keep it.</summary>
+    bool SetPassword(string username, string newPassword);
 
     /// <summary>A successful login: when, from where. Clears the failed-login count.</summary>
     void RecordLogin(string username, string address, DateTime utc) { }

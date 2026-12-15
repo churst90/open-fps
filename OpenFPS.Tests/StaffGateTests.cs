@@ -518,6 +518,7 @@ public class StaffGateTests : IDisposable
         public IReadOnlyList<UserData> Banned() => _bans.Keys.OrderBy(k => k).Select(k => GetUser(k)!).ToList();
         public bool AddUser(string username, string password, UserRole role) => false;
         public bool VerifyPassword(string username, string password) => false;
+        public bool SetPassword(string username, string newPassword) => false;
         public bool SetRole(string username, UserRole role)
         {
             if (!_roles.ContainsKey(username)) return false;

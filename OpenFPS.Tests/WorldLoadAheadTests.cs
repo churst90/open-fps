@@ -34,6 +34,7 @@ public class WorldLoadAheadTests : IDisposable
         public UserData? GetUser(string username) => null;
         public bool AddUser(string username, string password, UserRole role) => false;
         public bool VerifyPassword(string username, string password) => false;
+        public bool SetPassword(string username, string newPassword) => false;
     }
 
     /// <summary>A survey that answers each tile <see cref="Latency"/> seconds after it is asked, on a clock

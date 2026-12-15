@@ -415,6 +415,70 @@ public class LoginHardeningTests : IDisposable
         Assert.True(current.VerifyPassword("alice", "correct horse"));
     }
 
+    [Fact]
+    public void SetPasswordReplacesTheHashAndOnlyTheNewPasswordVerifies()
+    {
+        var repo = Repo();
+        Assert.True(repo.AddUser("alice", "old password", UserRole.Player));
+        string before = repo.GetUser("alice")!.PasswordHash;
+
+        Assert.True(repo.SetPassword("alice", "new password"));
+        string after = repo.GetUser("alice")!.PasswordHash;
+        Assert.NotEqual(before, after);
+        Assert.StartsWith("$2a$04$", after);
+        Assert.False(repo.VerifyPassword("alice", "old password"));
+        Assert.True(repo.VerifyPassword("alice", "new password"));
+        Assert.False(repo.SetPassword("nobody", "new password"));
+    }
+
+    [Fact]
+    public void ChangingAPasswordChecksTheOldOneAndHoldsTheNewOneToTheRules()
+    {
+        var repo = Repo();
+        var auth = new AuthService(repo);
+        Assert.True(auth.CheckRegistration("192.0.2.10", "alice", "old password").Success);
+
+        var wrongOld = auth.CheckChangePassword("192.0.2.10", "alice", "wrong password", "new password");
+        Assert.False(wrongOld.Success);
+        Assert.Equal("The current password is not right.", wrongOld.Message);
+
+        var shortNew = auth.CheckChangePassword("192.0.2.10", "alice", "old password", "short");
+        Assert.False(shortNew.Success);
+        Assert.Equal("A password must be at least 8 characters.", shortNew.Message);
+
+        var sameAsName = auth.CheckChangePassword("192.0.2.10", "alice", "old password", "alice");
+        Assert.False(sameAsName.Success);
+        Assert.Equal("A password must be at least 8 characters.", sameAsName.Message);
+
+        var changed = auth.ChangePassword("192.0.2.10", "alice", "old password", "new password");
+        Assert.True(changed.Success);
+        Assert.Equal("Password changed.", changed.Message);
+        Assert.False(repo.VerifyPassword("alice", "old password"));
+        Assert.True(repo.VerifyPassword("alice", "new password"));
+        Assert.True(auth.CheckChangePassword("192.0.2.10", "alice", "new password", "another password").Success);
+        Assert.False(repo.VerifyPassword("alice", "new password"));
+        Assert.True(repo.VerifyPassword("alice", "another password"));
+    }
+
+    [Fact]
+    public void WrongCurrentPasswordsLockTheNameLikeLogins()
+    {
+        var clock = new Clock();
+        var repo = Repo();
+        var auth = new AuthService(repo, () => clock.Utc, () => clock.Ms);
+        Assert.True(auth.CheckRegistration("192.0.2.10", "alice", "old password").Success);
+
+        for (int i = 0; i < 10; i++)
+            Assert.Equal("The current password is not right.", auth.CheckChangePassword("192.0.2.10", "alice", "wrong password", "new password").Message);
+        var locked = auth.CheckChangePassword("192.0.2.10", "alice", "old password", "new password");
+        Assert.False(locked.Success);
+        Assert.StartsWith("Too many failed logins for that name.", locked.Message);
+        Assert.True(repo.VerifyPassword("alice", "old password"));
+
+        clock.Advance(TimeSpan.FromMinutes(15));
+        Assert.True(auth.CheckChangePassword("192.0.2.10", "alice", "old password", "new password").Success);
+    }
+
     // ── Sessions ────────────────────────────────────────────────────────────────────────────────
 
     private (GameServer Server, SessionManager Sessions, List<(UserSession To, IMessage What)> Sent) Server(SqliteUserRepository repo)

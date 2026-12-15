@@ -581,6 +581,7 @@ public class WeaponsTests : IDisposable
         public UserData? GetUser(string username) => null;
         public bool AddUser(string username, string password, UserRole role) => false;
         public bool VerifyPassword(string username, string password) => false;
+        public bool SetPassword(string username, string newPassword) => false;
     }
 
     /// <summary>

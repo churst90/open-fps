@@ -502,6 +502,7 @@ public class AdminGunTests : IDisposable
         public UserData? GetUser(string username) => null;
         public bool AddUser(string username, string password, UserRole role) => false;
         public bool VerifyPassword(string username, string password) => false;
+        public bool SetPassword(string username, string newPassword) => false;
     }
 
     /// <summary>The weapons range again: the default map, the real handler and combat service, the clock
