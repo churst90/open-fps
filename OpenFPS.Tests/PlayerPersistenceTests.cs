@@ -255,6 +255,31 @@ public class PlayerPersistenceTests : IDisposable
         Assert.Equal(before + 1, rig.Made("default", "glock_pistol").Count);
     }
 
+    /// <summary>The autosave writes the body and what it carries, and leaves the things in its hands
+    /// (docs/SERVER_PLAN.md, batch 1: a crash loses minutes, not the session).</summary>
+    [Fact]
+    public async Task AStorePartWayThroughKeepsTheThingsInHand()
+    {
+        var rig = NewRig();
+        var alice = await rig.Arrive("alice");
+        Assert.True(rig.Hands.Give(alice, "glock_pistol", 1, out _, out _, out string m), m);
+        var world = rig.World(alice);
+        int before = rig.Made("default", "glock_pistol").Count;
+        var store = new PlayerStore(rig.Repo, rig.Maps, rig.Hands);
+
+        Assert.True(store.Checkpoint(alice, "default", world, alice.Entity, rig.Lookup(alice)));
+
+        var user = rig.Repo.GetUser("alice")!;
+        Assert.NotNull(user.Belongings);
+        var at = world.Get<Transform>(alice.Entity).Position;
+        var place = PlayerState.Parse(user.PlayerState).PlaceOn("default");
+        Assert.NotNull(place);
+        Assert.Equal(at.X, place!.X, 3);
+        Assert.Equal(at.Z, place.Z, 3);
+        Assert.NotNull(HandsService.Holding(world, alice.Entity, rig.Lookup(alice)).Right);   // still in hand
+        Assert.Equal(before, rig.Made("default", "glock_pistol").Count);
+    }
+
     // ── What you have eaten ─────────────────────────────────────────────────────────────────────
 
     [Fact]

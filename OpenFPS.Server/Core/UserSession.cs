@@ -126,6 +126,16 @@ public class UserSession
     /// </summary>
     public float InputBudget { get; set; }
 
+    /// <summary>Seconds of input time owed for ticks the server dropped when it fell behind. The player's
+    /// keys were down through them; without it a dropped tick stayed in the queue as latency for good.</summary>
+    public float InputCredit { get; set; }
+
+    /// <summary>When this player was last written to the store; the autosave takes the longest unsaved first.</summary>
+    public DateTime StoredAtUtc { get; set; } = DateTime.UtcNow;
+
+    /// <summary>The newest input queued, so a late or repeated packet is not queued behind it.</summary>
+    public long LastQueuedSequenceId { get; set; } = -1;
+
     /// <summary>A manifest has been sent and its map data not yet asked for. One asking per manifest.</summary>
     public bool AwaitingMapData { get; set; }
 

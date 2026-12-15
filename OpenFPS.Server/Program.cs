@@ -277,7 +277,7 @@ public class GameServer
     /// (<see cref="RunLoop"/> says why they must be).</summary>
     public static double ClampAccumulatorMs(double accumulatorMs, out int droppedTicks)
     {
-        const double maxMs = MaxCatchUpSeconds * 1000.0;
+        const double maxMs = MaxCatchUpTicks * TickTimeMs;
         if (accumulatorMs <= maxMs) { droppedTicks = 0; return accumulatorMs; }
         droppedTicks = (int)((accumulatorMs - maxMs) / TickTimeMs);
         return maxMs;
@@ -467,6 +467,10 @@ public class GameServer
     // The tick rate lives in PhysicsConstants — the client predicts against the same number.
     private const double TickTimeMs = 1000.0 / PhysicsConstants.TickRate;
 
+    /// <summary>Ticks one pass of the loop may run back to back. Six, each with its broadcast, took long enough
+    /// to bank the next six (docs/SERVER_PLAN.md); time beyond this is dropped and credited to the players' inputs.</summary>
+    public const int MaxCatchUpTicks = 3;
+
     /// <summary>
     /// Where the world is read from and kept (OpenFPS.World reads only what it is told): the maps, prefabs and
     /// composites folders, world.json and world_places.json, from the working folder. Started from the
@@ -612,8 +616,9 @@ public class GameServer
         };
         _network.OnDisconnected = HandlePeerDisconnected;
         _network.Start(port);
-        RunLoop();
-        Shutdown();
+        // The players are stored whatever ended the loop; a throw still reaches Main, which exits 1.
+        try { RunLoop(); }
+        finally { Shutdown(); }
     }
 
     /// <summary>Ordered teardown, on the loop thread after the last tick: store and tell the players, then
@@ -819,6 +824,27 @@ public class GameServer
         if (s.AnnouncedAway) EnqueueCommand(() => UpdatePresence(s, DateTime.UtcNow));
     }
 
+    /// <summary>An input already processed or older than one queued: a late or repeated packet.</summary>
+    public static bool IsStaleInput(UserSession s, ClientInputUpdate req)
+        => req.SequenceId <= Math.Max(s.LastProcessedSequenceId, s.LastQueuedSequenceId);
+
+    /// <summary>Queues an input; true when the queue was full and its oldest went to make room. Bounded:
+    /// MovementSystem spends real time, not queue depth, so a flood gains nothing, and the newest is where
+    /// the player's keys are now.</summary>
+    public static bool QueueInput(UserSession s, ClientInputUpdate req)
+    {
+        bool dropped = false;
+        if (s.InputQueue.Count >= MaxQueuedInputs)
+        {
+            s.InputQueue.TryDequeue(out _);
+            s.DroppedInputs++;
+            dropped = true;
+        }
+        s.InputQueue.Enqueue(req);
+        s.LastQueuedSequenceId = req.SequenceId;
+        return dropped;
+    }
+
     private void RegisterHandlers()
     {
         _dispatcher.RegisterHandler<LoginRequest>(HandleLogin);
@@ -830,18 +856,12 @@ public class GameServer
         });
         _dispatcher.RegisterHandler<ClientInputUpdate>((id, req, reply) => {
             if (!_sessions.TryGetSession(id, out var s)) return;
-            if (req.SequenceId <= s.LastProcessedSequenceId) return;
+            if (IsStaleInput(s, req)) return;
             // A client sends input every frame whether or not anyone is at the keys; only input that
             // asks for something counts as the player being there.
             if (req.MoveDirection != Vector3.Zero || req.LookDelta != Vector2.Zero || req.Jump) Touch(id);
-            // Bounded: MovementSystem spends real time, not queue depth, so a flood gains nothing.
-            if (s.InputQueue.Count >= MaxQueuedInputs)
-            {
-                s.DroppedInputs++;
+            if (QueueInput(s, req))
                 _dispatcher.Limits.Abuse.Note(s.Username, "input", $"input queue full; dropping inputs ({s.DroppedInputs} so far)");
-                return;
-            }
-            s.InputQueue.Enqueue(req);
         });
         _dispatcher.RegisterHandler<TextCommand>((id, req, reply) => {
             // No UDP peer lookup: a MUD session has none, and the guard would drop its every command.
@@ -960,14 +980,22 @@ public class GameServer
             stopwatch.Restart();
             accumulator += elapsed;
 
-            // A GC pause or a suspended host banks any amount of time. Run back to back with no network
-            // poll between, the catch-up teleports players and banks more time itself: drop the excess.
+            // A GC pause or a suspended host banks any amount of time. Run back to back, the catch-up teleports
+            // players and banks more time itself: drop the excess.
+            double banked = accumulator;
             accumulator = ClampAccumulatorMs(accumulator, out int droppedTicks);
-            if (droppedTicks > 0)
-                Log.Warning("Server loop fell behind; dropped {Dropped} catch-up tick(s).", droppedTicks);
 
             _network.PollEvents();
-            while (accumulator >= TickTimeMs) { Update(_currentTick++); accumulator -= TickTimeMs; }
+            if (banked > accumulator) FellBehind((float)((banked - accumulator) / 1000.0), droppedTicks);
+            // The network is read before each tick, so an input is not held over a catch-up; the world is sent
+            // after the last, since the ticks before it would be overwritten before the client used them.
+            int due = (int)(accumulator / TickTimeMs);
+            for (int i = 0; i < due; i++)
+            {
+                if (i > 0) _network.PollEvents();
+                Update(_currentTick++, broadcast: i == due - 1);
+                accumulator -= TickTimeMs;
+            }
 
             // Costs nothing unless OPENFPS_PROFILE=1; see PerfProbe.
             PerfProbe.ReportIfDue(TimeSpan.FromSeconds(30), line => Log.Information("{Perf}", line));
@@ -977,7 +1005,53 @@ public class GameServer
         }
     }
 
-    private void Update(long tick)
+    private int _behindTicks, _behindPasses;
+    private DateTime _behindSaidAt = DateTime.MinValue;
+
+    /// <summary>Time the loop dropped: owed to every player's inputs, and said once in ten seconds, not once a
+    /// pass (it was 4,000 lines on 2026-12-14, written on the tick that was already late).</summary>
+    private void FellBehind(float seconds, int ticks)
+    {
+        foreach (var session in _sessions.GetAllSessions())
+            session.InputCredit = MathF.Min(session.InputCredit + seconds, MaxInputCreditSeconds);
+        _behindTicks += ticks;
+        _behindPasses++;
+        var now = DateTime.UtcNow;
+        if ((now - _behindSaidAt).TotalSeconds < 10) return;
+        Log.Warning("Server loop fell behind {Passes} time(s); dropped {Dropped} catch-up tick(s) since the last line about it.",
+                    _behindPasses, _behindTicks);
+        _behindTicks = _behindPasses = 0;
+        _behindSaidAt = now;
+    }
+
+    /// <summary>How often each player is written to the store while they play. One a second at most, so a
+    /// full server's writes are spread out rather than all at once.</summary>
+    public static readonly TimeSpan AutosaveEvery = TimeSpan.FromMinutes(5);
+
+    /// <summary>The player longest unsaved, if they are due: their place, health and things, left on them.</summary>
+    private void Autosave(DateTime nowUtc)
+    {
+        if (_store == null) return;
+        UserSession? due = null;
+        foreach (var session in _sessions.GetAllSessions())
+            if (session.Entity != Entity.Null && nowUtc - session.StoredAtUtc >= AutosaveEvery
+                && (due == null || session.StoredAtUtc < due.StoredAtUtc))
+                due = session;
+        if (due == null) return;
+        // Tried again in a minute if it cannot be stored now, not every second.
+        due.StoredAtUtc = nowUtc - AutosaveEvery + TimeSpan.FromMinutes(1);
+        if (!_maps.TryGetMap(due.CurrentMapId, out var world, out _, out _, out var lookup) || !world.IsAlive(due.Entity)) return;
+        var watch = Stopwatch.StartNew();
+        if (!_store.Checkpoint(due, due.CurrentMapId, world, due.Entity, lookup)) return;
+        due.StoredAtUtc = nowUtc;
+        if (watch.ElapsedMilliseconds > 20)
+            Log.Warning("Storing {User} while they play took {Ms} ms on the tick.", due.Username, watch.ElapsedMilliseconds);
+    }
+
+    /// <summary>The most dropped time a player is owed: a long stall is not a second of free movement.</summary>
+    public const float MaxInputCreditSeconds = 1f;
+
+    private void Update(long tick, bool broadcast = true)
     {
         using var _perf = PerfProbe.Measure("server.tick");
         try
@@ -1144,12 +1218,14 @@ public class GameServer
 
             if (tick % TickRate == 0)  // once per second
             {
+                Autosave(DateTime.UtcNow);
                 BroadcastEnvironment();
                 CloseConnectionsThatNeverLoggedIn();
                 UpdatePresenceForAll(DateTime.UtcNow);
             }
 
-            using (PerfProbe.Measure("server.broadcast")) BroadcastWorldState(tick);
+            if (broadcast)
+                using (PerfProbe.Measure("server.broadcast")) BroadcastWorldState(tick);
         }
         catch (Exception ex)
         {
@@ -1771,6 +1847,7 @@ public class GameServer
         session.LastStats = null;
         while (session.InputQueue.TryDequeue(out _)) { }
         session.InputBudget = 0;
+        session.InputCredit = 0;
         session.GroundProbe.Invalidate();
         session.Build.Reset();
 
@@ -2645,13 +2722,23 @@ public class GameServer
 
 public class Program
 {
-    public static void Main(string[] args)
+    /// <summary>Exits 1 when the server dies of an error, so a service manager restarts it; 0 only when asked to stop.</summary>
+    public static int Main(string[] args)
     {
-        // Serilog first, so startup errors are captured.
-        Log.Logger = new LoggerConfiguration()
+        // Serilog first, so startup errors are captured; written off the tick (BackgroundLogSink).
+        var writer = new LoggerConfiguration()
             .WriteTo.Console()
             .WriteTo.File("logs/server.log", rollingInterval: RollingInterval.Day)
             .CreateLogger();
+        Log.Logger = new LoggerConfiguration()
+            .WriteTo.Sink(new OpenFPS.Server.Core.BackgroundLogSink(writer))
+            .CreateLogger();
+        // A throw on another thread ends the process without reaching Main's catch: write what is queued first.
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            Log.Fatal(e.ExceptionObject as Exception, "Unhandled exception; the server stops.");
+            Log.CloseAndFlush();
+        };
         OpenFPS.Geometry.PerfProbe.Enabled = System.Environment.GetEnvironmentVariable("OPENFPS_PROFILE") == "1";
 
         try
@@ -2683,11 +2770,13 @@ public class Program
                 if (args[i] == "--map") server.RequestedMapId = args[i + 1];
             }
             server.Start(port);
+            return 0;
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[FATAL ERROR] Server failed to start: {ex}");
-            Log.Fatal(ex, "Server failed to start.");
+            Console.WriteLine($"[FATAL ERROR] Server stopped on an error: {ex}");
+            Log.Fatal(ex, "Server stopped on an error.");
+            return 1;
         }
         finally
         {

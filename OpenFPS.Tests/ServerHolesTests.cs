@@ -123,10 +123,65 @@ public class ServerHolesTests
         // Five seconds banked (a GC pause, a laptop lid): unclamped, 150 catch-up ticks.
         double kept = GameServer.ClampAccumulatorMs(5000.0, out int dropped);
 
-        Assert.Equal(PhysicsConstants.MaxCatchUpSeconds * 1000.0, kept);
+        Assert.Equal(GameServer.MaxCatchUpTicks * 1000.0 / PhysicsConstants.TickRate, kept, 6);
         Assert.True(dropped > 100, $"expected the dropped ticks to be reported, got {dropped}");
-        Assert.True(kept / (1000.0 / PhysicsConstants.TickRate) < 7.0,
-            "the clamp must leave at most a handful of ticks to catch up on");
+        Assert.True(kept / (1000.0 / PhysicsConstants.TickRate) < 3.5,
+            "the clamp must leave at most three ticks to catch up on (docs/SERVER_PLAN.md)");
+    }
+
+    // ── The input queue ─────────────────────────────────────────────────────────────────────────
+
+    /// <summary>A full queue loses its oldest input, not the one that says where the keys are now
+    /// (Cody's queue stood full for minutes on 2026-12-14, dropping the newest).</summary>
+    [Fact]
+    public void AFullInputQueueDropsItsOldest()
+    {
+        var s = new UserSession { ConnectionId = 1, Username = "tester" };
+        for (long seq = 1; seq <= PhysicsConstants.MaxQueuedInputs; seq++)
+            Assert.False(GameServer.QueueInput(s, new ClientInputUpdate { SequenceId = seq }));
+
+        Assert.True(GameServer.QueueInput(s, new ClientInputUpdate { SequenceId = PhysicsConstants.MaxQueuedInputs + 1 }));
+
+        Assert.Equal(PhysicsConstants.MaxQueuedInputs, s.InputQueue.Count);
+        Assert.True(s.InputQueue.TryPeek(out var oldest));
+        Assert.Equal(2, oldest!.SequenceId);
+        Assert.Equal(PhysicsConstants.MaxQueuedInputs + 1, s.InputQueue.Last().SequenceId);
+        Assert.Equal(1, s.DroppedInputs);
+    }
+
+    /// <summary>A packet older than one already queued is late or repeated, and is not queued behind it.</summary>
+    [Fact]
+    public void ALateOrRepeatedInputIsRefused()
+    {
+        var s = new UserSession { ConnectionId = 1, Username = "tester" };
+        GameServer.QueueInput(s, new ClientInputUpdate { SequenceId = 5 });
+
+        Assert.True(GameServer.IsStaleInput(s, new ClientInputUpdate { SequenceId = 5 }));
+        Assert.True(GameServer.IsStaleInput(s, new ClientInputUpdate { SequenceId = 4 }));
+        Assert.False(GameServer.IsStaleInput(s, new ClientInputUpdate { SequenceId = 6 }));
+    }
+
+    // ── The log writer ──────────────────────────────────────────────────────────────────────────
+
+    /// <summary>Lines logged on the tick reach the writer off it, and closing writes every one still queued.</summary>
+    [Fact]
+    public void TheLogWriterWritesEveryLineBeforeItCloses()
+    {
+        var seen = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var writer = new Serilog.LoggerConfiguration().WriteTo.Sink(new Collect(seen)).CreateLogger();
+        var sink = new BackgroundLogSink(writer);
+        var log = new Serilog.LoggerConfiguration().WriteTo.Sink(sink).CreateLogger();
+
+        for (int i = 0; i < 500; i++) log.Information("line {N}", i);
+        sink.Dispose();
+
+        Assert.Equal(500, seen.Count);
+        Assert.Equal("line 499", seen.Last());
+    }
+
+    private sealed class Collect(System.Collections.Concurrent.ConcurrentQueue<string> into) : Serilog.Core.ILogEventSink
+    {
+        public void Emit(Serilog.Events.LogEvent e) => into.Enqueue(e.RenderMessage());
     }
 
     // ── Auth rate limiting ──────────────────────────────────────────────────────────────────────

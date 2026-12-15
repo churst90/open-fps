@@ -18,7 +18,10 @@ set -e
 REPO="$(cd "$(dirname "$0")" && pwd)"
 DOTNET="${DOTNET:-$HOME/.dotnet/dotnet}"
 ART=/tmp/openfps-srv
-OUT="$ART/bin/OpenFPS.Server/debug"
+# Release: Debug runs the simulation several times slower, and the city overran its ticks on it
+# (docs/SERVER_PLAN.md). OPENFPS_CONFIG=Debug for a debugger.
+CONFIG="${OPENFPS_CONFIG:-Release}"
+OUT="$ART/bin/OpenFPS.Server/${CONFIG,,}"
 
 # A bare first word that is not a flag is a map name. The rooms map (default.json) is a test fixture
 # now, in OpenFPS.Tests/maps, and the server does not serve it.
@@ -61,9 +64,9 @@ if [ -n "$EXISTING" ]; then
   exit 1
 fi
 
-echo "Building server to tmpfs ($ART) ..."
+echo "Building server ($CONFIG) to tmpfs ($ART) ..."
 DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_CLI_USE_MSBUILD_SERVER=0 \
-  "$DOTNET" build "$REPO/OpenFPS.Server" --artifacts-path "$ART" \
+  "$DOTNET" build "$REPO/OpenFPS.Server" -c "$CONFIG" --artifacts-path "$ART" \
   -nodeReuse:false -p:UseSharedCompilation=false -v minimal
 
 if [ ${#MAPARGS[@]} -gt 0 ]; then echo "Launching server on map '${MAPARGS[1]}' (cwd=OpenFPS.Server, port $PORT) ..."
