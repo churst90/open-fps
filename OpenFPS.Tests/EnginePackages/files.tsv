@@ -508,6 +508,7 @@ OpenFPS.Server/Core/MudGateway.cs	game
 OpenFPS.Server/Core/NetworkService.cs	game	
 OpenFPS.Server/Core/OccupancyService.cs	game	
 OpenFPS.Server/Core/PeopleMinds.cs	game	
+OpenFPS.Server/Core/Perception.cs	game	
 OpenFPS.Server/Core/Permissions.cs	game	
 OpenFPS.Server/Core/PlayerState.cs	game	
 OpenFPS.Server/Core/PlayerStore.cs	game	
