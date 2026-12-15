@@ -67,6 +67,21 @@ public sealed class Scene : IDisposable
         catch (EntryPointNotFoundException) { return false; }
     }
 
+    // The night adaptation last sent, 0 at a scene's start, so a daylit scene sends nothing new.
+    private float _night;
+
+    /// <summary>
+    /// The eye's night adaptation, 0 to 1, for Filament's grading table (docs/GRAPHICS.md, "Night colour, as built
+    /// (2026-12-15)"): the rods' share, quantised to steps of 1/16 by <see cref="NightColour.Quantise(double)"/>.
+    /// False if the graphics library is older than this call: the picture is then as it was.
+    /// </summary>
+    public bool NightAdaptation(float adaptation)
+    {
+        if (adaptation == _night) return true;
+        try { F.ofg_night_adaptation(_handle, adaptation); _night = adaptation; return true; }
+        catch (EntryPointNotFoundException) { return false; }
+    }
+
     /// <summary>
     /// The power the exposed light below <see cref="ToeMidPoint"/> is raised to before the curve: under 1 it lifts the
     /// darks, as the eye sees into a doorway off a sunlit street that a camera shows black. OPENFPS_TOE ("gamma,mid")

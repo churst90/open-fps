@@ -812,6 +812,73 @@ with magnitude-to-radiance and the sky's brightness limiting them (a lit street'
 is a directional light the host hands Filament; no disc is drawn by the sky cube. A picture at hour 0, day 358 (full moon),
 facing south at 30 degrees up shows no disc, and the exposure there is the lamps' (EV100 4.0).
 
+### Night colour, as built (2026-12-15)
+
+Cody's hour-0 underpass capture (rod share 0.97) went grey all over under the first night-colour attempt, which used one
+3x3 for the whole picture set by the light where the eye stood; that attempt was not merged. The rule now lets each
+pixel keep colour by its own light: the eye's adapted rod share only sets the amount, and Filament's night adaptation
+is baked into the colour grading's 3D table and looked up per pixel after the exposure.
+
+**Filament's law.** Filament 1.81.1 (`filament/include/filament/ColorGrading.h`, line 300) documents
+`ColorGrading::Builder::nightAdaptation(float)`: "In low-light conditions, peak luminance sensitivity of the eye shifts
+toward the blue end of the color spectrum: darker tones appear brighter, reducing contrast, and colors are blue shifted
+(the darker the more intense the effect)." The work is `scotopicAdaptation(float3 v, float nightAdaptation)` in
+`filament/src/details/ColorGrading.cpp` (v1.81.1, lines 370-451), built
+on Cao et al. 2008 and Kirk and O'Brien 2011. It converts linear Rec.709 to LMSR cones and rods through the D65-weighted
+Rec.709-to-LMSR matrix (`L`, `M`, `S`, `R` rows), scales by `logExposure = 380`, regulates the rod signal by
+`g = inversesqrt(1 + max(0, (0.33 / m) (q.rgb + k q.w)))`, adds the rod opponent delta
+`weightedRodResponse * g * q.w * nightAdaptation` through `opponent_to_LMS`, and returns
+`(LMS_to_RGB * qHat) / logExposure`. `FColorGrading::hdrColorAt` calls it at line 1026 on the linear precomputed input
+before the white balance and tone mapper, and the result is stored in the 64-node grading table (`b.dimensions(64)`)
+that the post pass looks up after exposure. The same path is vectorised by `colorGradingAdjustmentsNeon` at line 1372.
+
+**What it does per pixel.** Computed by porting the function, at adaptation 1 on exposed linear Rec.709 patches it
+gives (chroma `max - min`, luminance `0.2126 R + 0.7152 G + 0.0722 B`):
+
+| exposed value | red chroma | green chroma | blue chroma | grey chroma | grey luminance |
+|---|---|---|---|---|---|
+| 0.001 | 0.00097 (off 0.001) | 0.00680 (off 0.001) | 0.00794 (off 0.001) | 0.00968 | 0.00318 (off 0.001) |
+| 0.01 | 0.00990 (off 0.01) | 0.0250 (off 0.01) | 0.0396 (off 0.01) | 0.0334 | 0.0173 (off 0.01) |
+| 0.1 | 0.09996 (off 0.1) | 0.0931 (off 0.1) | 0.198 (off 0.1) | 0.1066 | 0.123 (off 0.1) |
+| 1 | 1.0002 (off 1) | 0.978 (off 1) | 1.312 (off 1) | 0.3375 | 1.073 (off 1) |
+| 4 | 4.0004 (off 4) | 3.956 (off 4) | 4.624 (off 4) | 0.6751 | 4.147 (off 4) |
+
+Saturation `chroma / max` of a saturated green falls from 1.000 to 0.846 at exposed 0.001, 0.856 at 0.1, 0.952 at 1 and
+0.976 at 4; red falls 5.8 % at 0.001 and 0.08 % at 4; blue falls 13.1 % at 0.001 and 2.2 % at 4. Neutral grey's relative
+blue tint `chroma / value` falls from 9.68 at 0.001 to 3.34 at 0.01, 1.07 at 0.1, 0.34 at 1 and 0.17 at 4, and its
+luminance gain from 3.18 times to 1.04 times. So the effect falls with the pixel's own exposed value (relative effects
+about as 1/sqrt(value), absolute added chroma as sqrt(value)), and a lamp-lit pixel keeps its colour while a dark one
+takes the blue shift.
+
+**Driving it.** `OpenFPS.Graphics/NightColour.cs` carries CIE 191:2010's rod share only: `Strength(L)` is 1 below
+`MesopicLow` 0.005 cd/m2, 0 at or above `MesopicHigh` 5 cd/m2, and `1 - m` with
+`m = 0.767 + 0.3334 log10(L)` between; the adapting luminance is `Photometer.Lux(...) / Math.PI` (the meter's lux on a
+matt white). At the 40-degree full moon (0.31 lux) the share is 0.57, in the underpass (0.0196 lux) 0.97, at starlight
+1.00, at 1 lux 0.40, and at 20 or 40 lux lanterns and noon it is 0. `NightColour.Adaptation` moves the eye's
+luminance with `WhiteBalance.AdaptSeconds` (2 s), starting adapted on the first look. The mapping to Filament is
+`nightAdaptation = r`: Filament's parameter multiplies the rod opponent response linearly, so r weights the rods by
+exactly CIE 191's share, with no curve. The value is quantised to steps of 1/16 (`NightColour.Quantise`, nearest,
+clamped 0 to 1, 0 when `OPENFPS_NIGHT_COLOUR=off`): 1/16 is exact in a binary float, its error is at most 0.031, and
+there are at most 17 gradings to cache. A settle from 1 to 0 crosses at most 16 steps over about 7 s (the 2 s time
+constant's tail), about two builds a second while settling and none once settled.
+
+**C face and client.** `ofg_night_adaptation(Graphics*, float)` is a new entry rather than an extra argument to
+`ofg_tone_curve`, so an older Windows library lacking it is caught by `EntryPointNotFoundException` and keeps drawing
+as before (the ABI of `ofg_tone_curve` is untouched). `toneCurve` and the new entry both build through one grading
+builder for the current curve kind, toe and night step; it stores each 64-node grading in a small cache keyed by step,
+reuses it when the eye walks back into a dark doorway, and destroys all of them in `ofg_destroy`. Only a changed step
+rebuilds; `nightAdaptation` is passed to Filament only when above 0, so r = 0 builds byte for byte the grading main
+built before. `Scene.NightAdaptation` is beside `Scene.ToneMap`; `ClientGraphicsSystem.UpdateExposure` sends the eye's
+adapted share (quantised, and nothing new while it stays 0 by day: a 20 lux lantern street and noon are 0), and
+`ClientGraphicsSystem.Build` sends it for stills. The exposure log line ends `, night colour {r:F2}, step {q:F3}`. The
+lab accepts `nightcolour=off`.
+
+**Measured build cost.** One 64-node grading build on Filament 1.81.1's NOOP engine (the same `ColorGrading::Builder`
+calls as `gradingFor`, PBR Neutral with the 0.6/0.25 toe), pinned to 12 cores, ran 15 times after warm-up: min 7.0 ms,
+median 7.5 ms, mean 8.0 ms, max 9.2 ms, comfortably under a 16 ms frame at 60 fps. The C face logs each build as
+`openfps_filament: 64-node grading built in ... ms (night ...)`. The cache holds at most 17 tables of 64^3 entries
+(1 MiB each in Filament's integer RGB10_A2 format); an older library lacks the call and draws as before.
+
 ### Local adaptation, as built (2026-12-12)
 
 Orientation under Vulkan (fixed 2026-12-12, branch night-sky-2). Vulkan's textures start at the top and the viewport

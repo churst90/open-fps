@@ -53,7 +53,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// time=N draws the settled view N frames one after another as the game's render loop does, none read back, and prints the
 /// median and 95th percentile of the time between frames, of the CPU's part of a frame (textures, beginFrame, render,
 /// endFrame) and of the GPU's own time as Filament times it: what limits the frame rate. scale= is the client's render scale,
-/// fastgpu draws OpenGL on the fast card as the game does. cascades=N sets the sun's shadow cascades, nolampshadow takes the street lamps' shadows off, unshadowed the car beams'. noglare and noao turn the bloom and the ambient occlusion off, to see what each costs. aureole=off draws the sky without the sun's aureole, aureole=REACH[,RADIUS[,PEAKSCALE]] with the law changed (degrees, degrees, a factor), and cube=N with a sky cube of N texels a face: to tell what a ring or an edge round the sun is made of.
+/// fastgpu draws OpenGL on the fast card as the game does. cascades=N sets the sun's shadow cascades, nolampshadow takes the street lamps' shadows off, unshadowed the car beams'. nightcolour=off draws without the eye's low-light night adaptation. noglare and noao turn the bloom and the ambient occlusion off, to see what each costs. aureole=off draws the sky without the sun's aureole, aureole=REACH[,RADIUS[,PEAKSCALE]] with the law changed (degrees, degrees, a factor), and cube=N with a sky cube of N texels a face: to tell what a ring or an edge round the sun is made of.
 /// Needs libopenfps_filament where the loader finds it: LD_LIBRARY_PATH=lib.
 /// </summary>
 public static class PictureSpike
@@ -273,6 +273,7 @@ public static class PictureSpike
         // fastgpu asks OpenGL for the fast card from inside the process, as the game does.
         if (args.Contains("nolampshadow")) ClientGraphicsSystem.LampShadows = false;
         if (args.Contains("fastgpu")) OpenFPS.Graphics.Scene.FastGpu = true;
+        if (Arg(args, "nightcolour")?.ToLowerInvariant() == "off") NightColour.Enabled = false;
         int backend = args.Contains("opengl") ? OpenFPS.Native.Filament.Filament.BackendOpenGL : OpenFPS.Native.Filament.Filament.BackendVulkan;
         foreach (float headingDeg in headings)
         {
