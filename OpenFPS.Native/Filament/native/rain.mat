@@ -19,7 +19,11 @@ material {
         { type : float4, name : motion },
         { type : float3, name : drift },
         { type : float, name : pupil },
-        { type : sampler2d, name : wetMap, precision : high }
+        { type : sampler2d, name : wetMap, precision : high },
+        { type : float3, name : skyFallback },
+        { type : float, name : hasSky },
+        { type : float3[9], name : skyIrr },
+        { type : float3[9], name : ambIrr }
     ],
     variables : [ streak ],
     requires : [ tangents, custom0 ],
@@ -70,19 +74,67 @@ vertex {
 fragment {
     #include "wet.fs"
 
+    // A light inside a drop's 165-degree view raises its mean radiance by the light's illuminance over the view's
+    // solid angle, 2 pi (1 - cos 82.5 deg) = 5.463 sr; a lit diffuser uses pi. RainFall.DirectLightShare is this.
+    const float directShare = 0.57506045;
+
+    // Filament's radiance-to-irradiance coefficients folded into the basis: each coefficient is already the raw
+    // radiance SH times FilamentA, as in RainFallTests.IrradianceFromSh.
+    vec3 skyIrradiance(highp vec3 n) {
+        vec3 e = materialParams.skyIrr[0]
+               + materialParams.skyIrr[1] * n.y
+               + materialParams.skyIrr[2] * n.z
+               + materialParams.skyIrr[3] * n.x
+               + materialParams.skyIrr[4] * (n.y * n.x)
+               + materialParams.skyIrr[5] * (n.y * n.z)
+               + materialParams.skyIrr[6] * (3.0 * n.z * n.z - 1.0)
+               + materialParams.skyIrr[7] * (n.z * n.x)
+               + materialParams.skyIrr[8] * (n.x * n.x - n.y * n.y);
+        return max(e, vec3(0.0));
+    }
+
+    vec3 fullIrr(highp vec3 n) {
+        vec3 e = materialParams.ambIrr[0]
+               + materialParams.ambIrr[1] * n.y
+               + materialParams.ambIrr[2] * n.z
+               + materialParams.ambIrr[3] * n.x
+               + materialParams.ambIrr[4] * (n.y * n.x)
+               + materialParams.ambIrr[5] * (n.y * n.z)
+               + materialParams.ambIrr[6] * (3.0 * n.z * n.z - 1.0)
+               + materialParams.ambIrr[7] * (n.z * n.x)
+               + materialParams.ambIrr[8] * (n.x * n.x - n.y * n.y);
+        return max(e, vec3(0.0));
+    }
+
     void material(inout MaterialInputs material) {
         highp vec3 p = getUserWorldPosition();
         highp vec3 eye = getWorldCameraPosition() + getUserWorldFromWorldMatrix()[3].xyz;
+        highp vec3 behindDir = normalize(p - eye);
         // A drop refracts what lies behind it over 165 degrees, a flake scatters the light falling on its front: lit
         // as a diffuser facing away from the eye or towards it.
-        vec3 n = normalize(p - eye) * materialParams.facing;
+        vec3 n = behindDir * materialParams.facing;
         material.normal = normalize(n * getWorldTangentFrame());
         prepareMaterial(material);
         // Rounded across, as a blurred or round thing is; 1.5 (1 - x^2) passes the same light as the flat quad did.
         float across = variable_streak.y;
         float alpha = min(1.0, variable_streak.x * 1.5 * (1.0 - across * across)) * openHere(p, vec3(0.0, 1.0, 0.0)).x;
-        // Fade blending takes the colour already multiplied by its cover, and fades the reflected sky by it too.
-        material.baseColor = vec4(vec3(materialParams.brightness * alpha), alpha);
+        // A drop in the sky shows the upper sky over its wide view (the sky cube's upper hemisphere alone: the cube's
+        // lower hemisphere is the town's ground bounce, which as a hemisphere SH lit drops all across the dark sky),
+        // plus direct lights in its view, scaled to the view's solid angle and drawn by Filament's single forward
+        // pass. A drop seen against the ground keeps the full environment (its IBL with the ground) so it stays
+        // faint against lit surfaces. Fade blending multiplies both terms by their cover.
+        if (materialParams.facing > 0.0) {
+            bool skyward = behindDir.y > 0.0;
+            vec3 skyMean = materialParams.hasSky > 0.5 ? skyIrradiance(behindDir) : materialParams.skyFallback;
+            vec3 ambientFull = materialParams.hasSky > 0.5 ? fullIrr(behindDir) : materialParams.skyFallback;
+            material.baseColor = vec4(vec3(materialParams.brightness * directShare * alpha), alpha);
+            material.ambientOcclusion = skyward ? 0.0 : 1.0;
+            material.emissive = vec4(vec3(materialParams.brightness * (skyward ? skyMean : (1.0 - directShare) * ambientFull)), 1.0);
+        } else {
+            material.baseColor = vec4(vec3(materialParams.brightness * alpha), alpha);
+            material.emissive = vec4(0.0);
+            material.ambientOcclusion = 1.0;
+        }
         material.metallic = 0.0;
         material.roughness = 1.0;
         material.reflectance = 0.0;

@@ -1,6 +1,21 @@
 # Changes
 
 ## 2026-12-15
+- **Rain at night no longer draws tan scratches across the sky (2026-12-15, graphics).** Cody's hour-0 F9 captures showed long
+  pale tan strokes across the navy sky far from lamps. The rain shader was a lit diffuser, so the clear-sky cube's warm
+  ground bounce (1.49 cd/m2, red/blue 2.6) and the moon lit every drop through the ambient SH. Drops now follow Garg and
+  Nayar's 165-degree mean: sky-facing drops show the upper-sky irradiance alone (`skyIrr` in `rain.mat`,
+  `rainIrrFromCube` in `openfps_filament.cpp`), with direct lights (sun, moon, lamps) scaled by pi over the view's
+  5.463 sr = 0.575; drops seen against the ground keep the full cube's ambient; flakes are unchanged. In the city night
+  test the drops 15/30/45/60 degrees up fall from 0.523/0.360/0.221/0.114 to 0.00192/0.00587/0.00944/0.01239 cd/m2 (from
+  128/134/111/72 to 0.47/2.18/4.72/7.83 times the sky behind, red/blue 2.5-2.6 to 1.3-1.4); a drop 1 m below a lamp head
+  goes from 626.9 to 360.5 cd/m2. By day at noon equinox the new radiance is 0.51 to 0.84 of the old across 0.5 to 60
+  degrees of sky (overcast unchanged at 5052.1 cd/m2). Rain now takes the wind at the standing eye's height
+  (`RainFall.WindAtHeight`: 0.578 x 4.5 = 2.60 m/s at 1.7 m rather than the ten-metre 4.5), so default slants are 51.5,
+  33.1, 21.7 and 16.6 degrees for 0.5 to 4 mm drops. Sizes, spectrum, materials and audio are unchanged; no new render
+  pass. Tests added: the law and day/night figures, wind at height and streak lengths without a graphics card, and
+  `Night_sky_far_from_a_lamp_draws_no_streaks_and_near_the_lamp_does` (skips here, needs Filament). Wire hash
+  d66ff904e3cb and door fingerprint unchanged; no stream, render or replay regenerated.
 - **The night's key darkens the picture instead of brightening it (2026-12-15, graphics, night-look).** Cody's hour-0
   capture from an underpass drew the street like a sunny day. `Photometer.AppliedEv100` folded Krawczyk's key in as
   log2(key / 0.18), which lowered the EV100 in the dark, and Filament's exposure is 1 / (1.2 x 2^EV100)

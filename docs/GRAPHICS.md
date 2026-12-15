@@ -1347,13 +1347,14 @@ sharp and as bright as a far one, a rod of glass across the picture; now it is a
 passes under half the light it did by day and a seventh at night.
 
 A drop passes on 94 per cent of the light behind it over its 165-degree view, so it shows about the mean of its
-surroundings (IJCV 2007, section 4.2.3). It is drawn as a diffuser at 0.94, lit from behind. A flake is lit from the
-eye's side at an albedo of 0.9 (an estimate). Under a roof nothing falls: the streak reads the same wet map as the
-surfaces. It blends as fade, which dims its reflection of the sky by its cover as well as its own light; Filament's
-transparent blending dims only the latter, and until 12-09 every streak kept a sheen of the sky at full strength,
-even under a roof, where a dark room's exposure made it a white rod. By day the rain in the open is now faint, as the
-time a drop covers any one point says it should be; at night it hardly changed. The motion's seconds and metres wrap at 1000, to keep the shader's single floats to the millimetre, and the
-whole field moves once each wrap.
+surroundings (IJCV 2007, section 4.2.3). Until 12-15 it was drawn as a diffuser at 0.94, lit from behind; the law now
+is in "Rain at night, as built (2026-12-15)" below. A flake is lit from the eye's side at an albedo of 0.9 (an
+estimate). Under a roof nothing falls: the streak reads the same wet map as the surfaces. It blends as fade, which
+dims its reflection of the sky by its cover as well as its own light; Filament's transparent blending dims only the
+latter, and until 12-09 every streak kept a sheen of the sky at full strength, even under a roof, where a dark
+room's exposure made it a white rod. By day the rain in the open is now faint, as the time a drop covers any one
+point says it should be; its night lighting was fixed on 12-15 below. The motion's seconds and metres wrap at 1000,
+to keep the shader's single floats to the millimetre, and the whole field moves once each wrap.
 
 | figure | as built |
 |---|---|
@@ -1391,6 +1392,57 @@ Not done:
   may still show on the covered side.
 - Sleet and hail are drawn as streaks like rain and do not bounce.
 - No drop is lit by a lamp's own colour beyond what the diffuser takes from the scene's light.
+
+### Rain at night, as built (2026-12-15)
+
+Cody's hour-0 F9 captures on 2026-12-15 showed long pale tan strokes across the whole navy sky far from any lamp.
+The rain was a lit diffuser, so the clear-sky cube's lower hemisphere (the town's ground glow at 1.49 cd/m2, warm,
+red/blue 2.6) lit every drop through the ambient SH, and moonlight added through the same diffuser. The paper's law
+is a drop's mean radiance over its 165-degree view, 94 per cent of the environment (Garg and Nayar, "Vision and
+Rain", IJCV 75, 2007, sections 4.2.2 and 4.2.3; the view is 165 degrees in 4.2.2, the average brightness of a
+stationary drop in 4.2.3). A light inside that view adds its illuminance over the view's solid angle, 2 pi (1 - cos
+82.5 degrees) = 5.463 sr; a lit diffuser uses pi, so the direct moon, sun and lamps are scaled by pi / 5.463 = 0.575
+(`RainFall.DirectLightShare`).
+
+**As built.** Sky-facing drops use the sky cube's upper hemisphere alone: its irradiance spherical harmonics, with the
+ground bounce left out, evaluated at the drop's direction behind the eye (`rain.mat`, `rainIrrFromCube` in
+`openfps_filament.cpp`). That is the mean light of the sky over the drop's wide view rather than a single pixel behind
+it. Their indirect light is off and they emit the brightness times that mean; Filament's single forward pass still
+lights them from the sun, moon and lamps at 0.575 of the old direct term. Drops seen against the ground keep the full
+cube's ambient (including the lit ground, so they stay faint against lit surfaces), with an emissive term restoring
+that ambient beside the 0.575 direct. Flakes, sizes, spectrum and materials are unchanged; the lighting uses no new
+pass and one shader.
+
+**Night numbers**, from `Night_sky_drops_show_the_upper_sky_not_the_town_ground_glow` (ClearSky cube at the city
+plaza, eye (-42.5, 1.8, -198.3), 2532 lamps, 0.1031 lux moon at 54.7 degrees, day 1 hour 0, luma cd/m2):
+
+| view elevation | sky behind | old drop | new drop | old / sky | new / sky |
+|---|---|---|---|---|---|
+| 15 deg | 0.00409 | 0.523 | 0.00192 | 128x | 0.47x |
+| 30 deg | 0.00269 | 0.360 | 0.00587 | 134x | 2.18x |
+| 45 deg | 0.00200 | 0.221 | 0.00944 | 111x | 4.72x |
+| 60 deg | 0.00158 | 0.114 | 0.01239 | 72x | 7.83x |
+
+The old drops' red/blue ratio was 2.51 to 2.64; the new is 1.30 to 1.37 (the sky behind). From 15 to 60 degrees the
+new radiance is 0.4 to 10.8 per cent of the old. At 1 m below a main-street lamp head the old direct term was 626.9
+cd/m2 and the new 360.5. By day at noon equinox the new radiance is 0.51 to 0.84 of the old across 0.5 to 60 degrees
+of sky (the lower sky more of a reduction: the old diffuser took the ground bounce; at 60 degrees the direct sun is
+also scaled); under a uniform overcast sky both laws give the same 5052.1 cd/m2 for ClearSky's 16,880 lux horizontal
+illuminance. `Day_noon_rain_gets_no_stronger_under_the_new_law` holds the day figures.
+
+**Wind and streak lengths.** The client had passed the ten-metre wind, 4.5 m/s from 250 degrees. `RainFall.WindAtHeight`
+now takes the mean at the standing eye's height by `WindField.HeightShare` (roughness 0.15 m): at 1.7 m the share is
+0.578, 2.60 m/s; at 1.8 m 2.66 m/s; at 20 m 1.165, 5.24 m/s. Both the drift and the slant use that eye-height wind.
+With the default 4.5 m/s from 250 degrees the slants of 0.5, 1, 2 and 4 mm drops are 51.5, 33.1, 21.7 and 16.6 degrees
+from vertical (65.3, 48.4, 34.5 and 27.3 before); several slants at once are the fall speeds' doing. On 2560 x 1600 at
+60 degrees vertical (focal length 1385.6 px), at applied EV100 3 the integration time is 35 ms (mesopic, CIE 191:2010)
+and the pupil 4.9 mm; at EV100 14, 25 ms and 2.3 mm. Longest runs at 1 m are 166, 235, 344 and 442 px for the four
+sizes, versus 80, 57, 41 and 27 px at the far edge of each box (2.08, 4.16, 8.31 and 16.63 m); near drops are also
+blurred 6.8 px wide at EV100 3 (3.2 to 5.5 px at EV100 14). So the long sky strokes are near drops, blurred wide, as
+`Long_sky_streaks_are_near_drops_blurred_wide_and_wind_is_at_eye_height` holds. The new picture test
+`Night_sky_far_from_a_lamp_draws_no_streaks_and_near_the_lamp_does` renders a warm-ground night sky with one spot
+lamp: far sky under 0.5 per cent brighter pixels, the lamp's surroundings over 0.5 per cent and over three times the
+far sky (it needs Filament and skips without a graphics card).
 
 ### Stage 5, step 4, tyre marks, as built (2026-12-08)
 

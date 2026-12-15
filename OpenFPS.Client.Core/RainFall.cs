@@ -1,4 +1,6 @@
+using System.Numerics;
 using OpenFPS.Environment;
+using OpenFPS.Physics;
 
 namespace OpenFPS.Client.Core;
 
@@ -20,6 +22,17 @@ public static class RainFall
     /// <summary>A drop passes on 94% of the light over its 165-degree view, so it shows the mean of what lies behind
     /// it, nearly whatever that is (IJCV 2007, section 4.2.3).</summary>
     public const float DropBrightness = 0.94f;
+
+    /// <summary>The field of view a drop refracts into the eye, degrees (IJCV 2007, section 4.2.2).</summary>
+    public const float ViewDegrees = 165f;
+
+    /// <summary>The solid angle of the drop's view, sr: a cone of half-angle 82.5 degrees, 2 pi (1 - cos 82.5).</summary>
+    public static readonly float ViewSolidAngle = 2f * MathF.PI * (1f - MathF.Cos(ViewDegrees * MathF.PI / 360f));
+
+    /// <summary>A small light inside the drop's view raises the mean radiance by its illuminance over this view's solid
+    /// angle, where a lit diffuser would use 1/pi; the direct lights are scaled by pi over the view's solid angle,
+    /// 0.575 (IJCV 2007, section 4.2.3; applied to a lamp or the moon as a small source).</summary>
+    public static readonly float DirectLightShare = MathF.PI / ViewSolidAngle;
 
     /// <summary>An estimate, for the eye to judge: a flake's albedo, nearly snow's own.</summary>
     public const float FlakeAlbedo = 0.9f;
@@ -98,6 +111,34 @@ public static class RainFall
     /// <summary>The size a particle is seen at, mm: a flake its swollen size, anything else its own.</summary>
     public static float SeenMm(PrecipitationKind kind, float diameterMm)
         => kind == PrecipitationKind.Snow ? diameterMm * Hydrometeors.FlakeSwell : diameterMm;
+
+    /// <summary>
+    /// The wind at a height above the ground from the ten-metre wind the server sends: the log profile of
+    /// <see cref="WindField.HeightShare"/> (roughness 0.15 m, at least a tenth of the ten-metre wind). The rain field is
+    /// built round the eye, so drops near the eye take the wind there, not the ten-metre wind overhead.
+    /// </summary>
+    public static WindAir WindAtHeight(WindAir tenMetre, float heightMetres)
+    {
+        float share = WindField.HeightShare(heightMetres);
+        return tenMetre with { East = tenMetre.East * share, North = tenMetre.North * share };
+    }
+
+    /// <summary>
+    /// The radiance a drop shows, cd/m2: 94% of the environment behind it, plus the direct lights in its view weighted
+    /// by <see cref="DirectLightShare"/>. <paramref name="directDiffuse"/> is the radiance those direct lights gave the
+    /// old lit diffuser, 0.94 times their illuminance over pi, on the quad facing away from the eye.
+    /// </summary>
+    public static Vector3 DropRadiance(Vector3 behind, Vector3 directDiffuse)
+        => DropBrightness * behind + DirectLightShare * directDiffuse;
+
+    /// <summary>The streak's length in metres: its speed (fall and wind) over the eye's integration time, plus the
+    /// larger of its size and the pupil blur it is seen across.</summary>
+    public static float StreakMetres(float fallSpeed, float windEast, float windNorth, float integrationSeconds, float seenMetres)
+        => MathF.Sqrt(fallSpeed * fallSpeed + windEast * windEast + windNorth * windNorth) * integrationSeconds + seenMetres;
+
+    /// <summary>The slant from the vertical of a drop falling in a wind, degrees: atan(wind speed / fall speed).</summary>
+    public static float SlantDegrees(float windEast, float windNorth, float fallSpeed)
+        => MathF.Atan2(MathF.Sqrt(windEast * windEast + windNorth * windNorth), fallSpeed) * 180f / MathF.PI;
 
     /// <summary>One size of the field: its seen size and fall speed, its number in the air (per m³) and its box's side
     /// at full reach (m).</summary>

@@ -1383,7 +1383,7 @@ public sealed class ClientGraphicsSystem
         // A stalled frame moves it no further than a quarter second, as the eye would have lost it anyway.
         double dt = Math.Min(0.25, Stopwatch.GetElapsedTime(_fallDrawnAt, now).TotalSeconds);
         _fallDrawnAt = now;
-        var wind = Volatile.Read(ref _air)?.Wind ?? default;
+        var wind = RainFall.WindAtHeight(Volatile.Read(ref _air)?.Wind ?? default, _state.EyeHeight);
         _fallSeconds = (_fallSeconds + dt) % RainFall.WrapSeconds;
         _drift = new Vector3((float)((_drift.X + wind.East * dt) % RainFall.WrapMetres), 0f,
                              (float)((_drift.Z + wind.North * dt) % RainFall.WrapMetres));
@@ -1394,7 +1394,7 @@ public sealed class ClientGraphicsSystem
     /// Moves what is falling to <paramref name="seconds"/> after it began, the wind having carried it
     /// <paramref name="drift"/> (the engine's frame), streaked over the eye's integration time at
     /// <paramref name="ev100"/> (daylight's when NaN), blurred near the eye by the pupil that exposure opens, and
-    /// slanted by <paramref name="wind"/>.
+    /// slanted by <paramref name="wind"/> at the height the drops are in (<see cref="RainFall.WindAtHeight"/>).
     /// </summary>
     public static void Move(Scene scene, double seconds, float ev100, Vector3 drift, WindAir wind)
     {
