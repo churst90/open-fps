@@ -1,0 +1,73 @@
+# The server: robust, efficient, and many players
+
+Cody asked on 2026-12-14 for a whole-server audit: what to optimise, fix and change so the server is robust, runs
+efficiently, manages its resources and holds any number of players. Four read-only audits (the loop, the network,
+the world's systems, robustness) were checked against the code and the day's log. Cody approved the plan at large
+the same day and asked for the first batch at once.
+
+## What the day's log showed
+
+Cody's server (run-server.sh, a Debug build) logged 3,996 "fell behind" lines on 2026-12-14, dropping one to six
+ticks each time, and from 20:20 Cody's input queue stood full for minutes (496 inputs dropped). The two are one fault:
+each tick grants a player one tick of input time (the speed-hack guard, MovementSystem), so a dropped tick is time
+the player's inputs are never paid for. The queue grows by every dropped tick and never drains; full, it holds 64
+inputs, about two seconds of turning and walking behind the keys. When full it dropped the newest input.
+
+## Batch 1: what is felt, small and safe (Cody, 2026-12-14)
+
+None of these change the wire.
+
+1. run-server.sh builds Release. Debug runs the simulation several times slower.
+2. A pass catches up at most three ticks (100 ms), reads the network between them, and sends the world once, after
+   the last. Six back to back with a full broadcast each fed the next overrun.
+3. Time the server drops is credited to every player's input budget, so a slow tick costs latency once and not
+   for the rest of the session. A full queue drops its oldest input, not the newest; an input arriving older
+   than one already queued is refused.
+4. Log lines are written by a background thread, not the tick; "fell behind" is said once in ten seconds with
+   its total.
+5. Settings that never change while the server runs are read once, not per vehicle per tick.
+6. A crash exits with code 1 (so a service manager restarts it) and the orderly shutdown (players stored) runs
+   whatever ended the loop.
+7. Players are stored while they play, every five minutes each, one at a time, not only when they leave.
+
+## Batch 2: after measuring
+
+Measure first: a Release server on the city with test players (the other session's Bot.dll) and
+`OPENFPS_PROFILE=1`, to rank these.
+
+- Maps nobody is on. Every loaded map runs every tick: the speedway 179 entities, the city 9,836, albany_or 54,149
+  and magnolia_tx 39,450, three of them empty. A map with nobody on it is not stepped at all; when somebody arrives
+  it catches up what it can see in a second (traffic and trains set to where their timetable has them), rather than
+  being stepped slowly in the dark. Cody, 2026-12-14: "maps with no one on them probably shouldn't even get
+  updates".
+- The frightened walker's shelter search (every door against every door, every tick, per walker), the one-off
+  parking search at start, keeping people apart (every person against every other), the traffic's ten passes over
+  every map's vehicles and the lane search for the car ahead.
+- Static things visited every tick (building parts, every door, parked cars), and the physics' two map-wide sets
+  rebuilt every tick.
+- Large tile loads and unloads with no time budget.
+- One error boundary per system instead of one per map: a system that throws skips every system after it on every
+  tick today.
+
+## Batch 3: many players
+
+- What a player is sent is what they can perceive (Cody, 2026-12-14: an aeroplane taking off is heard across the
+  city; somebody talking in a building on the other side of it is not). Each source carries how far it carries:
+  its loudness at the source and the law it falls by, so a jet's reach is kilometres and a voice's tens of metres,
+  and walls between cut it (the server already has the hearing graph, ServerHearing, for the walkers' ears). Things
+  seen but silent go by sight distance. Built on a grid of cells per map, so a player looks only at the cells
+  their widest reach covers, instead of every entity on the map, every tick.
+- Voice to listeners in earshot only, the frame written once for all of them, flushed once a pass.
+- Reused send buffers instead of new ones per message.
+- New entities batched, and map streaming on its own channel, so one lost packet does not hold up chat and moves.
+  This moves the wire: the server and the Windows client deploy together.
+- Measured with 50 to 100 test players before and after.
+
+## Alongside: safety and operations
+
+- A daily copy of openfps.db, seven kept; a schema version; SQLite in WAL mode.
+- The friends, roles, teams and map-access files flushed to disk before they replace the old one.
+- The seeded admin/admin123: refuse outside connections while it is still the password.
+- The text gateway: idle connections timed out; listening on the machine itself unless told.
+- Log size kept; a health line (players, tick time, drops) every minute.
+- Program.cs (2,700 lines) split into the tick's stages.

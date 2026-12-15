@@ -98,11 +98,14 @@ public static class MovementSystem
                 // queued: trimmed to the budget, the rest of the step was lost and the client, which had
                 // predicted all of it, was pulled back.
                 float stepDt = next.DeltaTime > 0f ? MathF.Min(next.DeltaTime, MaxInputDeltaTime) : dt;
-                if (stepDt > session.InputBudget + 1e-5f) break;
+                if (stepDt > session.InputBudget + session.InputCredit + 1e-5f) break;
                 if (!session.InputQueue.TryDequeue(out var input)) break;
                 processedInputs++;
                 session.LastProcessedSequenceId = input.SequenceId;
-                session.InputBudget = MathF.Max(0f, session.InputBudget - stepDt);
+                // The tick's own time first; what is left comes out of time the server dropped.
+                float fromBudget = MathF.Min(session.InputBudget, stepDt);
+                session.InputBudget -= fromBudget;
+                session.InputCredit = MathF.Max(0f, session.InputCredit - (stepDt - fromBudget));
 
                 // Dead or frozen: the input is still acknowledged, so the client is not left waiting,
                 // but it moves nothing.
@@ -236,6 +239,9 @@ public static class MovementSystem
                 if (OnFoot.ContactOf(e.Id, material.Material, step) is { } contact) contacts.Add(contact);
                 if (OnFoot.SecondContactOf(e.Id, material.Material, step) is { } second) contacts.Add(second);
             }
+            // Dropped time is owed only to inputs that were waiting through it: kept, it would be a second of
+            // free movement to spend later.
+            if (session.InputQueue.IsEmpty) session.InputCredit = 0f;
         });
     }
 

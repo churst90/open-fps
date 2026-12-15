@@ -225,6 +225,9 @@ public sealed class CrossingSystem
         return false;
     }
 
+    /// <summary>OPENFPS_TRACE_CROSSING, read once and not per crossing per tick.</summary>
+    private static readonly string? TraceCrossing = System.Environment.GetEnvironmentVariable("OPENFPS_TRACE_CROSSING");
+
     public void Update(string mapId, World world, float dt)
     {
         foreach (var c in _crossings)
@@ -258,7 +261,7 @@ public sealed class CrossingSystem
 
             // Once a second, for a crossing named by a substring: OPENFPS_TRACE_CROSSING=Southgate.
             // Tells a crossing that never closes from a bell that never reaches the client.
-            if (System.Environment.GetEnvironmentVariable("OPENFPS_TRACE_CROSSING") is { } tr
+            if (TraceCrossing is { } tr
                 && c.Name.Contains(tr, StringComparison.OrdinalIgnoreCase))
             {
                 c.TraceAt += dt;

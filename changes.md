@@ -1,6 +1,20 @@
 # Changes
 
 ## 2026-12-14
+- **The server keeps up, and turning no longer lags behind the keys (2026-12-14, server, docs/SERVER_PLAN.md batch 1).** Cody's
+  server logged 3,996 "fell behind" lines in the day, and from 20:20 Cody's input queue stood full for minutes (496 inputs dropped):
+  about two seconds of turning and walking behind the keys. The two were one fault. Each tick grants a player one tick of input time
+  (the speed-hack guard), so a dropped tick was input time never paid for; the queue grew by every drop and never drained, and when
+  full it dropped the newest input. Now the time the loop drops is credited to every player (up to a second, forgotten once their
+  queue is empty), a full queue drops its oldest input, and an input older than one already queued is refused. A pass catches up at
+  most three ticks instead of six, reads the network between them and sends the world once, after the last; six back to back, each
+  with a full broadcast, fed the next overrun. run-server.sh builds Release (OPENFPS_CONFIG=Debug for a debugger): Cody's server
+  ran Debug. Log lines are written by a thread of their own, not the tick (the console blocks while a terminal or screen reader reads
+  it), and "fell behind" is said once in ten seconds with its total. Three trace settings were read from the environment per vehicle
+  or crossing per tick; now once. A crash exits 1 (so a service manager restarts it) and the orderly shutdown, which stores the
+  players, runs whatever ended the loop. Players are stored every five minutes while they play, the longest unsaved first and one a
+  second at most, their things left in their hands (a rider is stored where they got in). Wire hash d66ff904e3cb and door
+  fingerprint 90de782fe5a3 do not move.
 - **Night: faces turned from every lamp are lit by the ground's bounce (2026-12-14, graphics).** Cody's capture had a city bus beside
   the parking garage whose near side read olive-brown, darker than the asphalt. Measured: the side faces away from the only lamp near
   it, no drawn or culled lamp lights it (the 16-lamp cap is not the cause: 64 drawn lamps change it by one grey level), and the cube's
