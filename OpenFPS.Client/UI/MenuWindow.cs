@@ -30,6 +30,15 @@ public sealed class MenuWindow : Form
 
     private sealed record PendingLogin(string Address, string User, string Pass, bool Remember);
 
+    // The last connect attempt, whether or not it came from the login form, so a refusal that needs a
+    // new password can open the Change Password dialog for it.
+    private string _attemptAddress = "", _attemptUser = "", _attemptPass = "", _attemptServerName = "";
+
+    private Form? _changeForm;
+    private TextBox? _changeStatus;
+    private bool _changeBusy;
+    private string _changeAddress = "", _changeUser = "", _changeNewPassword = "";
+
     public MenuWindow(NvdaSpeechOutput speech, ClientSettings settings, MenuServices services)
     {
         _speech = speech;
@@ -97,10 +106,14 @@ public sealed class MenuWindow : Form
 
     private void ConnectTo(SavedServer server)
     {
+        _attemptAddress = $"{server.Host}:{server.Port}";
+        _attemptUser = server.Username;
+        _attemptPass = server.Password;
+        _attemptServerName = server.Name;
         if (CanConnectAtOnce(server))
         {
             _pending = null;   // already saved: nothing to remember afterwards
-            _services.Connect($"{server.Host}:{server.Port}", server.Username, server.Password, false, server.Name);
+            _services.Connect(_attemptAddress, _attemptUser, _attemptPass, false, server.Name);
             return;
         }
         ShowLoginForm(server);
@@ -137,9 +150,13 @@ public sealed class MenuWindow : Form
         void Submit(bool register)
         {
             _pending = new PendingLogin(server.Text.Trim(), user.Text.Trim(), pass.Text, remember.Checked);
+            _attemptAddress = _pending.Address;
+            _attemptUser = _pending.User;
+            _attemptPass = _pending.Pass;
+            _attemptServerName = saved != null && _pending.Address == $"{saved.Host}:{saved.Port}" ? saved.Name : "";
             status.Text = register ? "Creating the account..." : "Connecting...";
             _services.Connect(_pending.Address, _pending.User, _pending.Pass, register,
-                saved != null && _pending.Address == $"{saved.Host}:{saved.Port}" ? saved.Name : null);
+                _attemptServerName.Length > 0 ? _attemptServerName : null);
         }
         var connect = MenuButton("Connect", () => Submit(register: false));
         var create = MenuButton("Create account", () => Submit(register: true));
@@ -203,6 +220,91 @@ public sealed class MenuWindow : Form
         if (_loginStatus is { IsDisposed: false }) _loginStatus.Text = "Cancelled.";
     }
 
+    /// <summary>A login refused because a one-time password needs a new one: open the Change Password
+    /// dialog for the attempt that was just refused.</summary>
+    public void ShowNewPasswordPrompt()
+    {
+        if (_attemptAddress.Length == 0) return;
+        ShowChangePasswordDialog(_loginForm ?? _serversForm ?? this, _attemptAddress, _attemptUser, _attemptPass, _attemptServerName);
+    }
+
+    /// <summary>
+    /// The Change Password dialog, shared by Saved Servers and a login that needs a new password. It
+    /// connects, changes the password, says the result and disconnects; on success a remembered password
+    /// for that server is updated and the dialog closes.
+    /// </summary>
+    private void ShowChangePasswordDialog(Form? owner, string address, string user, string currentPassword, string? serverName)
+    {
+        if (_changeForm is { IsDisposed: false }) { _changeForm.Activate(); return; }
+        var form = Dialog("Change Password", 460, 430);
+        var layout = Column();
+        var status = Field(layout, "Status", "No messages.", readOnly: true);
+        var current = Field(layout, "Current password or one-time password", currentPassword, password: true);
+        var newPass = Field(layout, "New password, at least 8 characters", "", password: true);
+        var again = Field(layout, "New password again", "", password: true);
+
+        void Submit()
+        {
+            if (_changeBusy) return;
+            if (newPass.Text != again.Text)
+            {
+                const string mismatch = "The two new passwords do not match. Type the new password again.";
+                status.Text = mismatch;
+                if (_speech.ScreenReaderRunning) status.Focus();
+                else { _speech.Speak(mismatch, true); again.Focus(); }
+                return;
+            }
+            _changeBusy = true;
+            _changeAddress = address;
+            _changeUser = user;
+            _changeNewPassword = newPass.Text;
+            status.Text = "Connecting...";
+            _services.ChangePassword(address, user, current.Text, newPass.Text, serverName);
+        }
+        var change = MenuButton("Change password", Submit);
+        var cancel = MenuButton("Cancel", () => form.Close());
+        layout.Controls.Add(change);
+        layout.Controls.Add(cancel);
+        form.AcceptButton = change;
+        form.CancelButton = cancel;
+        form.Controls.Add(layout);
+        _changeForm = form;
+        _changeStatus = status;
+        form.FormClosed += (_, _) =>
+        {
+            if (ReferenceEquals(_changeForm, form)) { _changeForm = null; _changeStatus = null; }
+            _changeBusy = false;
+        };
+        form.Shown += (_, _) =>
+        {
+            current.Focus();
+            if (currentPassword.Length > 0) current.SelectAll();
+            if (!_speech.ScreenReaderRunning)
+            {
+                string where = string.IsNullOrWhiteSpace(serverName) ? address : serverName;
+                _speech.Speak($"Change password for {user} on {where}. Current password or one-time password.", true);
+            }
+        };
+        form.ShowDialog(owner ?? this);
+    }
+
+    /// <summary>A password change outcome. On success the remembered password is updated and the dialog
+    /// closes; on failure the reason stays in the status field and is focused for a screen reader.</summary>
+    public void ReportPasswordChangeOutcome(bool success, string message)
+    {
+        if (_changeForm is not { IsDisposed: false }) return;
+        _changeBusy = false;
+        if (success)
+        {
+            _settings.UpdateRememberedPassword(_changeAddress, _changeUser, _changeNewPassword);
+            _changeForm.DialogResult = DialogResult.OK;
+            _changeForm.Close();
+            return;
+        }
+        if (_changeStatus != null) _changeStatus.Text = message;
+        if (_speech.ScreenReaderRunning) _changeStatus?.Focus();
+    }
+
     /// <summary>A server logged in to by hand is remembered, so Connect can go straight back.</summary>
     private void RememberServer(PendingLogin login) => _settings.Remember(login.Address, login.User, login.Pass, login.Remember);
 
@@ -210,7 +312,7 @@ public sealed class MenuWindow : Form
 
     private void ShowServers()
     {
-        var form = Dialog("Saved Servers", 520, 440);
+        var form = Dialog("Saved Servers", 520, 480);
         var layout = Column();
         layout.Controls.Add(new Label { Text = "Servers", AutoSize = true });
         var list = new ListBox { Width = 480, Height = 160, AccessibleName = "Servers", IntegralHeight = false };
@@ -260,6 +362,8 @@ public sealed class MenuWindow : Form
             Refill();
             _speech.Speak($"Removed {s.Name}.", true);
         })));
+        layout.Controls.Add(MenuButton("Change password", () => Need(s =>
+            ShowChangePasswordDialog(form, $"{s.Host}:{s.Port}", s.Username, s.Password, s.Name))));
         var close = MenuButton("Close", () => form.Close());
         layout.Controls.Add(close);
         // Enter on the list connects to the server under the cursor.
@@ -532,6 +636,8 @@ public sealed class MenuServices
 {
     /// <summary>Address, username, password, whether to create the account, and the saved server's name or null.</summary>
     public required Action<string, string, string, bool, string?> Connect { get; init; }
+    /// <summary>Address, username, current password, new password, and the saved server's name or null.</summary>
+    public required Action<string, string, string, string, string?> ChangePassword { get; init; }
     public required Action<UiCue> Cue { get; init; }
     public required Func<IReadOnlyList<string>> OutputDevices { get; init; }
     public required Func<IReadOnlyList<string>> InputDevices { get; init; }

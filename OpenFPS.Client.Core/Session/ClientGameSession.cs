@@ -996,10 +996,16 @@ public sealed partial class ClientGameSession : IDisposable
 
     public void HandleMessage(IMessage msg)
     {
+        if (_link == LinkState.ChangingPassword && msg is not (LoginResponse or ChangePasswordResponse)) return;
         switch (msg)
         {
             case LoginResponse login:
                 if (AnswerWasCancelled()) break;
+                if (_link == LinkState.ChangingPassword)
+                {
+                    HandlePasswordChangeLogin(login);
+                    break;
+                }
                 if (login.Success)
                 {
                     _role = login.Role;
@@ -1013,7 +1019,12 @@ public sealed partial class ClientGameSession : IDisposable
                     _speech.Speak($"Login failed. {login.Message}", interrupt: true);
                     NoteLoginRejected();
                     LoginFailed?.Invoke(login.Message);
+                    if (login.NewPasswordNeeded) NewPasswordNeeded?.Invoke();
                 }
+                break;
+
+            case ChangePasswordResponse changed:
+                HandleChangePasswordResponse(changed);
                 break;
 
             case RegisterResponse reg:

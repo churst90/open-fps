@@ -31,6 +31,7 @@ internal static partial class GtkClientProgram
     private static string _pendingUser = "";
     private static string _pendingPass = "";
     private static string _pendingAddress = "";
+    private static string _pendingServerName = "";
     private static bool _pendingRemember;
 
     // The connect form stays up until the server has answered: closed on the button press, the main
@@ -148,6 +149,11 @@ internal static partial class GtkClientProgram
             CloseServersWindow();
         });
         _session.LoginFailed += reason => OnLoginOutcome($"Login failed. {reason}", success: false);
+        _session.NewPasswordNeeded += () => OnUi(() =>
+        {
+            Window? parent = _loginDialog ?? _serversWindow;
+            ShowChangePasswordPrompt(parent, _pendingAddress, _pendingUser, _pendingPass, _pendingServerName);
+        });
         // Connecting, or creating the account, failed: already spoken; the form keeps the reason.
         _session.ConnectFailed += reason => OnLoginOutcome(reason, success: false);
         // Escape while connecting: said; focus stays where it was, so the form only shows it.
@@ -410,10 +416,10 @@ internal static partial class GtkClientProgram
             _pendingUser = user.GetText().Trim();
             _pendingPass = pass.GetText();
             _pendingRemember = remember.GetActive();
+            _pendingServerName = saved != null && _pendingAddress == $"{saved.Host}:{saved.Port}" ? saved.Name : "";
             _loginStatusText = register ? "Creating the account..." : "Connecting...";
             _loginStatus?.SetText(_loginStatusText);
-            _session.Connect(_pendingAddress, _pendingUser, _pendingPass, register,
-                saved != null && _pendingAddress == $"{saved.Host}:{saved.Port}" ? saved.Name : null);
+            _session.Connect(_pendingAddress, _pendingUser, _pendingPass, register, _pendingServerName.Length > 0 ? _pendingServerName : null);
         }
         if (register)
             box.Append(MenuButton("Create account", () => Submit(register: true)));

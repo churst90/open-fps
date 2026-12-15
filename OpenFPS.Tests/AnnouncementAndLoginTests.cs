@@ -144,6 +144,27 @@ public class AnnouncementAndLoginTests
     }
 
     [Fact]
+    public void ALoginThatNeedsANewPasswordIsRaisedToTheHead()
+    {
+        var (session, speech, _) = NewSession();
+        string? raised = null;
+        bool needed = false;
+        session.LoginFailed += reason => raised = reason;
+        session.NewPasswordNeeded += () => needed = true;
+
+        session.HandleMessage(new LoginResponse
+        {
+            Success = false,
+            Message = AuthService.NewPasswordNeededMessage,
+            NewPasswordNeeded = true
+        });
+
+        Assert.True(needed);
+        Assert.Equal(AuthService.NewPasswordNeededMessage, raised);
+        Assert.True(speech.Said("A new password is needed"));
+    }
+
+    [Fact]
     public void AnAcceptedLoginRaisesSuccessWithTheUsernameTheServerAccepted()
     {
         var (session, speech, shell) = NewSession();

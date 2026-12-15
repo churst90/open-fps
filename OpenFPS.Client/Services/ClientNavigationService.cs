@@ -52,6 +52,14 @@ public sealed class ClientNavigationService : ApplicationContext
     public void ReportLoginOutcome(string message, bool success) =>
         EnqueueUIAction(() => Menu?.ReportLoginOutcome(message, success));
 
+    /// <summary>Passes a password change outcome to the menu's change dialog, if one is open.</summary>
+    public void ReportPasswordChangeOutcome(bool success, string message) =>
+        EnqueueUIAction(() => Menu?.ReportPasswordChangeOutcome(success, message));
+
+    /// <summary>A login was refused until a one-time password gets a new password: open the dialog.</summary>
+    public void ReportNewPasswordNeeded() =>
+        EnqueueUIAction(() => Menu?.ShowNewPasswordPrompt());
+
     public void ShowMenu() => EnqueueUIAction(() =>
     {
         if (_menu == null || _menu.IsDisposed)
