@@ -1248,6 +1248,7 @@ public class GameServer
             if (tick % TickRate == 0)  // once per second
             {
                 Autosave(DateTime.UtcNow);
+                _userRepo.BackupIfDue(DateTime.UtcNow);
                 BroadcastEnvironment();
                 CloseConnectionsThatNeverLoggedIn();
                 UpdatePresenceForAll(DateTime.UtcNow);

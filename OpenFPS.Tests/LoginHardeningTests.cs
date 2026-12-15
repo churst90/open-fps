@@ -394,10 +394,89 @@ public class LoginHardeningTests : IDisposable
             Assert.Equal(2L, (long)cmd.ExecuteScalar()!);
         }
 
-        // A second start finds nothing to do and makes no second copy.
+        // The upgraded database is version 1 and in WAL mode; a second start finds nothing to do.
         SqliteConnection.ClearAllPools();
+        using (var check = new SqliteConnection($"Data Source={path};Mode=ReadOnly"))
+        {
+            check.Open();
+            using var mode = check.CreateCommand();
+            mode.CommandText = "PRAGMA journal_mode;";
+            Assert.Equal("wal", Convert.ToString(mode.ExecuteScalar()));
+            using var version = check.CreateCommand();
+            version.CommandText = "PRAGMA user_version;";
+            Assert.Equal(SqliteUserRepository.CurrentSchemaVersion, Convert.ToInt32(version.ExecuteScalar()));
+        }
         _ = Repo("old.db");
         Assert.Single(Directory.GetFiles(_dir, "old.db.before-*"));
+    }
+
+    [Fact]
+    public void TheAccountsDatabaseIsInWalModeAndCarriesItsSchemaVersion()
+    {
+        string path = Path.Combine(_dir, "fresh.db");
+        _ = new SqliteUserRepository(Db("fresh.db"), workFactor: 4);
+
+        using var conn = new SqliteConnection($"Data Source={path};Mode=ReadOnly");
+        conn.Open();
+        using var mode = conn.CreateCommand();
+        mode.CommandText = "PRAGMA journal_mode;";
+        Assert.Equal("wal", Convert.ToString(mode.ExecuteScalar()));
+        using var version = conn.CreateCommand();
+        version.CommandText = "PRAGMA user_version;";
+        Assert.Equal(SqliteUserRepository.CurrentSchemaVersion, Convert.ToInt32(version.ExecuteScalar()));
+    }
+
+    [Fact]
+    public void AnUnversionedDatabaseIsBroughtToTheFirstVersion()
+    {
+        string path = Path.Combine(_dir, "unversioned.db");
+        using (var conn = new SqliteConnection($"Data Source={path}"))
+        {
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "CREATE TABLE \"Users\" (\"Username\" TEXT PRIMARY KEY, \"PasswordHash\" TEXT NOT NULL, \"Role\" TEXT NOT NULL);";
+            cmd.ExecuteNonQuery();
+        }
+        SqliteConnection.ClearAllPools();
+
+        _ = new SqliteUserRepository(Db("unversioned.db"), workFactor: 4);
+
+        using var check = new SqliteConnection($"Data Source={path};Mode=ReadOnly");
+        check.Open();
+        using var version = check.CreateCommand();
+        version.CommandText = "PRAGMA user_version;";
+        Assert.Equal(SqliteUserRepository.CurrentSchemaVersion, Convert.ToInt32(version.ExecuteScalar()));
+        using var money = check.CreateCommand();
+        money.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'MoneyAccounts';";
+        Assert.Equal(1L, (long)money.ExecuteScalar()!);
+    }
+
+    [Fact]
+    public void TheDailyCopyIsMadeAtStartOnceAndSevenAreKept()
+    {
+        var day = new DateTime(2026, 9, 1, 12, 0, 0, DateTimeKind.Utc);
+        string path = Path.Combine(_dir, "daily.db");
+        var repo = new SqliteUserRepository(Db("daily.db"), workFactor: 4, utcNow: () => day);
+        Assert.True(File.Exists(path + ".backup-20260901"));
+        Assert.Empty(Directory.GetFiles(_dir, "daily.db.backup-*.tmp"));
+
+        // A second start on the same day keeps the copy it already has.
+        Assert.True(repo.AddUser("later", "correct horse", UserRole.Player));
+        SqliteConnection.ClearAllPools();
+        _ = new SqliteUserRepository(Db("daily.db"), workFactor: 4, utcNow: () => day);
+        Assert.Single(Directory.GetFiles(_dir, "daily.db.backup-20260901"));
+
+        for (int i = 1; i <= 9; i++) repo.BackupIfDue(day.AddDays(i));
+        var backups = Directory.GetFiles(_dir, "daily.db.backup-*").OrderBy(f => f, StringComparer.Ordinal).ToList();
+        Assert.Equal(SqliteUserRepository.DailyBackupsKept, backups.Count);
+        Assert.EndsWith("daily.db.backup-20260910", backups[^1]);
+        Assert.EndsWith("daily.db.backup-20260904", backups[0]);
+
+        using var backup = new SqliteConnection($"Data Source={backups[^1]};Mode=ReadOnly");
+        backup.Open();
+        using var count = backup.CreateCommand();
+        count.CommandText = "SELECT COUNT(*) FROM \"Users\" WHERE \"Username\" = 'later';";
+        Assert.Equal(1L, (long)count.ExecuteScalar()!);
     }
 
     [Fact]

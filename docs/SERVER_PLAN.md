@@ -80,3 +80,6 @@ Measure first: a Release server on the city with test players (the other session
 - The text gateway: idle connections timed out; listening on the machine itself unless told.
 - Log size kept; a health line (players, tick time, drops) every minute.
 - Program.cs (2,700 lines) split into the tick's stages.
+
+Done 2026-12-15 (changes.md): the accounts database is in WAL mode, carries schema version 1 in `user_version` (with the
+step from no version to 1) and writes a consistent daily copy with SQLite's backup call, seven kept beside it.

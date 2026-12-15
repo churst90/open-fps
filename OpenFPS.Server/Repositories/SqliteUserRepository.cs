@@ -3,6 +3,9 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using OpenFPS.Common.Components;
 using Serilog;
+using System.Data;
+using System.Data.Common;
+using System.Globalization;
 
 namespace OpenFPS.Server.Repositories;
 
@@ -17,29 +20,86 @@ public class SqliteUserRepository : IUserRepository
 {
     /// <summary>The bcrypt cost for new and upgraded hashes. Each step doubles the time.</summary>
     public const int DefaultWorkFactor = 12;
+    /// <summary>The current schema version kept in SQLite's user_version. Version 1 is the accounts and money tables.</summary>
+    public const int CurrentSchemaVersion = 1;
+    /// <summary>Daily copies kept beside the database, named db.backup-YYYYMMDD.</summary>
+    public const int DailyBackupsKept = 7;
 
     private readonly DbContextOptions<AppDbContext> _options;
     private readonly string _dummyHash;
+    private readonly string? _databaseFile;
+    private readonly Func<DateTime> _utcNow;
+    private readonly object _backupLock = new();
+    private DateTime _backupDay = DateTime.MinValue;
 
     public int WorkFactor { get; }
 
-    public SqliteUserRepository(DbContextOptions<AppDbContext> options, int workFactor = DefaultWorkFactor)
+    public SqliteUserRepository(DbContextOptions<AppDbContext> options, int workFactor = DefaultWorkFactor,
+                                Func<DateTime>? utcNow = null)
     {
         _options = options;
+        _utcNow = utcNow ?? (() => DateTime.UtcNow);
         WorkFactor = workFactor;
+        _databaseFile = DatabaseFile(options);
         // Checked against when the name is unknown, so a refusal costs the same either way.
         _dummyHash = BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString("N"), WorkFactor);
         EnsureDatabaseCreated();
         EnsureAdminSeed();
         EnsureOwner();
+        BackupIfDue(_utcNow());
+    }
+
+    private static string? DatabaseFile(DbContextOptions<AppDbContext> options)
+    {
+        using var ctx = new AppDbContext(options);
+        string dataSource = new SqliteConnectionStringBuilder(ctx.Database.GetDbConnection().ConnectionString).DataSource;
+        if (string.IsNullOrEmpty(dataSource) || dataSource == ":memory:") return null;
+        return Path.GetFullPath(dataSource);
     }
 
     private void EnsureDatabaseCreated()
     {
         using var ctx = CreateContext();
         ctx.Database.EnsureCreated();
-        UpgradeSchema(ctx);
-        Log.Information("UserRepository: SQLite database ready.");
+        var conn = ctx.Database.GetDbConnection();
+        bool opened = false;
+        if (conn.State != ConnectionState.Open) { conn.Open(); opened = true; }
+        string journal;
+        try
+        {
+            journal = EnableWal(conn);
+            UpgradeSchema(conn);
+        }
+        finally
+        {
+            if (opened) conn.Close();
+        }
+        Log.Information("UserRepository: SQLite database ready (journal {Journal}, schema version {Version}).",
+                        journal, CurrentSchemaVersion);
+    }
+
+    private static string EnableWal(DbConnection conn)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "PRAGMA journal_mode=WAL;";
+        string mode = Convert.ToString(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) ?? "";
+        if (!mode.Equals("wal", StringComparison.OrdinalIgnoreCase))
+            Log.Warning("UserRepository: SQLite did not accept WAL mode; journal mode is {Mode}.", mode);
+        return mode;
+    }
+
+    private static int ReadSchemaVersion(DbConnection conn)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "PRAGMA user_version;";
+        return Convert.ToInt32(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    private static void SetSchemaVersion(DbConnection conn, int version)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = $"PRAGMA user_version = {version};";
+        cmd.ExecuteNonQuery();
     }
 
     /// <summary>The columns added after the first release, typed as EF Core would create them, so an
@@ -64,29 +124,43 @@ public class SqliteUserRepository : IUserRepository
     };
 
     /// <summary>
-    /// Adds the missing columns to a database an older server made: EnsureCreated never touches one
-    /// that exists. ALTER TABLE keeps every row, and the file is first copied beside itself
-    /// (openfps.db.before-YYYYMMDD-HHMMSS) so a bad upgrade can be undone by hand.
+    /// Brings a database made by any earlier server up to <see cref="CurrentSchemaVersion"/>, one
+    /// version at a time. EnsureCreated never touches a database that exists, so version 1 adds the
+    /// missing columns and money tables without losing a row, after copying the file beside itself
+    /// (openfps.db.before-YYYYMMDD-HHMMSS) so a bad upgrade can be undone by hand. A database that
+    /// already has version 1 is left alone.
     /// </summary>
-    private static void UpgradeSchema(AppDbContext ctx)
+    private static void UpgradeSchema(DbConnection conn)
     {
-        var conn = ctx.Database.GetDbConnection();
-        bool opened = false;
-        if (conn.State != System.Data.ConnectionState.Open) { conn.Open(); opened = true; }
-        try
+        int version = ReadSchemaVersion(conn);
+        if (version > CurrentSchemaVersion)
+            throw new InvalidOperationException(
+                $"The accounts database is schema version {version}, newer than this server's {CurrentSchemaVersion}. Use a newer server or restore a backup.");
+        while (version < CurrentSchemaVersion)
         {
-            var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            using (var cmd = conn.CreateCommand())
+            switch (version)
             {
-                cmd.CommandText = "PRAGMA table_info(\"Users\");";
-                using var reader = cmd.ExecuteReader();
-                while (reader.Read()) existing.Add(reader.GetString(1));
+                case 0: MigrateToFirstVersion(conn); break;
+                default: throw new InvalidOperationException($"No upgrade step from accounts schema version {version}.");
             }
+            version = ReadSchemaVersion(conn);
+        }
+    }
 
-            var missing = AddedColumns.Where(c => !existing.Contains(c.Column)).ToList();
-            bool missingMoney = MoneySchema.Missing(conn);
-            if (missing.Count == 0 && !missingMoney) return;
+    private static void MigrateToFirstVersion(DbConnection conn)
+    {
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = "PRAGMA table_info(\"Users\");";
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read()) existing.Add(reader.GetString(1));
+        }
 
+        var missing = AddedColumns.Where(c => !existing.Contains(c.Column)).ToList();
+        bool missingMoney = MoneySchema.Missing(conn);
+        if (missing.Count > 0 || missingMoney)
+        {
             string file = new SqliteConnectionStringBuilder(conn.ConnectionString).DataSource;
             if (!string.IsNullOrEmpty(file) && file != ":memory:" && File.Exists(file))
             {
@@ -112,10 +186,64 @@ public class SqliteUserRepository : IUserRepository
                 Log.Information("UserRepository: made the money ledger's tables.");
             }
         }
-        finally
+        SetSchemaVersion(conn, 1);
+        Log.Information("UserRepository: accounts schema version 0 to 1.");
+    }
+
+    /// <summary>
+    /// Writes a consistent copy of the database through SQLite's backup API, once per UTC day and
+    /// at start if today's copy is missing. Seven dated copies (openfps.db.backup-YYYYMMDD) are kept;
+    /// the copy is made to a temporary name and renamed so a crash cannot leave a half-written backup.
+    /// </summary>
+    public void BackupIfDue(DateTime utcNow)
+    {
+        if (_databaseFile == null) return;
+        string day = utcNow.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+        lock (_backupLock)
         {
-            if (opened) conn.Close();
+            if (_backupDay == utcNow.Date && File.Exists($"{_databaseFile}.backup-{day}")) return;
+            _backupDay = utcNow.Date;
+            if (!File.Exists(_databaseFile)) return;
+            string backup = $"{_databaseFile}.backup-{day}";
+            if (File.Exists(backup)) { PruneDailyBackups(); return; }
+            string temp = backup + ".tmp";
+            try
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+                using (var source = new SqliteConnection($"Data Source={_databaseFile}"))
+                {
+                    source.Open();
+                    using var destination = new SqliteConnection($"Data Source={temp}");
+                    destination.Open();
+                    source.BackupDatabase(destination);
+                }
+                File.Move(temp, backup, overwrite: true);
+                PruneDailyBackups();
+                Log.Information("UserRepository: daily accounts database backup written to {Backup}; {Keep} kept.",
+                                backup, DailyBackupsKept);
+            }
+            catch (Exception ex)
+            {
+                try { if (File.Exists(temp)) File.Delete(temp); } catch { }
+                Log.Error(ex, "UserRepository: could not write the daily accounts database backup {Backup}.", backup);
+            }
         }
+    }
+
+    private void PruneDailyBackups()
+    {
+        if (_databaseFile == null) return;
+        string dir = Path.GetDirectoryName(_databaseFile) ?? ".";
+        string prefix = Path.GetFileName(_databaseFile) + ".backup-";
+        var backups = Directory.GetFiles(dir, prefix + "*")
+            .Where(f =>
+            {
+                string tail = Path.GetFileName(f)[prefix.Length..];
+                return tail.Length == 8 && tail.All(char.IsAsciiDigit);
+            })
+            .OrderBy(f => f, StringComparer.Ordinal).ToList();
+        for (int i = 0; i < backups.Count - DailyBackupsKept; i++)
+            try { File.Delete(backups[i]); } catch (Exception ex) { Log.Warning(ex, "UserRepository: could not remove old backup {Backup}.", backups[i]); }
     }
 
     /// <summary>

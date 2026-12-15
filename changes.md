@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-15
+- **The accounts database is in WAL mode, versioned, and copied daily (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").**
+  `SqliteUserRepository` sets SQLite's `journal_mode=WAL` at startup and keeps the schema version in `PRAGMA user_version`:
+  version 1 is the current Users columns and money tables, and a database with no version is brought through that first
+  step (with the existing `.before-` copy kept before any change); a database newer than the server refuses to start. A
+  consistent copy of the database is written with SQLite's own `BackupDatabase` call once per UTC day and at startup if
+  today's copy is missing, to `openfps.db.backup-YYYYMMDD` beside it; the last seven are kept, written through a `.tmp`
+  name and renamed. Tests cover fresh WAL/version, the none-to-1 upgrade, same-day single copy, seven kept and the backup's
+  contents. Wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
 - **The night's key darkens the picture instead of brightening it (2026-12-15, graphics, night-look).** Cody's hour-0
   capture from an underpass drew the street like a sunny day. `Photometer.AppliedEv100` folded Krawczyk's key in as
   log2(key / 0.18), which lowered the EV100 in the dark, and Filament's exposure is 1 / (1.2 x 2^EV100)
