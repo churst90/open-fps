@@ -1470,6 +1470,34 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     // Taken off only once the key is off, so a running engine is as it was.
     private float _blockSlow, _restMix;
 
+    /// <summary>Samples in a row for which an engine that is off, stopped and standing still wrote nothing audible.</summary>
+    private long _quietSamples;
+    /// <summary>Seconds of inaudible output, engine off and car still, before synthesis stops (zeros are written instead).</summary>
+    private const float DormantAfterSeconds = 1f;
+    /// <summary>Below this, dBFS, a block is silence: the off engine's own floor is -106 to -115.</summary>
+    private const float DormantBelowDb = -90f;
+    /// <summary>Whether this voice is skipping synthesis, for the census.</summary>
+    public bool IsDormant => Volatile.Read(ref _dormant);
+    private bool _dormant;
+
+    /// <summary>
+    /// Whether the engine is off, stopped, the car still, nothing striking, and the last second silent: then
+    /// the block is zeros and nothing is integrated. Any input that could make a sound (running, speed, a strike,
+    /// the starter, a lab override) ends it at the next block, from state that had already decayed to rest.
+    /// </summary>
+    private bool Dormant(float envTarget)
+    {
+        bool still = !Running && !Engine.Starter && Engine.Rpm < 1f
+            && MathF.Abs(TargetSpeed) < 0.01f && MathF.Abs(_speedSmooth) < 0.01f && MathF.Abs(Driveline.Speed) < 0.01f
+            && !_strikes.Busy && _cabinDirty == 0 && float.IsNaN(ThrottleOverride) && TapsOverride == null
+            && !LabAlignProbe && !Interior && MathF.Abs(_envelope - envTarget) < 1e-6f
+            && Volatile.Read(ref _lastOutputDb) < DormantBelowDb;
+        if (!still) { _quietSamples = 0; Volatile.Write(ref _dormant, false); return false; }
+        bool on = _quietSamples >= DormantAfterSeconds * SampleRate;
+        Volatile.Write(ref _dormant, on);
+        return on;
+    }
+
     /// <summary>Integrates <paramref name="count"/> samples of engine into the rings. Producer thread.</summary>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void Synthesize(int count)
@@ -1487,6 +1515,22 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         int mask = _ring.Length - 1;
         long w = _written;
         bool inside = Interior;
+        // A car parked with its engine off writes -106 to -115 dBFS, which is nothing: do not integrate it.
+        if (Dormant(envTarget))
+        {
+            // The cabin's rings are read with a lead and are shorter than the main one: silence them too, or a car once
+            // sat in would play back its last running second from them.
+            var quietCabin = Volatile.Read(ref _cabinRings);
+            for (int i = 0; i < count; i++, w++)
+            {
+                _ring[(int)(w & mask)] = 0f; _front[(int)(w & mask)] = 0f;
+                if (quietCabin != null) foreach (var r in quietCabin) r[(int)(w & (r.Length - 1))] = 0f;
+            }
+            Volatile.Write(ref _written, w);
+            if (envTarget <= 0f && Volatile.Read(ref _silentFrom) < 0) Volatile.Write(ref _silentFrom, _written);
+            else if (envTarget > 0f && Volatile.Read(ref _silentFrom) >= 0) Volatile.Write(ref _silentFrom, -1);
+            return;
+        }
         var cabinRings = _cabinLayout != null ? Volatile.Read(ref _cabinRings) : null;
         // Inside, the sound comes through the floor: the outside geometry (which pipe is nearer, which
         // way the fan blows) does not apply.
@@ -1968,6 +2012,7 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         Volatile.Write(ref _written, w);
         _levelGain = liftTarget;
         if (count > 0) Volatile.Write(ref _lastOutputDb, 10f * MathF.Log10((float)(outSum / count) + 1e-12f));
+        _quietSamples += count;
         // The tyres' share of the pressure, for the ground reflection (GroundReflection.NearGroundShare),
         // over about half a second.
         if (blockSum > 1e-12)

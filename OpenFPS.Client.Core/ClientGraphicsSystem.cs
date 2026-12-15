@@ -272,7 +272,18 @@ public sealed class ClientGraphicsSystem
     public const double WetWaterSeconds = 5.0;
 
     /// <summary>Runs heavy work off the render thread: a niced thread in the game, in place in a test.</summary>
-    public Action<Action> Runner { get; init; } = work => OpenFPS.Native.Platform.BackgroundPriority.RunOnPool("Sky", work);
+    public Action<Action> Runner { get; init; } = DefaultRunner;
+    private static void DefaultRunner(Action work) => OpenFPS.Native.Platform.BackgroundPriority.RunOnPool("Sky", work);
+
+    /// <summary>
+    /// Hands work to <see cref="Runner"/>; on the default pool it is counted under its own name, so the census of the
+    /// work pool says which of the sky's requests is the cost (they were all "Sky").
+    /// </summary>
+    private void Spawn(string name, Action work)
+    {
+        if (Runner == (Action<Action>)DefaultRunner) OpenFPS.Native.Platform.BackgroundPriority.RunOnPool(name, work);
+        else Runner(work);
+    }
 
     /// <summary>The twilight bands' sun heights, from Astronomy's own constants: civil, nautical, astronomical.</summary>
     public static readonly ClearSky.Twilight Bands = new(Sun.CivilAltitude, Sun.NauticalAltitude, Sun.AstronomicalAltitude);
@@ -502,7 +513,7 @@ public sealed class ClientGraphicsSystem
         // A new map keeps none of the last one's marks.
         _marks.Clear();
         if (roads == null) { Volatile.Write(ref _puddles, null); Volatile.Write(ref _soiling, null); return; }
-        Runner(() =>
+        Spawn("Sky roads", () =>
         {
             try
             {
@@ -561,7 +572,7 @@ public sealed class ClientGraphicsSystem
         _fallWorking = true;
         _fallOf = falling;
         _fallFocal = focal;
-        Runner(() =>
+        Spawn("Sky fall", () =>
         {
             try { Volatile.Write(ref _fall, RainFall.Build(falling, focal)); }
             catch (Exception) { }
@@ -590,7 +601,7 @@ public sealed class ClientGraphicsSystem
         _wetOf = (world, water, puddles, soiling);
         _wetAt = eye;
         _wetTime = now;
-        Runner(() =>
+        Spawn("Sky wet", () =>
         {
             try
             {
@@ -614,7 +625,7 @@ public sealed class ClientGraphicsSystem
         if (_lampsWorking || of == _lampsOf) return;
         _lampsWorking = true;
         _lampsOf = of;
-        Runner(() =>
+        Spawn("Sky lamps", () =>
         {
             try
             {
@@ -633,7 +644,7 @@ public sealed class ClientGraphicsSystem
         if (_firesWorking || of == _firesOf) return;
         _firesWorking = true;
         _firesOf = of;
-        Runner(() =>
+        Spawn("Sky fires", () =>
         {
             try { Volatile.Write(ref _fires, FireFlames.Gather(snapshot)); }
             catch (Exception) { }
@@ -668,7 +679,7 @@ public sealed class ClientGraphicsSystem
         _litTime = now;
         double ambient = AmbientLux(light);
         bool morning = hour < 12f;
-        Runner(() =>
+        Spawn("Sky lit", () =>
         {
             try
             {
@@ -892,7 +903,7 @@ public sealed class ClientGraphicsSystem
         _skySunTo = light.SunTo;
         _skyGlowMade = glow;
         Vector3 sun = light.SunTo;
-        Runner(() =>
+        Spawn("Sky cube", () =>
         {
             try
             {
@@ -924,7 +935,7 @@ public sealed class ClientGraphicsSystem
         _skyViewForward = forward;
         _skyViewTime = now;
         double skyLux = Volatile.Read(ref _sky)?.HorizontalLux ?? SkyFallbackLux(light);
-        Runner(() =>
+        Spawn("Sky view", () =>
         {
             try { Volatile.Write(ref _sight, SkyView.SightOf(world, eye, light, forward, skyLux)); }
             catch (Exception) { }
@@ -966,7 +977,7 @@ public sealed class ClientGraphicsSystem
         _skyMapTime = now;
         var daySky = Volatile.Read(ref _sky);
         var day = DaylightOf(light, daySky?.HorizontalLux ?? SkyFallbackLux(light), daySky?.HorizontalColour ?? default);
-        Runner(() =>
+        Spawn("Sky map", () =>
         {
             try
             {
@@ -1089,6 +1100,20 @@ public sealed class ClientGraphicsSystem
         return Sunlight.SkyHorizontalLux(elevation);
     }
 
+    private long _hookCarLights, _hookCounted;
+    private double _hookLogged;
+
+    /// <summary>
+    /// Where the per-frame hook's time went since this was last asked, mean ms a frame: the picture's update by part
+    /// (<see cref="WorldPicture.UpdateTimes"/>) and the car lights. For the client's frame line in the log.
+    /// </summary>
+    public string TakeHookParts()
+    {
+        double frames = Interlocked.Exchange(ref _hookCounted, 0);
+        double cars = Interlocked.Exchange(ref _hookCarLights, 0) * 1000.0 / Stopwatch.Frequency / Math.Max(1, frames);
+        return $"{_picture.Spent.Take(frames)}, car lights {cars:F2}";
+    }
+
     private void Draw(Scene scene)
     {
         double now = Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
@@ -1117,11 +1142,20 @@ public sealed class ClientGraphicsSystem
         var frame = Volatile.Read(ref _frame);
         if (frame != null)
         {
+            long h0 = Stopwatch.GetTimestamp();
             _glide.Arrive(frame, frame.Bodies, frame.Eye, now);
             float progress = _glide.Progress(now);
             _picture.Update(scene, frame.World, frame.Bodies, glide: _glide, progress: progress);
+            long h1 = Stopwatch.GetTimestamp();
             DrawCarLights(scene, (Pictures.Without & LightParts.Cars) != 0 ? Array.Empty<CarLights.Light>() : Carried(frame.CarLights, progress),
                           _carLights, knobs.CarBeamShadows);
+            _hookCarLights += Stopwatch.GetTimestamp() - h1;
+            _hookCounted++;
+            if (now - _hookLogged >= 10.0)
+            {
+                _hookLogged = now;
+                Serilog.Log.Information("Graphics: the hook, mean ms a frame: {Parts}; {Bodies} bod(ies) shown.", TakeHookParts(), frame.Bodies.Count);
+            }
         }
         if (Volatile.Read(ref _air) is { } air && Stopwatch.GetElapsedTime(_rippledAt).TotalSeconds >= RippleSeconds)
         {

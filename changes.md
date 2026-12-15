@@ -22,6 +22,21 @@
   under 2,000 a second, and other noise would not help them). Four tests: a long room's decay at 4.5 s, a dry room, a
   fall that ends inside the trace, and the first 2 s of noise unchanged. Wire hash and door fingerprint do not move
   (nothing in OpenFPS.Audio is in the wire library); the render changes as above.
+- **Parked cars with the engine off stop being synthesized; the sky jobs and the frame hook name themselves (2026-12-14, client
+  audio and graphics, frame-dips).** Cody's log (23:11-23:15) showed frame dips of 31-48 fps with the work pool at 10.9 cores,
+  7 of them "engine". The off, parked cars nearest the player (33-36 m) were still integrated every sample, at half rate
+  (Twin) or full (Outer), writing -106 to -115 dBFS, which is nothing. Now an engine that is off, stopped, with the car still,
+  nothing striking, no starter and a second of output under -90 dBFS writes zeros instead of synthesizing, and wakes at the
+  next block when any of those changes (the waveguides had already decayed to rest). Lab, city load under the same load with
+  tables ready: two dormant cars, engine job 4.22/3.86/3.15 cores against 4.22/3.86/3.33 in the same seconds before (a
+  smaller gain than the log suggests: the lab city has only two off cars near, Cody's had three at Twin; the rest of Cody's
+  7 cores is per-run wall time 2.6 times the lab's, 1.4 ms against 0.55 ms, which is contention, not work). A dormant car's
+  sound changes from -106 dBFS noise to digital silence; no audible sound changes. "Sky" was one name for ten requests; each
+  now has its own (Sky cube, view, map, lit, wet, fall, lamps, fires, roads) so the next pool line says which cost 1.37
+  cores. The frame line is followed by "Graphics: the hook, mean ms a frame" naming the part (world follow, pieces, wheels,
+  bodies, leaves, car lights); the lab with static bodies measures a 0.25 ms hook, so the 9 ms was something moving the
+  lab does not have, and the next log will say what. `--city-load` prints dormant counts. Wire hash and door fingerprint do
+  not move.
 - **Every room's reverb tail is its own again (2026-12-14, client audio).** Cody: "the reverb sounds identical no matter where I
   go". Since 2d93a883 (12-13) the traced tail was read straight off the simulator's handle, which hands results over in three
   buffers and moves on only when an effect applies it. The listener's tracer and the per-source late fields have no stage
