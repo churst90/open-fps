@@ -258,7 +258,9 @@ internal sealed class LateField : IDisposable
         if (!IrSpectrum.Allowed) return ReadConvolved(prm);
         // The first source of the process, and every one in the lab's comparison, reads the one handle both ways.
         if (LabCheckBoth || IrSpectrum.ClaimFirstCheck(ref _firstCheckTaken)) return ReadChecked(prm, n, from);
-        return ReadSpectrum(prm.ir, n, from) || ReadConvolved(prm);
+        if (!ReadSpectrum(prm.ir, n, from)) return ReadConvolved(prm);
+        Adopt(prm);
+        return true;
     }
 
     private static int _firstCheckTaken;
@@ -299,18 +301,34 @@ internal sealed class LateField : IDisposable
         return true;
     }
 
+    private bool EnsureEffect()
+    {
+        if (_effect != IntPtr.Zero) return true;
+        var au = new Phonon.IPLAudioSettings { samplingRate = SampleRate, frameSize = Frame };
+        var es = new Phonon.IPLReflectionEffectSettings { type = Phonon.IPL_REFLECTIONEFFECTTYPE_CONVOLUTION, irSize = IrSize, numChannels = Channels };
+        if (Phonon.iplReflectionEffectCreate(Context, ref au, ref es, out _effect) != Phonon.IPL_STATUS_SUCCESS) { _effect = IntPtr.Zero; return false; }
+        Phonon.iplAudioBufferAllocate(Context, 1, Frame, ref _in);
+        Phonon.iplAudioBufferAllocate(Context, Channels, Frame, ref _out);
+        _mono = new float[Frame]; _inter = new float[Frame * Channels];
+        return true;
+    }
+
+    /// <summary>Takes the result just read off the handle's ready buffer (see TracedReverb.Adopt): a source no stage
+    /// plays stayed on its first result. One block of silence through the one effect all the sources share, after
+    /// the read. LateField thread.</summary>
+    private bool Adopt(Phonon.IPLReflectionEffectParams prm)
+    {
+        if (!EnsureEffect()) return false;
+        Array.Clear(_mono);
+        Phonon.iplAudioBufferDeinterleave(Context, _mono, ref _in);
+        Phonon.iplReflectionEffectApply(_effect, ref prm, ref _in, ref _out, IntPtr.Zero);
+        return true;
+    }
+
     /// <summary>The convolution read, from the first block (an effect has to run through them all); the fallback.</summary>
     private bool ReadConvolved(Phonon.IPLReflectionEffectParams prm)
     {
-        if (_effect == IntPtr.Zero)
-        {
-            var au = new Phonon.IPLAudioSettings { samplingRate = SampleRate, frameSize = Frame };
-            var es = new Phonon.IPLReflectionEffectSettings { type = Phonon.IPL_REFLECTIONEFFECTTYPE_CONVOLUTION, irSize = IrSize, numChannels = Channels };
-            if (Phonon.iplReflectionEffectCreate(Context, ref au, ref es, out _effect) != Phonon.IPL_STATUS_SUCCESS) { _effect = IntPtr.Zero; return false; }
-            Phonon.iplAudioBufferAllocate(Context, 1, Frame, ref _in);
-            Phonon.iplAudioBufferAllocate(Context, Channels, Frame, ref _out);
-            _mono = new float[Frame]; _inter = new float[Frame * Channels];
-        }
+        if (!EnsureEffect()) return false;
         Phonon.iplReflectionEffectReset(_effect);
         int frames = IrSize / Frame;
         for (int b = -4; b < frames; b++)

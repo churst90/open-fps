@@ -111,7 +111,16 @@ public static class ClapCitySpike
                 if (!hold) provider.ReleaseHeldBinauralVoicesForLab();
                 Console.WriteLine($"  the room's bus was made with 8 binaural voices free{(hold ? ", and they stay held" : "")}");
             }
-            Pump(12.0);
+            if (Arg(args, "from") is { } fr)
+            {
+                // Settle somewhere else first, then walk in: the tail must follow the move.
+                var q = fr.Split(',').Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                player.Position = new Vector3(q[0], q[1], q[2]);
+                Pump(10.0);
+                player.Position = feet;
+                Pump(double.TryParse(Arg(args, "delay"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double dl) ? dl : 3.0);
+            }
+            else Pump(12.0);
             Console.WriteLine($"  before: {provider.DescribeListenerStage()}");
             for (int k = 0; k < claps; k++)
             {
