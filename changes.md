@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-15
+- **The traced reverb and the late field run on the shared work pool (2026-12-15, client audio, `bake-pool`).** With a
+  host-started pool (`WorkPool.IsStarted`) `TracedReverb` and `LateField` own no thread: each trace is a stepped Trace
+  job, due on a timer a refresh after the last ends, its simulator run as step one and its read-back and publish as step
+  two. The read-back costs more than the trace (stage 0: 58 % and 73 % of their threads), so it runs as a Trace step,
+  which the pool serves only off the floor workers and never on the placement pass; the after-read silence block through
+  each reader's own effect (`Adopt`) is unchanged. With no pool started the threads are as before, and no stored stream or
+  render moves. `TracedReverbPoolTests` (2 tests, Steam Audio) and the 39 existing TracedReverb/LateField tests pass;
+  wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
 - **The night's key darkens the picture instead of brightening it (2026-12-15, graphics, night-look).** Cody's hour-0
   capture from an underpass drew the street like a sunny day. `Photometer.AppliedEv100` folded Krawczyk's key in as
   log2(key / 0.18), which lowered the EV100 in the dark, and Filament's exposure is 1 / (1.2 x 2^EV100)

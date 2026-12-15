@@ -199,7 +199,17 @@ between a baked and a live answer is a number this plan measures and a guard hol
   about 376,000. The agent's `--city-load` runs on the cut build (three each, 8 s and 30 s) were no worse in mixer late
   blocks or starves. So with eight workers the answers are about 6 ms older on average, a third of a frame at 60 frames
   a second, and with seventeen they are fresher than main's. Not yet heard (decision 6: heard on the busy street).
-  Wire hash (1d7a2452ef53) and door fingerprint do not move.
+  *Stage 1, the traced reverb and late field as built.* `TracedReverb` and `LateField` no longer own a thread when a host
+  started the pool (`WorkPool.IsStarted`): each trace is one stepped Trace job, due on a timer a refresh after the last
+  one ends, with the simulator's run as step one and the read-back and publish as step two, so the read-back (which costs
+  more than the trace: stage 0's 58 % and 73 % of their threads) runs as a Trace step and never on a floor worker or the
+  placement pass. `EnsureReader` still brings the next trace forward, as its wake event did. With no pool started (tests,
+  labs that never started one) the thread, its nice value and the simulator's thread count are unchanged, so every stored
+  stream and render is equal to the bit. The after-read silence block through each reader's own effect (`Adopt`) is
+  unchanged and `IrSpectrumTests` passes. Tests (`TracedReverbPoolTests`, Steam Audio): a pooled reverb and late field
+  trace and read back as Trace jobs, own no thread, read back on `WorkPool.1` or higher (`WorkPool.0` is the floor) and not
+  on a placement thread; the existing `IrSpectrumTests` and `LateLawPlaceTests` pass. Wire hash (d66ff904e3cb) and door
+  fingerprint (90de782fe5a3) do not move.
 - **Stage 2, significance and budgets.** Parts 2 and 3. Done when a crowded street holds placement at its rate by
   tracing quiet sources less often, logged. The engines shed too (decision 5): over budget, the least significant
   synthesised engines go to their tables, never one within 6 dB of the loudest at the ear and never the player's own car,
