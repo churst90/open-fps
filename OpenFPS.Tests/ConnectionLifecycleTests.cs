@@ -100,6 +100,78 @@ public class ConnectionLifecycleTests
     }
 
     [Fact]
+    public void TheGameMenuOffersSettingsAndChangePasswordAndF2OpensSettings()
+    {
+        using var server = new FakeServer();
+        var (session, _, shell, network) = NewSession();
+        LogIn(session, server, network);
+        session.HandleMessage(new PlayerSpawned { EntityId = 5 });
+
+        session.Input.SetKey(GameKey.Escape, true);
+        session.SimStep(1f / 30f);
+        Assert.NotNull(shell.Menu);
+        shell.Menu!(GameMenuChoice.Settings);
+        session.Tick();
+        Assert.Equal(1, shell.SettingsShown);
+        Assert.True(session.IsInGame);
+        Assert.True(network.IsConnected);
+
+        session.Input.Clear();
+        session.Input.SetKey(GameKey.F2, true);
+        session.SimStep(1f / 30f);
+        Assert.Equal(2, shell.SettingsShown);
+        session.Input.SetKey(GameKey.F2, false);
+
+        session.Input.Clear();
+        session.Input.SetKey(GameKey.Escape, true);
+        session.SimStep(1f / 30f);
+        shell.Menu!(GameMenuChoice.ChangePassword);
+        session.Tick();
+        Assert.Equal(1, shell.ChangePasswordShown);
+        Assert.True(session.IsInGame);
+        Assert.True(network.IsConnected);
+    }
+
+    [Fact]
+    public void ChangingAPasswordInGameUsesTheLiveConnectionAndUpdatesReconnect()
+    {
+        using var server = new FakeServer();
+        var (session, speech, _, network) = NewSession();
+        session.ReconnectInterval = TimeSpan.FromMilliseconds(100);
+        LogIn(session, server, network);
+        session.HandleMessage(new PlayerSpawned { EntityId = 5 });
+        bool? finished = null;
+        string? said = null;
+        session.PasswordChangeFinished += (success, message) => { finished = success; said = message; };
+
+        session.ChangePassword("pw", "new password");
+
+        Assert.True(Pump(() => finished != null, server, network, session), "the in-game change never finished");
+        Assert.True(finished);
+        Assert.Equal("Password changed.", said);
+        Assert.Contains(speech.Spoken, s => s.Contains("Password changed."));
+        var change = Assert.Single(server.PasswordChanges);
+        Assert.Equal(("pw", "new password"), (change.OldPassword, change.NewPassword));
+        Assert.Equal("new password", server.ExpectedPassword);
+        Assert.True(network.IsConnected);
+        Assert.True(session.IsInGame);
+
+        finished = null;
+        said = null;
+        session.ChangePassword("pw", "another password");
+        Assert.True(Pump(() => finished != null, server, network, session), "the refusal never finished");
+        Assert.False(finished);
+        Assert.Equal("The current password is not right.", said);
+        Assert.Equal("new password", server.ExpectedPassword);
+        Assert.True(network.IsConnected);
+
+        server.Net.DisconnectAll();
+        Assert.True(Pump(() => server.LoginRequests.Count >= 2 && !session.IsReconnecting, server, network, session),
+            "the session did not reconnect with the changed password");
+        Assert.Equal("new password", server.LoginRequests[^1].Password);
+    }
+
+    [Fact]
     public void ABatchOfDefinitionsIsFiledAsIfEachCameAlone()
     {
         var (session, _, shell, _) = NewSession();
@@ -165,6 +237,92 @@ public class ConnectionLifecycleTests
     }
 
     [Fact]
+    public void ChangingAPasswordFromTheMenuConnectsChangesSaysAndDisconnects()
+    {
+        using var server = new FakeServer();
+        var (session, speech, shell, network) = NewSession();
+        bool? finished = null;
+        string? said = null;
+        session.PasswordChangeFinished += (success, message) => { finished = success; said = message; };
+
+        session.ChangePassword($"127.0.0.1:{server.Port}", "cody", "pw", "new password", "Home");
+
+        Assert.True(Pump(() => finished != null, server, network, session), "the password change never finished");
+        Assert.True(finished);
+        Assert.Equal("Password changed.", said);
+        Assert.Contains(speech.Spoken, s => s.Contains("Password changed."));
+        var change = Assert.Single(server.PasswordChanges);
+        Assert.Equal(("pw", "new password"), (change.OldPassword, change.NewPassword));
+        Assert.Equal("new password", server.ExpectedPassword);
+        Assert.True(Pump(() => !network.IsConnected, server, network, session), "it never disconnected after changing the password");
+        Assert.DoesNotContain(speech.Spoken, s => s.Contains("Disconnected from the server"));
+    }
+
+    [Fact]
+    public void ChangingAPasswordWithAOneTimePasswordSendsTheNewPasswordAtLogin()
+    {
+        using var server = new FakeServer { OneTimePassword = "otp-1234" };
+        var (session, speech, _, network) = NewSession();
+        bool? finished = null;
+        string? said = null;
+        session.PasswordChangeFinished += (success, message) => { finished = success; said = message; };
+
+        session.ChangePassword($"127.0.0.1:{server.Port}", "cody", "otp-1234", "new password", "Home");
+
+        Assert.True(Pump(() => finished != null, server, network, session), "the one-time password change never finished");
+        Assert.True(finished);
+        Assert.Equal("Password changed.", said);
+        Assert.Contains(speech.Spoken, s => s.Contains("Password changed."));
+        Assert.Empty(server.PasswordChanges);       // changed by the login itself, in the same round trip
+        Assert.Equal("new password", server.ExpectedPassword);
+        Assert.DoesNotContain(server.LoginRequests, l => l.Password == "pw");   // the old password was not used
+        var second = server.LoginRequests.Last();
+        Assert.Equal(("otp-1234", "new password"), (second.Password, second.NewPassword));
+        Assert.True(Pump(() => !network.IsConnected, server, network, session), "it never disconnected after the change");
+    }
+
+    [Fact]
+    public void ARefusedPasswordChangeSaysTheReasonAndKeepsTheOldPassword()
+    {
+        using var server = new FakeServer();
+        var (session, speech, _, network) = NewSession();
+        bool? finished = null;
+        string? said = null;
+        session.PasswordChangeFinished += (success, message) => { finished = success; said = message; };
+
+        session.ChangePassword($"127.0.0.1:{server.Port}", "cody", "wrong password", "new password");
+
+        Assert.True(Pump(() => finished != null, server, network, session), "the refusal never finished");
+        Assert.False(finished);
+        Assert.Equal("Could not change the password. Invalid Credentials", said);
+        Assert.Contains(speech.Spoken, s => s.Contains("Invalid Credentials"));
+        Assert.Equal("pw", server.ExpectedPassword);
+        Assert.True(Pump(() => !network.IsConnected, server, network, session), "it never disconnected after the refusal");
+    }
+
+    [Fact]
+    public void ChangingAPasswordUpdatesARememberedServerOnly()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"openfps-settings-{Guid.NewGuid():N}.json");
+        try
+        {
+            var settings = new ClientSettings();
+            settings.Remember("example.org:4000", "cody", "old", rememberPassword: true, path);
+            settings.Remember("example.org:4000", "other", "old2", rememberPassword: false, path);
+
+            Assert.True(settings.UpdateRememberedPassword("example.org:4000", "CODY", "new", path));
+            Assert.Equal("new", settings.Servers[0].Password);
+            Assert.False(settings.UpdateRememberedPassword("example.org:4000", "other", "new2", path));
+            Assert.Equal("", settings.Servers[1].Password);
+            Assert.False(settings.UpdateRememberedPassword("elsewhere:1234", "cody", "new3", path));
+            var reread = ClientSettings.Load(path);
+            Assert.Equal("new", reread.Servers[0].Password);
+            Assert.Equal("", reread.Servers[1].Password);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
     public void AnAccountThatCannotBeMadeLeavesNothingConnected()
     {
         // Cody: "when I clicked quit, it said disconnected from server. huh? if I couldn't create an
@@ -225,6 +383,10 @@ public class ConnectionLifecycleTests
     {
         public readonly NetManager Net;
         public readonly List<string> Logins = new();
+        public readonly List<LoginRequest> LoginRequests = new();
+        public readonly List<ChangePasswordRequest> PasswordChanges = new();
+        public string ExpectedPassword = "pw";
+        public string? OneTimePassword;
         public volatile bool LoggedOut;
         public int Port => Net.LocalPort;
 
@@ -244,7 +406,44 @@ public class ConnectionLifecycleTests
             if (msg is LoginRequest login)
             {
                 Logins.Add(login.Username);
-                peer.Send(MemoryPackSerializer.Serialize<IMessage>(new LoginResponse { Success = true, Username = login.Username }),
+                LoginRequests.Add(login);
+                if (OneTimePassword != null && login.Password == OneTimePassword)
+                {
+                    LoginResponse response;
+                    if (string.IsNullOrEmpty(login.NewPassword))
+                        response = new LoginResponse { Success = false, NewPasswordNeeded = true,
+                            Message = "A new password is needed for this account. Choose a new password to finish logging in." };
+                    else if (login.NewPassword.Length < 8)
+                        response = new LoginResponse { Success = false, NewPasswordNeeded = true,
+                            Message = "A password must be at least 8 characters." };
+                    else
+                    {
+                        ExpectedPassword = login.NewPassword;
+                        OneTimePassword = null;
+                        response = new LoginResponse { Success = true, Username = login.Username };
+                    }
+                    peer.Send(MemoryPackSerializer.Serialize<IMessage>(response), DeliveryMethod.ReliableOrdered);
+                }
+                else
+                {
+                    bool accepted = login.Password == ExpectedPassword;
+                    peer.Send(MemoryPackSerializer.Serialize<IMessage>(new LoginResponse
+                    {
+                        Success = accepted,
+                        Username = accepted ? login.Username : "",
+                        Message = accepted ? "Authenticated" : "Invalid Credentials",
+                    }), DeliveryMethod.ReliableOrdered);
+                }
+            }
+            else if (msg is ChangePasswordRequest change)
+            {
+                PasswordChanges.Add(change);
+                string message = change.NewPassword.Length < 8 ? "A password must be at least 8 characters."
+                    : change.OldPassword != ExpectedPassword ? "The current password is not right."
+                    : "Password changed.";
+                bool ok = message == "Password changed.";
+                if (ok) ExpectedPassword = change.NewPassword;
+                peer.Send(MemoryPackSerializer.Serialize<IMessage>(new ChangePasswordResponse { Success = ok, Message = message }),
                           DeliveryMethod.ReliableOrdered);
             }
             else if (msg is RegisterRequest register)
@@ -278,7 +477,7 @@ public class ConnectionLifecycleTests
     {
         public readonly List<string> Loading = new();
         public Action<GameMenuChoice>? Menu;
-        public int ReturnedToMenu, Quits;
+        public int ReturnedToMenu, Quits, SettingsShown, ChangePasswordShown;
         public bool IsGameInputActive { get; set; } = true;
         public event Action<string>? CommandEntered { add { } remove { } }
         public void ShowLoading(string status, bool speak = true) => Loading.Add(status);
@@ -286,6 +485,8 @@ public class ConnectionLifecycleTests
         public void EnterGame() { }
         public void OpenCommandConsole() { }
         public void ShowGameMenu(Action<GameMenuChoice> chosen) => Menu = chosen;
+        public void ShowSettings() => SettingsShown++;
+        public void ShowChangePassword() => ChangePasswordShown++;
         public void ReturnToMenu() => ReturnedToMenu++;
         public void Quit() => Quits++;
     }

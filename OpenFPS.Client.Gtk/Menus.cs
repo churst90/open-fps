@@ -58,15 +58,30 @@ internal static partial class GtkClientProgram
         list.AddController(keys);
     }
 
-    private static Window Dialog(string title, int width, int height)
+    private static Window Dialog(string title, int width, int height, Window? parent = null)
     {
         var w = Window.New();
         w.Title = title;
-        w.SetTransientFor(_mainWindow);
+        w.SetTransientFor(parent ?? _mainWindow);
         w.SetModal(true);
         w.SetDefaultSize(width, height);
         CloseOnEscape(w);
         return w;
+    }
+
+    /// <summary>A masked entry whose label is the accessible name and what the reader says on focus.</summary>
+    private static Entry LabeledPasswordEntry(Box parent, string label, string initial)
+    {
+        var name = Label.New(label);
+        name.SetXalign(0);
+        parent.Append(name);
+        var entry = Entry.New();
+        if (initial.Length > 0) entry.SetText(initial);
+        entry.SetVisibility(false);
+        name.SetMnemonicWidget(entry);
+        SpeakOnFocus(entry, label);
+        parent.Append(entry);
+        return entry;
     }
 
     // ── Connect ────────────────────────────────────────────────────────────────────────────────
@@ -93,9 +108,14 @@ internal static partial class GtkClientProgram
 
     private static void ConnectTo(SavedServer server)
     {
+        _pendingAddress = $"{server.Host}:{server.Port}";
+        _pendingUser = server.Username;
+        _pendingPass = server.Password;
+        _pendingRemember = server.RememberPassword;
+        _pendingServerName = server.Name;
         if (CanConnectAtOnce(server))
         {
-            _session.Connect($"{server.Host}:{server.Port}", server.Username, server.Password, register: false, server.Name);
+            _session.Connect(_pendingAddress, _pendingUser, _pendingPass, register: false, server.Name);
             return;
         }
         ShowLoginDialog(server);
@@ -219,6 +239,11 @@ internal static partial class GtkClientProgram
             Refill();
             _speech.Speak($"Removed {s.Name}.", true);
         }));
+        box.Append(MenuButton("Change password", () =>
+        {
+            if (Selected() is not { } s) { _speech.Speak("Choose a server first.", true); return; }
+            ShowChangePasswordDialog(window, $"{s.Host}:{s.Port}", s.Username, s.Password, s.Name);
+        }));
         box.Append(MenuButton("Close", () => { Cue(UiCue.MenuBack); window.Close(); }));
 
         window.SetChild(box);
@@ -265,11 +290,109 @@ internal static partial class GtkClientProgram
         name.GrabFocus();
     }
 
+    // ── Change password ────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// The Change Password dialog, shared by Saved Servers and a login that was refused because a
+    /// one-time password needs a new one. It connects, changes the password, says the result and
+    /// disconnects; on success a remembered password for that server is updated and the dialog closes.
+    /// </summary>
+    private static Window ShowChangePasswordDialog(Window? parent, string address, string user, string currentPassword,
+        string? serverName, bool inGame = false, Action? closed = null)
+    {
+        var window = Dialog("Change Password", 440, 360, parent);
+        var box = VBox(16);
+
+        string statusText = "";
+        var status = Label.New("");
+        status.SetWrap(true);
+        status.SetFocusable(true);
+        SpeakOnFocus(status, () => statusText.Length > 0 ? statusText : "No messages.");
+        box.Append(status);
+
+        var current = LabeledPasswordEntry(box, "Current password or one-time password", currentPassword);
+        var newPass = LabeledPasswordEntry(box, "New password, at least 8 characters", "");
+        var again = LabeledPasswordEntry(box, "New password again", "");
+
+        bool busy = false, ended = false;
+        string submittedNew = "";
+        void Finished(bool success, string message)
+        {
+            if (ended) return;
+            busy = false;
+            if (success)
+            {
+                _settings.UpdateRememberedPassword(address, user, submittedNew);
+                if (!inGame) _focusSpeechFollows = true;
+                window.Close();
+                return;
+            }
+            statusText = message;
+            status.SetText(message);
+            _focusSpeechFollows = false;
+            _suppressFocusSpeech = true;
+            status.GrabFocus();
+        }
+        _session.PasswordChangeFinished += Finished;
+        window.OnCloseRequest += (_, _) =>
+        {
+            ended = true;
+            _session.PasswordChangeFinished -= Finished;
+            closed?.Invoke();
+            return false;
+        };
+
+        void Submit()
+        {
+            if (busy) return;
+            string newValue = newPass.GetText();
+            if (newValue != again.GetText())
+            {
+                statusText = "The two new passwords do not match. Type the new password again.";
+                status.SetText(statusText);
+                _speech.Speak(statusText, true);
+                _focusSpeechFollows = false;
+                _suppressFocusSpeech = true;
+                status.GrabFocus();
+                return;
+            }
+            busy = true;
+            submittedNew = newValue;
+            statusText = inGame ? "Changing password..." : "Connecting...";
+            status.SetText(statusText);
+            if (inGame) _session.ChangePassword(current.GetText(), newValue);
+            else _session.ChangePassword(address, user, current.GetText(), newValue, serverName);
+        }
+
+        box.Append(MenuButton("Change password", Submit));
+        box.Append(MenuButton("Cancel", () => { Cue(UiCue.MenuBack); window.Close(); }));
+
+        window.SetChild(box);
+        window.Present();
+        if (currentPassword.Length > 0) current.SelectRegion(0, -1);
+        _suppressFocusSpeech = true;
+        current.GrabFocus();
+        string where = string.IsNullOrWhiteSpace(serverName) ? address : serverName;
+        _speech.Speak($"Change password for {user} on {where}. Current password or one-time password.", true);
+        return window;
+    }
+
+    private static void ShowChangePasswordPrompt(Window? parent, string address, string user, string currentPassword, string? serverName)
+        => ShowChangePasswordDialog(parent, address, user, currentPassword, serverName);
+
+    internal static Window ShowInGameChangePassword(Window? parent, Action closed)
+        => ShowChangePasswordDialog(parent, _session.ConnectedAddress, _session.ConnectedUser, "", null, inGame: true, closed: closed);
+
     // ── Settings ───────────────────────────────────────────────────────────────────────────────
 
-    private static void ShowSettings()
+    private static void ShowSettings() => ShowSettings(null, null);
+
+    internal static Window ShowSettingsWindow(Window? parent, Action? closed) => ShowSettings(parent, closed);
+
+    private static Window ShowSettings(Window? parent, Action? closed)
     {
-        var window = Dialog("Settings", 460, 570);
+        var window = Dialog("Settings", 460, 570, parent);
+        window.OnCloseRequest += (_, _) => { closed?.Invoke(); return false; };
         var box = VBox(16);
 
         var outputs = new List<string> { "System default" };
@@ -443,6 +566,7 @@ internal static partial class GtkClientProgram
         window.Present();
         output.GrabFocus();
         _speech.Speak("Settings.", true);
+        return window;
     }
 
     /// <summary>A labelled drop-down that says its value as it gains focus and as it changes.</summary>

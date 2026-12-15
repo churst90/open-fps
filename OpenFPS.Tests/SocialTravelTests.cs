@@ -295,6 +295,7 @@ public class SocialTravelTests : IDisposable
                 : null;
         public bool AddUser(string username, string password, UserRole role) => _names.Add(username);
         public bool VerifyPassword(string username, string password) => false;
+        public bool SetPassword(string username, string newPassword) => false;
         public bool SetRealName(string username, string? realName)
         {
             if (string.IsNullOrEmpty(realName)) _realNames.Remove(username);

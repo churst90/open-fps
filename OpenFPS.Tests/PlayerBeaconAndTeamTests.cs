@@ -226,6 +226,7 @@ public class TeamTests : IDisposable
             _names.Contains(username) ? new UserData { Username = username.ToLowerInvariant(), Role = UserRole.Player } : null;
         public bool AddUser(string username, string password, UserRole role) => _names.Add(username);
         public bool VerifyPassword(string username, string password) => false;
+        public bool SetPassword(string username, string newPassword) => false;
     }
 }
 

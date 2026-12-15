@@ -294,7 +294,7 @@ internal sealed partial class GtkClientShell : IClientShell
         _modal = dialog;
         dialog.Title = "Game menu";
         dialog.SetModal(true);
-        dialog.SetDefaultSize(320, 160);
+        dialog.SetDefaultSize(320, 220);
         if (_gameWindow?.Toplevel != null) dialog.SetTransientFor(_gameWindow.Toplevel);
 
         var box = Box.New(Orientation.Vertical, 8);
@@ -323,6 +323,8 @@ internal sealed partial class GtkClientShell : IClientShell
         var keep = Item("Keep playing", GameMenuChoice.KeepPlaying);
         Item("Main menu", GameMenuChoice.MainMenu);
         Item("Quit", GameMenuChoice.Quit);
+        Item("Settings", GameMenuChoice.Settings);
+        Item("Change password", GameMenuChoice.ChangePassword);
 
         // Escape, or closing the window, is Keep playing.
         var keys = EventControllerKey.New();
@@ -348,6 +350,38 @@ internal sealed partial class GtkClientShell : IClientShell
         // The focus announcement is replaced by one line that says where you are and what is focused.
         keep.GrabFocus();
         _speech.Speak("Game menu. Keep playing. Tab or arrows to choose, Enter to confirm, Escape to go back.", interrupt: true);
+    });
+
+    public void ShowSettings() => OnUi(() =>
+    {
+        if (_consoleOpen) return;
+        _consoleOpen = true;
+        _input.Clear();
+        Window? settings = null;
+        settings = global::GtkClientProgram.ShowSettingsWindow(_gameWindow?.Toplevel, () =>
+        {
+            if (ReferenceEquals(_modal, settings)) _modal = null;
+            _consoleOpen = false;
+            _input.Clear();
+            _gameWindow?.Refocus();
+        });
+        _modal = settings;
+    });
+
+    public void ShowChangePassword() => OnUi(() =>
+    {
+        if (_consoleOpen) return;
+        _consoleOpen = true;
+        _input.Clear();
+        Window? dialog = null;
+        dialog = global::GtkClientProgram.ShowInGameChangePassword(_gameWindow?.Toplevel, () =>
+        {
+            if (ReferenceEquals(_modal, dialog)) _modal = null;
+            _consoleOpen = false;
+            _input.Clear();
+            _gameWindow?.Refocus();
+        });
+        _modal = dialog;
     });
 
     public void ReturnToMenu() => OnUi(() =>

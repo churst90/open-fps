@@ -383,6 +383,7 @@ public class MudGateway
             EditorMenu e => FormatEditorMenu(e),
             LoginResponse l => l.Success ? "Login successful." : "Login failed: " + l.Message,
             RegisterResponse r => r.Success ? "Registration successful." : "Registration failed: " + r.Message,
+            ChangePasswordResponse c => c.Success ? "Password changed." : "Password change failed: " + c.Message,
             PlayerSpawned => "You are now in the world. Try 'scan'.",
             TextEvent t => t.Text,
             // The one world sound a text player can be told word for word.

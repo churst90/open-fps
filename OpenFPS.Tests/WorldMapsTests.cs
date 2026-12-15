@@ -37,6 +37,7 @@ public class WorldMapsTests : IDisposable
         public UserData? GetUser(string username) => null;
         public bool AddUser(string username, string password, UserRole role) => false;
         public bool VerifyPassword(string username, string password) => false;
+        public bool SetPassword(string username, string newPassword) => false;
     }
 
     /// <summary>A survey of gentle hills, with tiles it cannot answer for until told it can.</summary>

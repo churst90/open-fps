@@ -64,14 +64,24 @@ Login refusals you may hear:
   server. Get a client built from the same version. The message gives both build numbers.
 - "You are already logged in as NAME": an account can be in the game once at a time.
 - "Too many attempts": wait a few seconds. Ten wrong passwords in a row lock a name for 15 minutes.
+- "A new password is needed for this account. Choose a new password to finish logging in.": the
+  account's password was reset with a one-time password. The Change Password dialog opens for that
+  server with the current password filled in; type the new password twice and choose Change password.
 
 ### Saved servers
 
 A list of servers. Move with the arrow keys; Enter on a server connects to it. The buttons are
-Connect, Set as preferred, Add, Edit, Remove and Close. Each server is read as its name, address,
-user name, and "preferred" if it is your preferred server. When the password is saved, the list stays
-open while it connects and closes once you are logged in, so a connect that fails or is cancelled
-leaves you on the same server. Without a saved password, the Connect dialog opens in its place.
+Connect, Set as preferred, Add, Edit, Remove, Change password and Close. Each server is read as its
+name, address, user name, and "preferred" if it is your preferred server. When the password is saved,
+the list stays open while it connects and closes once you are logged in, so a connect that fails or
+is cancelled leaves you on the same server. Without a saved password, the Connect dialog opens in
+its place.
+
+**Change password** opens a dialog for the selected server: Current password or one-time password,
+New password, at least 8 characters, and New password again, all masked and read with their labels.
+Change password connects, logs in, changes the password, says the result and disconnects. If the
+password was remembered for that server it is updated; if the change fails the reason stays in the
+status line and the dialog stays open. Escape or Cancel closes it.
 
 ### Entering the world
 
@@ -86,9 +96,14 @@ cannot be built within 30 seconds, you arrive on the server's landing map instea
 
 ### Leaving, and losing the connection
 
-- **Escape** in game opens the game menu: **Keep playing**, **Main menu** and **Quit**. The cursor
-  starts on Keep playing, and Escape closes the menu. Main menu and Quit log you out first; the
-  world fades out over half a second.
+- **Escape** in game opens the game menu: **Keep playing**, **Main menu**, **Quit**, **Settings**
+  and **Change password**. The cursor starts on Keep playing, and Escape closes the menu. Main menu
+  and Quit log you out first; the world fades out over half a second. Settings opens the same window
+  as the main menu's, over the game, and F2 opens it directly; saving applies the changes at once,
+  Escape or Cancel closes it, and focus returns to the game. While it is open game keys do nothing.
+  Change password changes the password over the live connection with the same Current password,
+  New password and New password again fields, says the result and leaves you in the game; Escape or
+  Cancel closes it and returns focus to the game.
 - If the connection drops, the client says "Disconnected from the server", the reason, and
   "Reconnecting. Escape to cancel." It stops every sound in the world, the Connecting window takes
   focus, and it tries to log back in every 3 seconds with a quiet tick, saying "Still trying" no more
@@ -352,6 +367,7 @@ against them. People in the street use doors the same way.
 | F6 | Maps |
 | Shift+F6 | Your maps |
 | F8 | Friends |
+| F2 | Settings, in game (see "Settings"); not a list |
 | F12 | The world editor dialog, on a map you may edit (see "The world editor"); not a list. Elsewhere it does nothing |
 | Control+B | The build dialog, on a map you may edit (see "Building quickly"); not a list |
 | I | Your inventory |
@@ -1118,7 +1134,9 @@ Press K to switch it off or on.
 
 ## Settings
 
-Choose Settings from the main menu.
+Choose Settings from the main menu, or press F2 in game, or choose Settings in the Escape menu.
+In game it is the same window, opened over the game; saving applies the changes at once and closing
+returns focus to the game window.
 - **Output device**: where the sound goes. "System default" uses the system's.
 - **Input device, for voice chat**: the microphone voice chat uses.
 - **Interface sounds**: on or off.
@@ -1361,6 +1379,7 @@ All in `OpenFPS.Server/`:
 | `motd.txt` | The message of the day. |
 | `openfps.db` | Accounts (SQLite), with each player's place, health, belongings and single permissions. |
 | `friends.json` | Friends lists. |
+| `password_resets.json` | One-time passwords from `/resetpassword`, stored as bcrypt hashes, good for 24 hours and used once. |
 | `teams.json` | Teams. |
 | `roles.json` | Custom roles. |
 | `map_access.json` | Map owners, public or private, and invitations. |
@@ -1393,6 +1412,10 @@ Rebuild the server and client afterwards, since the list is built into both.
   accounts: 3, then one every 20 minutes.
 - Ten wrong passwords in a row lock a name for 15 minutes. The address that last logged in to it
   successfully is not locked out.
+- A player changes their password from Saved Servers or the Escape menu. An administrator can give
+  a forgotten-password account a one-time password with `/resetpassword NAME`; it is good for 24
+  hours and one login, which must set the new password. The old password still works until the new
+  one is set.
 - An account can be logged in once at a time.
 
 ### Roles
@@ -1532,6 +1555,9 @@ Sound on the nearest object:
 - `/map public|private|invite|uninvite` on a map that is not yours.
 - `/sessions`: who is connected, from where.
 - `/user NAME` (or `/account`): an account's details.
+- `/resetpassword NAME`: make a one-time password for a player who forgot theirs. It is said only
+  to you, works once with a new password for 24 hours, and does not cancel the old password until
+  the new one is set. Only an owner can reset an owner's password.
 - `/throttled` (or `/ratelimit`): addresses being held back. `/unlock NAME|ADDRESS`: lift a lock.
 
 ## The text (MUD) interface

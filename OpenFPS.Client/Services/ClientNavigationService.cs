@@ -52,6 +52,28 @@ public sealed class ClientNavigationService : ApplicationContext
     public void ReportLoginOutcome(string message, bool success) =>
         EnqueueUIAction(() => Menu?.ReportLoginOutcome(message, success));
 
+    /// <summary>Passes a password change outcome to the menu's change dialog, if one is open.</summary>
+    public void ReportPasswordChangeOutcome(bool success, string message) =>
+        EnqueueUIAction(() => Menu?.ReportPasswordChangeOutcome(success, message));
+
+    /// <summary>A login was refused until a one-time password gets a new password: open the dialog.</summary>
+    public void ReportNewPasswordNeeded() =>
+        EnqueueUIAction(() => Menu?.ShowNewPasswordPrompt());
+
+    /// <summary>Opens the main menu's Settings window over the game window.</summary>
+    public void ShowSettingsOverGame() => EnqueueUIAction(() =>
+    {
+        if (_gameWindow is { IsDisposed: false } game && _menu is { IsDisposed: false } menu)
+            game.ShowSettings(menu);
+    });
+
+    /// <summary>Opens the Change Password dialog over the game window.</summary>
+    public void ShowChangePasswordOverGame() => EnqueueUIAction(() =>
+    {
+        if (_gameWindow is { IsDisposed: false } game && _menu is { IsDisposed: false } menu)
+            game.ShowChangePassword(menu);
+    });
+
     public void ShowMenu() => EnqueueUIAction(() =>
     {
         if (_menu == null || _menu.IsDisposed)

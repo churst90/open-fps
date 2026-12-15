@@ -412,6 +412,9 @@ public partial class CommandHandler
             case "setrole":
                 HandleSetRole(session, args, reply);
                 break;
+            case "resetpassword":
+                HandleResetPassword(session, args, reply);
+                break;
             case "grant": HandleGrant(session, args, reply, give: true); break;
             case "revoke": HandleGrant(session, args, reply, give: false); break;
             case "perms":

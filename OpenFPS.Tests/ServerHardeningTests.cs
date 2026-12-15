@@ -422,7 +422,8 @@ public class ServerHardeningTests : IDisposable
     {
         new ClientInputUpdate { SequenceId = 5, MoveDirection = Vector3.UnitX },
         new ChatMessage { Text = "hello there", Sender = "x" },
-        new LoginRequest { Username = "sean", Password = "password1", Build = "abc" },
+        new LoginRequest { Username = "sean", Password = "password1", Build = "abc", NewPassword = "another1" },
+        new ChangePasswordRequest { OldPassword = "password1", NewPassword = "another1" },
         new TextCommand { Command = "edit", Args = new[] { "nudge", "north", "0.5" } },
         new InteractRequest { Action = "interact", TargetEntityId = 4 },
         new VoiceData { OpusData = new byte[60], Sequence = 9 },

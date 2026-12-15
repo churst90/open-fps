@@ -7,8 +7,9 @@ using Serilog;
 
 namespace OpenFPS.Server.Core;
 
-/// <summary>What a login or registration came to, and the account when it worked.</summary>
-public readonly record struct AuthOutcome(bool Success, string Message, UserData? User = null);
+/// <summary>What a login or registration came to, and the account when it worked. NewPasswordNeeded is
+/// set when a one-time password was right but a new password has not been given (or accepted) yet.</summary>
+public readonly record struct AuthOutcome(bool Success, string Message, UserData? User = null, bool NewPasswordNeeded = false);
 
 /// <summary>
 /// Every decision about letting somebody in: the limits, the rules for a new account, and the lockout.
@@ -49,6 +50,7 @@ public sealed class AuthService
     /// <summary>What a remote login to admin/admin123 is told until the password is changed.</summary>
     public const string DefaultAdminRefusal =
         "Change the admin password from the machine itself first: log in there and choose Change password in the game menu.";
+    public const string NewPasswordNeededMessage = "A new password is needed for this account. Choose a new password to finish logging in.";
 
     /// <summary>
     /// Names nobody may register. "Server" is the sender of announcements and the message of the
@@ -76,6 +78,9 @@ public sealed class AuthService
     public RateLimiter Attempts { get; }
     /// <summary>New accounts per address.</summary>
     public RateLimiter NewAccounts { get; }
+    /// <summary>One-time passwords from /resetpassword. A file beside friends.json in the running server;
+    /// in memory in a test rig that never started one.</summary>
+    public PasswordResetRepository ResetPasswords { get; set; } = new(null);
 
     public AuthService(IUserRepository users, Func<DateTime>? utcNow = null, Func<long>? clockMs = null)
     {
@@ -99,18 +104,20 @@ public sealed class AuthService
     }
 
     /// <summary>Admit and Check together, for a caller with no tick thread to protect.</summary>
-    public AuthOutcome Login(string address, string username, string password)
-        => Admit(address) ? Check(address, username, password) : new AuthOutcome(false, TooManyAttempts);
+    public AuthOutcome Login(string address, string username, string password, string? newPassword = null)
+        => Admit(address) ? Check(address, username, password, newPassword) : new AuthOutcome(false, TooManyAttempts);
 
     /// <summary>
     /// Checks a name and password that have already been admitted. Slow (bcrypt) and thread-safe.
+    /// A right one-time password from /resetpassword is refused until a new password is given with it.
     /// </summary>
-    public AuthOutcome Check(string address, string username, string password)
+    public AuthOutcome Check(string address, string username, string password, string? newPassword = null)
     {
         username ??= "";
         password ??= "";
+        newPassword ??= "";
         if (username.Trim().Length == 0 || username.Length > MaxLoginFieldLength || password.Length == 0
-            || password.Length > MaxLoginFieldLength || HasControl(username))
+            || password.Length > MaxLoginFieldLength || newPassword.Length > MaxLoginFieldLength || HasControl(username))
         {
             Log.Warning("Auth: login REJECTED for '{User}' from {Address}: not a well-formed name and password.",
                         ForLog(username), ForLog(address));
@@ -130,8 +137,42 @@ public sealed class AuthService
             return new AuthOutcome(false, $"Too many failed logins for that name. Try again in {minutes} minute{(minutes == 1 ? "" : "s")}.");
         }
 
-        if (!_users.VerifyPassword(name, password) || user == null)
+        bool passwordRight = _users.VerifyPassword(name, password);
+        if (!passwordRight || user == null)
         {
+            // A one-time password is only good together with a new one, in the same round trip.
+            if (user != null && ResetPasswords.Verify(name, password, now))
+            {
+                if (user.IsBannedAt(now))
+                {
+                    Log.Warning("Auth: login REFUSED for '{User}' from {Address}: banned by {By}.", ForLog(name), ForLog(address), ForLog(user.BannedBy ?? ""));
+                    return new AuthOutcome(false, Bans.Refusal(user.BannedUntilUtc, user.BanReason, now));
+                }
+                if (newPassword.Length == 0)
+                {
+                    Log.Information("Auth: one-time password used for '{User}' from {Address}; a new password is needed.", ForLog(name), ForLog(address));
+                    return new AuthOutcome(false, NewPasswordNeededMessage, null, true);
+                }
+                if (ProblemWithNewPassword(newPassword, name) is { } problem)
+                {
+                    Log.Information("Auth: one-time password for '{User}' from {Address} needs a valid new password: {Problem}",
+                                    ForLog(name), ForLog(address), problem);
+                    return new AuthOutcome(false, problem, null, true);
+                }
+                if (!_users.SetPassword(name, newPassword))
+                {
+                    Log.Warning("Auth: password could not be changed for '{User}' from a one-time password.", ForLog(name));
+                    return new AuthOutcome(false, "Passwords cannot be changed on this server.", null, true);
+                }
+                ResetPasswords.Remove(name);
+                _strikes.TryRemove(name, out _);
+                if (user.BannedUtc != null && _users.ClearBan(name))
+                    Log.Information("Auth: the ban on '{User}' ended and is lifted.", ForLog(name));
+                _users.RecordLogin(name, address, now);
+                Log.Information("Auth: one-time password used and a new password set for '{User}' from {Address}.",
+                                ForLog(name), ForLog(address));
+                return new AuthOutcome(true, "Authenticated", _users.GetUser(name) ?? user);
+            }
             Strike(name, now);
             if (user != null) _users.RecordFailedLogin(name, address, now);
             Log.Warning("Auth: login REJECTED for '{User}' from {Address}: invalid credentials.", ForLog(name), ForLog(address));
@@ -155,6 +196,67 @@ public sealed class AuthService
             Log.Information("Auth: the ban on '{User}' ended and is lifted.", ForLog(name));
         _users.RecordLogin(name, address, now);
         return new AuthOutcome(true, "Authenticated", _users.GetUser(name) ?? user);
+    }
+
+    // ── Changing a password ────────────────────────────────────────────────────────────────────
+
+    /// <summary>Admit and CheckChangePassword together, for a caller with no tick thread to protect.</summary>
+    public AuthOutcome ChangePassword(string address, string username, string oldPassword, string newPassword)
+        => Admit(address) ? CheckChangePassword(address, username, oldPassword, newPassword) : new AuthOutcome(false, TooManyAttempts);
+
+    /// <summary>
+    /// Checks the old password with the login's limits and lockout, holds the new one to
+    /// <see cref="ProblemWithNewPassword"/>, then sets it. Slow (bcrypt) and thread-safe, so the server
+    /// runs it off the tick thread as it does a login.
+    /// </summary>
+    public AuthOutcome CheckChangePassword(string address, string username, string oldPassword, string newPassword)
+    {
+        username ??= "";
+        oldPassword ??= "";
+        newPassword ??= "";
+        if (username.Trim().Length == 0 || username.Length > MaxLoginFieldLength || oldPassword.Length == 0
+            || oldPassword.Length > MaxLoginFieldLength || newPassword.Length > MaxLoginFieldLength || HasControl(username))
+        {
+            Log.Warning("Auth: password change REJECTED for '{User}' from {Address}: not a well-formed name and password.",
+                        ForLog(username), ForLog(address));
+            return new AuthOutcome(false, InvalidCredentials);
+        }
+
+        string name = Fold(username);
+        var now = _utcNow();
+        var user = _users.GetUser(name);
+
+        if (IsLocked(name, now, out var until)
+            && !(user?.LastLoginAddress is { } home && home == address))
+        {
+            int minutes = Math.Max(1, (int)Math.Ceiling((until - now).TotalMinutes));
+            Log.Warning("Auth: password change REFUSED for '{User}' from {Address}: the name is locked for {Minutes} more minute(s).",
+                        ForLog(name), ForLog(address), minutes);
+            return new AuthOutcome(false, $"Too many failed logins for that name. Try again in {minutes} minute{(minutes == 1 ? "" : "s")}.");
+        }
+
+        if (ProblemWithNewPassword(newPassword, name) is { } problem)
+            return new AuthOutcome(false, problem);
+
+        bool oldRight = _users.VerifyPassword(name, oldPassword) && user != null;
+        if (!oldRight)
+        {
+            Strike(name, now);
+            if (user != null) _users.RecordFailedLogin(name, address, now);
+            Log.Warning("Auth: password change REJECTED for '{User}' from {Address}: the current password is not right.",
+                        ForLog(name), ForLog(address));
+            return new AuthOutcome(false, "The current password is not right.");
+        }
+
+        if (!_users.SetPassword(name, newPassword))
+        {
+            Log.Warning("Auth: password could not be changed for '{User}'.", ForLog(name));
+            return new AuthOutcome(false, "Passwords cannot be changed on this server.");
+        }
+        ResetPasswords.Remove(name);
+        _strikes.TryRemove(name, out _);
+        Log.Information("Auth: password changed for '{User}' from {Address}.", ForLog(name), ForLog(address));
+        return new AuthOutcome(true, "Password changed.", user);
     }
 
     // ── Registration ────────────────────────────────────────────────────────────────────────────

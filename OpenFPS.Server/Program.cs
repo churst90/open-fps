@@ -567,6 +567,7 @@ public class GameServer
         // Beside openfps.db and motd.txt, in the server's working folder. See FriendRepository for
         // why this is a file and not a table.
         _friends = new FriendRepository("friends.json");
+        _auth.ResetPasswords = new PasswordResetRepository("password_resets.json");
         Roles = new RoleRepository("roles.json");
         // Beside it, and a file for the same reason. See TeamRepository.
         Teams = new TeamRepository("teams.json");
@@ -849,6 +850,7 @@ public class GameServer
     {
         _dispatcher.RegisterHandler<LoginRequest>(HandleLogin);
         _dispatcher.RegisterHandler<RegisterRequest>(HandleRegister);
+        _dispatcher.RegisterHandler<ChangePasswordRequest>(HandleChangePassword);
         _dispatcher.RegisterHandler<LogoutRequest>((id, req, reply) => LogOut(id));
         _dispatcher.RegisterHandler<MapDataRequest>((id, req, reply) => {
             var peer = _network.GetPeer(id);
@@ -1365,8 +1367,8 @@ public class GameServer
             return Task.CompletedTask;
         }
 
-        string username = request.Username ?? "", password = request.Password ?? "";
-        return Task.Run(() => _auth.Check(address, username, password)).ContinueWith(checking =>
+        string username = request.Username ?? "", password = request.Password ?? "", newPassword = request.NewPassword ?? "";
+        return Task.Run(() => _auth.Check(address, username, password, newPassword)).ContinueWith(checking =>
         {
             Interlocked.Decrement(ref _pendingLogins);
             AuthOutcome outcome;
@@ -1392,7 +1394,7 @@ public class GameServer
 
         if (!outcome.Success)
         {
-            reply(new LoginResponse { Success = false, Message = outcome.Message });
+            reply(new LoginResponse { Success = false, Message = outcome.Message, NewPasswordNeeded = outcome.NewPasswordNeeded });
             return;
         }
         if (_sessions.TryGetSession(connectionId, out var already))
@@ -2718,6 +2720,47 @@ public class GameServer
                 && world.IsAlive(parent) && world.Has<OccupancyComponent>(parent)) return parentId;
         }
         return -1;
+    }
+
+    private void HandleChangePassword(int connectionId, ChangePasswordRequest request, Action<IMessage> reply)
+        => _ = ChangePassword(connectionId, request, reply);
+
+    /// <summary>A logged-in player's password change: the old password is checked on the pool with the
+    /// login's limits (bcrypt never on the tick thread), and the answer carries the reason in words.</summary>
+    internal Task ChangePassword(int connectionId, ChangePasswordRequest request, Action<IMessage> reply)
+    {
+        if (!_sessions.TryGetSession(connectionId, out var session))
+        {
+            reply(new ChangePasswordResponse { Success = false, Message = "You are not logged in." });
+            return Task.CompletedTask;
+        }
+        string address = session.RemoteAddress.Length > 0 ? session.RemoteAddress : RemoteAddressOf(connectionId);
+        if (!_auth.Admit(address))
+        {
+            reply(new ChangePasswordResponse { Success = false, Message = AuthService.TooManyAttempts });
+            return Task.CompletedTask;
+        }
+        if (Interlocked.Increment(ref _pendingLogins) > MaxPendingLogins)
+        {
+            Interlocked.Decrement(ref _pendingLogins);
+            reply(new ChangePasswordResponse { Success = false, Message = "The server is busy. Try again in a few seconds." });
+            return Task.CompletedTask;
+        }
+
+        string username = session.Username;
+        string oldPassword = request.OldPassword ?? "", newPassword = request.NewPassword ?? "";
+        return Task.Run(() => _auth.CheckChangePassword(address, username, oldPassword, newPassword)).ContinueWith(checking =>
+        {
+            Interlocked.Decrement(ref _pendingLogins);
+            AuthOutcome outcome;
+            if (checking.IsCompletedSuccessfully) outcome = checking.Result;
+            else
+            {
+                Log.Error(checking.Exception, "Password change check for user '{User}' failed.", username);
+                outcome = new AuthOutcome(false, "The server could not change that password. Try again.");
+            }
+            EnqueueCommand(() => reply(new ChangePasswordResponse { Success = outcome.Success, Message = outcome.Message }));
+        }, TaskScheduler.Default);
     }
 
     private void HandleRegister(int connectionId, RegisterRequest request, Action<IMessage> reply)

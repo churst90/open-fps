@@ -825,6 +825,7 @@ public class OccupancyTests : IDisposable
         public UserData? GetUser(string username) => null;
         public bool AddUser(string username, string password, UserRole role) => true;
         public bool VerifyPassword(string username, string password) => false;
+        public bool SetPassword(string username, string newPassword) => false;
     }
 
     // ── Fixture ─────────────────────────────────────────────────────────────────────────────────

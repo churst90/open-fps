@@ -45,6 +45,8 @@ public sealed partial class ClientGameSession
         Idle,
         /// <summary>Connecting, trying again while the server does not answer, or logging in, from the menu.</summary>
         Connecting,
+        /// <summary>Connecting to change a password from the menu: login, change, log out.</summary>
+        ChangingPassword,
         /// <summary>Logged in: loading or in the world.</summary>
         LoggedIn,
         /// <summary>The connection dropped and is being tried again.</summary>
@@ -61,6 +63,12 @@ public sealed partial class ClientGameSession
     private string _user = "";
     private string _pass = "";
     private volatile bool _registering;
+    private bool _changingPassword;
+    private string _changeNewPassword = "";
+    private bool _changeSentNewAtLogin;
+    private bool _changeLoggedIn;
+    private bool _inGameChangePending;
+    private string _inGameNewPassword = "";
 
     /// <summary>The tries of a connect or a reconnect, while the server has not answered; null once it has.</summary>
     private volatile ConnectRetry? _retry;
@@ -104,9 +112,24 @@ public sealed partial class ClientGameSession
     /// <summary>True while a connect from the menu is trying again because the server did not answer.</summary>
     public bool IsRetrying => _link == LinkState.Connecting && _retry is { Retrying: true };
 
+    /// <summary>The server address (host:port) of the current login, for updating a remembered password.</summary>
+    public string ConnectedAddress => $"{_host}:{_port}";
+
+    /// <summary>The username of the current login.</summary>
+    public string ConnectedUser => _user;
+
     /// <summary>Raised on the game-loop thread when the player cancels a connect with Escape. Already
     /// said; the head's connect form only shows it.</summary>
     public event Action? ConnectCancelled;
+
+    /// <summary>Raised on the game-loop thread when a password change finishes, from the menu flow or a
+    /// logged-in session. The message has already been spoken; the head updates a remembered password
+    /// and closes or keeps its dialog.</summary>
+    public event Action<bool, string>? PasswordChangeFinished;
+
+    /// <summary>Raised on the game-loop thread when a login is refused because a one-time password needs a
+    /// new password. Already said; the head opens the Change Password dialog for the attempted server.</summary>
+    public event Action? NewPasswordNeeded;
 
     private void WireConnection()
     {
@@ -146,6 +169,56 @@ public sealed partial class ClientGameSession
     }
 
     /// <summary>
+    /// Changes a password from the menu, without logging in for play: connects, logs in with the current
+    /// (or one-time) password, sends the new one, says the result and disconnects. If the server answers
+    /// that a new password is needed, the new password is sent on the login instead. Callable from any
+    /// thread. The outcome is spoken and raised as <see cref="PasswordChangeFinished"/>.
+    /// </summary>
+    public void ChangePassword(string address, string user, string currentPassword, string newPassword, string? serverName = null)
+    {
+        ServerAddress.Parse(address, out _host, out _port);
+        _user = user.Trim();
+        _pass = currentPassword;
+        _changeNewPassword = newPassword;
+        _registering = false;
+        _changingPassword = true;
+        _changeSentNewAtLogin = false;
+        _changeLoggedIn = false;
+        _cancelled = false;
+        _target = string.IsNullOrWhiteSpace(serverName) ? $"{_host}, port {_port}" : serverName.Trim();
+        _retry = new ConnectRetry(DateTime.UtcNow, RetryFor, RetryInterval, AnnounceEvery);
+        _link = LinkState.ChangingPassword;
+        string line = $"Connecting to {_target}. Escape to cancel.";
+        _speech.Speak(line, interrupt: true);
+        _shell.ShowConnecting(line, CancelConnect);
+        _network.Start();
+        if (_link != LinkState.ChangingPassword) return;
+        _network.Connect(_host, _port);
+    }
+
+    /// <summary>
+    /// Changes the logged-in player's password over the live connection. Callable from any thread; runs
+    /// on the game-loop thread. The result is spoken and raised as <see cref="PasswordChangeFinished"/>.
+    /// </summary>
+    public void ChangePassword(string currentPassword, string newPassword)
+    {
+        _queued.Enqueue(() =>
+        {
+            if (_link != LinkState.LoggedIn || !_network.IsConnected)
+            {
+                const string reason = "You are not connected to a server.";
+                _speech.Speak(reason, interrupt: true);
+                PasswordChangeFinished?.Invoke(false, reason);
+                return;
+            }
+            if (_inGameChangePending) return;
+            _inGameChangePending = true;
+            _inGameNewPassword = newPassword;
+            _network.Send(new ChangePasswordRequest { OldPassword = currentPassword, NewPassword = newPassword });
+        });
+    }
+
+    /// <summary>
     /// Escape while connecting or reconnecting: the try stops and the player is back where they were (the
     /// menu item they used, or the main menu after a drop). Callable from any thread; runs on the
     /// game-loop thread.
@@ -168,6 +241,22 @@ public sealed partial class ClientGameSession
                 _shell.EndConnecting(returnFocus: true);
                 ConnectCancelled?.Invoke();
                 return;
+            case LinkState.ChangingPassword:
+                Serilog.Log.Information("Password change for {Target} cancelled after {Sec:F0} s.", _target,
+                    _retry is { } changeRetry ? (DateTime.UtcNow - changeRetry.Started).TotalSeconds : 0);
+                _cancelled = true;
+                _retry = null;
+                _link = LinkState.Idle;
+                _changingPassword = false;
+                _changeSentNewAtLogin = false;
+                _changeNewPassword = "";
+                _changeLoggedIn = false;
+                DropConnection();
+                Ui.Play(UiCue.MenuBack);
+                _speech.Speak("Cancelled.", interrupt: true);
+                _shell.EndConnecting(returnFocus: true);
+                PasswordChangeFinished?.Invoke(false, "Cancelled.");
+                return;
             case LinkState.Reconnecting:
                 Serilog.Log.Information("Reconnecting cancelled after {Sec:F0} s.", (DateTime.UtcNow - _reconnectStarted).TotalSeconds);
                 _cancelled = true;
@@ -187,6 +276,15 @@ public sealed partial class ClientGameSession
             _speech.Speak("Connected. Creating the account.", interrupt: true);
             _shell.ShowConnecting("Connected. Creating the account.", CancelConnect);
             _network.Send(new RegisterRequest { Username = _user, Password = _pass });
+            return;
+        }
+        if (_changingPassword)
+        {
+            Serilog.Log.Information("Connected to server; checking the password for user '{User}'.", _user);
+            _retry = null;
+            _speech.Speak("Connected. Changing the password.", interrupt: true);
+            _shell.ShowConnecting("Connected. Changing the password.", CancelConnect);
+            _network.Send(new LoginRequest { Username = _user, Password = _pass, Build = WireContract.Hash });
             return;
         }
         Serilog.Log.Information("Connected to server; sending login for user '{User}'.", _user);
@@ -254,6 +352,80 @@ public sealed partial class ClientGameSession
         return true;
     }
 
+    private void HandlePasswordChangeLogin(LoginResponse login)
+    {
+        if (login.Success)
+        {
+            _changeLoggedIn = true;
+            if (_changeSentNewAtLogin)
+            {
+                FinishPasswordChange(true, "Password changed.");
+                return;
+            }
+            _network.Send(new ChangePasswordRequest { OldPassword = _pass, NewPassword = _changeNewPassword });
+            _shell.ShowConnecting("Connected. Changing the password.", CancelConnect);
+            return;
+        }
+        if (login.NewPasswordNeeded)
+        {
+            if (!_changeSentNewAtLogin)
+            {
+                _changeSentNewAtLogin = true;
+                _shell.ShowConnecting("Connected. Choosing the new password.", CancelConnect);
+                _network.Send(new LoginRequest
+                {
+                    Username = _user,
+                    Password = _pass,
+                    Build = WireContract.Hash,
+                    NewPassword = _changeNewPassword
+                });
+                return;
+            }
+            FinishPasswordChange(false, $"Could not change the password. {login.Message}");
+            return;
+        }
+        FinishPasswordChange(false, $"Could not change the password. {login.Message}");
+    }
+
+    private void HandleChangePasswordResponse(ChangePasswordResponse response)
+    {
+        if (_link == LinkState.ChangingPassword)
+        {
+            FinishPasswordChange(response.Success, response.Message);
+            return;
+        }
+        if (_inGameChangePending)
+        {
+            _inGameChangePending = false;
+            if (response.Success) _pass = _inGameNewPassword;
+            _inGameNewPassword = "";
+            _speech.Speak(response.Message, interrupt: true);
+            PasswordChangeFinished?.Invoke(response.Success, response.Message);
+            return;
+        }
+        Serilog.Log.Information("Ignored a ChangePasswordResponse with no password change in flight: {Message}.", response.Message);
+    }
+
+    private void FinishPasswordChange(bool success, string message)
+    {
+        bool wasConnected = _network.IsConnected;
+        bool loggedIn = _changeLoggedIn;
+        _link = LinkState.Idle;
+        _retry = null;
+        _changingPassword = false;
+        _changeSentNewAtLogin = false;
+        _changeNewPassword = "";
+        _changeLoggedIn = false;
+        if (wasConnected)
+        {
+            if (loggedIn) _network.Send(new LogoutRequest());
+            DropConnection();
+        }
+        _speech.Speak(message, interrupt: true);
+        _shell.EndConnecting(returnFocus: true);
+        PasswordChangeFinished?.Invoke(success, message);
+    }
+
     private void OnConnectFailed(string reason)
     {
         // An attempt to get back in that did not answer: the next tick tries again.
@@ -261,6 +433,23 @@ public sealed partial class ClientGameSession
         {
             Serilog.Log.Information("Reconnect attempt failed: {Reason}", reason);
             _lastFailure = reason;
+            return;
+        }
+        if (_link == LinkState.ChangingPassword)
+        {
+            if (_network.IsConnecting)
+            {
+                Serilog.Log.Information("While changing a password: {Reason} The try goes on.", reason);
+                return;
+            }
+            if (_retry is { } changingRetry && _network.LastFailureWorthRetrying)
+            {
+                Serilog.Log.Information("Not answered while changing a password: {Reason}", reason);
+                _lastFailure = reason;
+                if (changingRetry.NotAnswered(DateTime.UtcNow) is { } line) SayWhileConnecting(line);
+                return;
+            }
+            FinishPasswordChange(false, reason);
             return;
         }
         if (_link == LinkState.Connecting)
@@ -339,6 +528,9 @@ public sealed partial class ClientGameSession
                 return;
             case LinkState.Reconnecting:
                 return;   // a connection made during a retry dropped again; the ticks carry on
+            case LinkState.ChangingPassword:
+                FinishPasswordChange(false, $"Disconnected from the server. {reason}");
+                return;
             case LinkState.Connecting:
                 // Connected, then dropped before the login was answered.
                 FailConnect($"Disconnected from the server. {reason}");
@@ -385,7 +577,7 @@ public sealed partial class ClientGameSession
 
         if (_fading) AdvanceFade();
 
-        if (_link is LinkState.Connecting or LinkState.Reconnecting && _retry is { } retry)
+        if ((_link is LinkState.Connecting or LinkState.ChangingPassword or LinkState.Reconnecting) && _retry is { } retry)
         {
             // Out of the world the bindings do not run. A head without a connecting window leaves the
             // game window focused, and Escape there still has to stop the trying.
@@ -403,6 +595,10 @@ public sealed partial class ClientGameSession
             {
                 case ConnectRetry.Next.GiveUp when _link == LinkState.Reconnecting:
                     GiveUpReconnecting(speak: true);
+                    break;
+                case ConnectRetry.Next.GiveUp when _link == LinkState.ChangingPassword:
+                    Serilog.Log.Warning("Gave up changing a password on {Target} after {Sec:F0} s.", _target, (DateTime.UtcNow - retry.Started).TotalSeconds);
+                    FinishPasswordChange(false, _lastFailure);
                     break;
                 case ConnectRetry.Next.GiveUp:
                     Serilog.Log.Warning("Gave up connecting to {Target} after {Sec:F0} s.", _target, (DateTime.UtcNow - retry.Started).TotalSeconds);
@@ -426,6 +622,8 @@ public sealed partial class ClientGameSession
         {
             case GameMenuChoice.MainMenu: Leave(toMenu: true); break;
             case GameMenuChoice.Quit: Leave(toMenu: false); break;
+            case GameMenuChoice.Settings: _shell.ShowSettings(); break;
+            case GameMenuChoice.ChangePassword: _shell.ShowChangePassword(); break;
             default: Ui.Play(UiCue.MenuBack); break;
         }
     }
@@ -471,6 +669,8 @@ public sealed partial class ClientGameSession
         _audioSystem.OwnEntityId = -1;
         _state.RidingEntityId = -1;
         _state.RidingControls = false;
+        _inGameChangePending = false;
+        _inGameNewPassword = "";
         NotePushing(-1);
         _world.Clear(_world.CurrentMapSize);
         _others.Clear();

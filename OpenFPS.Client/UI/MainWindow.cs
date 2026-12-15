@@ -300,7 +300,7 @@ public sealed partial class MainWindow : Form
             MinimizeBox = false,
             MaximizeBox = false,
             ShowInTaskbar = false,
-            ClientSize = new Size(320, 160),
+            ClientSize = new Size(320, 230),
         };
         var layout = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(12) };
         Button Item(string text, GameMenuChoice value)
@@ -323,6 +323,8 @@ public sealed partial class MainWindow : Form
         var keep = Item("Keep playing", GameMenuChoice.KeepPlaying);
         Item("Main menu", GameMenuChoice.MainMenu);
         Item("Quit", GameMenuChoice.Quit);
+        Item("Settings", GameMenuChoice.Settings);
+        Item("Change password", GameMenuChoice.ChangePassword);
         dialog.Controls.Add(layout);
         dialog.CancelButton = keep;
         dialog.Shown += (_, _) =>
@@ -336,6 +338,29 @@ public sealed partial class MainWindow : Form
         try { dialog.ShowDialog(this); }
         finally { _modalOpen = false; _openDialog = null; _input.Clear(); }
         chosen(choice);
+    }
+
+    /// <summary>Opens the main menu's Settings window over the game window; applying happens live and
+    /// closing returns focus here. The modal flag stops game keys, as the editor dialog does.</summary>
+    internal void ShowSettings(MenuWindow menu)
+    {
+        if (_modalOpen) return;
+        _modalOpen = true;
+        _input.Clear();
+        try { menu.ShowSettingsOver(this, form => _openDialog = form); }
+        finally { _modalOpen = false; _openDialog = null; _input.Clear(); }
+        if (!IsDisposed) Activate();
+    }
+
+    /// <summary>Opens the Change Password dialog over the game window for the logged-in player.</summary>
+    internal void ShowChangePassword(MenuWindow menu)
+    {
+        if (_modalOpen) return;
+        _modalOpen = true;
+        _input.Clear();
+        try { menu.ShowInGameChangePassword(this, form => _openDialog = form); }
+        finally { _modalOpen = false; _openDialog = null; _input.Clear(); }
+        if (!IsDisposed) Activate();
     }
 
     /// <summary>Closes the console or game menu if one is open, for leaving the game.</summary>

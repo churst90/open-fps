@@ -36,6 +36,7 @@ public class AdminCommandTests : IDisposable
             new DbContextOptionsBuilder<AppDbContext>().UseSqlite($"Data Source={Path.Combine(_dir, "accounts.db")}").Options,
             workFactor: 4);
         _server = new GameServer(_users);
+        _server.Auth.ResetPasswords = new PasswordResetRepository(null, workFactor: 4);
         _server.Attach(_maps, _sessions);
         _server.Sent = (to, what) => _sent.Add((to, what));
         _commands = new CommandHandler(_sessions, _maps, _server, users: _users);
@@ -76,6 +77,49 @@ public class AdminCommandTests : IDisposable
             m => { if (m is TextEvent t) replies.Add(t.Text); });
         _server.DrainCommandBuffer();
         return replies;
+    }
+
+    [Fact]
+    public void ResetPasswordMakesAOneTimePasswordOnlyTheAdminHears()
+    {
+        _users.AddUser("friend", "old password", UserRole.Player);
+        var admin = Online("cody", 1, UserRole.Admin, "192.0.2.10");
+        Online("friend", 2, UserRole.Player, "203.0.113.5");
+        _sent.Clear();
+
+        var lines = Run(admin, "resetpassword", "friend");
+
+        string said = Assert.Single(lines);
+        var match = System.Text.RegularExpressions.Regex.Match(said, @"\b[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}\b");
+        Assert.True(match.Success, $"no one-time password in: {said}");
+        Assert.Contains($"friend: one-time password {match.Value}.", said);
+        Assert.Contains("24 hours", said);
+        Assert.Contains("old password still works", said);
+        Assert.DoesNotContain(_sent, s => s.What is TextEvent t && t.Text.Contains(match.Value));
+
+        var oneTime = match.Value;
+        var need = _server.Auth.Check("198.51.100.2", "friend", oneTime);
+        Assert.False(need.Success);
+        Assert.True(need.NewPasswordNeeded);
+        Assert.Equal(AuthService.NewPasswordNeededMessage, need.Message);
+        Assert.True(_users.VerifyPassword("friend", "old password"));     // still works until the new one is set
+
+        var changed = _server.Auth.Check("198.51.100.2", "friend", oneTime, "new password");
+        Assert.True(changed.Success);
+        Assert.True(_users.VerifyPassword("friend", "new password"));
+        Assert.False(_users.VerifyPassword("friend", "old password"));
+        Assert.False(_server.Auth.Check("198.51.100.2", "friend", oneTime, "another password").Success);
+    }
+
+    [Fact]
+    public void ResetPasswordNamesTheAccountAndRefusesAnOwnerToAnAdmin()
+    {
+        var admin = Online("cody", 1, UserRole.Admin, "192.0.2.10");
+        Online("missing", 2, UserRole.Player, "203.0.113.5");
+        // The seeded admin account is an owner.
+        Assert.Equal("Only an owner can reset an owner's password.", Assert.Single(Run(admin, "resetpassword", "admin")));
+        Assert.Equal("There is no account called nobody.", Assert.Single(Run(admin, "resetpassword", "nobody")));
+        Assert.Equal("Usage: /resetpassword NAME", Assert.Single(Run(admin, "resetpassword")));
     }
 
     [Fact]

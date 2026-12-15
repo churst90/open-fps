@@ -204,6 +204,21 @@ public sealed class ClientSettings
         Save(path);
     }
 
+    /// <summary>
+    /// Updates a remembered server's password after a password change. False when no saved server with
+    /// that address and username is remembering its password.
+    /// </summary>
+    public bool UpdateRememberedPassword(string address, string user, string password, string? path = null)
+    {
+        ServerAddress.Parse(address, out string host, out int port);
+        var s = Servers.FirstOrDefault(x => x.Host == host && x.Port == port
+            && x.Username.Equals(user.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (s == null || !s.RememberPassword) return false;
+        s.Password = password;
+        Save(path);
+        return true;
+    }
+
     // ── The file ───────────────────────────────────────────────────────────────────────────────
 
     public static string DefaultPath => SettingsFolder.File("client.json");

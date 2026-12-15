@@ -71,6 +71,10 @@ public class ClientRunner
             menuFactory: () => new MenuWindow(_speech, _settings, new MenuServices
             {
                 Connect = (address, user, pass, register, name) => _session.Connect(address, user, pass, register, name),
+                ChangePassword = (address, user, current, replacement, name) => _session.ChangePassword(address, user, current, replacement, name),
+                ChangePasswordInGame = (current, replacement) => _session.ChangePassword(current, replacement),
+                ConnectedAddress = () => _session.ConnectedAddress,
+                ConnectedUser = () => _session.ConnectedUser,
                 Cue = cue => _session?.Ui.Play(cue),
                 OutputDevices = () => _session.Audio.OutputDevices(),
                 InputDevices = () => _session.Audio.InputDevices(),
@@ -95,6 +99,8 @@ public class ClientRunner
         // focus back where the player can correct the mistake.
         _session.LoginSucceeded += _ => _navigation.ReportLoginOutcome("", success: true);
         _session.LoginFailed += reason => _navigation.ReportLoginOutcome($"Login failed. {reason}", success: false);
+        _session.PasswordChangeFinished += (success, message) => _navigation.ReportPasswordChangeOutcome(success, message);
+        _session.NewPasswordNeeded += () => _navigation.ReportNewPasswordNeeded();
         _session.ConnectFailed += reason => _navigation.ReportLoginOutcome(reason, success: false);
         // Escape while connecting: said, and focus stays where it was; the form only shows it.
         _session.ConnectCancelled += () => _navigation.EnqueueUIAction(() => _navigation.Menu?.ShowConnectCancelled());
