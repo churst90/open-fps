@@ -1,5 +1,6 @@
 using System.Numerics;
 using OpenFPS.Environment;
+using OpenFPS.Graphics;
 using OpenFPS.Physics;
 
 namespace OpenFPS.Client.Core;
@@ -29,10 +30,9 @@ public static class RainFall
     /// <summary>The solid angle of the drop's view, sr: a cone of half-angle 82.5 degrees, 2 pi (1 - cos 82.5).</summary>
     public static readonly float ViewSolidAngle = 2f * MathF.PI * (1f - MathF.Cos(ViewDegrees * MathF.PI / 360f));
 
-    /// <summary>A small light inside the drop's view raises the mean radiance by its illuminance over this view's solid
-    /// angle, where a lit diffuser would use 1/pi; the direct lights are scaled by pi over the view's solid angle,
-    /// 0.575 (IJCV 2007, section 4.2.3; applied to a lamp or the moon as a small source).</summary>
-    public static readonly float DirectLightShare = MathF.PI / ViewSolidAngle;
+    /// <summary>The cosine of the drop view's half-angle, 82.5 degrees: a light whose direction from the eye lies
+    /// inside this cone is in the drop's view (IJCV 2007, section 4.2.2).</summary>
+    public static readonly float ViewConeCosine = MathF.Cos(ViewDegrees * MathF.PI / 360f);
 
     /// <summary>An estimate, for the eye to judge: a flake's albedo, nearly snow's own.</summary>
     public const float FlakeAlbedo = 0.9f;
@@ -124,12 +124,59 @@ public static class RainFall
     }
 
     /// <summary>
-    /// The radiance a drop shows, cd/m2: 94% of the environment behind it, plus the direct lights in its view weighted
-    /// by <see cref="DirectLightShare"/>. <paramref name="directDiffuse"/> is the radiance those direct lights gave the
-    /// old lit diffuser, 0.94 times their illuminance over pi, on the quad facing away from the eye.
+    /// Whether <paramref name="point"/> lies inside the drop's 165-degree view as seen from <paramref name="eye"/>:
+    /// the cone centred on the direction from the eye through <paramref name="drop"/>, with
+    /// <paramref name="towardLight"/> the direction from the eye to the light, or the direction to a body at infinity.
     /// </summary>
-    public static Vector3 DropRadiance(Vector3 behind, Vector3 directDiffuse)
-        => DropBrightness * behind + DirectLightShare * directDiffuse;
+    public static bool InDropView(Vector3 eye, Vector3 drop, Vector3 towardLight)
+    {
+        Vector3 view = drop - eye, light = towardLight;
+        if (view.LengthSquared() < 1e-12f || light.LengthSquared() < 1e-12f) return false;
+        return Vector3.Dot(Vector3.Normalize(view), Vector3.Normalize(light)) >= ViewConeCosine;
+    }
+
+    /// <summary>The radiance one lamp adds to a drop's view mean, cd/m2, before <see cref="DropBrightness"/>: its
+    /// illuminance facing the lamp over the view's solid angle, zero when the lamp is outside the view.</summary>
+    public static Vector3 LampDirect(Vector3 eye, Vector3 drop, Lamp lamp)
+    {
+        if (!InDropView(eye, drop, lamp.At - eye)) return Vector3.Zero;
+        double lux = lamp.IlluminanceFacing(drop);
+        return ColourTemperature.Linear(lamp.Fitting.Kelvin) * (float)(lux / ViewSolidAngle);
+    }
+
+    /// <summary>The radiance the lighting body (sun or moon) adds to a drop's view mean, before
+    /// <see cref="DropBrightness"/>: its directional light over the view's solid angle, weighted by the cosine of
+    /// its angle to the drop's view. Unlike the local fittings, the directional sun and moon stay on this law so the
+    /// day's broad direct beam does not grow (the day picture must not get stronger); the moon's share is below the
+    /// eye's threshold against the night sky.</summary>
+    public static Vector3 BodyDirect(Vector3 eye, Vector3 drop, SkyLight light)
+    {
+        Vector3 view = drop - eye;
+        if (view.LengthSquared() < 1e-12f || light.To.LengthSquared() < 1e-12f) return Vector3.Zero;
+        float along = MathF.Max(0f, Vector3.Dot(Vector3.Normalize(view), Vector3.Normalize(light.To)));
+        return light.Color * (float)(light.Lux * along / ViewSolidAngle);
+    }
+
+    /// <summary>
+    /// The radiance a drop shows, cd/m2: 94% of the environment behind it plus the lights in its view, each taken as
+    /// its illuminance over the view's solid angle (IJCV 2007, section 4.2.3).
+    /// </summary>
+    public static Vector3 DropRadiance(Vector3 behind, Vector3 directInView)
+        => DropBrightness * (behind + directInView);
+
+    /// <summary>
+    /// The share of a pixel a drop's light covers over the integration time (IJCV 2007, sections 4.3 and 10.3): the
+    /// time share D / (v T) times the defocused width D / (max(D, pixel) + pupil), where one pixel at the drop's
+    /// depth is depth / focalPixels metres and the defocus kernel adds the pupil to the larger of drop and pixel.
+    /// </summary>
+    public static float StreakShare(float sizeMetres, float speed, float integrationSeconds, float pupilMetres,
+                                    float depthMetres, float focalPixels)
+    {
+        float travel = speed * integrationSeconds;
+        float pixel = depthMetres / focalPixels;
+        float width = MathF.Max(sizeMetres, pixel) + pupilMetres;
+        return travel > 1e-9f && width > 1e-9f ? sizeMetres * sizeMetres / (travel * width) : 0f;
+    }
 
     /// <summary>The streak's length in metres: its speed (fall and wind) over the eye's integration time, plus the
     /// larger of its size and the pupil blur it is seen across.</summary>

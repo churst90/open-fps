@@ -1391,58 +1391,106 @@ Not done:
 - A roof's edge is as sharp as a wet map cell, half a metre. Standing right at an eave, the drops nearest the eye
   may still show on the covered side.
 - Sleet and hail are drawn as streaks like rain and do not bounce.
-- No drop is lit by a lamp's own colour beyond what the diffuser takes from the scene's light.
 
 ### Rain at night, as built (2026-12-15)
 
 Cody's hour-0 F9 captures on 2026-12-15 showed long pale tan strokes across the whole navy sky far from any lamp.
-The rain was a lit diffuser, so the clear-sky cube's lower hemisphere (the town's ground glow at 1.49 cd/m2, warm,
-red/blue 2.6) lit every drop through the ambient SH, and moonlight added through the same diffuser. The paper's law
-is a drop's mean radiance over its 165-degree view, 94 per cent of the environment (Garg and Nayar, "Vision and
-Rain", IJCV 75, 2007, sections 4.2.2 and 4.2.3; the view is 165 degrees in 4.2.2, the average brightness of a
-stationary drop in 4.2.3). A light inside that view adds its illuminance over the view's solid angle, 2 pi (1 - cos
-82.5 degrees) = 5.463 sr; a lit diffuser uses pi, so the direct moon, sun and lamps are scaled by pi / 5.463 = 0.575
-(`RainFall.DirectLightShare`).
+The round-1 fix (a1948e1e2) stopped the lit diffuser taking the clear-sky cube's lower hemisphere (the town's ground
+glow at 1.49 cd/m2, warm, red/blue 2.6): sky-facing drops now show the upper sky's radiance spherical harmonics
+alone (`skyIrr`, `rainIrrFromCube` in `openfps_filament.cpp`), the full cube's ambient for drops seen against the
+ground, and flakes unchanged. The direct lamps and moon still lit drops through Filament's `lit` model scaled by
+`DirectLightShare` 0.575, so scratches remained over the whole sky. Round 2 applies Garg and Nayar's law to the
+fittings: a drop's mean radiance over its 165-degree view is 0.94 times the view's mean (IJCV 75, 2007, sections
+4.2.2 and 4.2.3; the view is 165 degrees in 4.2.2, the average brightness of a stationary drop in 4.2.3). A small
+light inside that view adds its illuminance over the view's solid angle, 2 pi (1 - cos 82.5 degrees) = 5.463 sr, and
+outside it adds nothing. The view is the cone centred on the direction from the eye through the drop, as seen from the
+eye. The glass, sizes, spectrum and wet map are unchanged.
 
-**As built.** Sky-facing drops use the sky cube's upper hemisphere alone: its irradiance spherical harmonics, with the
-ground bounce left out, evaluated at the drop's direction behind the eye (`rain.mat`, `rainIrrFromCube` in
-`openfps_filament.cpp`). That is the mean light of the sky over the drop's wide view rather than a single pixel behind
-it. Their indirect light is off and they emit the brightness times that mean; Filament's single forward pass still
-lights them from the sun, moon and lamps at 0.575 of the old direct term. Drops seen against the ground keep the full
-cube's ambient (including the lit ground, so they stay faint against lit surfaces), with an emissive term restoring
-that ambient beside the 0.575 direct. Flakes, sizes, spectrum and materials are unchanged; the lighting uses no new
-pass and one shader.
+**Lamps as uniforms.** `Scene.RainLights` packs up to `Scene.MaxRainLamps` = 8 lamps nearest the eye from the drawn
+set (`LampField.Lit.Lamps`) and `openfps_filament.cpp`'s `ofg_rain_lights` hands them to `rain.mat` (position and
+candela, axis and reach, inner and outer cone cosines, linear colour). Eight is enough: in the city the sixteenth
+drawn lamp is beyond 100 m, and the eighth is 68 m out, while a main-street lamp's landed reach is at most 32.7 m and
+the field's boxes stop at 3 f D; a lamp farther than the eighth cannot reach a visible drop. No pass per light per
+drop: `rain.mat` loops over those eight uniforms once per fragment, computes the same spot profile and inverse-square
+window as `Lamp.IlluminanceFacing`, rejects a lamp whose direction from the eye is outside the 82.5-degree cone
+(cosine below 0.130526), and adds E * colour / 5.463. Drops are drawn with `baseColor.rgb` zero, so Filament's lit
+model no longer shapes them; their emissive is `brightness * (mean + direct / 5.463)` and Fade supplies the cover.
+The sun and moon, the single directional light, keep a cosine-weighted term (`lightColourLux * N.L / 5.463`) rather
+than the cone: applying the cone to the sun raised the noon drop radiance by up to 1.75 times at 60 degrees and would
+have made day rain stronger, which the task forbids. The moon's share is below the eye's threshold against the night
+sky (0.01239 cd/m2 at 60 degrees against 0.00158 sky, and the streak alpha is under 0.001); the lamps are fixed by
+the paper's cone.
 
-**Night numbers**, from `Night_sky_drops_show_the_upper_sky_not_the_town_ground_glow` (ClearSky cube at the city
-plaza, eye (-42.5, 1.8, -198.3), 2532 lamps, 0.1031 lux moon at 54.7 degrees, day 1 hour 0, luma cd/m2):
+**Time share.** `rain.mat` now draws `alpha = D^2 / (v T (max(D, pixel) + pupil))`, the paper's motion-blurred,
+defocused drop change (IJCV 2007, Eqs. 21, 22 and 24): D/(v T) is the share of the integration time a drop covers a
+pixel, D/max(D, pixel) its subpixel share, and the pupil is added to the larger of drop and pixel as the defocus
+kernel (Eq. 23's area ratio, with `v` the streak's fall-plus-wind image speed in the game). The quad spans
+`speed * T + width` and `width = max(size, pixel) + pupil`; the `1.5 (1 - x^2)` profile keeps its mean 1 and peak
+1.5, so the average matches the paper's defocused change. The old shader's `(D / (speed T + seen)) * (D / width)`
+with `max` instead of a sum was 1.5 to 1.7 times brighter for the sizes at 2 and 6 m; the new alpha is 0.58 to 0.67
+of the old.
 
-| view elevation | sky behind | old drop | new drop | old / sky | new / sky |
-|---|---|---|---|---|---|
-| 15 deg | 0.00409 | 0.523 | 0.00192 | 128x | 0.47x |
-| 30 deg | 0.00269 | 0.360 | 0.00587 | 134x | 2.18x |
-| 45 deg | 0.00200 | 0.221 | 0.00944 | 111x | 4.72x |
-| 60 deg | 0.00158 | 0.114 | 0.01239 | 72x | 7.83x |
+**The spot's numbers**, from `The_spots_lamp_law_cone_and_radiance_numbers`,
+`A_streaks_time_share_is_the_papers_defocused_drop_law`, `The_spots_integration_time_is_mesopic_not_scotopic` and
+the city map's lamp list (`Night_sky_drops_show_the_upper_sky_not_the_town_ground_glow`). At the plaza eye
+(-42.5, 1.8, -198.3) there are 2532 lamps on and exactly one within 20 m: lamp 9742 at (-45.5, 9.0, -192.5), axis
+down, 14 500 lm, 3976 cd, landed reach 32.7 m, 9.72 m away. For drops 2 and 6 m along heading 0:
 
-The old drops' red/blue ratio was 2.51 to 2.64; the new is 1.30 to 1.37 (the sky behind). From 15 to 60 degrees the
-new radiance is 0.4 to 10.8 per cent of the old. At 1 m below a main-street lamp head the old direct term was 626.9
-cd/m2 and the new 360.5. By day at noon equinox the new radiance is 0.51 to 0.84 of the old across 0.5 to 60 degrees
-of sky (the lower sky more of a reduction: the old diffuser took the ground bounce; at 60 degrees the direct sun is
-also scaled); under a uniform overcast sky both laws give the same 5052.1 cd/m2 for ClearSky's 16,880 lux horizontal
-illuminance. `Day_noon_rain_gets_no_stronger_under_the_new_law` holds the day figures.
+| drop | lamp 9742 E facing (lux) | in 165-deg view | old N.L | paper radiance | old lit radiance | old / paper |
+|---|---|---|---|---|---|---|
+| 2 m, pitch 10 | 55.80 | in | 0.590 | 9.60 | 5.67 | 0.59 |
+| 6 m, pitch 10 | 84.39 | in | 0.140 | 14.52 | 2.04 | 0.14 |
+| 2 m, pitch 30 | 61.69 | in | 0.828 | 10.62 | 8.79 | 0.83 |
+| 6 m, pitch 30 | 147.05 | in | 0.505 | 25.30 | 12.77 | 0.50 |
+| 2 m, pitch 60 | 63.77 | in | 0.907 | 10.97 | 9.95 | 0.91 |
+| 6 m, pitch 60 | 106.08 | in | 0.687 | 18.25 | 12.53 | 0.69 |
 
-**Wind and streak lengths.** The client had passed the ten-metre wind, 4.5 m/s from 250 degrees. `RainFall.WindAtHeight`
-now takes the mean at the standing eye's height by `WindField.HeightShare` (roughness 0.15 m): at 1.7 m the share is
-0.578, 2.60 m/s; at 1.8 m 2.66 m/s; at 20 m 1.165, 5.24 m/s. Both the drift and the slant use that eye-height wind.
-With the default 4.5 m/s from 250 degrees the slants of 0.5, 1, 2 and 4 mm drops are 51.5, 33.1, 21.7 and 16.6 degrees
-from vertical (65.3, 48.4, 34.5 and 27.3 before); several slants at once are the fall speeds' doing. On 2560 x 1600 at
-60 degrees vertical (focal length 1385.6 px), at applied EV100 3 the integration time is 35 ms (mesopic, CIE 191:2010)
-and the pupil 4.9 mm; at EV100 14, 25 ms and 2.3 mm. Longest runs at 1 m are 166, 235, 344 and 442 px for the four
-sizes, versus 80, 57, 41 and 27 px at the far edge of each box (2.08, 4.16, 8.31 and 16.63 m); near drops are also
-blurred 6.8 px wide at EV100 3 (3.2 to 5.5 px at EV100 14). So the long sky strokes are near drops, blurred wide, as
-`Long_sky_streaks_are_near_drops_blurred_wide_and_wind_is_at_eye_height` holds. The new picture test
-`Night_sky_far_from_a_lamp_draws_no_streaks_and_near_the_lamp_does` renders a warm-ground night sky with one spot
-lamp: far sky under 0.5 per cent brighter pixels, the lamp's surroundings over 0.5 per cent and over three times the
-far sky (it needs Filament and skips without a graphics card).
+The lamp is inside the drop's 165-degree view at all six directions because the eye is almost under it; the old lit
+model weighted it by N.L, 10 to 86 per cent of the paper's radiance. At 1 m below a lamp head the paper's drop
+radiance is 684.2 cd/m2 (the old diffuser was 626.9; the round-1 scaled direct term 360.5). A lamp behind the drop
+is outside the view and adds zero.
+
+At applied EV100 1.99 the eye's luminance is 0.4965 cd/m2 (mid-grey, `RainFall.LuminanceOfEv100`), giving T
+39.74 ms and a 5.26 mm pupil; the exposure meter's value comes from the applied EV, not the sky (0.002 cd/m2 would
+give the scotopic 100 ms, 2.5 times longer; 25.7 lux on the eye over pi is 8.2 cd/m2, photopic 25 ms). The eye's
+shown time is mesopic and `ClientGraphicsSystem.Move` passes it; `The_spots_integration_time_is_mesopic_not_scotopic`
+holds it. Wind at 1.8 m is 2.66 m/s (0.578 of 4.5 m/s from 250 degrees).
+
+| drop | distance | paper tau/T (fall) | paper defocused (fall) | new alpha | new peak | old alpha | new / old |
+|---|---|---|---|---|---|---|---|
+| 0.5 mm | 2 m | 0.0061 | 3.59e-4 | 2.20e-4 | 3.30e-4 | 3.41e-4 | 0.65 |
+| 0.5 mm | 6 m | 0.0061 | 2.04e-4 | 1.25e-4 | 1.88e-4 | 1.87e-4 | 0.67 |
+| 1 mm | 2 m | 0.0063 | 7.43e-4 | 6.19e-4 | 9.28e-4 | 9.69e-4 | 0.64 |
+| 1 mm | 6 m | 0.0063 | 4.23e-4 | 3.52e-4 | 5.28e-4 | 5.30e-4 | 0.66 |
+| 2 mm | 2 m | 0.0077 | 1.82e-3 | 1.68e-3 | 2.52e-3 | 2.66e-3 | 0.63 |
+| 2 mm | 6 m | 0.0077 | 1.03e-3 | 9.57e-4 | 1.44e-3 | 1.45e-3 | 0.66 |
+| 4 mm | 2 m | 0.0115 | 4.99e-3 | 4.77e-3 | 7.15e-3 | 8.27e-3 | 0.58 |
+| 4 mm | 6 m | 0.0115 | 3.10e-3 | 2.97e-3 | 4.45e-3 | 4.53e-3 | 0.66 |
+
+The paper's tau/T uses the fall velocity (Eqs. 21 and 22; the far drop formula has the same area and defocus factors
+as Eqs. 23 and 24); the game uses the streak's fall-plus-wind speed, so its alpha is the fall-velocity column times
+v/speed (0.61 for 0.5 mm, 0.83 for 1 mm, 0.93 for 2 mm and 0.96 for 4 mm in the 2.66 m/s wind). The new alpha's mean
+over the profile is the paper's change; its peak is 1.5 times it.
+
+**Density.** The paper's Marshall-Palmer density (IJCV 2007, section 4.1) is N(a) = 8e6 exp(-8200 h^-0.21 a) per
+m3 per m radius; Eq. 31 gives n_bar = rho (z/f) v T dz drops in a pixel's view in a layer and Eq. 26 gives streak
+width w_d = w + b_c. At 4 mm/h, T = 39.74 ms, f = 623.54 px (720 rows), pupil 5.26 mm and R = 3 that is 0.131 mean
+drops in view per pixel and 1 - exp(-0.705) = 0.506 of pixels affected by at least one drop during the exposure
+(`Four_mm_an_hour_covers_the_sky_at_the_papers_density`); standard Marshall-Palmer's doubled N0 gives 0.76. The
+measured 0.31 share in the sky patch is the subset clearing 20 grey levels above the patch's 10th percentile, so it
+is consistent with the paper's density and the field's 23,795 particles at 720 rows; the sizes and gamma spectrum
+stay as they are. (IJCV has no section 4.4; density is 4.1 and visibility 6, with ICCV 2005's sections 4 and 6.)
+
+**Night and day before/after.** The spotless night test (`Night_sky_drops_show_the_upper_sky_not_the_town_ground_glow`)
+is unchanged from round 1 (no lamps in that test): from 15 to 60 degrees the drop radiance is 0.00192, 0.00587,
+0.00944 and 0.01239 cd/m2 against 0.00409, 0.00269, 0.00200 and 0.00158 behind, 0.4 to 10.8 per cent of the old lit
+diffuser; its red/blue ratio is 1.30 to 1.37. By day at noon equinox the drop radiance is unchanged from round 1
+(0.51 to 0.84 of the old diffuser across 0.5 to 60 degrees; overcast 5052.1 cd/m2 unchanged), and the new alpha
+makes the drawn streak 0.58 to 0.67 of round 1's at the spot's sizes, so day rain is weaker, not stronger.
+`Night_sky_far_from_a_lamp_draws_no_streaks_and_near_the_lamp_does` (skips without a graphics card) now hands its
+custom spot to `RainLights` too and keeps far sky under 0.5 per cent brighter pixels and the lamp's surroundings
+over 0.5 per cent and over three times the far sky. The wind, slant and streak-length laws from round 1 are
+unchanged.
 
 ### Stage 5, step 4, tyre marks, as built (2026-12-08)
 

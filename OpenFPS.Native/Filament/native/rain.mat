@@ -23,7 +23,14 @@ material {
         { type : float3, name : skyFallback },
         { type : float, name : hasSky },
         { type : float3[9], name : skyIrr },
-        { type : float3[9], name : ambIrr }
+        { type : float3[9], name : ambIrr },
+        { type : float4[8], name : lampPos },
+        { type : float4[8], name : lampAxis },
+        { type : float4[8], name : lampCone },
+        { type : float4[8], name : lampColor },
+        { type : float, name : lampCount },
+        { type : float3, name : toLight },
+        { type : float3, name : lightColourLux }
     ],
     variables : [ streak ],
     requires : [ tangents, custom0 ],
@@ -43,22 +50,21 @@ vertex {
         highp vec3 travel = getPosition().xyz * drop.z + vec3(0.0, -drop.y * motion.x, 0.0) + materialParams.drift;
         highp vec3 centre = eye + mod(travel - eye + 0.5 * drop.z, drop.z) - 0.5 * drop.z;
 
-        // It runs a streak of its speed over the integration time, plus its own size or, when larger, the blur.
+        // It runs a streak of its speed over the integration time, plus the width it is spread across: the larger of
+        // its own size and one pixel, with the pupil's defocus added (IJCV 2007, sections 4.3 and 10.3).
         float speed = length(velocity);
         vec3 along = velocity / max(speed, 1e-4);
         float size = drop.x;
-        // An eye focused far off blurs a near point over a disc as wide as its pupil, wherever the point is.
         float blur = materialParams.pupil;
-        float seen = max(size, blur);
-        float run = speed * motion.y + seen;
-        // One pixel's width where it is: a particle narrower than that still lights a whole pixel, by its share.
         highp vec3 world = centre - offset;
         float depth = max(-(getViewFromWorldMatrix() * vec4(world, 1.0)).z, 1e-3);
         float pixel = 2.0 * depth / (getResolution().y * getClipFromViewMatrix()[1][1]);
-        float width = max(seen, pixel);
-        // The light it passes spread over the streak it is seen as: the share of the integration it covers a point
-        // for, and of the width it is seen across.
-        float alpha = (size / run) * (size / width);
+        float width = max(size, pixel) + blur;
+        float timeRun = speed * motion.y;
+        float run = timeRun + width;
+        // The light it passes over the integration time, spread across the defocused width: D/(vT) times D/width,
+        // the paper's change in intensity for a defocused drop (Eqs. 21, 22, 24).
+        float alpha = (size / max(timeRun, 1e-5)) * (size / width);
 
         vec3 across = cross(along, centre - eye);
         float span = length(across);
@@ -75,8 +81,9 @@ fragment {
     #include "wet.fs"
 
     // A light inside a drop's 165-degree view raises its mean radiance by the light's illuminance over the view's
-    // solid angle, 2 pi (1 - cos 82.5 deg) = 5.463 sr; a lit diffuser uses pi. RainFall.DirectLightShare is this.
-    const float directShare = 0.57506045;
+    // solid angle, 2 pi (1 - cos 82.5 deg) = 5.463 sr (IJCV 2007, section 4.2.3), and only inside that view.
+    const float viewHalfCos = 0.13052619;
+    const float viewSolidAngle = 5.463065;
 
     // Filament's radiance-to-irradiance coefficients folded into the basis: each coefficient is already the raw
     // radiance SH times FilamentA, as in RainFallTests.IrradianceFromSh.
@@ -106,6 +113,36 @@ fragment {
         return max(e, vec3(0.0));
     }
 
+    // Lamps and the sun or moon in the drop's view, as illuminance times colour in lux. A lamp counts only inside
+    // the 82.5-degree cone about the direction from the eye through the drop, as seen from the eye; the directional
+    // light keeps its cosine so the day's broad beam does not grow.
+    highp vec3 directInView(highp vec3 p, highp vec3 eye, highp vec3 behindDir) {
+        highp vec3 sum = vec3(0.0);
+        highp vec3 toBody = normalize(materialParams.toLight);
+        sum += materialParams.lightColourLux * max(dot(behindDir, toBody), 0.0);
+        int count = int(materialParams.lampCount + 0.5);
+        for (int i = 0; i < 8; i++) {
+            if (i >= count) break;
+            highp vec4 pos = materialParams.lampPos[i];
+            highp vec3 toLampFromEye = pos.xyz - eye;
+            highp float eyeDistance = length(toLampFromEye);
+            if (eyeDistance <= 1e-4 || dot(behindDir, toLampFromEye / eyeDistance) < viewHalfCos) continue;
+            highp vec4 axis = materialParams.lampAxis[i];
+            highp vec3 to = pos.xyz - p;
+            highp float d2 = max(dot(to, to), 1e-4);
+            highp float d = sqrt(d2);
+            highp float cosOut = dot(to, axis.xyz) / d;
+            if (cosOut <= 0.0) continue;
+            highp vec4 cone = materialParams.lampCone[i];
+            highp float ramp = clamp((cosOut - cone.y) / max(cone.x - cone.y, 1e-4), 0.0, 1.0);
+            highp float r2 = axis.w * axis.w;
+            highp float window = clamp(1.0 - (d2 * d2) / max(r2 * r2, 1e-6), 0.0, 1.0);
+            highp float lux = pos.w * ramp * ramp / d2 * window * window;
+            sum += materialParams.lampColor[i].rgb * lux;
+        }
+        return sum;
+    }
+
     void material(inout MaterialInputs material) {
         highp vec3 p = getUserWorldPosition();
         highp vec3 eye = getWorldCameraPosition() + getUserWorldFromWorldMatrix()[3].xyz;
@@ -127,9 +164,13 @@ fragment {
             bool skyward = behindDir.y > 0.0;
             vec3 skyMean = materialParams.hasSky > 0.5 ? skyIrradiance(behindDir) : materialParams.skyFallback;
             vec3 ambientFull = materialParams.hasSky > 0.5 ? fullIrr(behindDir) : materialParams.skyFallback;
-            material.baseColor = vec4(vec3(materialParams.brightness * directShare * alpha), alpha);
-            material.ambientOcclusion = skyward ? 0.0 : 1.0;
-            material.emissive = vec4(vec3(materialParams.brightness * (skyward ? skyMean : (1.0 - directShare) * ambientFull)), 1.0);
+            // Drops emit their mean view plus the lights in view over its solid angle; Filament's lit pass is left
+            // with only the cover (baseColor zero), so N.L and the 1/pi diffuser no longer shape them.
+            vec3 mean = skyward ? skyMean : ambientFull;
+            vec3 direct = directInView(p, eye, behindDir) / viewSolidAngle;
+            material.baseColor = vec4(0.0, 0.0, 0.0, alpha);
+            material.ambientOcclusion = 1.0;
+            material.emissive = vec4(vec3(materialParams.brightness * (mean + direct)), 1.0);
         } else {
             material.baseColor = vec4(vec3(materialParams.brightness * alpha), alpha);
             material.emissive = vec4(0.0);

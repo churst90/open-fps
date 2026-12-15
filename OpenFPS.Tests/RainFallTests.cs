@@ -234,11 +234,11 @@ public class RainFallTests
     {
         Assert.Equal(165f, RainFall.ViewDegrees);
         Assert.InRange(RainFall.ViewSolidAngle, 5.462f, 5.464f);
-        Assert.InRange(RainFall.DirectLightShare, 0.5749f, 0.5752f);
+        Assert.InRange(RainFall.ViewConeCosine, 0.1304f, 0.1306f);
         // No light near: the drop is the sky behind it, 94% of it.
         Assert.Equal(0.94f * 0.003f, LumaF(RainFall.DropRadiance(new Vector3(0.003f), Vector3.Zero)), 5);
-        // Overcast stand-in: ClearSky's noon horizontal illuminance over pi, uniform over the view. Old diffuser
-        // ambient and the new law agree exactly.
+        // Overcast stand-in: ClearSky's noon horizontal illuminance over pi, uniform over the view. Ambient over the
+        // view's cone and the old diffuser agree exactly.
         var day = ClientGraphicsSystem.LightAt(12f, 80);
         var cube = ClearSky.Make(day.SunTo, ClearSky.CubeSize, ClientGraphicsSystem.Bands);
         float uniform = (float)(cube.HorizontalLux / Math.PI);
@@ -247,19 +247,142 @@ public class RainFallTests
         _output.WriteLine($"overcast uniform L {uniform:F1} cd/m2: old {oldOvercast:F1}, new {newOvercast:F1}");
         Assert.Equal(oldOvercast, newOvercast, 1);
 
-        // A drop 1 m below a main-street lamp head, the camera low south of it: old diffuser direct and the
-        // scaled direct light.
+        // A drop 1 m below a main-street lamp head, the camera low south of it: inside the 165-degree view, the lamp
+        // adds its illuminance facing it over the view's solid angle.
         var lamp = new Lamp(1, new Vector3(0f, 9f, 0f), -Vector3.UnitY, Lamps.MainStreet.Fitting, true);
         var at = new Vector3(0f, 8f, 0f);
-        double luxAtDrop = lamp.Illuminance(at, Vector3.UnitY);
+        double luxAtDrop = lamp.IlluminanceFacing(at);
         var eye2 = new Vector3(0f, 1.8f, -10f);
-        var n2 = Vector3.Normalize(Axes.ToFilament(at - eye2));
-        float lno = MathF.Max(0f, Vector3.Dot(n2, Vector3.Normalize(Axes.ToFilament(Vector3.UnitY))));
-        var oldDirect = 0.94f * new Vector3(1f) * (float)((luxAtDrop / Math.PI) * lno);
-        float oldLamp = LumaF(oldDirect), newLamp = LumaF(RainFall.DirectLightShare * oldDirect);
-        _output.WriteLine($"lamp 1 m below head: {luxAtDrop:F1} lux, noL {lno:F2}; old direct {oldLamp:F1}, new {newLamp:F1} cd/m2");
-        Assert.InRange(oldLamp, 620f, 635f);
-        Assert.InRange(newLamp, 357f, 363f);
+        var direct = RainFall.LampDirect(eye2, at, lamp);
+        _output.WriteLine($"lamp 1 m below head: {luxAtDrop:F1} lux, direct {LumaF(direct):F1} cd/m2, drop {LumaF(RainFall.DropRadiance(Vector3.Zero, direct)):F1}");
+        Assert.True(RainFall.InDropView(eye2, at, lamp.At - eye2));
+        Assert.Equal(0.94f * luxAtDrop / RainFall.ViewSolidAngle, LumaF(RainFall.DropRadiance(Vector3.Zero, direct)), 2);
+        // The same lamp behind the drop is outside its view and adds nothing.
+        var behind = new Vector3(0f, 8f, -20f);
+        Assert.False(RainFall.InDropView(eye2, behind, lamp.At - eye2));
+        Assert.Equal(Vector3.Zero, RainFall.LampDirect(eye2, behind, lamp));
+    }
+
+    [Fact]
+    public void The_spots_lamp_law_cone_and_radiance_numbers()
+    {
+        // The plaza spot's nearest lamp (lamp 9742, read from the city map by Night_sky_drops...): at (-45.5, 9,
+        // -192.5), pointing down, 14 500 lm, landed reach 32.7 m. Only it is within 20 m of the eye.
+        var eye = new Vector3(-42.5f, 1.8f, -198.3f);
+        var lamp = new Lamp(9742, new Vector3(-45.5f, 9f, -192.5f), -Vector3.UnitY, Lamps.MainStreet.Fitting, true)
+            { LandingMetres = 32.7 };
+        _output.WriteLine($"lamp 9742: {lamp.Fitting.Lumens:F0} lm, {lamp.Fitting.Candela:F0} cd, reach {lamp.FalloffMetres:F1} m, "
+                        + $"distance {Vector3.Distance(lamp.At, eye):F2} m");
+        Assert.InRange(Vector3.Distance(lamp.At, eye), 9.6f, 9.8f);
+        foreach (float pitch in new[] { 10f, 30f, 60f })
+        foreach (float dist in new[] { 2f, 6f })
+        {
+            float p = pitch * MathF.PI / 180f;
+            var view = new Vector3(0f, MathF.Sin(p), MathF.Cos(p));
+            var drop = eye + view * dist;
+            double lux = lamp.IlluminanceFacing(drop);
+            bool inside = RainFall.InDropView(eye, drop, lamp.At - eye);
+            float cosShader = MathF.Max(0f, Vector3.Dot(view, Vector3.Normalize(lamp.At - drop)));
+            float paper = LumaF(RainFall.DropRadiance(Vector3.Zero, RainFall.LampDirect(eye, drop, lamp)));
+            // The old lit drop: 0.94 times the diffuser's (E/pi) N.L times pi/Omega.
+            float old = (float)(RainFall.DropBrightness * lux * cosShader / RainFall.ViewSolidAngle);
+            _output.WriteLine($"  {dist} m pitch {pitch}: E {lux:F2} lux, cone {(inside ? "IN" : "OUT")}, N.L {cosShader:F3}, "
+                            + $"paper {paper:F2}, old lit {old:F2} ({old / paper:F2} of paper)");
+            Assert.True(inside);
+            Assert.Equal(paper, 0.94f * (float)lux / RainFall.ViewSolidAngle, 2);
+            Assert.InRange(old / paper, 0.1f, 0.95f);
+        }
+        // A lamp behind the drop is outside the drop's view cone.
+        Assert.False(RainFall.InDropView(eye, new Vector3(-42.5f, 2f, -206f), lamp.At - eye));
+    }
+
+    [Fact]
+    public void A_streaks_time_share_is_the_papers_defocused_drop_law()
+    {
+        float focal = RainFall.FocalPixels(720);
+        float luminance = RainFall.LuminanceOfEv100(1.99f);
+        float integration = RainFall.IntegrationSeconds(luminance);
+        float pupil = RainFall.PupilMetres(luminance);
+        var wind = RainFall.WindAtHeight(WindAir.FromCompass(4.5f, 250f, 0f), 1.8f);
+        _output.WriteLine($"spot: EV100 1.99, L {luminance:F4} cd/m2, T {integration * 1000f:F2} ms, pupil {pupil * 1000f:F2} mm, "
+                        + $"wind {wind.Speed:F2} m/s");
+        Assert.InRange(luminance, 0.495f, 0.498f);
+        Assert.InRange(integration * 1000f, 39.5f, 40.0f);
+        Assert.InRange(pupil * 1000f, 5.2f, 5.3f);
+        foreach (float dmm in new[] { 0.5f, 1f, 2f, 4f })
+        {
+            float fall = Hydrometeors.FallSpeed(PrecipitationKind.Rain, dmm);
+            float speed = MathF.Sqrt(fall * fall + wind.Speed * wind.Speed);
+            float size = dmm * 1e-3f;
+            foreach (float depth in new[] { 2f, 6f })
+            {
+                float pixel = depth / focal;
+                float width = MathF.Max(size, pixel) + pupil;
+                float paper = size * size / (fall * integration * width);
+                float shader = RainFall.StreakShare(size, speed, integration, pupil, depth, focal);
+                float oldAlpha = (size / (speed * integration + MathF.Max(size, pupil)))
+                               * (size / MathF.Max(MathF.Max(size, pupil), pixel));
+                _output.WriteLine($"  {dmm} mm at {depth} m: tau/T paper fall {size / (fall * integration):F4}; "
+                                + $"defocused paper {paper:E3}, new alpha {shader:E3} (peak {shader * 1.5f:E3}), "
+                                + $"old alpha {oldAlpha:E3}, new/old {shader / oldAlpha:F2}");
+                Assert.Equal(size * size / (speed * integration * width), shader, 6);
+                Assert.InRange(shader / oldAlpha, 0.55f, 0.70f);
+            }
+        }
+    }
+
+    [Fact]
+    public void The_spots_integration_time_is_mesopic_not_scotopic()
+    {
+        float luminance = RainFall.LuminanceOfEv100(1.99f);
+        float seconds = RainFall.IntegrationSeconds(luminance);
+        _output.WriteLine($"EV100 1.99 -> {luminance:F4} cd/m2 -> {seconds * 1000f:F2} ms (sky 0.002 would be "
+                        + $"{RainFall.IntegrationSeconds(0.002f) * 1000f:F0} ms)");
+        Assert.InRange(luminance, 0.495f, 0.498f);
+        Assert.InRange(seconds * 1000f, 39.5f, 40.0f);
+        Assert.True(seconds < 0.06f);
+        Assert.Equal(0.1f, RainFall.IntegrationSeconds(0.002f));
+    }
+
+    [Fact]
+    public void Four_mm_an_hour_covers_the_sky_at_the_papers_density()
+    {
+        // Garg and Nayar's Marshall-Palmer density N(a) = 8e6 exp(-8200 h^-0.21 a) per m3 per m radius (IJCV 2007,
+        // section 4.1), their layer mean n_bar = rho (z/f) v T dz and width w_d = w + b_c (Eqs. 26, 31), with f the
+        // 720-row focal length, R = 3, T at this spot and the pupil 5.26 mm.
+        float focal = RainFall.FocalPixels(720);
+        float luminance = RainFall.LuminanceOfEv100(1.99f);
+        float integration = RainFall.IntegrationSeconds(luminance);
+        float pupil = RainFall.PupilMetres(luminance);
+        double h = 4.0, lambda = 8200.0 * Math.Pow(h, -0.21);
+        double cover = 0.0, nBar = 0.0;
+        int sizeSteps = 300, zSteps = 120;
+        double lo = 0.1, hi = 6.0;
+        for (int k = 0; k < sizeSteps; k++)
+        {
+            double d = lo * Math.Pow(hi / lo, (k + 0.5) / sizeSteps);
+            double dd = d * Math.Log(hi / lo) / sizeSteps;
+            double radius = d * 0.0005;
+            double density = 4000.0 * Math.Exp(-lambda * radius);
+            double speed = 200.0 * Math.Sqrt(radius);
+            double zMax = 3.0 * focal * d * 1e-3;
+            double c = 0.0, n = 0.0;
+            for (int j = 0; j < zSteps; j++)
+            {
+                double z = 1e-4 * Math.Pow(zMax / 1e-4, (j + 0.5) / zSteps);
+                double dz = z * Math.Log(zMax / 1e-4) / zSteps;
+                double w = Math.Max(focal * d * 1e-3 / z, 1.0);
+                double bc = pupil * focal / z;
+                c += density * (z / focal) * speed * integration * (w + bc) * dz;
+                n += density * (z / focal) * speed * integration * dz;
+            }
+            cover += c * dd;
+            nBar += n * dd;
+        }
+        _output.WriteLine($"4 mm/h paper density: mean drops in view per pixel {nBar:F3}, streak cover sum {cover:F3}, "
+                        + $"share of pixels affected {1 - Math.Exp(-cover):F3}");
+        Assert.InRange(nBar, 0.12, 0.14);
+        Assert.InRange(1 - Math.Exp(-cover), 0.48, 0.53);
     }
 
     [Fact]
@@ -279,6 +402,13 @@ public class RainFallTests
         foreach (var d in defs) snapshot.Entities[d.EntityId] = new EntitySnapshot { Id = d.EntityId, Definition = d, Transform = d.Transform };
         var lamps = ClientGraphicsSystem.LampsOf(snapshot);
         var on = lamps.On(ClientGraphicsSystem.AmbientLux(light), true);
+        var nearby = on.Where(l => Vector3.Distance(l.At, eye) <= 20f).ToList();
+        _output.WriteLine($"lamps within 20 m of the eye: {nearby.Count}: " + string.Join(", ", nearby.Select(l => $"{l.Id} at {l.At} axis {l.Axis} {l.Fitting.Lumens:F0} lm")));
+        Assert.Single(nearby);
+        Assert.Equal(9742, nearby[0].Id);
+        Assert.Equal(-45.5f, nearby[0].At.X, 1);
+        Assert.Equal(9f, nearby[0].At.Y, 1);
+        Assert.Equal(-192.5f, nearby[0].At.Z, 1);
         var glow = ClearSky.GlowOf(on, eye);
         var cube = ClearSky.Make(light.SunTo, ClearSky.CubeSize, ClientGraphicsSystem.Bands, glow);
         var upper = UpperSkySh(cube);
@@ -295,7 +425,7 @@ public class RainFallTests
             float moonNl = MathF.Max(0f, Vector3.Dot(n, Vector3.Normalize(Axes.ToFilament(toMoon))));
             var directRaw = light.Color * (float)(light.Lux / MathF.PI) * moonNl;
             var oldRad = 0.94f * (ambient + directRaw);
-            var newRad = RainFall.DropRadiance(skyMean, 0.94f * directRaw);
+            var newRad = RainFall.DropRadiance(skyMean, RainFall.BodyDirect(eye, eye + to, light));
             _output.WriteLine($"  elev {name}: sky behind {LumaF(behind):G3}, old drop {LumaF(oldRad):G3} ({LumaF(oldRad)/LumaF(behind):F0}x sky), "
                             + $"new drop {LumaF(newRad):G4} ({LumaF(newRad)/LumaF(behind):F2}x sky, {LumaF(newRad)/LumaF(oldRad):P1} old)");
             Assert.True(LumaF(newRad) < 0.15f * LumaF(oldRad), $"elev {name}: new {LumaF(newRad):G3} is not well below old {LumaF(oldRad):G3}");
@@ -312,6 +442,7 @@ public class RainFallTests
         var day = ClientGraphicsSystem.LightAt(12f, 80);
         var cube = ClearSky.Make(day.SunTo, ClearSky.CubeSize, ClientGraphicsSystem.Bands);
         var upper = UpperSkySh(cube);
+        var eye = Vector3.Zero;
         foreach (var (name, elev) in new[] { ("0.5", 0.5f), ("2", 2f), ("5", 5f), ("15", 15f), ("30", 30f), ("45", 45f), ("60", 60f) })
         {
             float e = elev * MathF.PI / 180f;
@@ -322,9 +453,9 @@ public class RainFallTests
             float sunNl = MathF.Max(0f, Vector3.Dot(n, Vector3.Normalize(Axes.ToFilament(day.To))));
             var directRaw = day.Color * (float)(day.Lux / MathF.PI) * sunNl;
             var oldRad = 0.94f * (ambient + directRaw);
-            var newRad = RainFall.DropRadiance(skyMean, 0.94f * directRaw);
+            var newRad = RainFall.DropRadiance(skyMean, RainFall.BodyDirect(eye, eye + to, day));
             _output.WriteLine($"day elev {name}: behind {LumaF(SampleCube(to, cube)):F0}; old {LumaF(oldRad):F0}; new {LumaF(newRad):F0} "
-                            + $"({LumaF(newRad) / LumaF(oldRad):F3} of old); sun direct old {LumaF(0.94f * directRaw):F0}, new {LumaF(RainFall.DirectLightShare * 0.94f * directRaw):F0}");
+                            + $"({LumaF(newRad) / LumaF(oldRad):F3} of old); sun direct old {LumaF(0.94f * directRaw):F0}, new {LumaF(RainFall.DropBrightness * RainFall.BodyDirect(eye, eye + to, day)):F0}");
             Assert.True(LumaF(newRad) <= LumaF(oldRad) + 1e-3f, $"day elev {name}: new {LumaF(newRad):F0} > old {LumaF(oldRad):F0}");
         }
     }
@@ -459,16 +590,23 @@ public class RainFallTests
         var cube = ClearSky.Make(night.SunTo, ClearSky.CubeSize, ClientGraphicsSystem.Bands, glow);
         var fall = RainFall.Build(new Precipitation(PrecipitationKind.Rain, 25f), RainFall.FocalPixels(PH));
         Vector3 lampAt = new(2.5f, 4.5f, 9f);
+        const float inner = 0.35f, outer = 0.55f;
+        double cosIn = Math.Cos(inner), cosOut = Math.Cos(outer);
+        double lumens = 3976.0 * 2.0 * Math.PI * ((1.0 - cosIn) + (cosIn - cosOut) / 3.0);
+        var fitting = new Luminaire(lumens, 3000.0, inner * 180.0 / Math.PI, outer * 180.0 / Math.PI);
+        var lamp = new Lamp(1, lampAt, -Vector3.UnitY, fitting, false) { LandingMetres = 25.0 };
+        var lampColour = ColourTemperature.Linear(3000.0);
         byte[]? rgba = Renderer.Picture(PW, PH, scene =>
         {
             scene.ExposureEv100(3f);
             scene.Sun(travel: new Vector3(0f, -1f, 0f), lux: 0f, color: Vector3.One);
             scene.SkyCube(cube.Size, cube.Faces, cube.RadianceSh);
-            scene.Spot(0, lampAt, -Vector3.UnitY, 3976f, 0.35f, 0.55f, 25f, new Vector3(1f, 0.72f, 0.42f), shadows: false);
+            scene.Spot(0, lampAt, -Vector3.UnitY, (float)fitting.Candela, inner, outer, (float)lamp.FalloffMetres, lampColour, shadows: false);
             var (lp, ln, li) = GShapes.Box(new Vector3(0.18f, 0.08f, 0.18f));
             int fixture = scene.Mesh(lp, ln, li, new Vector3(0.08f), 0.4f, 0f, castsShadow: false);
             scene.Place(fixture, lampAt, Quaternion.Identity);
-            scene.Lamp(fixture, new Vector3(0.5f), 0.3f, new Vector3(1f, 0.72f, 0.42f), 3976f);
+            scene.Lamp(fixture, new Vector3(0.5f), 0.3f, lampColour, (float)fitting.Candela);
+            Assert.True(ClientGraphicsSystem.RainLights(scene, new[] { lamp }, null, eye));
             if (raining)
             {
                 Assert.True(scene.Rain(fall.Starts, fall.Drops, fall.Count, fall.Brightness, fall.Refracts, out string why), why);

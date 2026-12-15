@@ -180,6 +180,17 @@ struct Graphics {
     float3 rainSkyIrr[9] = {};
     float3 rainAmbIrr[9] = {};
     float3 rainSkyColour = {0.25f, 0.45f, 0.9f};
+    // What rain.mat adds to drops' 165-degree view from lights inside it (ofg_rain_lights): the nearest lamps as
+    // (position, candela), (axis, reach), (inner cosine, outer cosine), linear colour, and the lighting body's
+    // direction and colour times lux.
+    static constexpr uint32_t rainLampSlots = 8;
+    float4 rainLampPos[rainLampSlots] = {};
+    float4 rainLampAxis[rainLampSlots] = {};
+    float4 rainLampCone[rainLampSlots] = {};
+    float4 rainLampColor[rainLampSlots] = {};
+    float rainLampCount = 0.0f;
+    float3 rainToLight = {0.0f, 1.0f, 0.0f};
+    float3 rainLightColourLux = {};
     // Tyre marks (marks.mat): one ring of quads, kept apart from the meshes because it reads no wet map.
     Material* marks = nullptr;
     Mesh marksMesh;
@@ -294,6 +305,13 @@ void bindRainSky(Graphics* g, MaterialInstance* instance, bool hasSky) {
     instance->setParameter("hasSky", hasSky ? 1.0f : 0.0f);
     instance->setParameter("skyIrr", g->rainSkyIrr, 9);
     instance->setParameter("ambIrr", g->rainAmbIrr, 9);
+    instance->setParameter("lampPos", g->rainLampPos, Graphics::rainLampSlots);
+    instance->setParameter("lampAxis", g->rainLampAxis, Graphics::rainLampSlots);
+    instance->setParameter("lampCone", g->rainLampCone, Graphics::rainLampSlots);
+    instance->setParameter("lampColor", g->rainLampColor, Graphics::rainLampSlots);
+    instance->setParameter("lampCount", g->rainLampCount);
+    instance->setParameter("toLight", g->rainToLight);
+    instance->setParameter("lightColourLux", g->rainLightColourLux);
 }
 
 void bindRainSky(Graphics* g, bool hasSky) {
@@ -1843,6 +1861,34 @@ OFG_API void ofg_rain_motion(Graphics* g, float seconds, float integration, cons
     it->second.instance->setParameter("motion", float4(seconds, integration, windEast, windNorth));
     it->second.instance->setParameter("drift", float3(drift[0], drift[1], drift[2]));
     it->second.instance->setParameter("pupil", pupil);
+}
+
+// Sets the lights rain.mat uses for drops (ofg_rain*): up to eight nearest lamps packed sixteen floats each,
+// (position, candela), (axis, reach), (inner cosine, outer cosine, 0, 0), (linear colour, 0), the direction towards
+// the lighting body, and its colour times lux. Drops take only those inside their 165-degree view, at illuminance
+// over the view's solid angle, outside Filament's lit pass.
+OFG_API void ofg_rain_lights(Graphics* g, const float* lamps, uint32_t count, const float* toLight,
+                             const float* lightColourLux) {
+    count = count < Graphics::rainLampSlots ? count : Graphics::rainLampSlots;
+    for (uint32_t i = 0; i < Graphics::rainLampSlots; i++) {
+        if (i < count) {
+            const float* p = lamps + size_t(i) * 16;
+            g->rainLampPos[i] = float4(p[0], p[1], p[2], p[3]);
+            g->rainLampAxis[i] = float4(p[4], p[5], p[6], p[7]);
+            g->rainLampCone[i] = float4(p[8], p[9], 0.0f, 0.0f);
+            g->rainLampColor[i] = float4(p[12], p[13], p[14], 0.0f);
+        } else {
+            g->rainLampPos[i] = float4(0.0f);
+            g->rainLampAxis[i] = float4(0.0f);
+            g->rainLampCone[i] = float4(0.0f);
+            g->rainLampColor[i] = float4(0.0f);
+        }
+    }
+    g->rainLampCount = float(count);
+    g->rainToLight = float3(toLight[0], toLight[1], toLight[2]);
+    g->rainLightColourLux = float3(lightColourLux[0], lightColourLux[1], lightColourLux[2]);
+    auto it = g->meshes.find(g->rainMesh);
+    if (it != g->meshes.end()) bindRainSky(g, it->second.instance, g->skyTexture != nullptr);
 }
 
 // Takes away the tyre marks, if any are drawn.

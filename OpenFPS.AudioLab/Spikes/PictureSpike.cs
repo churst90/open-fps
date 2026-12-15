@@ -327,6 +327,7 @@ public static class PictureSpike
                         var at = eye + flat * (i * walkStep);
                         var chosen = lamps.Choose(at, ClientGraphicsSystem.AmbientLux(sky), hour < 12f, snap.Geometry, !args.Contains("unlanded"));
                         ClientGraphicsSystem.Light(scene, chosen.Lamps, spots, chosen.Faint);
+                        ClientGraphicsSystem.RainLights(scene, chosen.Lamps, sky, at);
                         ClientGraphicsSystem.Look(scene, new ClientGraphicsSystem.Pose(at, pose.Forward));
                         if (scene.Read(out _) is { } walked)
                             Png.Save(Path.ChangeExtension(output, null) + $"-h{headingDeg:F0}-w{i:D3}.png", walked, (int)size[0], (int)size[1]);

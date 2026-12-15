@@ -223,6 +223,12 @@ public sealed class ClientGraphicsSystem
     // moves it each frame, carried by the wind it last heard of.
     private RainFall.Field? _fall;
     private RainFall.Field? _appliedFall;
+    // What the rain shader last took for lights: the lit set, the sun or moon, the eye and what was drawn without.
+    private LampField.Lit? _rainLit;
+    private SkyLight? _rainLight;
+    private Vector3 _rainEye;
+    private LightParts _rainWithout;
+    private bool _rainLightsSet;
     private volatile bool _fallWorking;
     private Precipitation _fallOf;
     private float _fallFocal;
@@ -1224,6 +1230,17 @@ public sealed class ClientGraphicsSystem
             Interlocked.Add(ref _spotsMade, made);
             Interlocked.Add(ref _spotsRemoved, removed);
         }
+        if (!_rainLightsSet || !ReferenceEquals(lit, _rainLit) || !ReferenceEquals(light, _rainLight)
+            || Vector3.DistanceSquared(scene.Eye, _rainEye) > 0.25f || without != _rainWithout)
+        {
+            RainLights(scene, (without & LightParts.Lamps) != 0 ? null : lit.Lamps,
+                       (without & LightParts.Moon) != 0 ? null : light, scene.Eye);
+            _rainLit = lit;
+            _rainLight = light;
+            _rainEye = scene.Eye;
+            _rainWithout = without;
+            _rainLightsSet = true;
+        }
         Wetten(scene);
         Fall(scene);
         Mark(scene);
@@ -1388,6 +1405,17 @@ public sealed class ClientGraphicsSystem
         _drift = new Vector3((float)((_drift.X + wind.East * dt) % RainFall.WrapMetres), 0f,
                              (float)((_drift.Z + wind.North * dt) % RainFall.WrapMetres));
         Move(scene, _fallSeconds, Volatile.Read(ref _exposure), _drift, wind);
+    }
+
+    /// <summary>
+    /// Gives the rain shader the lamps and sun or moon that can lie in drops' 165-degree views; null lamps or light
+    /// leave that part out.
+    /// </summary>
+    public static bool RainLights(Scene scene, IReadOnlyList<Lamp>? lamps, SkyLight? light, Vector3 eye)
+    {
+        bool body = light != null && light.Lux > 0.0;
+        return scene.RainLights(lamps, eye, body ? light!.To : Vector3.Zero,
+                                body ? light!.Color * (float)light.Lux : Vector3.Zero, out string _);
     }
 
     /// <summary>
@@ -2098,6 +2126,7 @@ public sealed class ClientGraphicsSystem
         if (lit.Lamps.Count > 0)
             Light(scene, lit.Lamps, new Dictionary<(int, Vector3, float, bool), int>(), lit.Faint,
                   Pictures.Knobs(Pictures.Quality).ShadowedLamps);
+        RainLights(scene, lit.Lamps, light, eye);
         if (fires != null)
         {
             if (!DrawFires(scene, fires, new FireDrawing(), out string why))
