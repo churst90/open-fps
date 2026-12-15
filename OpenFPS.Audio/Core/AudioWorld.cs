@@ -710,6 +710,7 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             foreach (var id in _pathIds)
                 if (_sources.TryGet(id, out var s) && s.Significance > pathLoudest) pathLoudest = s.Significance;
         int pathShed = 0, pathSlowest = 1;
+        int pathAt2 = 0, pathAt4 = 0, pathAt8 = 0, pathAt16 = 0;
         foreach (var id in _pathIds)
         {
             // Asked about things in the world only, never about a voice's own id: a copy, a talker, your own
@@ -736,12 +737,28 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
 
             if (due)
             {
+                if (budgetOn)
+                {
+                    if (src.LastPathRequestAt > 0 && nowSec > src.LastPathRequestAt)
+                    {
+                        double age = nowSec - src.LastPathRequestAt;
+                        if (age < 60.0)
+                        {
+                            budgets.PathRefreshAgeSum += age;
+                            budgets.PathRefreshAgeCount++;
+                            if (age > budgets.PathRefreshAgeMax) budgets.PathRefreshAgeMax = age;
+                        }
+                    }
+                    src.LastPathRequestAt = nowSec;
+                }
                 _acousticWorker.EnqueueRequest(Asked(src, visualEyePos, sourcePos, sourceRadius));
             }
             if (stride > 1)
             {
                 pathShed++;
                 if (stride > pathSlowest) pathSlowest = stride;
+                if (stride == 2) pathAt2++; else if (stride == 4) pathAt4++;
+                else if (stride == 8) pathAt8++; else if (stride >= 16) pathAt16++;
                 if (baseDue && !due) { budgets.PathsSkipped++; budgets.PathsSkippedTotal++; }
             }
             
@@ -851,8 +868,17 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             else if (_reflectionSlots.ContainsKey(id))
                 for (int slot = 0; slot < EarlyReflections.MaxArrivals; slot++) _voices.Keep(ReflectionVoiceId(id, slot));
         }
-        if (budgetOn) { budgets.PathsShedSources = pathShed; budgets.PathsSlowestStride = pathSlowest; }
-        else { budgets.PathsShedSources = 0; budgets.PathsSlowestStride = 1; }
+        if (budgetOn)
+        {
+            budgets.PathsShedSources = pathShed; budgets.PathsSlowestStride = pathSlowest;
+            budgets.PathsAtStride2 = pathAt2; budgets.PathsAtStride4 = pathAt4;
+            budgets.PathsAtStride8 = pathAt8; budgets.PathsAtStride16 = pathAt16;
+        }
+        else
+        {
+            budgets.PathsShedSources = 0; budgets.PathsSlowestStride = 1;
+            budgets.PathsAtStride2 = budgets.PathsAtStride4 = budgets.PathsAtStride8 = budgets.PathsAtStride16 = 0;
+        }
 
         Stage(1, ref stageTicks);     // 5: the acoustic paths of every active voice
 

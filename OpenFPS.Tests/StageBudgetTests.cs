@@ -29,14 +29,14 @@ public class StageBudgetTests
     public void Quiet_sources_are_slowed_first_and_the_quietest_most()
     {
         var b = new StageBudgets { On = true };
-        b.Update(12, 0.5, 0.5, 1);      // paths over its share: level 1
+        b.Update(0.60, 0.03, 0.05, 0.10);      // paths over its share (0.50): level 1
         Assert.Equal(1, b.PathsLevel);
         Assert.Equal(1, b.PathsStride(1f, 1f));          // loudest: base rate
         Assert.Equal(2, b.PathsStride(0.14f, 1f));       // 17 dB under: slowed at level 1
         Assert.Equal(2, b.PathsStride(0.10f, 1f));       // 20 dB under: 2x
         Assert.Equal(1, b.PathsStride(0.20f, 1f));       // 14 dB under: not yet
 
-        b.Update(12, 0.5, 0.5, 1);      // level 2
+        b.Update(0.60, 0.03, 0.05, 0.10);      // level 2
         Assert.Equal(2, b.PathsLevel);
         Assert.Equal(2, b.PathsStride(0.20f, 1f));       // 14 dB under now slowed
         Assert.Equal(4, b.PathsStride(0.10f, 1f));       // 20 dB under slower again
@@ -47,7 +47,7 @@ public class StageBudgetTests
     public void Each_system_sheds_by_its_own_significance_and_returns_when_under()
     {
         var b = new StageBudgets { On = true };
-        b.Update(20, 2, 3, 4);
+        b.Update(0.90, 0.08, 0.12, 0.20);
         Assert.Equal(1, b.PathsLevel);
         Assert.Equal(1, b.EchoesLevel);
         Assert.Equal(1, b.LateFieldLevel);
@@ -56,7 +56,7 @@ public class StageBudgetTests
         Assert.Equal(14, b.LateCandidates(16));
         Assert.Equal(2, b.ReverbRefreshScale);
 
-        for (int i = 0; i < 6; i++) b.Update(20, 2, 3, 4);
+        for (int i = 0; i < 6; i++) b.Update(0.90, 0.08, 0.12, 0.20);
         Assert.Equal(StageBudgets.PathsMaxLevel, b.PathsLevel);
         Assert.Equal(StageBudgets.EchoesMaxLevel, b.EchoesLevel);
         Assert.Equal(StageBudgets.LateFieldMaxLevel, b.LateFieldLevel);
@@ -66,14 +66,14 @@ public class StageBudgetTests
         Assert.Equal(4, b.ReverbRefreshScale);
 
         // Under the share by more than the band: one level back per report.
-        b.Update(1, 0.1, 0.1, 0.1);
+        b.Update(0.10, 0.01, 0.01, 0.01);
         Assert.Equal(StageBudgets.PathsMaxLevel - 1, b.PathsLevel);
         Assert.Equal(StageBudgets.ReverbMaxLevel - 1, b.ReverbLevel);
 
-        // Inside the hysteresis band (80-105 % of the share): holds.
-        b.Update(b.PathsMs * 0.90, b.EchoesMs * 0.90, b.LateFieldMs * 0.90, b.ReverbMs * 0.90);
+        // Inside the hysteresis band (40-105 % of the share): holds.
+        b.Update(b.PathsShare * 0.90, b.EchoesShare * 0.90, b.LateFieldShare * 0.90, b.ReverbShare * 0.90);
         int held = b.PathsLevel;
-        b.Update(b.PathsMs * 0.90, b.EchoesMs * 0.90, b.LateFieldMs * 0.90, b.ReverbMs * 0.90);
+        b.Update(b.PathsShare * 0.90, b.EchoesShare * 0.90, b.LateFieldShare * 0.90, b.ReverbShare * 0.90);
         Assert.Equal(held, b.PathsLevel);
 
         b.On = false;
@@ -98,11 +98,12 @@ public class StageBudgetTests
         var loud = Car(1, 0.80f);
         var near = Car(2, 0.50f);        // 4.1 dB under: never shed
         var own = Car(3, 0.01f, true);   // player's car: never shed
-        var mid = Car(4, 0.30f);         // 8.5 dB under
-        var quiet = Car(5, 0.20f);       // 12.0 dB under
-        var quietest = Car(6, 0.16f);    // 14.0 dB under
-        var far = Car(7, 0.05f);         // 24 dB under: already base-reduced
-        var listed = new List<OpenFPS.Audio.Fmod.FmodAudioProvider.ActiveSound> { loud, near, own, mid, quiet, quietest, far };
+        var between = Car(4, 0.32f);     // 8.0 dB under: in the 6-9 dB entry band, stays full
+        var mid = Car(5, 0.24f);         // 10.5 dB under
+        var quiet = Car(6, 0.19f);       // 12.5 dB under
+        var quietest = Car(7, 0.16f);    // 14.0 dB under
+        var far = Car(8, 0.05f);         // 24 dB under: already base-reduced
+        var listed = new List<OpenFPS.Audio.Fmod.FmodAudioProvider.ActiveSound> { loud, near, own, between, mid, quiet, quietest, far };
 
         var b = new StageBudgets { On = true };
         b.Update(0, 0, 0, 0, 20, enginesBusy: 0.45); // over share by 12.5 %: one engine
@@ -113,6 +114,7 @@ public class StageBudgetTests
         Assert.True(quietest.BudgetTabled);
         Assert.Equal(EngineDetail.Full, quiet.EngineState!.Detail);
         Assert.Equal(EngineDetail.Full, mid.EngineState!.Detail);
+        Assert.Equal(EngineDetail.Full, between.EngineState!.Detail);
         Assert.Equal(EngineDetail.Full, loud.EngineState!.Detail);
         Assert.Equal(EngineDetail.Full, near.EngineState!.Detail);
         Assert.Equal(EngineDetail.Full, own.EngineState!.Detail);
@@ -121,6 +123,10 @@ public class StageBudgetTests
 
         b.Update(0, 0, 0, 0, 20, enginesBusy: 0.60); // far over: two more
         Assert.Equal(3, b.EnginesTabled);
+        b.ClampEngines(2);
+        Assert.Equal(2, b.EnginesTabled);
+        b.Update(0, 0, 0, 0, 20, enginesBusy: 0.60);
+        Assert.Equal(4, b.EnginesTabled);
         OpenFPS.Audio.Fmod.FmodAudioProvider.ChooseEngineDetail(listed, new Vector3(10, 1.6f, 0), reduceFar: true,
             trebles: null, budgets: b, tablesOn: true);
         Assert.Equal(EngineDetail.Reduced, quietest.EngineState.Detail);
@@ -129,6 +135,7 @@ public class StageBudgetTests
         Assert.Equal(EngineDetail.Full, loud.EngineState.Detail);
         Assert.Equal(EngineDetail.Full, near.EngineState.Detail);
         Assert.Equal(EngineDetail.Full, own.EngineState.Detail);
+        Assert.Equal(EngineDetail.Full, between.EngineState.Detail);
 
         // Off again: the budget-tabled engines come back, the far one stays reduced by its own rule.
         b.On = false;

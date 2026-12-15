@@ -1855,7 +1855,7 @@ public partial class FmodAudioProvider : IAudioProvider
                 a.DetailBase = want; a.DetailQuiet = false;
                 a.DetailWasBudgetTabled = a.BudgetTabled; a.BudgetTabled = false;
                 if (budgetOn && want == OpenFPS.Sound.Core.Engine.EngineDetail.Full && loudest > 0f
-                    && a.Heard < loudest * QuietSpare)
+                    && a.Heard < loudest * (a.DetailWasBudgetTabled ? QuietSpare : BudgetEnterSpare))
                     eligible.Add(a);
                 continue;
             }
@@ -1875,13 +1875,16 @@ public partial class FmodAudioProvider : IAudioProvider
             a.DetailBase = wantE; a.DetailQuiet = quiet;
             a.DetailWasBudgetTabled = a.BudgetTabled; a.BudgetTabled = false;
             if (budgetOn && !state.Interior && wantE == OpenFPS.Sound.Core.Engine.EngineDetail.Full && loudest > 0f
-                && a.Heard < loudest * QuietSpare)
+                && a.Heard < loudest * (a.DetailWasBudgetTabled ? QuietSpare : BudgetEnterSpare))
                 eligible.Add(a);
         }
 
         if (budgetOn && budgets!.EnginesTabled > 0 && eligible.Count > 0)
         {
-            eligible.Sort(static (x, y) => x.Heard != y.Heard ? x.Heard.CompareTo(y.Heard) : x.EntityId.CompareTo(y.EntityId));
+            // A tabled engine keeps its place until one 3 dB quieter comes, so two engines at the edge do not
+            // swap tables every pass as their levels move.
+            static float Key(ActiveSound a) => a.DetailWasBudgetTabled ? a.Heard * 0.708f : a.Heard;
+            eligible.Sort(static (x, y) => Key(x) != Key(y) ? Key(x).CompareTo(Key(y)) : x.EntityId.CompareTo(y.EntityId));
             int take = Math.Min(budgets.EnginesTabled, eligible.Count);
             for (int i = 0; i < take; i++) eligible[i].BudgetTabled = true;
         }
@@ -1898,7 +1901,7 @@ public partial class FmodAudioProvider : IAudioProvider
                     Log.Debug("Engine detail: machine {Id} {Detail} at {Dist:F0} m, {Db:F1} dB under the loudest{Why}.",
                               a.EntityId, machineWant, Vector3.Distance(listener, a.Position), 20f * MathF.Log10(loudest / MathF.Max(1e-9f, a.Heard)),
                               a.BudgetTabled ? ", over the engine budget" : "");
-                if (budgetOn && a.BudgetTabled != a.DetailWasBudgetTabled)
+                if (a.BudgetTabled != a.DetailWasBudgetTabled && (a.BudgetTabled || machineWant == OpenFPS.Sound.Core.Engine.EngineDetail.Full))
                     Log.Information("Engine budget: machine {Id} {What}, {Db:F1} dB under the loudest.",
                                     a.EntityId, a.BudgetTabled ? "to its table" : "back to full", 20f * MathF.Log10(loudest / MathF.Max(1e-9f, a.Heard)));
                 continue;
@@ -1913,7 +1916,7 @@ public partial class FmodAudioProvider : IAudioProvider
                           a.EntityId, engineWant, Vector3.Distance(listener, a.Position), 20f * MathF.Log10(loudest / MathF.Max(1e-9f, a.Heard)),
                           a.BudgetTabled ? ", over the engine budget" : a.DetailQuiet ? ", its treble under the threshold of hearing" : "");
             }
-            if (budgetOn && a.BudgetTabled != a.DetailWasBudgetTabled)
+            if (a.BudgetTabled != a.DetailWasBudgetTabled && (a.BudgetTabled || engineWant == OpenFPS.Sound.Core.Engine.EngineDetail.Full))
                 Log.Information("Engine budget: entity {Id} {Sound} {What}, {Db:F1} dB under the loudest.",
                                 a.EntityId, a.SoundId, a.BudgetTabled ? "to its table" : "back to full", 20f * MathF.Log10(loudest / MathF.Max(1e-9f, a.Heard)));
         }
@@ -1945,6 +1948,9 @@ public partial class FmodAudioProvider : IAudioProvider
     /// stage 5) could be heard where the treble is not. At the garage the loudest car, 31 m off, went to its table.
     /// </summary>
     private static readonly float QuietSpare = MathF.Pow(10f, -6f / 20f);
+    /// <summary>An engine coming off its own engine has to be 9 dB under the loudest to enter the budget, 3 dB deeper
+    /// than the 6 dB it leaves at: a car moving across the floor does not go to its table and back every second.</summary>
+    private static readonly float BudgetEnterSpare = QuietSpare * 0.708f;
 
     /// <summary>
     /// How far over the threshold the treble must come before a reduced engine runs in full again, dB: an engine at
@@ -4383,20 +4389,22 @@ public partial class FmodAudioProvider : IAudioProvider
         var echoes = TracedEchoes.Stats();
         var late = LateField.Stats();
         var reverb = TracedReverb.Stats();
-        double pathsMs = DeltaBusy(paths.BusySeconds, _statPathsBusy) / passes * 1000.0;
-        double echoesMs = DeltaBusy(echoes.BusySeconds, _statEchoesBusy) / passes * 1000.0;
-        double lateMs = DeltaBusy(late.BusySeconds, _statLateBusy) / passes * 1000.0;
-        double reverbMs = DeltaBusy(reverb.BusySeconds, _statReverbBusy) / passes * 1000.0;
+        double pathsShare = DeltaBusy(paths.BusySeconds, _statPathsBusy) / dt;
+        double echoesShare = DeltaBusy(echoes.BusySeconds, _statEchoesBusy) / dt;
+        double lateShare = DeltaBusy(late.BusySeconds, _statLateBusy) / dt;
+        double reverbShare = DeltaBusy(reverb.BusySeconds, _statReverbBusy) / dt;
         double passMs = dt * 1000.0 / passes;
-        b.Update(pathsMs, echoesMs, lateMs, reverbMs, passMs, _renderPoolBusy);
+        b.Update(pathsShare, echoesShare, lateShare, reverbShare, passMs, _renderPoolBusy);
         Traced.SetRefreshScale(b.ReverbRefreshScale);
+        double pathAgeMs = b.PathRefreshAgeCount > 0 ? b.PathRefreshAgeSum / b.PathRefreshAgeCount * 1000.0 : 0;
         Log.Information(
-            "Stage budgets, pass {Pass:F1} ms: paths {Paths:F1}/{PathsBudget:F1} ms, echoes {Echoes:F1}/{EchoesBudget:F1}, late field {Late:F1}/{LateBudget:F1}, reverb {Reverb:F1}/{ReverbBudget:F1}, engines {Engines:P0}/{EnginesBudget:P0} busy; "
-            + "levels paths {PL}, echoes {EL}, late field {LL}, reverb {RL}, engines {ET} tabled; paths {ShedSources} source(s) slowed to x{Stride} ({Skipped} skipped), echoes {EchoTraced}/{EchoRigs} rig(s), late field {LateCount} source(s), reverb refresh x{ReverbScale}",
-            passMs, pathsMs, b.PathsMs, echoesMs, b.EchoesMs, lateMs, b.LateFieldMs, reverbMs, b.ReverbMs, _renderPoolBusy, b.EnginesShare,
-            b.PathsLevel, b.EchoesLevel, b.LateFieldLevel, b.ReverbLevel, b.EnginesTabled,
-            b.PathsShedSources, b.PathsSlowestStride, b.PathsSkipped, _tracedEchoIds.Length, _echoRigs.Count, _lateCount, b.ReverbRefreshScale);
-        b.PathsSkipped = 0;
+            "Stage budgets: paths {Paths:F2}/{PathsBudget:F2} of a pass, echoes {Echoes:F2}/{EchoesBudget:F2}, late field {Late:F2}/{LateBudget:F2}, reverb {Reverb:F2}/{ReverbBudget:F2}, engines {Engines:P0}/{EnginesBudget:P0} busy; "
+            + "levels paths {PL}, echoes {EL}, late field {LL}, reverb {RL}; engines {ET} tabled of target {ETTarget}; paths {ShedSources} source(s) slowed (x2 {S2}, x4 {S4}, x8 {S8}, x16 {S16}; {Skipped} skipped; refresh {AgeMean:F0}/{AgeMax:F0} ms), echoes {EchoTraced}/{EchoRigs} rig(s), late field {LateCount} source(s), reverb refresh x{ReverbScale}",
+            pathsShare, b.PathsShare, echoesShare, b.EchoesShare, lateShare, b.LateFieldShare, reverbShare, b.ReverbShare, _renderPoolBusy, b.EnginesShare,
+            b.PathsLevel, b.EchoesLevel, b.LateFieldLevel, b.ReverbLevel, b.EnginesApplied, b.EnginesTabled,
+            b.PathsShedSources, b.PathsAtStride2, b.PathsAtStride4, b.PathsAtStride8, b.PathsAtStride16,
+            b.PathsSkipped, pathAgeMs, b.PathRefreshAgeMax * 1000.0, _tracedEchoIds.Length, _echoRigs.Count, _lateCount, b.ReverbRefreshScale);
+        b.PathsSkipped = 0; b.PathRefreshAgeSum = 0; b.PathRefreshAgeMax = 0; b.PathRefreshAgeCount = 0;
         _budgetAt = nowSec; _budgetPassAt = _budgetPasses;
         SnapshotBudgetStats();
     }
@@ -4606,6 +4614,13 @@ public partial class FmodAudioProvider : IAudioProvider
                 UpdateTracedEchoes();
                 ChooseEngineDetail(_activeSounds, lPosVec, Mix.ReducedFarEngines, EngineDetail.QuietReduced ? _engineTreble : null,
                                    Options.StageBudgets, Mix.FarEngineTables, _budgetEligible);
+                if (Options.StageBudgets.On)
+                {
+                    int tabled = 0;
+                    foreach (var a in _budgetEligible) if (a.BudgetTabled) tabled++;
+                    Options.StageBudgets.EnginesApplied = tabled;
+                    Options.StageBudgets.ClampEngines(_budgetEligible.Count);
+                }
                 UpdateLateField();
                 ApplySimulatedReverb();
 

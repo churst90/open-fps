@@ -527,10 +527,11 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
             return "Budgets off: every source is traced at its full rate and engines run by the far/quiet rule alone, as before.";
         if (b.LastPassMs <= 0)
             return "Budgets on: waiting for the first measurement.";
-        return $"Budgets on, pass {b.LastPassMs:F1} ms: paths {b.LastPathsMs:F1}/{b.PathsMs:F1} ms, echoes {b.LastEchoesMs:F1}/{b.EchoesMs:F1}, "
-             + $"late field {b.LastLateFieldMs:F1}/{b.LateFieldMs:F1}, reverb {b.LastReverbMs:F1}/{b.ReverbMs:F1}, "
-             + $"engines {b.LastEnginesBusy:P0}/{b.EnginesShare:P0} busy; levels paths {b.PathsLevel}, echoes {b.EchoesLevel}, "
-             + $"late field {b.LateFieldLevel}, reverb {b.ReverbLevel}, engines {b.EnginesTabled} tabled.";
+        return $"Budgets on: paths {b.LastPathsShare:F2}/{b.PathsShare:F2} of a pass, echoes "
+             + $"{b.LastEchoesShare:F2}/{b.EchoesShare:F2}, late field {b.LastLateFieldShare:F2}/{b.LateFieldShare:F2}, "
+             + $"reverb {b.LastReverbShare:F2}/{b.ReverbShare:F2}, engines {b.LastEnginesBusy:P0}/{b.EnginesShare:P0} busy; "
+             + $"levels paths {b.PathsLevel}, echoes {b.EchoesLevel}, late field {b.LateFieldLevel}, reverb {b.ReverbLevel}, "
+             + $"engines {b.EnginesApplied} tabled of target {b.EnginesTabled}.";
     }
 
     /// <summary>The /bakedtail readout (FmodAudioProvider.TailBakeStatus).</summary>

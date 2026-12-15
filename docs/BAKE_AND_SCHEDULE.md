@@ -250,39 +250,68 @@ between a baked and a live answer is a number this plan measures and a guard hol
   size. Test (`ProviderOneRankTests.The_significance_is_the_one_rank`): the helper equals `VoiceManager.Audibility`
   and the provider's `HeardHere` for a machine with headroom at 2, 15 and 80 m.
   *Stage 2, budgets as built.* `StageBudgets` (in `OpenFPS.Audio.Core`, on `AudioWorldOptions.StageBudgets`, off by
-  default) gives each tracing system a share of a placement pass in milliseconds of work a pass: paths 10.0, echoes
-  1.0, late field 1.2, reverb 2.0 (each under the busy street's measured cost, so a quiet street never sheds). The
-  provider measures each system's busy seconds from its own stats every 2 s, divides by the placement passes in that
-  interval, and moves its level one step when over its share by more than 5 % and one step back when under by more
-  than 20 % (hysteresis). Paths are slowed by significance: each level brings in sources 3 dB further under the
-  loudest path source (15, 12, 9, 6 dB under) and doubles every band already under, up to 16x, asking at most
+  default) gives each tracing system a share of a placement pass: paths 0.50, echoes 0.06, late field 0.10, reverb
+  0.15. A share is busy core-seconds per second of placement (1.0 = one core busy through the pass), because the
+  provider updates about four times per placement pass; the first attempt in milliseconds per provider pass never
+  engaged (levels stayed 0) and was replaced after measuring. The provider measures each system's busy seconds from
+  its own stats every 2 s over the wall time, moves a level up when over its share by more than 5 % and down when
+  under 40 % of it (hysteresis). Paths are slowed by significance: each level brings in sources 3 dB further under
+  the loudest path source (15, 12, 9, 6 dB under) and doubles every band already under, up to 16x, asking at most
   every `base update rate * stride` frames (`AudioWorld` path loop); quiet sources are skipped first and never the
   loudest. Echoes drop the quietest rigs (one a level, `ChooseEchoSources` keeps loudest first); the late field
   drops the quietest two candidates a level (`LateCandidates` is loudest first); the traced reverb doubles its
   refresh per level (`TracedReverb.RefreshScale`, inherited by rooms and cabins). One `Stage budgets` log line every
-  2 s carries the pass time, each system's cost against its share, levels, sources slowed and rates, skipped path
-  requests, rigs, late sources and reverb scale. `StageBudgetTests` covers off-is-identity, quietest-first slowing,
-  each system's shedding and return, and the hysteresis band. Nothing here changes placement: paths still ask base
-  rates with budgets off, and placement passes are never slowed.
+  2 s carries each cost against its share, levels, slowed sources by stride, requests skipped, the interval between
+  successive path requests a source, echoes traced, late candidates and reverb scale. `StageBudgetTests` covers
+  off-is-identity, quietest-first slowing, each system's shedding and return, the hysteresis band and path refresh
+  counting. Nothing here changes placement: paths still ask base rates with budgets off, and placement passes are
+  never slowed.
   *Stage 2, engines as built.* The engine render pool has a share too: 40 % of its workers busy (StageBudgets'
   `EnginesShare`). Over 105 % of that share the budget tables two more engines (one when only a little over); under
-  80 % it brings one back. The candidates are the engines and machines the far/quiet rule leaves in full
-  (StageBudgets' `EnginesTabled` count), more than 6 dB under the loudest at the ear (the same `QuietSpare` the quiet
-  rule uses), and never the player's own car (an engine whose `EngineVoiceState.Interior` is set stays `Full`, as the
-  synth already renders it); only when `Mix.ReducedFarEngines` and
-  `Mix.FarEngineTables` are on, since this uses the existing `EngineDetail.Reduced` table path and its crossfade.
-  They are chosen quietest first by `ActiveSound.Heard` (the one rank), `DetailBase` keeps what the far/quiet rule
-  chose before the budget so an engine returning to full does not stick in the far rule's 12 dB hysteresis, and each
-  budget hand-over logs `Engine budget: ... to its table` / `back to full`. Tests
+  40 % it brings one back. The candidates are the engines and machines the far/quiet rule leaves in full, never the
+  player's own car (an engine whose `EngineVoiceState.Interior` is set stays `Full`, as the synth already renders
+  it), and only when `Mix.ReducedFarEngines` and `Mix.FarEngineTables` are on, since this uses the existing
+  `EngineDetail.Reduced` table path and its crossfade. An untabled engine must be at least 9 dB under the loudest at
+  the ear to enter the budget; a tabled one returns as soon as it is within 6 dB (`QuietSpare`, the quiet rule's
+  floor), so a car crossing that line does not go to its table and back every second. A tabled engine also keeps a
+  3 dB place in the quietest-first order, so two engines at the edge do not swap tables. The target is clamped to
+  the number of eligible engines and `Stage budgets` logs the engines actually tabled against that target;
+  `DetailBase` keeps what the far/quiet rule chose before the budget so an engine returning to full does not stick
+  in the far rule's 12 dB hysteresis, and each budget hand-over logs `Engine budget: ... to its table` / `back to
+  full` (only when the detail actually changes to full). Tests
   (`StageBudgetTests.The_engine_budget_sheds_only_quiet_engines_never_loud_or_own_car`, plus the existing
-  `EngineDetailTests` hand-over tests) cover the 6 dB floor, own car, quietest-first order, return on budget off and
-  without tables.
+  `EngineDetailTests` hand-over tests) cover the 6 dB floor, the 6-9 dB entry band, own car, quietest-first order,
+  return on budget off and without tables.
   *Stage 2, the switch as built.* All of stage 2 is behind one lever, off by default: `AudioWorldOptions.StageBudgets`
   (`StageBudgets.On`). In the game `/budgets on` and `/budgets off` turn it on and off live, and plain `/budgets`
-  says which and what each system last cost against its share (`AudioEngineFacade.StageBudgetsStatus`); in the lab
+  says which and what each system last cost against its share and how many engines are tabled
+  (`AudioEngineFacade.StageBudgetsStatus`); in the lab
   `--busy-street ... budgets=on` and `--city-load ... budgets=on` set the same lever (`AudioEngineFacade.SetStageBudgets`).
   With it off every helper is the identity, `TracedReverb.RefreshScale` is 1, the engine detail path is the existing
   far/quiet rule alone and no budget log is written.
+  *Stage 2, done.* Release lab under 12 CPUs with taskset, runs interleaved. **Busy street** (`--busy-street ...
+  sec=40 warm=15 graphics=cpu hour=12 info`), three clean runs each after discarding disturbed runs (stalls or
+  starves): process cores fell 7.43 to 6.87 median (WorkPool 5.81 to 5.36, all 7.414-7.545 to 6.851-7.055), the
+  acoustic worker 0.89 to 0.49 cores (answer age 21-24 to 8 ms, more but shorter runs 2509-2797 to 3762-3840),
+  echoes 0.08 to 0.07, reverb traces 167-169 to 96-97; placement worst pass per run 31/37/42 to 31/32/33 ms and
+  worst gap 31/38/43 to 31/33/34 ms, with per-window worst pass medians 17.5-20 ms off and 17-20.5 ms on, mixer
+  average 39-40 % both, no starves or stalls. On, paths settle at level 4: 51-55 sources slowed (35-46 of them x16,
+  5-9 x8, 3-4 x4, 2-4 x2), 841-874 path requests skipped per 2 s, each source's path request interval averaging
+  0.44-0.64 s and reaching 3-4.8 s (last line 0.44 s/3.2 s), costing 0.46-0.49 of 0.50. Echoes settle level 4 (2 of
+  6 rigs) at 0.07-0.08 of 0.06, over the share because ray tracing is the floor; the late field level 1-2 (12-14
+  sources) costs 0.08-0.09 of 0.10; reverb level 1 (refresh x2) costs 0.09-0.10 of 0.15; engines busy 44-48 % of
+  40 % with 0 tabled of target 1 at the end (the far/quiet rule already had 49 of 50 reduced; only two transient
+  hand-overs, step_van and diesel_truck). **City login** (`--city-load ... sec=20 prerun=20 repeat=1 warm=1`, spot
+  `/tp -14.2 157.1 0.1` Brandt Court stairwell, floor 0), three clean runs each (stalls/starves/high steady pass
+  discarded): steady worst pass 17/16/16 ms off against 15/11/19 ms on, steady mixer at most 31/30/31 against
+  27/25/27 %, worst startup placement pass 27/22/33 against 25/36/30 ms, position held 40-52 against 55-83 ms, no
+  starves. On, paths are over at max level 0.66-0.72 of 0.50 (52 sources slowed, mostly x16, ~1220 skipped per 2 s,
+  refresh mean ~0.40 s and max 2.7-3.0 s); echoes are over at max level 0.31-0.32 of 0.06 (2 of 6 rigs, ray floor);
+  late field is 0.00 of 0.10 (one source); reverb is level 3 (refresh x4) at 0.11-0.13 of 0.15; engines are 54-55 %
+  of 40 % with 5 tabled of target 7 at the last line and 24 table hand-overs over the 20 s load. The lab builds no
+  engine tables (0 ready), so tabled engines ran reduced detail/cycle cache there; in game the kept tables are
+  ready. `/budgets on|off` switches the lot live, off by default. Wire hash d66ff904e3cb and door fingerprint
+  90de782fe5a3 do not move.
 - **Stage 3, the bake.** The tail first (the listener only, smallest, easiest to check), then the routes, then the
   pairs if stage 0 allows. Each behind a lab switch and a game command (like `/enginedetail`) so Cody can hear
   baked and live side by side before it becomes the default. This is the one stage that changes what is heard: by
