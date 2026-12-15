@@ -48,6 +48,12 @@
   `StageBudgetTests` (4) and `EngineDetailTests`/`ProviderOneRankTests` pass (20), the 313-test broad sweep of the
 touched audio classes and guards passes (0 skipped). Wire hash d66ff904e3cb and door
   fingerprint 90de782fe5a3 unchanged; budgets off restores every engine's base detail.
+- **Stage 2, the switch: all of it behind /budgets and the lab's budgets=on, off by default (2026-12-15, client audio,
+  `bake-pool`).** `AudioEngineFacade.SetStageBudgets`/`StageBudgetsStatus`, `/budgets on|off` (plain `/budgets` reads
+  the last costs and levels) and `budgets=on` on `--busy-street` and `--city-load` all set
+  `AudioWorldOptions.StageBudgets.On`. Off, every helper is the identity and no budget log is written. `StageBudgetTests`
+  (5) covers off-by-default and the command's on/off/status/bad-word answers. Builds: Tests, Server, Client.Gtk,
+  AudioLab and Windows Client at 0 warnings. Wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 unchanged.
 - **The night's key darkens the picture instead of brightening it (2026-12-15, graphics, night-look).** Cody's hour-0
   capture from an underpass drew the street like a sunny day. `Photometer.AppliedEv100` folded Krawczyk's key in as
   log2(key / 0.18), which lowered the EV100 in the dark, and Filament's exposure is 1 / (1.2 x 2^EV100)

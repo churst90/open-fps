@@ -277,6 +277,12 @@ between a baked and a live answer is a number this plan measures and a guard hol
   (`StageBudgetTests.The_engine_budget_sheds_only_quiet_engines_never_loud_or_own_car`, plus the existing
   `EngineDetailTests` hand-over tests) cover the 6 dB floor, own car, quietest-first order, return on budget off and
   without tables.
+  *Stage 2, the switch as built.* All of stage 2 is behind one lever, off by default: `AudioWorldOptions.StageBudgets`
+  (`StageBudgets.On`). In the game `/budgets on` and `/budgets off` turn it on and off live, and plain `/budgets`
+  says which and what each system last cost against its share (`AudioEngineFacade.StageBudgetsStatus`); in the lab
+  `--busy-street ... budgets=on` and `--city-load ... budgets=on` set the same lever (`AudioEngineFacade.SetStageBudgets`).
+  With it off every helper is the identity, `TracedReverb.RefreshScale` is 1, the engine detail path is the existing
+  far/quiet rule alone and no budget log is written.
 - **Stage 3, the bake.** The tail first (the listener only, smallest, easiest to check), then the routes, then the
   pairs if stage 0 allows. Each behind a lab switch and a game command (like `/enginedetail`) so Cody can hear
   baked and live side by side before it becomes the default. This is the one stage that changes what is heard: by

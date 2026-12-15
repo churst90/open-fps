@@ -2,6 +2,7 @@ using System.Numerics;
 using OpenFPS.Audio.Core;
 using OpenFPS.Sound.Core.Engine;
 using OpenFPS.Models;
+using OpenFPS.Client.Core.Session;
 using Xunit;
 
 namespace OpenFPS.Tests;
@@ -147,5 +148,17 @@ public class StageBudgetTests
         Assert.Equal(EngineDetail.Full, mid.EngineState.Detail);
         Assert.Equal(EngineDetail.Full, quiet.EngineState.Detail);
         Assert.Equal(EngineDetail.Full, quietest.EngineState.Detail);
+    }
+    [Fact]
+    public void The_budgets_command_is_off_by_default_and_switches_the_world_lever()
+    {
+        var h = new ClientAudioHarness();
+        Assert.False(h.Facade.Options.StageBudgets.On);
+        Assert.Contains("Budgets off", ClientGameSession.StageBudgetsCommand(h.Facade, Array.Empty<string>()));
+        Assert.Contains("Say /budgets on or /budgets off", ClientGameSession.StageBudgetsCommand(h.Facade, new[] { "maybe" }));
+        Assert.Contains("Budgets on", ClientGameSession.StageBudgetsCommand(h.Facade, new[] { "on" }));
+        Assert.True(h.Facade.Options.StageBudgets.On);
+        Assert.Contains("Budgets off", ClientGameSession.StageBudgetsCommand(h.Facade, new[] { "off" }));
+        Assert.False(h.Facade.Options.StageBudgets.On);
     }
 }

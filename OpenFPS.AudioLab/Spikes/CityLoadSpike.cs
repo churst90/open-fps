@@ -26,7 +26,7 @@ using OpenFPS.Sound.Core;
 namespace OpenFPS.AudioLab.Spikes;
 
 /// <summary>
-/// --city-load [out=DIR] [at=x,y,z] [sec=30] [repeat=2] [prerun=20] [warm=1] [plays=1] [warmup=0]: the city arriving at a login,
+/// --city-load [out=DIR] [at=x,y,z] [sec=30] [repeat=2] [prerun=20] [warm=1] [plays=1] [warmup=0] [budgets=on]: the city arriving at a login,
 /// as the client receives it (BusyStreetSpike's server, the whole map sent at once, then the client world,
 /// its acoustic bake, the spawn, and ClientAudioSystem through the real mixer), reported second by second:
 /// the mixer's load and overrun blocks, capture gaps, the worst placement pass and client loop iteration
@@ -312,6 +312,7 @@ public static class CityLoadSpike
         var facade = new AudioEngineFacade(provider, paths: new AudioDataPaths(sounds, null, null));
         facade.InitializeSteppedByHand(sounds);
         if (!facade.IsInitialized) { Console.WriteLine("FAIL: provider init failed"); return 1; }
+        if (Arg(args, "budgets") == "on") facade.SetStageBudgets(true);
 
         var player = new LocalPlayerState { Position = feet };
         player.Rotation = Quaternion.Identity;
