@@ -47,12 +47,13 @@ public static class TailCostSpike
         tail.Add(w, c[0], c[1], c[2], Vector3.UnitY, Vector3.UnitZ, Vector3.UnitX, dirs, null, Vector3.Zero, 1, false);
         var late = tail.BuildLate(Sub, len / Sub + 1, afterDirectional: true);
         var sw = Stopwatch.StartNew();
-        var noise = DiffuseLateNoise.Shared(Fs, len, DiffuseBranch.Count);
+        var noise = DiffuseLateNoise.Shared(Fs, Math.Max(len, DiffuseLateNoise.LengthFor(Fs)), DiffuseBranch.Count);
         double noiseMs = sw.Elapsed.TotalMilliseconds;
         sw.Restart();
         var field = tail.BuildDiffuseLate(noise);
         double buildMs = sw.Elapsed.TotalMilliseconds;
         Console.WriteLine($"t60 {t60:F1} s: the one-channel late part {late.Partitions} blocks of {Sub}; the field {field.Partitions} blocks of {DiffuseLateNoise.Block}, x {DiffuseBranch.Count} directions");
+        Console.WriteLine("  decay carried past the trace, per band: " + string.Join(" ", tail.Carry!.Select(c => c.On ? "on" : "off")));
         Console.WriteLine($"  the field's noise made once: {noiseMs:F0} ms, {4.0 * noise.N0Re.Length * 4 / 1e6:F0} MB; each trace's envelope: {buildMs:F1} ms");
 
         int n = (int)(seconds * Fs) / Sub * Sub;

@@ -1,6 +1,27 @@
 # Changes
 
 ## 2026-12-14
+- **A long room's reverb tail plays its whole decay (2026-12-14, client audio, `reverb-tail-length`).** The traced tail
+  was cut at 2 s while the City Hall lobby rings for 4.2 to 4.5 s: -61..-68 dB at 1.2 s, then digital silence from 2.0 s.
+  The trace stays 2 s (the simulator's cost is unchanged). Now the late field (DiffuseLate, from 250 ms) fits each octave
+  band's decay from 5 to 15 dB under its level at 250 ms, and where the fit is 24 frames or more, falls at least 3 dB a
+  second, would still be above -60 dB at the trace's end, and the trace is still within 6 dB of the line 100 ms after the
+  fit, it carries that line on past the trace, as one amplitude per block. A dry room's fast fall, or a trace that ends
+  in a cliff, carries nothing. The hall now reads -75..-84 dB at 2 s, -94..-102 at 3 s and the floor at 4 s; its first
+  1.2 s are unchanged (within 0.1 dB). The office, the street and a dry room carry nothing and keep their 17 blocks (hall
+  20 to 44, Selby 10 to 28). The noise behind the field grows from 2 s to 4.5 s (28 to 66 MB, built once in 245 ms instead
+  of 116 ms); its first 2 s are bit for bit what they were. Cost on a pinned core: field convolution (on a tail worker, not
+  the mixer) 110 us for a 0.23 s room, 210 to 270 us for 2 s, 400 to 560 us for 4.5 s, against 110, 210 and 215 before; the
+  envelope build per trace 8.5 to 11 ms (dry), 10 to 16 ms (2 s), 10 to 21 ms (4.5 s) on the tracer thread; the dry room
+  pays nothing. A render change: Selby House lobby, whose 64-bounce trace falls at about 1 s, now has a tail past it
+  (-66..-73 dB at 1.2 s where it was the -98 floor, -89..-94 at 2 s). The per-source LateField has no such cut: it
+  makes a 1 s energy ratio and direction against a listener reference truncated the same way, and plays no tail. The
+  shared noise buffer across rooms is not a fault: the field is Gaussian noise in every room by construction, only the
+  envelope and spectrum differ, and only the listener's own room plays one at a time (504 enclosed rooms, median 458 m3;
+  the lobby has 14,670 echoes a second at 250 ms and a mixing time of 75 ms; only the Hangar and the parking levels are
+  under 2,000 a second, and other noise would not help them). Four tests: a long room's decay at 4.5 s, a dry room, a
+  fall that ends inside the trace, and the first 2 s of noise unchanged. Wire hash and door fingerprint do not move
+  (nothing in OpenFPS.Audio is in the wire library); the render changes as above.
 - **Every room's reverb tail is its own again (2026-12-14, client audio).** Cody: "the reverb sounds identical no matter where I
   go". Since 2d93a883 (12-13) the traced tail was read straight off the simulator's handle, which hands results over in three
   buffers and moves on only when an effect applies it. The listener's tracer and the per-source late fields have no stage
