@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-15
+- **The text gateway is loopback-only and closes idle connections (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").**
+  `MudGateway` now binds `127.0.0.1` by default; `OPENFPS_MUD_BIND` names another IP address or `any` (e.g. `0.0.0.0`)
+  for an operator who wants it reachable, and an unreadable value falls back to loopback. A connection with no line
+  for 30 minutes is closed (`IdleTimeout`), so abandoned telnet sessions do not hold one of the 64 slots and a
+  logged-in body indefinitely. Startup logs the bound address and the setting; tests pin the setting parsing and a
+  real idle close. Wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
 - **The seeded admin/admin123 is refused from anywhere but the server machine itself (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").**
   A login that verifies as `admin` with the seeded password `admin123` from any address that is not IPv4/IPv6 loopback
   is refused without recording a login, with the message "Change the admin password from the machine itself first: log in

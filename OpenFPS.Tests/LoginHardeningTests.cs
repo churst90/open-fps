@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Sockets;
 using System.Reflection;
 using MemoryPack;
 using Microsoft.Data.Sqlite;
@@ -731,6 +733,44 @@ public class LoginHardeningTests : IDisposable
         var reader = new BoundedLineReader(new StringReader(new string('y', 512) + "\n" + new string('z', 513) + "\n"));
         Assert.Equal((new string('y', 512), false), await reader.ReadLineAsync(512));
         Assert.True((await reader.ReadLineAsync(512)).TooLong);
+    }
+
+    [Theory]
+    [InlineData(null, "127.0.0.1")]
+    [InlineData("", "127.0.0.1")]
+    [InlineData("0.0.0.0", "0.0.0.0")]
+    [InlineData("192.0.2.9", "192.0.2.9")]
+    [InlineData("::1", "::1")]
+    [InlineData("any", "0.0.0.0")]
+    [InlineData("not-an-address", "127.0.0.1")]
+    public void TheMudGatewayListensOnLoopbackUnlessTheSettingSaysOtherwise(string? setting, string expected)
+        => Assert.Equal(IPAddress.Parse(expected), MudGateway.BindAddressFrom(setting));
+
+    [Fact]
+    public async Task AMudConnectionIdleForTheTimeoutIsClosed()
+    {
+        var gateway = new MudGateway(0, new SilentDispatcher(), IPAddress.Loopback, TimeSpan.FromMilliseconds(150));
+        var gone = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        gateway.OnDisconnected = id => gone.TrySetResult(id);
+        gateway.Start();
+        try
+        {
+            Assert.Equal(IPAddress.Loopback, gateway.ListenAddress);
+            using var client = new TcpClient();
+            await client.ConnectAsync(IPAddress.Loopback, gateway.LocalPort);
+            var stream = client.GetStream();
+            var buffer = new byte[256];
+            _ = await stream.ReadAsync(buffer);     // the welcome line
+            int closed = await gone.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.True(closed >= 10000);
+        }
+        finally { gateway.Stop(); }
+    }
+
+    private sealed class SilentDispatcher : IMessageDispatcher
+    {
+        public void RegisterHandler<T>(Action<int, T, Action<IMessage>> handler) where T : IMessage { }
+        public void Dispatch(int connectionId, IMessage message, Action<IMessage> reply) { }
     }
 
     [Fact]

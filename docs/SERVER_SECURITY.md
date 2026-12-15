@@ -221,6 +221,8 @@ MUD port (TCP 33289):
 - 5 commands a second per connection.
 - A client that stops reading is closed after 256 queued lines.
 - A connection that has not logged in within 2 minutes is closed.
+- A connection with no line for 30 minutes is closed as idle.
+- It listens on loopback (127.0.0.1) unless `OPENFPS_MUD_BIND` names an address or `any`.
 - Passwords cross the network in plain text. Block this port in the firewall unless you need it.
 
 ## What is recorded

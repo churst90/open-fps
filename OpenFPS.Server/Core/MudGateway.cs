@@ -29,6 +29,16 @@ public class MudGateway
     /// closed: writing on the tick thread, one unread telnet window would stop the whole server.
     /// </summary>
     public const int MaxQueuedLines = 256;
+    /// <summary>
+    /// An idle connection is closed after 30 minutes without a line, so abandoned telnet sessions do
+    /// not keep one of the 64 slots (and a logged-in body) for good.
+    /// </summary>
+    public static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(30);
+    /// <summary>The environment setting naming the address the gateway listens on; unset means loopback only.</summary>
+    public const string BindSetting = "OPENFPS_MUD_BIND";
+
+    private readonly TimeSpan _idleTimeout;
+    private readonly CancellationTokenSource _stopping = new();
 
     private static readonly UTF8Encoding NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -57,11 +67,34 @@ public class MudGateway
         public int Closed;
     }
 
-    public MudGateway(int port, IMessageDispatcher dispatcher)
+    public MudGateway(int port, IMessageDispatcher dispatcher, IPAddress? bindAddress = null, TimeSpan? idleTimeout = null)
     {
-        _listener = new TcpListener(IPAddress.Any, port);
+        IPAddress listenOn = bindAddress ?? BindAddressFrom(System.Environment.GetEnvironmentVariable(BindSetting));
+        _idleTimeout = idleTimeout ?? IdleTimeout;
+        _listener = new TcpListener(listenOn, port);
         _dispatcher = dispatcher;
     }
+
+    /// <summary>
+    /// The address to listen on: loopback unless OPENFPS_MUD_BIND names an IP address or "any";
+    /// an unreadable value falls back to loopback rather than exposing the gateway by accident.
+    /// </summary>
+    public static IPAddress BindAddressFrom(string? setting)
+    {
+        if (string.IsNullOrWhiteSpace(setting)) return IPAddress.Loopback;
+        string text = setting.Trim();
+        if (text.Equals("any", StringComparison.OrdinalIgnoreCase)) return IPAddress.Any;
+        if (text.Equals("loopback", StringComparison.OrdinalIgnoreCase)) return IPAddress.Loopback;
+        if (IPAddress.TryParse(text, out var address)) return address;
+        Log.Warning("MUD Gateway: {Setting}={Value} is not an IP address or 'any'; listening on loopback only.",
+                    BindSetting, AuthService.ForLog(text));
+        return IPAddress.Loopback;
+    }
+
+    /// <summary>The address the listener is bound to once started.</summary>
+    public IPAddress ListenAddress => ((IPEndPoint)_listener.LocalEndpoint).Address;
+    /// <summary>The port the listener is bound to once started (0 before Start).</summary>
+    public int LocalPort => _listener.Server.IsBound ? ((IPEndPoint)_listener.LocalEndpoint).Port : 0;
 
     public void Start()
     {
@@ -70,7 +103,9 @@ public class MudGateway
             _isRunning = true;
             _listener.Start();
             Task.Run(AcceptLoop);
-            Log.Information("MUD Gateway listening on TCP port {Port}", ((IPEndPoint)_listener.LocalEndpoint).Port);
+            var endpoint = (IPEndPoint)_listener.LocalEndpoint;
+            Log.Information("MUD Gateway listening on {Address} TCP port {Port} (set {Setting} to listen elsewhere).",
+                            endpoint.Address, endpoint.Port, BindSetting);
         }
         catch (SocketException ex)
         {
@@ -182,11 +217,22 @@ public class MudGateway
     private async Task HandleConnection(MudConnection conn)
     {
         var lines = new BoundedLineReader(conn.Reader);
+        using var idle = CancellationTokenSource.CreateLinkedTokenSource(_stopping.Token);
         try
         {
             while (conn.Client.Connected)
             {
-                var (line, tooLong) = await lines.ReadLineAsync(MaxLineLength);
+                idle.CancelAfter(_idleTimeout);
+                (string? line, bool tooLong) lineRead;
+                try { lineRead = await lines.ReadLineAsync(MaxLineLength, idle.Token); }
+                catch (OperationCanceledException) when (idle.IsCancellationRequested)
+                {
+                    if (_isRunning)
+                        Log.Information("MUD connection {Id} from {Address} closed after {Minutes:0} minutes idle.",
+                                        conn.Id, conn.Address, _idleTimeout.TotalMinutes);
+                    break;
+                }
+                var (line, tooLong) = lineRead;
                 if (line == null) break;
 
                 // Bounded while reading: ReadLine would hold a gigabyte with no newline before anything looked.
@@ -308,6 +354,7 @@ public class MudGateway
     {
         if (!_isRunning) return;
         _isRunning = false;
+        _stopping.Cancel();
 
         try { _listener.Stop(); }
         catch (Exception ex) { Log.Warning(ex, "MUD Gateway: error stopping the listener."); }

@@ -87,3 +87,5 @@ The friends, roles, teams and map-access JSON files are written through one help
 renamed over the old one.
 The default admin/admin123 login is refused from outside the server machine, with the refusal naming the game menu's
 Change password action; loopback login still works.
+The text gateway listens on loopback unless `OPENFPS_MUD_BIND` says otherwise and closes a connection idle for 30
+minutes.
