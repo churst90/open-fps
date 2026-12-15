@@ -1,5 +1,25 @@
 # Changes
 
+## 2026-12-15
+- **Keeping people apart finds who can touch on a grid, and allocates nothing (2026-12-15, server, batch 2).** The rule
+  tested every person against every other along X, fanned stacks out by testing everybody against everybody again for each
+  anchor, and sorted with fresh delegates every tick. On the city under a firing bot (Release, 8 cores, about 340 people,
+  about 650 pairs close enough to touch) `traffic.apart` averaged 0.60-0.79 ms a tick, of which the stack fan-out was 0.31-0.44 ms,
+  the two relaxation passes 0.26-0.40 ms and the pair search 0.04-0.09 ms. Now the pairs come from a grid (a cell 1% wider than
+  the furthest two can be and still meet, rows found by binary search in one sorted key array), the stacks are looked for only
+  among each person's neighbours, and the sorts run on plain key arrays; nothing allocates after the arrays have grown to the
+  crowd (a test counts the bytes). The same run now averages 0.30-0.47 ms (steady windows: 0.41-0.47, 0.35-0.36, 0.30-0.41
+  against 0.76, 0.62, 0.60), worst tick in a steady window 1.1-2.1 ms against 1.3-2.0. The arithmetic is untouched: the same
+  pairs, settled in the same order (by the two entity ids), so everybody ends the same distance apart to the last bit.
+  The 17 ms peaks are not the search: they come only in the first window after start (the 1.7-1.9 s start-up tick, the first
+  crowd settling off its stacked starts), spread over every stage (pair search 10.7 ms, relaxation 5.7 and 4.3 ms in the same
+  window against 0.1-0.5 ms steady), and with a GC pause in a minority of them (1 of 8 slow ticks; the others none), so they are
+  first-call code at tier 0 plus a loaded machine, not cost. The four loops are now compiled fully optimised at first call
+  (slow ticks over 3 ms in a run: 8 before, 4-5 after, the worst 11.6 ms down to 8 ms). Two tests (the first over eight crowds, with near pairs
+  either side of cell edges, exactly at reach, stacks on one spot, the held, people leaning to a vehicle, negative
+  coordinates; and a no-allocation check) hold the new code against the old all-pairs code kept in the test, bit for bit.
+  Wire hash and door fingerprint do not move (server only); no stream or replay moved.
+
 ## 2026-12-14
 - **A long room's reverb tail plays its whole decay (2026-12-14, client audio, `reverb-tail-length`).** The traced tail
   was cut at 2 s while the City Hall lobby rings for 4.2 to 4.5 s: -61..-68 dB at 1.2 s, then digital silence from 2.0 s.
