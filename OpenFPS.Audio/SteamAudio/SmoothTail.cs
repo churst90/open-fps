@@ -459,7 +459,15 @@ internal sealed class SmoothTail
     internal DiffuseLateIr BuildDiffuseLate(DiffuseLateNoise noise, ResponsePool? pool)
     {
         int nb = Bands, B = DiffuseLateNoise.Block, start = noise.Start;
-        int maxP = Math.Min(noise.Partitions, Math.Max(1, (Length - start + B - 1) / B));
+        // Bands whose measured decay says energy is left at the trace's end go on past it.
+        var carry = _carry ??= new DecayCarry[nb];
+        bool any = false;
+        for (int b = 0; b < nb; b++)
+        {
+            carry[b] = CarryOn(Smoothed(_omni, b * Frames, Frames, b), start);
+            any |= carry[b].On;
+        }
+        int maxP = any ? noise.Partitions : Math.Min(noise.Partitions, Math.Max(1, (Length - start + B - 1) / B));
         int i1 = (int)(SdmTailIr.EndFadeEnd * SampleRate);
         double g00 = 0, g01 = 0, g11 = 0;
         for (int t = 0; t < B; t++) { double u = (t + 0.5) / B; g00 += (1 - u) * (1 - u); g01 += (1 - u) * u; g11 += u * u; }
@@ -473,14 +481,24 @@ internal sealed class SmoothTail
         for (int b = 0; b < nb; b++)
         {
             var e = Smoothed(_omni, b * Frames, Frames, b);
+            var cy = carry[b];
+            double step = cy.On ? Math.Exp(cy.Rate) : 1, cyCur = 0;
             for (int p = 0; p < maxP; p++)
             {
                 double r0 = 0, r1 = 0, tot = 0;
                 for (int t = 0; t < B; t++)
                 {
                     int i = start + p * B + t;
-                    if (i >= Length) break;
-                    double a = Amp(e, i);
+                    double a;
+                    if (cy.On && i >= cy.From)
+                    {
+                        // The straight line on a decibel scale: one multiply a sample, started afresh each block.
+                        if (t == 0 || i == cy.From) cyCur = cy.Amp * Math.Exp(cy.Rate * (i - cy.From));
+                        else cyCur *= step;
+                        a = cyCur;
+                    }
+                    else if (i >= Length) break;
+                    else a = Amp(e, i);
                     if (i < i1) a *= Math.Sin(0.5 * Math.PI * (i - start) / Math.Max(1, i1 - start));
                     double u = (t + 0.5) / B;
                     r0 += a * (1 - u); r1 += a * u; tot += a * a;
@@ -504,6 +522,88 @@ internal sealed class SmoothTail
     }
     private float[]? _diffuseC0, _diffuseC1;
     private double[]? _diffuseEnergy;
+    private DecayCarry[]? _carry;
+    /// <summary>Per band, where the last <see cref="BuildDiffuseLate"/> took the decay on past the trace (for the lab and tests).</summary>
+    internal DecayCarry[]? Carry => _carry;
+
+    /// <summary>Where a band's late field leaves the trace for a straight decay: from sample
+    /// <see cref="From"/>, amplitude per sample <see cref="Amp"/> falling by factor exp(<see cref="Rate"/>)
+    /// each sample.</summary>
+    internal struct DecayCarry { public bool On; public int From; public double Amp, Rate; }
+
+    /// <summary>The span of a band's fall, dB below its level at the late part's start, over which its decay is read:
+    /// from 5 to 15 dB down, the way a T10 is measured. Before it the early rooms' own structure,
+    /// after it the trace thins out (a ray ends at its 64th bounce, so a room of short free paths loses
+    /// the tail a second or so in, whatever the room's decay says).</summary>
+    private const double FitFromDb = 5.0, FitToDb = 15.0;
+    /// <summary>A decay slower than this (dB a second) is not a decay: the trace's floor.</summary>
+    private const double MinDecayDbPerSecond = 3.0;
+    /// <summary>The line is played on only where it still has this much of the band's level (dB down)
+    /// when the trace ends: elsewhere the trace itself has already said all there is to say.</summary>
+    private const double CarryIfAboveDb = -60.0;
+    /// <summary>The trace must still be within this many dB of the line this many frames (about 100 ms)
+    /// after the fit's end.</summary>
+    private const double CheckDb = 6.0;
+    private const int CheckFrames = 17;
+
+    /// <summary>
+    /// A band's decay, measured as a room's decay is: a straight line through the log of the
+    /// smoothed energy between 5 and 15 dB below its level at the late part's start. The trace is
+    /// followed up to the line's end and the line takes over from there, as long as it reaches the trace's
+    /// end within 60 dB of where it began: a long room's tail, which the two seconds of the trace (and its
+    /// 64 bounces) would cut. A band that falls faster than that has no tail past the trace to speak of.
+    /// </summary>
+    private DecayCarry CarryOn(double[] e, int start)
+    {
+        var none = new DecayCarry();
+        int f0 = Math.Min(Frames - 1, start / Frame), last = Frames - 1;
+        if (last - f0 < 48) return none;
+        double e0 = 0; int n0 = Math.Min(8, last - f0 + 1);
+        for (int f = f0; f < f0 + n0; f++) e0 += e[f];
+        e0 /= n0;
+        if (!(e0 > 1e-20)) return none;
+        double hi = e0 * Math.Pow(10, -FitFromDb / 10), lo = e0 * Math.Pow(10, -FitToDb / 10);
+        int fa = -1, fb = -1;
+        for (int f = f0 + n0; f <= last; f++)
+        {
+            if (fa < 0) { if (e[f] < hi) fa = f; }
+            else if (e[f] < lo) { fb = f; break; }
+        }
+        // Never down 15 dB inside the trace: read the decay to its end (a room with 20 seconds of it).
+        if (fa >= 0 && fb < 0) fb = last;
+        if (fa < 0 || fb - fa < 24) return none;
+        double sx = 0, sy = 0, sxx = 0, sxy = 0; int m = fb - fa + 1;
+        for (int f = fa; f <= fb; f++)
+        {
+            double y = Math.Log(e[f] + 1e-30);
+            sx += f; sy += y; sxx += (double)f * f; sxy += f * y;
+        }
+        double den = m * sxx - sx * sx;
+        if (den <= 0) return none;
+        double slope = (m * sxy - sx * sy) / den;                // ln energy per frame
+        double dbPerSecond = -10 / Math.Log(10) * slope * SampleRate / Frame;
+        if (dbPerSecond < MinDecayDbPerSecond) return none;
+        double mean = sy / m, mx = sx / m;
+        double Line(double f) => mean + slope * (f - mx);
+        // A decay that carries on past the fit is a decay; one that drops away just after it is the room
+        // ending (a dry room's, or a band the walls take) and has nothing to carry.
+        int fc = fb + CheckFrames;
+        if (fc <= last)
+        {
+            double seen = 0; for (int f = fc - 1; f <= Math.Min(last, fc + 1); f++) seen += e[f];
+            seen /= Math.Min(last, fc + 1) - fc + 2;
+            if (seen < Math.Exp(Line(fc)) * Math.Pow(10, -CheckDb / 10)) return none;
+        }
+        // Still above the floor of what is worth playing when the trace ends?
+        if (Line(last) < Math.Log(e0) + CarryIfAboveDb * Math.Log(10) / 10) return none;
+        return new DecayCarry
+        {
+            On = true,
+            From = fb * Frame + Frame / 2,
+            Amp = Math.Sqrt(Math.Exp(Line(fb)) / Frame),
+            Rate = 0.5 * slope / Frame,
+        };
+    }
 
     /// <summary>One band's amplitude per sample at sample <paramref name="i"/>, as <see cref="Shape"/>
     /// lays it: sqrt(energy per sample) at frame centres, straight lines between.</summary>

@@ -239,7 +239,7 @@ internal sealed class TracedReverb : IDisposable
     public int MaxLatePartitions => IrSize / FrameSize + 1;
     /// <summary>The late field's convolver for a stage of <paramref name="sub"/>-sample pieces (DiffuseLate).</summary>
     public DiffuseLateConvolver NewDiffuseLateConvolver(int sub, bool offload = false)
-        => new(sub, DiffuseLateNoise.PartitionsFor(SampleRate, IrSize), DiffuseBranch.Count, DiffuseLateNoise.StartFor(SampleRate), offload);
+        => new(sub, DiffuseLateNoise.PartitionsFor(SampleRate, DiffuseLateNoise.LengthFor(SampleRate)), DiffuseBranch.Count, DiffuseLateNoise.StartFor(SampleRate), offload);
     private IntPtr _extractEffect;
     private Phonon.IPLAudioBuffer _extractIn, _extractOut;
     private float[] _extractMono = Array.Empty<float>(), _extractInter = Array.Empty<float>();
@@ -565,7 +565,7 @@ internal sealed class TracedReverb : IDisposable
                 var sdm = _smooth.BuildDirectional(FrameSize, _pool);
                 FillLateShares(_smooth.Cov, sdm.LateShare);
                 var field = Lab.OneChannelLate ? null
-                    : _smooth.BuildDiffuseLate(DiffuseLateNoise.Shared(SampleRate, IrSize, DiffuseBranch.Count), _pool);
+                    : _smooth.BuildDiffuseLate(DiffuseLateNoise.Shared(SampleRate, DiffuseLateNoise.LengthFor(SampleRate), DiffuseBranch.Count), _pool);
                 var late = _smooth.BuildLate(FrameSize, MaxLatePartitions, afterDirectional: true, _pool);
                 PublishLateSdm(sdm);
                 PublishDiffuseLate(field);

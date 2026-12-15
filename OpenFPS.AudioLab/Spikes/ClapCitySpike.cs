@@ -1,6 +1,7 @@
 using System.Numerics;
 using OpenFPS.Audio.Core;
 using OpenFPS.Audio.Fmod;
+using OpenFPS.Audio.SteamAudio;
 using OpenFPS.Client.Core;
 using OpenFPS.Client.Services;
 using OpenFPS.Common;
@@ -49,6 +50,7 @@ public static class ClapCitySpike
         world.Clear(new Vector3(4000, 400, 4000));
         foreach (var e in snapshot.Entities.Values) world.RegisterDefinition(e.Definition, deferAcoustics: true);
         world.SetAcousticMap(snapshot.AcousticMap!);
+        if (args.Contains("volumes")) ReportVolumes(snapshot.AcousticMap!);
 
         string wav = Path.Combine(outDir, "capture-float.wav");
         System.Environment.SetEnvironmentVariable("OPENFPS_AUDIO_CAPTURE", wav);
@@ -101,6 +103,7 @@ public static class ClapCitySpike
         // busy: the binaural pool as a street of traffic leaves it (a few free, under the reserve) while the room's
         // bus is made, then given back, as walking in from the street did on 2026-10-17.
         // busy=hold: held through the claps too, as on a street that stays busy.
+        double spacing = double.TryParse(Arg(args, "spacing"), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double sp) ? sp : 2.2;
         bool hold = args.Contains("busy=hold"), busy = hold || args.Contains("busy");
         try
         {
@@ -128,12 +131,82 @@ public static class ClapCitySpike
                 audio.WorldAudio.Receive(Clap(k + 1), provider.Clock.Now);
                 Pump(0.3);
                 if (k == 0) Console.WriteLine($"  clap 1 + 0.3 s: {provider.DescribeListenerStage()}");
-                Pump(1.9);
+                Pump(Math.Max(0.1, spacing - 0.3));
             }
             Pump(0.5);
+            if (args.Contains("tail")) ReportTail(provider);
         }
         finally { facade.Dispose(); }
-        return Measure(wav, received);
+        int rc = Measure(wav, received);
+        if (args.Contains("tail")) MeasureTail(wav, received);
+        return rc;
+    }
+
+    /// <summary>Every enclosed room's volume and, at the late field's start (250 ms), how many echoes a second its
+    /// walls give (Kuttruff: N(t) = 4 pi c^3 t^2 / V) and its mixing time (Lindau: 0.0117 V + 50.1 ms), against
+    /// the 2,000 a second where a room's response is Gaussian noise for the ear.</summary>
+    private static void ReportVolumes(OpenFPS.Acoustics.AcousticMap map)
+    {
+        var rooms = map.Regions.Values.Where(r => r.IsIndoor).Select(r => (r.FriendlyName, V: (double)OpenFPS.Acoustics.RoomAcoustics.Volume(r))).Where(r => r.V > 0).OrderByDescending(r => r.V).ToList();
+        double Echoes(double v) => 4 * Math.PI * 343.0 * 343.0 * 343.0 * 0.25 * 0.25 / v;
+        Console.WriteLine($"  {rooms.Count} enclosed rooms; volume m3 / echoes a second at 250 ms / mixing time ms, largest ten and smallest:");
+        foreach (var r in rooms.Take(10).Concat(rooms.TakeLast(2)))
+            Console.WriteLine($"    {r.FriendlyName}: {r.V:F0} / {Echoes(r.V):F0} / {0.0117 * r.V + 50.1:F0}");
+        Console.WriteLine($"  rooms under 2,000 echoes a second at 250 ms: {rooms.Count(r => Echoes(r.V) < 2000)}; median volume {rooms[rooms.Count / 2].V:F0}");
+    }
+
+    /// <summary>The listener's last trace: what it cost and how long its played tail is.</summary>
+    private static void ReportTail(FmodAudioProvider provider)
+    {
+        var (run, extract, smooth) = provider.Traced.Timings();
+        var tr = provider.Traced.Listener;
+        Console.WriteLine($"  trace: simulator {run:F1} ms, extract {extract:F1} ms, smooth {smooth:F1} ms; runs {tr?.Runs}; field {tr?.DiffuseLate?.Partitions} blocks of {DiffuseLateNoise.Block}; energy {tr?.DiffuseLate?.Energy:E2}");
+        if (tr?.Smooth is { } sm)
+        {
+            // The averaged energy per octave band and 0.25 s cell (dB re the cell at 0.25 s), as the tail is built from.
+            if (sm.Carry is { } cy)
+                Console.WriteLine("  decay carried on past the trace, per band (from s, dB a second): " + string.Join(" ", cy.Select(c => c.On ? $"{(double)c.From / sm.SampleRate:F2}s/{-20 * Math.Log10(Math.E) * c.Rate * sm.SampleRate:F0}" : "off")));
+            double[] at = { 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0 };
+            Console.WriteLine("  band energy dB re band's 0.25 s cell, at " + string.Join(" ", at.Select(t => $"{t:F2}s")));
+            int cell = sm.SampleRate / 4 / SmoothTail.Frame;
+            for (int b = 0; b < SmoothTail.Bands; b++)
+            {
+                double Cell(double t)
+                {
+                    int f0 = (int)(t * sm.SampleRate / SmoothTail.Frame) - cell / 2, f1 = f0 + cell;
+                    if (f1 > sm.Frames) return double.NaN;
+                    double e = 0; for (int f = Math.Max(0, f0); f < f1; f++) e += sm.OmniEnergy(b, f);
+                    return e;
+                }
+                double r = Cell(0.25);
+                Console.WriteLine($"    band {b} ({(b == 0 ? 0 : SmoothTail.EdgesHz[b - 1]):F0}-{(b < SmoothTail.EdgesHz.Length ? SmoothTail.EdgesHz[b] : 22050):F0} Hz): " + string.Join(" ", at.Select(t => { double c = Cell(t); return double.IsNaN(c) ? "   n/a" : $"{10 * Math.Log10(c / r + 1e-30),6:F1}"; })));
+            }
+        }
+    }
+
+    /// <summary>Per clap, the tail's level in 100 ms windows at the times Cody asked about (seconds after the clap's onset), dB, 150 Hz-8 kHz.</summary>
+    private static void MeasureTail(string path, List<double> received)
+    {
+        var (l, r, sr) = ClapRoomSpike.ReadStereo(path);
+        double[] times = { 0.4, 0.8, 1.2, 2.0, 3.0, 4.0, 5.0 };
+        Console.WriteLine("  tail level dB per clap at " + string.Join(" ", times.Select(t => $"{t:F1}s")));
+        foreach (double t in received)
+        {
+            int from = (int)(t * sr), to = Math.Min(l.Length, from + sr);
+            double pk = 0; for (int i = from; i < to; i++) pk = Math.Max(pk, Math.Abs(l[i]) + Math.Abs(r[i]));
+            if (pk < 1e-4) continue;
+            int on = -1; for (int i = from; i < to; i++) if (Math.Abs(l[i]) + Math.Abs(r[i]) >= 0.3 * pk) { on = i; break; }
+            var cells = new List<string>();
+            foreach (double tt in times)
+            {
+                int i0 = on + (int)((tt - 0.05) * sr), i1 = Math.Min(l.Length, on + (int)((tt + 0.05) * sr));
+                if (i1 - i0 < 512) { cells.Add("   n/a"); continue; }
+                var hl = ClapRoomSpike.Band(l, i0, i1, 150f, 8000f, sr); var hr = ClapRoomSpike.Band(r, i0, i1, 150f, 8000f, sr);
+                double e = 0; for (int i = 0; i < hl.Length; i++) e += hl[i] * hl[i] + hr[i] * hr[i];
+                cells.Add($"{10 * Math.Log10(e / (2.0 * hl.Length) + 1e-20),6:F1}");
+            }
+            Console.WriteLine("    " + string.Join(" ", cells));
+        }
     }
 
     /// <summary>Each clap found after it was received, and its room's two ears.</summary>

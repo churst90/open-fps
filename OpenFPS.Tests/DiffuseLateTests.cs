@@ -300,6 +300,95 @@ public class DiffuseLateTests
         Assert.True(energy > 0.001, "the tail should be heard");
         Assert.True(diff <= energy * 3.2e-5, $"largest difference {diff:E2} against peak {energy:E2}");
     }
+
+    // ── A long room's decay past the trace ──────────────────────────────────────────────────
+
+    /// <summary>A two-second trace of a white tail falling <paramref name="dbPerSecond"/>, optionally
+    /// ending in a cliff (<paramref name="cliffAt"/> seconds: what a short free path's 64 bounces do).</summary>
+    private static SmoothTail TwoSeconds(double dbPerSecond, double cliffAt = 0, int seed = 7)
+    {
+        int n = 2 * Rate;
+        var s = new SmoothTail(Rate, n, DiffuseBranch.Count);
+        var r = new Random(seed);
+        var w = new float[n];
+        for (int i = 0; i < n; i++)
+        {
+            double g = Math.Sqrt(-2 * Math.Log(1 - r.NextDouble())) * Math.Cos(2 * Math.PI * r.NextDouble());
+            double db = -dbPerSecond * i / Rate;
+            if (cliffAt > 0 && i > cliffAt * Rate) db -= 80;
+            w[i] = (float)(g * Math.Pow(10, db / 20));
+        }
+        var c = new float[3][];
+        for (int k = 0; k < 3; k++) c[k] = w.Select(v => v * (float)(r.NextDouble() * 2 - 1) * 0.3f).ToArray();
+        s.Add(w, c[0], c[1], c[2], Vector3.UnitY, Vector3.UnitZ, Vector3.UnitX, Dirs(), null, Vector3.Zero, 1, false);
+        return s;
+    }
+
+    private static double Energy(float[] x, double from, double to)
+    {
+        double e = 0;
+        for (int i = (int)(from * Rate); i < (int)(to * Rate) && i < x.Length; i++) e += x[i] * (double)x[i];
+        return e;
+    }
+
+    [Fact]
+    public void ALongRoomPlaysItsWholeDecayNotTwoSeconds()
+    {
+        // A hall's RT60 of 4.5 s is 13.3 dB a second. The trace is read back over two seconds; the
+        // field goes on at the measured rate, so a second well past the trace is 20 dB under one
+        // 1.5 s earlier (it was digital silence from 2.0 s on).
+        var noise = DiffuseLateNoise.Shared(Rate, DiffuseLateNoise.LengthFor(Rate), DiffuseBranch.Count);
+        var s = TwoSeconds(60 / 4.5);
+        var ir = s.BuildDiffuseLate(noise);
+        Assert.All(s.Carry!, c => Assert.True(c.On));
+        var h = ir.ToTime(3);
+        double early = Energy(h, 0.5, 1.5), late = Energy(h, 2.0, 3.0), later = Energy(h, 3.0, 4.0);
+        double db = 10 * Math.Log10(late / early), db2 = 10 * Math.Log10(later / late);
+        Assert.InRange(db, -23, -17);
+        Assert.InRange(db2, -16, -10);
+    }
+
+    [Fact]
+    public void ADryRoomPaysForNothingPastItsTrace()
+    {
+        // 0.23 s of RT60: the trace has nothing left at its end, and the field is no longer than it was.
+        var noise = DiffuseLateNoise.Shared(Rate, DiffuseLateNoise.LengthFor(Rate), DiffuseBranch.Count);
+        var s = TwoSeconds(60 / 0.23);
+        var ir = s.BuildDiffuseLate(noise);
+        Assert.All(s.Carry!, c => Assert.False(c.On));
+        Assert.True(ir.Partitions <= 6, $"{ir.Partitions} blocks");
+    }
+
+    [Fact]
+    public void ADecayThatEndsInsideTheTraceIsNotCarriedOn()
+    {
+        // 25 dB a second, then nothing at 0.62 s (what 64 bounces do in a room of short free paths): a fall
+        // that stops within 100 ms of the fit is the trace ending, not a decay to carry on.
+        var noise = DiffuseLateNoise.Shared(Rate, DiffuseLateNoise.LengthFor(Rate), DiffuseBranch.Count);
+        var s = TwoSeconds(25, cliffAt: 0.62);
+        var ir = s.BuildDiffuseLate(noise);
+        Assert.True(s.Carry!.All(c => !c.On), string.Join(" ", s.Carry!.Select((c, i) => $"{i}:{c.On}/{c.From / (double)Rate:F2}/{c.Rate * Rate * 4.343:F1}")));
+        Assert.True(ir.Partitions <= 20, $"{ir.Partitions} blocks");
+    }
+
+    [Fact]
+    public void TheFirstTwoSecondsKeepTheNoiseTheyAlwaysHad()
+    {
+        // Extending the field must not respecify what was approved: every block of the first two
+        // seconds is the noise it was, direction by direction.
+        var old = new DiffuseLateNoise(Rate, 2 * Rate, DiffuseBranch.Count);
+        var longer = new DiffuseLateNoise(Rate, DiffuseLateNoise.LengthFor(Rate), DiffuseBranch.Count);
+        Assert.True(longer.Partitions > old.Partitions + 20);
+        int bins = old.Bins;
+        for (int d = 0; d < DiffuseBranch.Count; d += 7)
+            for (int p = 0; p < old.Partitions; p += 6)
+                for (int k = 0; k < bins; k += 97)
+                {
+                    int a = (d * old.Partitions + p) * bins + k, b = (d * longer.Partitions + p) * bins + k;
+                    Assert.Equal(old.N0Re[a], longer.N0Re[b]);
+                    Assert.Equal(old.N1Im[a], longer.N1Im[b]);
+                }
+    }
 }
 
 /// <summary>

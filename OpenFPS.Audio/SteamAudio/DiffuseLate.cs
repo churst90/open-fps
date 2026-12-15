@@ -38,6 +38,17 @@ internal sealed class DiffuseLateNoise
     /// <summary>Blocks of the response from its start to <paramref name="irLength"/>.</summary>
     public static int PartitionsFor(int sampleRate, int irLength) => Math.Max(1, (irLength - StartFor(sampleRate) + Block - 1) / Block);
 
+    /// <summary>How long the late field may play, seconds from the response's start: a long room's whole
+    /// decay (the City Hall lobby's RT60 is 4.2-4.5 s), not the two seconds a trace is read back over
+    /// (SmoothTail.BuildDiffuseLate carries the measured decay on past the trace). A room only pays for the
+    /// blocks its own decay reaches (DiffuseLateIr.Partitions); this bounds the noise made once and the
+    /// convolver's input history.</summary>
+    public const double LateSeconds = 4.5;
+    /// <summary>The late field's length in samples.</summary>
+    public static int LengthFor(int sampleRate) => (int)(LateSeconds * sampleRate);
+    /// <summary>The first two seconds' blocks keep the noise they always had; blocks past them have a noise of their own.</summary>
+    private static int FirstPartitions(int sampleRate) => PartitionsFor(sampleRate, 2 * sampleRate);
+
     public DiffuseLateNoise(int sampleRate, int irLength, int directions, int seed = 5150)
     {
         SampleRate = sampleRate; Directions = directions; Bins = Block + 1;
@@ -46,11 +57,17 @@ internal sealed class DiffuseLateNoise
         Partitions = PartitionsFor(sampleRate, irLength);
         int count = directions * Partitions * Bins, n = 2 * Block;
         N0Re = new float[count]; N0Im = new float[count]; N1Re = new float[count]; N1Im = new float[count];
-        var rng = new Random(seed);
         var fft = new Fft(n);
         var re = new float[n]; var im = new float[n];
+        // Two passes so that the first two seconds' noise is the noise it was before the field was
+        // extended: direction by direction through the first blocks, then the later blocks from a
+        // second generator.
+        int first = Math.Min(Partitions, FirstPartitions(sampleRate));
+        for (int pass = 0; pass < 2; pass++)
+        {
+        var rng = new Random(pass == 0 ? seed : seed + 1);
         for (int d = 0; d < directions; d++)
-            for (int p = 0; p < Partitions; p++)
+            for (int p = pass == 0 ? 0 : first; p < (pass == 0 ? first : Partitions); p++)
             {
                 // Two real signals in one transform: the faded-out noise as the real part, the
                 // faded-in as the imaginary, separated after by their symmetry.
@@ -72,6 +89,7 @@ internal sealed class DiffuseLateNoise
                     N1Re[o + k] = 0.5f * (im[k] + im[m]); N1Im[o + k] = -0.5f * (re[k] - re[m]);
                 }
             }
+        }
 
         // The bands' power per bin through the same Butterworth tree SmoothTail measures with.
         int nb = SmoothTail.Bands;
