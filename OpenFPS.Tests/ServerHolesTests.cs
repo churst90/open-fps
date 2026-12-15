@@ -539,7 +539,7 @@ public class ServerHolesTests
         var got = new List<IMessage>();
         server.Broadcasted = (to, message) => { if (to == alice) got.Add(message); };
         server.BroadcastForTest(1);
-        Assert.Contains(got, m => m is EntityDefinition d && d.EntityId == jet.Id);
+        Assert.Contains(got.OfType<EntityDefinitionBatch>().SelectMany(b => b.Definitions), d => d.EntityId == jet.Id);
         Assert.Contains(got, m => m is ServerStateUpdate u && u.States.Any(s => s.EntityId == jet.Id));
     }
 
@@ -583,9 +583,45 @@ public class ServerHolesTests
         // Walk up to 20 m: the first word is sent, and the talker's definition is delivered before it.
         world.Get<Transform>(listener).Position = worldAt + new Vector3(20f, 0f, 0f);
         server.EmitWorldAudio("default", talker.Id, "speech: hello", new[] { Word() });
-        int defAt = sent.FindIndex(m => m is EntityDefinition d && d.EntityId == talker.Id);
+        int defAt = sent.FindIndex(m => m is EntityDefinitionBatch b && b.Definitions.Any(d => d.EntityId == talker.Id));
         int eventAt = sent.FindIndex(m => m is WorldAudioEvent);
         Assert.True(defAt >= 0 && eventAt > defAt, "the talker must arrive whole before the first word");
+    }
+
+    [Fact]
+    public void NewEntitiesAreSentInOneBatch()
+    {
+        var maps = LoadShippedMaps();
+        Assert.True(maps.TryGetMap("default", out var world, out _, out _, out _));
+        var sessions = new SessionManager();
+        var server = new GameServer(new StubUserRepository());
+        server.Attach(maps, sessions);
+        var listener = world.Create(
+            new Transform { Position = new Vector3(0f, 1f, 0f), Rotation = Quaternion.Identity },
+            new Velocity(),
+            new PlayerComponent { ConnectionId = 1, Username = "alice" }, EntityType.Player);
+        maps.IndexEntity("default", listener);
+        var alice = new UserSession { ConnectionId = 1, Username = "alice", Entity = listener, CurrentMapId = "default", Welcomed = true };
+        sessions.AddSession(1, alice);
+        var a = world.Create(
+            new Transform { Position = new Vector3(5f, 1f, 0f), Rotation = Quaternion.Identity },
+            new Velocity(),
+            new ColliderComponent { Shape = ColliderShape.Box, Size = Vector3.One, IsSolid = true }, EntityType.StaticObject);
+        var b = world.Create(
+            new Transform { Position = new Vector3(7f, 1f, 0f), Rotation = Quaternion.Identity },
+            new Velocity(),
+            new ColliderComponent { Shape = ColliderShape.Box, Size = Vector3.One, IsSolid = true }, EntityType.StaticObject);
+        maps.IndexEntity("default", a);
+        maps.IndexEntity("default", b);
+
+        var got = new List<IMessage>();
+        server.Broadcasted = (to, message) => { if (to == alice) got.Add(message); };
+        server.BroadcastForTest(1);
+        Assert.DoesNotContain(got, m => m is EntityDefinition);
+        var batch = Assert.Single(got.OfType<EntityDefinitionBatch>());
+        Assert.False(batch.DeferredAcoustics);
+        Assert.Contains(batch.Definitions, d => d.EntityId == a.Id);
+        Assert.Contains(batch.Definitions, d => d.EntityId == b.Id);
     }
 
     [Fact]

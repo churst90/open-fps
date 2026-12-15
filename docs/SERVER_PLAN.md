@@ -99,3 +99,6 @@ Voice chat is relayed only to same-map listeners in the normal voice's earshot a
 ServerHearing allows; the frame is serialized once for all listeners and flushed once per pass.
 Server send frames are written into one reused `ArrayPool` buffer instead of a new byte array per message
 (1,000 936-byte state frames: 960,000 bytes before, 0 after warm-up).
+New entity definitions go out in one `EntityDefinitionBatch` before a session's states, map data and tile
+streaming use LiteNetLib channel 1, and `EntityDefinitionBatch.DeferredAcoustics` separates tile batches from
+broadcast batches. The wire hash moved from `d66ff904e3cb` to `6fa68cb63056`; the door fingerprint did not move.

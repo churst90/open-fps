@@ -27,6 +27,9 @@ public class NetworkService : INetEventListener
     public const int MaxPeersPerAddress = 4;
     /// <summary>Connections at once, all addresses together.</summary>
     public const int MaxPeers = 200;
+    /// <summary>Map data and tile streaming travel on their own reliable channel so a lost map packet
+    /// cannot hold up chat, moves or new entities on the default channel.</summary>
+    public const byte MapStreamChannel = 1;
 
     private readonly ConcurrentDictionary<int, DateTime> _connectedAt = new();
     private readonly FragmentGuard _fragments = new();
@@ -53,7 +56,7 @@ public class NetworkService : INetEventListener
     public void Start(int port)
     {
         // The guard sees every datagram before LiteNetLib holds any fragment of it (FragmentGuard).
-        _netManager = new NetManager(this, _fragments) { AutoRecycle = true };
+        _netManager = new NetManager(this, _fragments) { AutoRecycle = true, ChannelsCount = 2 };
         _netManager.Start(port);
         Log.Information("NetworkService started on port {Port}", port);
     }
@@ -90,7 +93,7 @@ public class NetworkService : INetEventListener
         => MemoryPackSerializer.Serialize<IMessage, IBufferWriter<byte>>(writer, message);
 
     /// <summary>Sends one message; returns its size in bytes (0 if it could not be sent).</summary>
-    public int SendMessage(NetPeer peer, IMessage message, DeliveryMethod deliveryMethod)
+    public int SendMessage(NetPeer peer, IMessage message, DeliveryMethod deliveryMethod, byte channel = 0)
     {
         try
         {
@@ -98,7 +101,7 @@ public class NetworkService : INetEventListener
             writer.Reset();
             SerializeFrame(message, writer);
             int length = writer.WrittenSpan.Length;
-            peer.Send(writer.WrittenSpan, deliveryMethod);
+            peer.Send(writer.WrittenSpan, channel, deliveryMethod);
             return length;
         }
         catch (Exception ex)
@@ -110,7 +113,7 @@ public class NetworkService : INetEventListener
 
     /// <summary>Writes one frame once into the reusable buffer and sends it to every peer in
     /// <paramref name="peers"/>; returns the frame's size in bytes.</summary>
-    public int SendMessageToPeers(IMessage message, IReadOnlyList<NetPeer> peers, DeliveryMethod deliveryMethod)
+    public int SendMessageToPeers(IMessage message, IReadOnlyList<NetPeer> peers, DeliveryMethod deliveryMethod, byte channel = 0)
     {
         if (peers.Count == 0) return 0;
         try
@@ -119,7 +122,7 @@ public class NetworkService : INetEventListener
             writer.Reset();
             SerializeFrame(message, writer);
             var span = writer.WrittenSpan;
-            foreach (var peer in peers) peer.Send(span, deliveryMethod);
+            foreach (var peer in peers) peer.Send(span, channel, deliveryMethod);
             return span.Length;
         }
         catch (Exception ex)
@@ -131,11 +134,11 @@ public class NetworkService : INetEventListener
 
     /// <summary>Sends an already written message frame to one peer; a voice frame pays serialization once
     /// however many listeners it reaches.</summary>
-    public int SendSerialized(NetPeer peer, byte[] data, DeliveryMethod deliveryMethod)
+    public int SendSerialized(NetPeer peer, byte[] data, DeliveryMethod deliveryMethod, byte channel = 0)
     {
         try
         {
-            peer.Send(data, deliveryMethod);
+            peer.Send(data, channel, deliveryMethod);
             return data.Length;
         }
         catch (Exception ex)

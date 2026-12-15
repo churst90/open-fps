@@ -1081,6 +1081,11 @@ anything within sight distance (1,000 m) are sent by sight. The candidates are f
 per map, each cell keeping the widest reach among its entities; a player visits only cells whose widest reach
 covers them, instead of comparing every entity on the map. A source a listener has not been sent is defined
 before the event that carries its sound.
+New or re-sent broadcast definitions are collected into one `EntityDefinitionBatch` per session each tick,
+delivered before that session's states; tile streamer batches keep `DeferredAcoustics` set so their rooms and
+doorways wait for the tile's `TileStreamUpdate`, while a broadcast batch applies at once. Map data and the whole
+tile streamer (packs, updates, tile removals, roads and `MapLoadComplete`) travel on LiteNetLib channel 1, away
+from chat and moves on channel 0.
 
 Items are gathered as well, because they have no collider: you walk over a gun on the floor and a shot
 does not stop on it. A broadcast that chose only from the collidable never mentioned an item, so one made

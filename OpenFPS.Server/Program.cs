@@ -409,7 +409,10 @@ public class GameServer
     {
         if (sourceEntityId < 0 || !lookup.TryGetValue(sourceEntityId, out var source) || !world.IsAlive(source)) return;
         if (!session.KnownEntities.Add(sourceEntityId)) return;
-        SendToSession(session, CreateDefinition(world, source));
+        SendToSession(session, new EntityDefinitionBatch
+        {
+            Definitions = new List<EntityDefinition> { CreateDefinition(world, source) },
+        });
     }
 
     // The sessions told of a slide last tick, by connection: the one each is told once that its last slide stopped.
@@ -804,11 +807,12 @@ public class GameServer
     public static void WriteMotd(string text) => File.WriteAllText(MotdPath, text.Trim() + System.Environment.NewLine);
 
     /// <summary>Sends to a session over whichever transport it has: a MUD session has no UDP peer.</summary>
-    public void SendToSession(UserSession session, IMessage message, DeliveryMethod delivery = DeliveryMethod.ReliableOrdered)
+    public void SendToSession(UserSession session, IMessage message, DeliveryMethod delivery = DeliveryMethod.ReliableOrdered,
+                              byte channel = 0)
     {
         Sent?.Invoke(session, message);
         var peer = _network.GetPeer(session.ConnectionId);
-        if (peer != null) { _network.SendMessage(peer, message, delivery); return; }
+        if (peer != null) { _network.SendMessage(peer, message, delivery, channel); return; }
         _mudGateway?.TrySend(session.ConnectionId, message);
     }
 
@@ -1792,14 +1796,14 @@ public class GameServer
             batch.Definitions.Add(streamed ? TileStreamer.Definition(world, e, tiles, session.Tiles) : CreateDefinition(world, e));
             session.KnownEntities.Add(e.Id);
             if (batch.Definitions.Count < EntityDefinitionBatch.Size) continue;
-            bytes += SendCounted(session, EntityDefinitionPack.Pack(batch));
+            bytes += SendCounted(session, EntityDefinitionPack.Pack(batch), NetworkService.MapStreamChannel);
             batch = new EntityDefinitionBatch();
         }
-        if (batch.Definitions.Count > 0) bytes += SendCounted(session, EntityDefinitionPack.Pack(batch));
+        if (batch.Definitions.Count > 0) bytes += SendCounted(session, EntityDefinitionPack.Pack(batch), NetworkService.MapStreamChannel);
 
         if (streamed)
         {
-            bytes += SendCounted(session, TileStreamer.Snapshot(session.Tiles, tiles, staticEntities.Count));
+            bytes += SendCounted(session, TileStreamer.Snapshot(session.Tiles, tiles, staticEntities.Count), NetworkService.MapStreamChannel);
             session.Tiles.DefinitionsSent = staticEntities.Count;
             session.Tiles.BytesSent = bytes;
             int full = session.Tiles.Levels.Count(kv => kv.Value == TileDetail.Full);
@@ -1811,8 +1815,8 @@ public class GameServer
         }
         else Log.Information("Join of {Map} for {User}: {Count} entities, {KB:F0} KB, {Ms} ms.",
                              session.CurrentMapId, session.Username, staticEntities.Count, bytes / 1024.0, started.ElapsedMilliseconds);
-        bytes += SendCounted(session, RoadsFor(session.CurrentMapId));
-        SendToSession(session, new MapLoadComplete());
+        bytes += SendCounted(session, RoadsFor(session.CurrentMapId), NetworkService.MapStreamChannel);
+        SendToSession(session, new MapLoadComplete(), channel: NetworkService.MapStreamChannel);
     }
 
     /// <summary>The map's roads, junctions, level crossings and drivable tracks, for a driver's cues.</summary>
@@ -1838,11 +1842,11 @@ public class GameServer
 
     /// <summary>A message to a session as <see cref="SendToSession"/> sends it, and its size on the wire
     /// (0 with no socket).</summary>
-    private int SendCounted(UserSession session, IMessage message)
+    private int SendCounted(UserSession session, IMessage message, byte channel = 0)
     {
         Sent?.Invoke(session, message);
         var peer = _network.GetPeer(session.ConnectionId);
-        if (peer != null) return _network.SendMessage(peer, message, DeliveryMethod.ReliableOrdered);
+        if (peer != null) return _network.SendMessage(peer, message, DeliveryMethod.ReliableOrdered, channel);
         _mudGateway?.TrySend(session.ConnectionId, message);
         return 0;
     }
@@ -2028,7 +2032,7 @@ public class GameServer
         TileStreamer.Update(session, tiles, world, lookup, at, message =>
         {
             Broadcasted?.Invoke(session, message);
-            int bytes = peer != null ? _network.SendMessage(peer, message, DeliveryMethod.ReliableOrdered) : 0;
+            int bytes = peer != null ? _network.SendMessage(peer, message, DeliveryMethod.ReliableOrdered, NetworkService.MapStreamChannel) : 0;
             session.Tiles.BytesSent += bytes;
             session.Tiles.BytesSinceUpdate += bytes;
             if (message is not TileStreamUpdate update) return;
@@ -2150,6 +2154,14 @@ public class GameServer
                         using (PerfProbe.Measure("server.broadcast.tiles"))
                             StreamTiles(peer, session, tiles, world, mapEntry.Value.lookup, pPos);
 
+                    List<EntityDefinition>? newDefinitions = null;
+                    void FlushDefinitions()
+                    {
+                        if (newDefinitions == null) return;
+                        Deliver(peer, session, new EntityDefinitionBatch { Definitions = newDefinitions }, DeliveryMethod.ReliableOrdered);
+                        newDefinitions = null;
+                    }
+
                     var scan = PerfProbe.Measure("server.broadcast.scan");
                     foreach (var cell in perception.Used)
                     {
@@ -2190,7 +2202,11 @@ public class GameServer
                         if (isDynamic && !defined && session.SentStates.TryGetValue(e.Id, out var told) && told.Riding != seatedIn)
                             defined = true;
                         if (defined)
-                            Deliver(peer, session, CreateDefinition(world, e), DeliveryMethod.ReliableOrdered);
+                        {
+                            newDefinitions ??= new List<EntityDefinition>();
+                            newDefinitions.Add(CreateDefinition(world, e));
+                            if (newDefinitions.Count >= EntityDefinitionBatch.Size) FlushDefinitions();
+                        }
 
                         if (!isDynamic && !t.IsDirty && !isNew) continue;
 
@@ -2249,6 +2265,7 @@ public class GameServer
                     }
 
                     scan.Dispose();
+                    FlushDefinitions();
                     PerfProbe.Count("server.broadcast.states", _reusableBroadcast.States.Count);
                     PerfProbe.Count("server.broadcast.reliable-states", _reliableBroadcast.States.Count);
                     var send = PerfProbe.Measure("server.broadcast.send");

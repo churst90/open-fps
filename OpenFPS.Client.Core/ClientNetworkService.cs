@@ -86,6 +86,7 @@ public class ClientNetworkService : INetEventListener
             AutoRecycle = true,
             MaxConnectAttempts = ConnectRequests,
             ReconnectDelay = ConnectRequestMs,
+            ChannelsCount = 2,
         };
         if (!_netManager.Start())
         {

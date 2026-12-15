@@ -402,6 +402,9 @@ public partial class EntityDefinitionBatch : IMessage
     public const int Size = 256;
 
     public List<EntityDefinition> Definitions = new();
+    // Appended 2026-12-15: a tile streamer batch on a streamed map after its first load defers its
+    // rooms and doorways until the tile's TileStreamUpdate; a broadcast batch of new entities does not.
+    public bool DeferredAcoustics;
     public EntityDefinitionBatch() { }
 }
 

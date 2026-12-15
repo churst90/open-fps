@@ -1109,9 +1109,10 @@ public sealed partial class ClientGameSession : IDisposable
 
             case EntityDefinitionBatch batch:
                 {
-                    // After the first load of a streamed map, a batch is a tile arriving: its rooms and
-                    // doorways wait for the tile's TileStreamUpdate and go on the acoustic map together.
-                    bool tile = _streamed && _mapLoaded;
+                    // After the first load of a streamed map, a tile streamer batch says rooms and
+                    // doorways wait for the tile's TileStreamUpdate and go on the acoustic map together;
+                    // a broadcast batch of new entities is not a tile and goes in at once.
+                    bool tile = batch.DeferredAcoustics && _streamed && _mapLoaded;
                     foreach (var d in batch.Definitions) _world.RegisterDefinition(d, deferAcoustics: tile);
                     if (!tile) ReportEntityProgress();
                     AskForMeshes();

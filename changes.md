@@ -1,6 +1,18 @@
 # Changes
 
 ## 2026-12-15
+- **New entities batch, and map streaming uses its own LiteNetLib channel (2026-12-15, server/clients,
+  SERVER_PLAN.md "Batch 3").** The per-tick broadcast collects all new or re-sent entity definitions for a
+  session into one `EntityDefinitionBatch` delivered before its states, instead of a separate reliable
+  `EntityDefinition` per entity; a sound source defined before its event uses a batch of one too. Map data
+  packs, tile streamer packs, `TileStreamUpdate`, removals, `MapRoads` and `MapLoadComplete` travel on channel 1
+  (`NetworkService.MapStreamChannel`), leaving chat, moves and new entities on channel 0 so a lost map packet
+  cannot hold them up. `EntityDefinitionBatch` gained an appended `DeferredAcoustics` flag: tile-streamer
+  batches after the first load still defer rooms and doorways to the tile's `TileStreamUpdate`, while broadcast
+  batches are registered at once. This moves the wire hash from `d66ff904e3cb` to `6fa68cb63056`; the door
+  fingerprint stays `90de782fe5a3`. Both GTK and Windows clients build with the same Common sources.
+  Tests: ServerHolesTests 35, WorldStreamingTests 19, DroppedItemBeaconTests 2, WorldPlacesTests 2,
+  RemoteFootstepsTests 7, ConnectionLifecycleTests 9, ServerHardeningTests 93, SpokenLinesReplayTests 7.
 - **Server send frames reuse a pooled buffer (2026-12-15, server, SERVER_PLAN.md "Batch 3").**
   `NetworkService.SendMessage`, `SendStateUpdate` and voice relay write each frame into a reused
   `PooledBufferWriter` backed by `ArrayPool<byte>.Shared` instead of allocating a new byte array per message;
