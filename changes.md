@@ -1,6 +1,18 @@
 # Changes
 
 ## 2026-12-15
+- **Batch 3 measured with 50 bots on the city (2026-12-15, server, SERVER_PLAN.md "Batch 3").** A Release server
+  on its own port (`OPENFPS_PROFILE=1`, city, user names on loopback aliases) ran against the bot in
+  `~/.cache/openfps-build/server-b3-bot` (not committed): 50 bots logged in, walked, chatted and sent 10 voice
+  frames a second for 75 s after spawn. Comparing `27ea8d58` (before) with `4b2056ec` (after), in the last full
+  30 s window: received bytes per player fell from 186.10 to 96.28 KiB/s (server `net.state-bytes` 153.6 to
+  85.2 KiB/s per player); server allocation fell from 75.0 to 54.0 MB/s (collections 280/42/2 to 199/54/2 per
+  30 s, paused 833 to 813 ms; resident 2,581 to 2,601 MB, managed heap 2,017 to 2,049 MB); `server.tick` averaged
+  22.13 ms over 900 ticks vs 20.30 ms over 807 ticks (worst 53.35 vs 108.74 ms); `server.broadcast` averaged
+  18.88 ms vs 29.43 ms; the minute health line logged 50 players, tick mean 23.05 vs 26.54 ms, worst 773.95 vs
+  1,300.32 ms, drops 33 vs 292 loop ticks and 0 input drops both. The after server sent fewer states and
+  allocated less, while its broadcast average was 29.4 ms against 18.9 ms and the loop dropped more ticks at 50
+  players; recorded for follow-up rather than changed here.
 - **New entities batch, and map streaming uses its own LiteNetLib channel (2026-12-15, server/clients,
   SERVER_PLAN.md "Batch 3").** The per-tick broadcast collects all new or re-sent entity definitions for a
   session into one `EntityDefinitionBatch` delivered before its states, instead of a separate reliable

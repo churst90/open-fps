@@ -102,3 +102,7 @@ Server send frames are written into one reused `ArrayPool` buffer instead of a n
 New entity definitions go out in one `EntityDefinitionBatch` before a session's states, map data and tile
 streaming use LiteNetLib channel 1, and `EntityDefinitionBatch.DeferredAcoustics` separates tile batches from
 broadcast batches. The wire hash moved from `d66ff904e3cb` to `6fa68cb63056`; the door fingerprint did not move.
+Measured 2026-12-15 with 50 bots on the city (Release, `OPENFPS_PROFILE=1`, 75 s after spawn, bot in
+`~/.cache/openfps-build/server-b3-bot`, never committed): against `27ea8d58`, received bytes fell from 186.1 to
+96.3 KiB/s per player and server allocation from 75.0 to 54.0 MB/s in the last steady 30 s window, tick average was
+22.13 vs 20.30 ms, broadcast average 18.9 vs 29.4 ms and the minute's logged drops 33 vs 292. Batch 3 is done.
