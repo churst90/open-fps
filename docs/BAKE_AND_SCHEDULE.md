@@ -210,6 +210,11 @@ between a baked and a live answer is a number this plan measures and a guard hol
   trace and read back as Trace jobs, own no thread, read back on `WorkPool.1` or higher (`WorkPool.0` is the floor) and not
   on a placement thread; the existing `IrSpectrumTests` and `LateLawPlaceTests` pass. Wire hash (d66ff904e3cb) and door
   fingerprint (90de782fe5a3) do not move.
+  *Stage 1, the stages' builder as built.* `TracedStages` makes its reverb stages as a Build job on the work pool
+  (`WorkPool.Current.Submit(JobClass.Build, ..., "TracedStages")`) instead of a `RunLowered` thread; `WaitForMaking` and
+  `Release` wait on the same task as before, which completes when the pool refuses the job too. A test
+  (`TracedReverbPoolTests.TheReverbStagesBuilderIsABuildJobOnThePool`) holds it to a Build job and no own thread. Wire hash
+  and door fingerprint do not move.
 - **Stage 2, significance and budgets.** Parts 2 and 3. Done when a crowded street holds placement at its rate by
   tracing quiet sources less often, logged. The engines shed too (decision 5): over budget, the least significant
   synthesised engines go to their tables, never one within 6 dB of the loudest at the ear and never the player's own car,

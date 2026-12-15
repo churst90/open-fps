@@ -1,5 +1,6 @@
 using System.Numerics;
 using OpenFPS.Audio.Core;
+using OpenFPS.Audio.Fmod;
 using OpenFPS.Audio.SteamAudio;
 using OpenFPS.Native.Platform;
 using Box = OpenFPS.Acoustics.AcousticBox;
@@ -77,6 +78,30 @@ public class TracedReverbPoolTests
             long runs = pool.Completed(JobClass.Trace);
             Thread.Sleep(200);
             Assert.Equal(runs, pool.Completed(JobClass.Trace));
+        }
+        finally { WorkPool.ResetForTests(); }
+    }
+
+    [SteamAudioEmbreeFact]
+    public void TheReverbStagesBuilderIsABuildJobOnThePool()
+    {
+        var pool = WorkPool.Start(3, new WorkPoolOptions { Floor = 1 });
+        try
+        {
+            IntPtr ctx = SteamAudioForTests.EmbreeContext;
+            var stages = new TracedStages(ctx, 1024);
+            int rate = 48000, sub = TracedReverb.TracedFrame, irSize = (int)(TracedReverb.DurationSeconds * rate);
+            var shape = new TracedStages.Shape(ctx, rate, irSize, irSize / sub + 1, sub);
+            long done0 = pool.Completed(JobClass.Build);
+            try
+            {
+                Assert.Null(stages.Take(shape));
+                stages.WaitForMaking(30000);
+                Assert.Equal(TracedStages.Spare, stages.Ready);
+                Assert.True(pool.Completed(JobClass.Build) > done0, "the stage builder should be a Build job of the pool");
+                AssertNoOwnThread("TracedStages");
+            }
+            finally { stages.Release(); }
         }
         finally { WorkPool.ResetForTests(); }
     }

@@ -9,6 +9,11 @@
   each reader's own effect (`Adopt`) is unchanged. With no pool started the threads are as before, and no stored stream or
   render moves. `TracedReverbPoolTests` (2 tests, Steam Audio) and the 39 existing TracedReverb/LateField tests pass;
   wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
+- **The traced reverb's stage builder is a Build job of the work pool (2026-12-15, client audio, `bake-pool`).**
+  `TracedStages` made its stages on a `RunLowered` thread; it now submits one Build job (through the pool's Build class,
+  off the floor and niced like the other builders), and `WaitForMaking`/`Release` wait on its task as before. Three
+  `TracedReverbPoolTests` and the existing stage tests (7 together with TracedPlacementTests) pass; wire hash
+  d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
 - **The night's key darkens the picture instead of brightening it (2026-12-15, graphics, night-look).** Cody's hour-0
   capture from an underpass drew the street like a sunny day. `Photometer.AppliedEv100` folded Krawczyk's key in as
   log2(key / 0.18), which lowered the EV100 in the dark, and Filament's exposure is 1 / (1.2 x 2^EV100)

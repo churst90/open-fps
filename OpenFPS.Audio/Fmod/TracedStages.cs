@@ -84,13 +84,13 @@ internal sealed class TracedStages
             // After a stage Steam Audio would not make, not again every tick: every five seconds.
             if (_making.IsCompleted && _ready.Count < Spare && OpenFPS.Sound.RealTime.Milliseconds - _failedAt > 5000)
             {
-                // A thread of its own, niced: a stage is a few hundred milliseconds of work that must lose to the mixer.
+                // A Build job: a stage is a few hundred milliseconds of work that must lose to the mixer.
                 var done = new System.Threading.Tasks.TaskCompletionSource();
                 _making = done.Task;
-                Shutdown.Started(OpenFPS.Native.Platform.BackgroundPriority.RunLowered("TracedStages", () =>
+                if (!OpenFPS.Native.Platform.WorkPool.Current.Submit(OpenFPS.Native.Platform.JobClass.Build, () =>
                 {
-                    try { Fill(); } finally { done.SetResult(); }
-                }));
+                    try { Fill(); } finally { done.TrySetResult(); }
+                }, name: "TracedStages")) done.TrySetResult();
             }
         }
         if (stale != null) foreach (var s in stale) Free(s);
