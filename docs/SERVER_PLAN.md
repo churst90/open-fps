@@ -83,3 +83,5 @@ Measure first: a Release server on the city with test players (the other session
 
 Done 2026-12-15 (changes.md): the accounts database is in WAL mode, carries schema version 1 in `user_version` (with the
 step from no version to 1) and writes a consistent daily copy with SQLite's backup call, seven kept beside it.
+The friends, roles, teams and map-access JSON files are written through one helper to a flushed temporary file and
+renamed over the old one.

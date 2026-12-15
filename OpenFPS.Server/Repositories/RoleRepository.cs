@@ -100,9 +100,7 @@ public class RoleRepository
     private void Save()
     {
         if (_path == null) return;
-        string tmp = _path + ".tmp";
         var plain = _roles.ToDictionary(kv => kv.Key, kv => kv.Value.ToList());
-        File.WriteAllText(tmp, JsonSerializer.Serialize(plain, new JsonSerializerOptions { WriteIndented = true }));
-        File.Move(tmp, _path, overwrite: true);
+        AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(plain, new JsonSerializerOptions { WriteIndented = true }));
     }
 }

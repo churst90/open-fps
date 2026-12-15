@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using Serilog;
 
@@ -45,11 +46,7 @@ public class FriendRepository
     }
 
     private void Save()
-    {
-        string tmp = _path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(_friends, new JsonSerializerOptions { WriteIndented = true }));
-        File.Move(tmp, _path, overwrite: true);
-    }
+        => AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_friends, new JsonSerializerOptions { WriteIndented = true }));
 
     /// <summary>The friends of a user, in the order they were added.</summary>
     public string[] GetFriends(string username)
@@ -88,6 +85,35 @@ public class FriendRepository
             if (list.RemoveAll(f => f.Equals(friend, StringComparison.OrdinalIgnoreCase)) == 0) return false;
             Save();
             return true;
+        }
+    }
+}
+
+/// <summary>
+/// Replaces a small JSON file safely: writes the whole new text to a temporary file, flushes it to
+/// disk, then renames it over the old one, so a crash leaves either the old file or the new one and
+/// never half of one. Every JSON store beside the accounts database writes through here.
+/// </summary>
+internal static class AtomicFile
+{
+    public static void WriteAllText(string path, string text)
+    {
+        string temp = path + ".tmp";
+        try
+        {
+            using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
+            using (var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false)))
+            {
+                writer.Write(text);
+                writer.Flush();
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(temp, path, overwrite: true);
+        }
+        catch
+        {
+            try { if (File.Exists(temp)) File.Delete(temp); } catch { }
+            throw;
         }
     }
 }

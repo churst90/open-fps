@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-15
+- **The JSON stores replace their files whole (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").**
+  `RoleRepository`, `FriendRepository`, `TeamRepository` and `MapAccessRepository` now share `AtomicFile.WriteAllText`:
+  it writes the complete new JSON to a `.tmp` file, flushes it through the file system (`Flush(flushToDisk: true)`),
+  then renames it over the old file, removing the temporary on a failure, so a crash leaves the old file or the new
+  one and never half of either. A test covers replacement, no leftover temporary and a failed rename. Wire hash
+  d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
 - **The accounts database is in WAL mode, versioned, and copied daily (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").**
   `SqliteUserRepository` sets SQLite's `journal_mode=WAL` at startup and keeps the schema version in `PRAGMA user_version`:
   version 1 is the current Users columns and money tables, and a database with no version is brought through that first

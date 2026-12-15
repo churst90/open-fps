@@ -99,6 +99,28 @@ public class SocialTravelTests : IDisposable
         Assert.Equal(new[] { "carol" }, new FriendRepository(_friendsPath).GetFriends("alice"));
     }
 
+    [Fact]
+    public void JsonFilesAreWrittenWholeAndReplaceTheOldOneWithoutATemporaryLeftOver()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "openfps-atomic-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string path = Path.Combine(dir, "friends.json");
+            AtomicFile.WriteAllText(path, "old");
+            AtomicFile.WriteAllText(path, "new");
+            Assert.Equal("new", File.ReadAllText(path));
+            Assert.False(File.Exists(path + ".tmp"));
+
+            string target = Path.Combine(dir, "as-directory");
+            Directory.CreateDirectory(target);
+            Assert.ThrowsAny<IOException>(() => AtomicFile.WriteAllText(target, "new"));
+            Assert.False(File.Exists(target + ".tmp"));
+            Assert.True(Directory.Exists(target));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
     [Theory]
     [InlineData(UserRole.Moderator)]
     [InlineData(UserRole.Admin)]
