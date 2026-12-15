@@ -1518,7 +1518,14 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         // A car parked with its engine off writes -106 to -115 dBFS, which is nothing: do not integrate it.
         if (Dormant(envTarget))
         {
-            for (int i = 0; i < count; i++, w++) { _ring[(int)(w & mask)] = 0f; _front[(int)(w & mask)] = 0f; }
+            // The cabin's rings are read with a lead and are shorter than the main one: silence them too, or a car once
+            // sat in would play back its last running second from them.
+            var quietCabin = Volatile.Read(ref _cabinRings);
+            for (int i = 0; i < count; i++, w++)
+            {
+                _ring[(int)(w & mask)] = 0f; _front[(int)(w & mask)] = 0f;
+                if (quietCabin != null) foreach (var r in quietCabin) r[(int)(w & (r.Length - 1))] = 0f;
+            }
             Volatile.Write(ref _written, w);
             if (envTarget <= 0f && Volatile.Read(ref _silentFrom) < 0) Volatile.Write(ref _silentFrom, _written);
             else if (envTarget > 0f && Volatile.Read(ref _silentFrom) >= 0) Volatile.Write(ref _silentFrom, -1);
