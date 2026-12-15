@@ -363,6 +363,8 @@ public sealed class WorkPool
     // Time on a worker per job name since the last Census: where the pool's cores go. Two interlocked adds a job.
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long[]> _spent = new();
     private long _censusAt = Stopwatch.GetTimestamp();
+    // Census names for unnamed jobs, made once so timing a job allocates nothing.
+    private static readonly string[] Unnamed = Enum.GetNames<JobClass>().Select(n => n + " (unnamed)").ToArray();
 
     /// <summary>
     /// Where the workers' time went since the last call, as "name 1.23 cores (456 runs)" for the busiest <paramref name="top"/>
@@ -393,7 +395,7 @@ public sealed class WorkPool
             else more = job.Steps!();
         }
         catch (Exception ex) { Failure(job, ex); }
-        var spent = _spent.GetOrAdd(job.Name ?? job.Class.ToString() + " (unnamed)", _ => new long[2]);
+        var spent = _spent.GetOrAdd(job.Name ?? Unnamed[(int)job.Class], _ => new long[2]);
         Interlocked.Add(ref spent[0], Stopwatch.GetTimestamp() - began);
         Interlocked.Increment(ref spent[1]);
         if (!more) Finished(job);
