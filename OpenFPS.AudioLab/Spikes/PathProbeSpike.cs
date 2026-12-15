@@ -153,6 +153,7 @@ public static class PathProbeSpike
                 Console.WriteLine($"  --- doors {(open ? "open" : "shut")} (swing {s}; {worker.SceneSwaps} scene swap(s)"
                                 + (worker.TileScenesState is { } state ? $"; tile scenes: {state}" : "") + ") ---");
                 Measure(worker, acoustics, world, ear, srcs, ref id);
+                if (args.Contains("fields")) DescribeFields(acoustics, world, ear);
                 if (traced && srcs.Count > 0) TracedBinaural.Report(worker.Traced, ear, srcs[0], Ask);
             }
         }

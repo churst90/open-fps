@@ -209,7 +209,9 @@ public sealed class DoorSystem
             bool through = _entered.Contains(key);
             float hold = door.Powered ? door.CloseAfterSeconds
                        : through ? 0f : door.CloseAfterSeconds + ReachSeconds;
-            if (holding || sensed || door.Openness < 1f) door.ClearSeconds = 0f;
+            // A leaf stopped short by something in its swing is as open as it will go: the closer starts from there.
+            bool open = door.Openness >= 1f || StoppedShort(world, entity, door);
+            if (holding || sensed || !open) door.ClearSeconds = 0f;
             else if ((door.ClearSeconds += dt) >= hold)
             {
                 door.Target = 0f;
@@ -221,6 +223,18 @@ public sealed class DoorSystem
         }
         return false;
     }
+
+    /// <summary>A body leaf driven open that has come to rest short of its target: its hand's path waits on the leaf, so it
+    /// never finishes; the closer's hold time is what tells a stop from a pause.</summary>
+    private static bool StoppedShort(World world, Entity entity, in DoorComponent door)
+    {
+        if (!LeafBody(door) || BodyWorldSystem.DoorLeaves(world) is not { } leaves) return false;
+        leaves.TryGet(entity.Id, out var live);
+        return live != null && live.Dir > 0 && Math.Abs(live.Leaf.Rate) < RestRadiansPerSecond;
+    }
+
+    /// <summary>Slower than this a leaf is at rest, rad/s; the same mark lets its body go when it is not driven.</summary>
+    private const double RestRadiansPerSecond = 0.05;
 
     /// <summary>Where the leaf will be after this tick's step toward its target.</summary>
     private static float NextOpenness(in DoorComponent door, int travel, float dt)
@@ -594,7 +608,7 @@ public sealed class DoorSystem
         {
             if (live != null)
             {
-                if (Math.Abs(live.Leaf.Rate) < 0.05) leaves.Drop(entity.Id);
+                if (Math.Abs(live.Leaf.Rate) < RestRadiansPerSecond) leaves.Drop(entity.Id);
                 else live.Leaf.Drive = LeafDrive.Free;
             }
             return edge;
@@ -632,6 +646,9 @@ public sealed class DoorSystem
         return edge;
     }
 
+    /// <summary>How far a leaf's body keeps off the jambs and head of its opening, metres.</summary>
+    private const float LeafClearMetres = 0.005f;
+
     /// <summary>A body for a leaf that has been set moving, where the leaf is now; null when it has no collider to size it by.</summary>
     private static DoorLeafBodies.Live? MakeLeaf(World world, Entity entity, in DoorComponent door, DoorLeafBodies leaves)
     {
@@ -642,9 +659,9 @@ public sealed class DoorSystem
         float sign = SwingSign(door);
         float shutYaw = yaw - door.Openness * door.SwingRadians * sign;
         float halfWidth = size.X * 0.5f;
-        // A leaf's transform is at the foot of it (a door stands on its floor); the box is round its middle.
-        var middle = t.Position + new Vector3(0f, size.Y * 0.5f, 0f);
-        var hinge = middle + Vector3.Transform(new Vector3(halfWidth * door.HingeSide, 0f, 0f), t.Rotation);
+        // A leaf's transform is its middle, as every collider's is (it was taken for the foot, and the body stood half its
+        // height up in the wall over the door).
+        var middle = t.Position;
         var kind = (DoorKind)door.Kind;
         double mass = kind switch
         {
@@ -654,9 +671,24 @@ public sealed class DoorSystem
             _ => KnobDoor.LeafMassKg(KnobDoor.Construction.HollowCore, size.X, size.Y),
         };
         string material = world.Has<MaterialComponent>(entity) ? world.Get<MaterialComponent>(entity).Material : "Generic";
-        // A little under the leaf, so the box does not catch on the jamb or the floor its mesh sits clear of.
-        var half = new Vector3(MathF.Max(0.05f, halfWidth - 0.005f), MathF.Max(0.05f, size.Y * 0.5f - 0.01f), MathF.Max(0.015f, size.Z * 0.5f));
-        return leaves.Make(entity.Id, hinge, middle, shutYaw, sign, door.SwingRadians, door.Openness, half, (float)mass, material);
+        // A leaf laps its jambs and head (gen_city's DOOR_LAP) and stands in its floor's finish, so no slot shows round it
+        // shut; its body is only the part that swings clear of them, or it is set in the wall and wedges there. The hinge
+        // stands off its jamb by the leaf's half thickness, so the back corner turns clear as it opens.
+        float halfThick = MathF.Max(0.015f, size.Z * 0.5f), halfHeight = size.Y * 0.5f;
+        var hinge = middle + Vector3.Transform(new Vector3(halfWidth * door.HingeSide, 0f, 0f), t.Rotation);
+        // Measured with the leaf shut, so a leaf remade part open gets the same body on the same hinge.
+        var shut = Quaternion.CreateFromYawPitchRoll(shutYaw, 0f, 0f);
+        var (toHinge, toFree, toHead, toFloor) = leaves.Opening(hinge - Vector3.Transform(new Vector3(halfWidth * door.HingeSide, 0f, 0f), shut),
+                                                                shut, door.HingeSide, halfThick, halfWidth + 0.1f, halfHeight + 0.1f);
+        float hingeAt = MathF.Min(halfWidth, toHinge - halfThick - LeafClearMetres);
+        float freeAt = MathF.Min(halfWidth, toFree - LeafClearMetres);
+        toFloor = MathF.Min(toFloor, leaves.FloorUnderSwing(hinge, shutYaw, sign, door.SwingRadians, door.HingeSide, halfWidth * 2f, halfHeight + 0.1f));
+        float top = MathF.Min(halfHeight, toHead - LeafClearMetres), bottom = MathF.Min(halfHeight, toFloor - LeafClearMetres);
+        hinge -= Vector3.Transform(new Vector3((halfWidth - hingeAt) * door.HingeSide, 0f, 0f), shut);
+        var centre = hinge + Vector3.Transform(new Vector3(-(hingeAt + freeAt) * 0.5f * door.HingeSide, (top - bottom) * 0.5f, 0f), t.Rotation);
+        // A little under the leaf, so the box does not catch where nothing was measured.
+        var half = new Vector3(MathF.Max(0.05f, (hingeAt + freeAt) * 0.5f - 0.005f), MathF.Max(0.05f, (top + bottom) * 0.5f - 0.01f), halfThick);
+        return leaves.Make(entity.Id, hinge, centre, shutYaw, sign, door.SwingRadians, door.Openness, half, (float)mass, material);
     }
 
     /// <summary>

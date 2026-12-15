@@ -43,6 +43,7 @@ public class DoorBodiesTests : IDisposable
     internal sealed class Rig : IDisposable
     {
         public const string MapId = "default";
+        public readonly string Map;
         public readonly MapManager Maps;
         public readonly World World;
         public readonly DoorSystem Doors = new();
@@ -52,7 +53,7 @@ public class DoorBodiesTests : IDisposable
         public int Ticks;
         private AcceptAll _any = new();
 
-        public Rig(string dir)
+        public Rig(string dir, string map = MapId)
         {
             string mapDir = Path.Combine(dir, "maps");
             Directory.CreateDirectory(mapDir);
@@ -61,8 +62,8 @@ public class DoorBodiesTests : IDisposable
             var prefabs = new PrefabRepository(Path.Combine(AppContext.BaseDirectory, "prefabs"));
             Maps = new MapManager(new MapRepository(mapDir), prefabs);
             Maps.Initialize();
-            Assert.True(Maps.TryGetMap(MapId, out World, out _, out _, out Lookup));
-            Assert.True(Maps.TryGetGeometry(MapId, out var geometry));
+            Assert.True(Maps.TryGetMap(Map = map, out World, out _, out _, out Lookup));
+            Assert.True(Maps.TryGetGeometry(Map, out var geometry));
             Geometry = geometry.World;
             for (int i = 0; i < 2000; i++)
             {
@@ -77,7 +78,8 @@ public class DoorBodiesTests : IDisposable
 
         public Entity Door(string prefab, float x, float z)
         {
-            var e = Maps.SpawnPrefab(MapId, prefab, new Vector3(x, Floor(x, z), z));
+            // A collider's transform is its middle: the leaf stands on the floor.
+            var e = Maps.SpawnPrefab(Map, prefab, new Vector3(x, Floor(x, z) + Maps.Prefabs[prefab].ColliderSize!.Value.Y * 0.5f, z));
             Assert.NotEqual(Entity.Null, e);
             return e;
         }
@@ -88,11 +90,11 @@ public class DoorBodiesTests : IDisposable
             int tick = Ticks;
             Doors.Update(World, dt, _ => { }, (id, label, sounds) => Heard.Add((tick, label, sounds)));
             ParentSystem.Update(World, Lookup);
-            Maps.SyncGeometry(MapId);
+            Maps.SyncGeometry(Map);
             var contacts = ContactStreams.Of(World);
             contacts.Begin();
-            Maps.TryGetGeometry(MapId, out var geometry);
-            BodyWorldSystem.Update(MapId, World, geometry, contacts);
+            Maps.TryGetGeometry(Map, out var geometry);
+            BodyWorldSystem.Update(Map, World, geometry, contacts);
             contacts.Close();
             Ticks++;
         }
@@ -217,7 +219,7 @@ public class DoorBodiesTests : IDisposable
         OpenFully(rig, door);
         // Half way through its swing the leaf's middle crosses this spot; the crate lies there.
         var (centre, _) = DoorSystem.LeafAt(rig.World, door, rig.D(door), 0.5f);
-        var crate = SpawnCrate(rig, new Vector3(centre.X, rig.World.Get<Transform>(door).Position.Y + 0.3f, centre.Z), 80f);
+        var crate = SpawnCrate(rig, new Vector3(centre.X, rig.Floor(centre.X, centre.Z) + 0.3f, centre.Z), 80f);
         for (int i = 0; i < 90; i++) rig.Tick();
         _out.WriteLine($"leaf middle at half open {centre}; crate rests at {rig.World.Get<Transform>(crate).Position}");
         rig.D(door).Target = 0f; rig.D(door).SelfClosing = true;
@@ -256,6 +258,141 @@ public class DoorBodiesTests : IDisposable
         for (int i = 0; i < 400 && shut < 0; i++) { rig.Tick(); if (rig.D(door).Openness <= 0f) shut = i; }
         _out.WriteLine($"they leave: shut after {shut * Dt:F2} s");
         Assert.True(shut > 0);
+    }
+
+    [Theory]
+    [InlineData("glass_front_door", 0.3f, -0.3f, 0.5f)]
+    [InlineData("glass_front_door", 0f, 0f, 0.5f)]
+    [InlineData("glass_front_door", 0.9f, -0.9f, 0.5f)]
+    [InlineData("glass_front_door", 0.3f, -0.3f, 2f)]
+    [InlineData("steel_door", 0.3f, -0.3f, 0.5f)]
+    public void ACloserHeldPartWayByPeopleWhoStepInShutsOnceTheyLeave(string prefab, float first, float second, float after)
+    {
+        // Cody's server, 2026-12-14: two walkers hid in the Selby House doorway while its closer was shutting the glass
+        // door, then went on their way, and the door was still open three hours later.
+        using var rig = new Rig(_dir);
+        var door = rig.Door(prefab, 0f, -20f);
+        rig.Tick();
+        OpenFully(rig, door);
+        rig.D(door).Target = 0f; rig.D(door).SelfClosing = true;
+        for (int i = 0; i < (int)(after / Dt); i++) rig.Tick();
+        float caught = rig.D(door).Openness;
+        DoorSystem.Doorway(rig.World, door, out var centre, out var rotation);
+        var through = Vector3.Transform(Vector3.UnitZ, rotation);
+        var people = new[] { first, second }.Select(o => rig.World.Create(
+            new Pedestrian { Voice = "", Pair = "" }, new Transform { Position = centre + through * o, Rotation = Quaternion.Identity },
+            new Velocity())).ToList();
+        for (int i = 0; i < 300; i++) rig.Tick();
+        _out.WriteLine($"{prefab}: caught at {caught:F3}, held at {rig.D(door).Openness:F3} with two people {first} and {second} m through the doorway");
+        foreach (var p in people) rig.World.Get<Transform>(p).Position = centre + new Vector3(20f, 0f, 0f);
+        int shut = -1;
+        for (int i = 0; i < 600 && shut < 0; i++) { rig.Tick(); if (rig.D(door).Openness <= 0f) shut = i; }
+        var d = rig.D(door);
+        BodyWorldSystem.DoorLeaves(rig.World)!.TryGet(door.Id, out var live);
+        _out.WriteLine($"they leave: shut after {shut * Dt:F2} s; openness {d.Openness:F3} target {d.Target} selfClosing {d.SelfClosing} " +
+                       $"leaf {(live == null ? "none" : $"theta {live.Leaf.Theta:F3} drive {live.Leaf.Drive} rate {live.Leaf.Rate:F3}")}");
+        Assert.True(shut >= 0, "the closer never shut the door after they left");
+    }
+
+    [Fact]
+    public void ALeafStoppedShortOfFullyOpenIsShutByItsCloser()
+    {
+        // Cody's city, 2026-12-14: the Selby House front door came to rest part open against its jambs, and its closer only
+        // started from fully open, so it stood open for hours and the stairwell's reverb was out on the street.
+        using var rig = new Rig(_dir);
+        var door = rig.Door("steel_door", 0f, -20f);
+        rig.Tick();
+        // Where the leaf's middle passes half way open, the way it opens; then shut, and a crate put there.
+        OpenFully(rig, door);
+        var (centre, _) = DoorSystem.LeafAt(rig.World, door, rig.D(door), 0.5f);
+        DoorSystem.Set(rig.World, door, open: false);
+        for (int i = 0; i < 150; i++) rig.Tick();
+        Assert.Equal(0f, rig.D(door).Openness);
+        SpawnCrate(rig, new Vector3(centre.X, rig.Floor(centre.X, centre.Z) + 0.3f, centre.Z), 80f);
+        for (int i = 0; i < 90; i++) rig.Tick();
+        DoorSystem.Set(rig.World, door, open: true);
+        int shut = -1; float most = 0f;
+        for (int i = 0; i < 900 && shut < 0; i++)
+        {
+            rig.Tick();
+            most = MathF.Max(most, rig.D(door).Openness);
+            if (most > 0f && rig.D(door).Openness <= 0f) shut = i;
+        }
+        _out.WriteLine($"stopped at {most:F3} open by the crate; shut after {shut * Dt:F2} s");
+        Assert.InRange(most, 0.1f, 0.95f);
+        Assert.True(shut >= 0, "the closer never shut a leaf that stopped short");
+    }
+
+    [Fact]
+    public void EveryCloserOnTheCityOpensFullyAndShutsAgainWithNobodyNear()
+    {
+        // Every leaf laps its jambs and head and stands in its floor's finish; a body as big as the leaf was set in the wall
+        // and wedged, and 46 of the city's 51 closer doors never shut again (2026-12-14).
+        using var rig = new Rig(_dir, "city");
+        var doors = CityLeaves(rig, d => d.CloseAfterSeconds > 0f);
+        Assert.Equal(51, doors.Count);
+        var (most, shut) = SwingAll(rig, doors, pullTo: false);
+        Assert.Empty(doors.Where(d => most[d.Id] < 1f).Select(Named(rig)));
+        Assert.Empty(doors.Where(d => !shut.Contains(d.Id)).Select(Named(rig)));
+    }
+
+    [Fact]
+    public void EveryHingedLeafOnTheCityOpensFullyAndShutsWhenPulledTo()
+    {
+        using var rig = new Rig(_dir, "city");
+        var doors = CityLeaves(rig, d => true);
+        _out.WriteLine($"{doors.Count} hinged leaves");
+        var (most, shut) = SwingAll(rig, doors, pullTo: true);
+        Assert.Empty(doors.Where(d => most[d.Id] < 1f).Select(Named(rig)));
+        Assert.Empty(doors.Where(d => !shut.Contains(d.Id)).Select(Named(rig)));
+    }
+
+    private static Func<Entity, string> Named(Rig rig)
+        => d => $"{rig.World.Get<NameComponent>(d).Name} at {rig.World.Get<Transform>(d).Position}, now {rig.D(d).Openness:F3}";
+
+    // The city's swinging leaves that are bodies, and of those the ones a test asks for.
+    private static List<Entity> CityLeaves(Rig rig, Func<DoorComponent, bool> which)
+    {
+        rig.Tick();
+        var doors = new List<Entity>();
+        rig.World.Query(new QueryDescription().WithAll<Transform, DoorComponent, NameComponent>(), (Entity e) =>
+        {
+            ref var d = ref rig.D(e);
+            if (!d.Slides && !d.Powered && (DoorKind)d.Kind is DoorKind.Hinged or DoorKind.PushBar or DoorKind.GlassPushBar or DoorKind.GlassPull
+                && which(d)) doors.Add(e);
+        });
+        return doors;
+    }
+
+    // Pushes every leaf open from its push side and, once they have had time to open, pulls them to or leaves them to their
+    // closers: how far each opened, and which shut again.
+    private (Dictionary<int, float> Most, HashSet<int> Shut) SwingAll(Rig rig, List<Entity> doors, bool pullTo)
+    {
+        foreach (var d in doors)
+        {
+            DoorSystem.Doorway(rig.World, d, out var centre, out var rotation);
+            DoorSystem.Set(rig.World, d, open: true, by: centre + Vector3.Transform(Vector3.UnitZ, rotation) * 1.2f);
+        }
+        var most = new Dictionary<int, float>();
+        var shut = new HashSet<int>();
+        for (int i = 0; i < 1200; i++)
+        {
+            rig.Tick();
+            if (pullTo && i == 300)
+                foreach (var d in doors)
+                {
+                    DoorSystem.Doorway(rig.World, d, out var centre, out var rotation);
+                    DoorSystem.Set(rig.World, d, open: false, by: centre + Vector3.Transform(Vector3.UnitZ, rotation) * 1.2f);
+                }
+            foreach (var d in doors)
+            {
+                float o = rig.D(d).Openness;
+                most[d.Id] = MathF.Max(most.GetValueOrDefault(d.Id), o);
+                if (most[d.Id] > 0f && o <= 0f) shut.Add(d.Id);
+            }
+        }
+        _out.WriteLine($"{doors.Count} leaves: {doors.Count(d => most[d.Id] >= 1f)} opened fully, {shut.Count} shut again");
+        return (most, shut);
     }
 
     [Fact]
