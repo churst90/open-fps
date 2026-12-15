@@ -129,6 +129,44 @@ public sealed class PlayerStore
     /// </summary>
     public List<int> Leave(UserSession session, string mapId, World world, Entity body, Dictionary<int, Entity> lookup)
     {
+        var state = Describe(session, mapId, world, body);
+        var kept = _hands.Pack(world, body, lookup, out var packed);
+        bool stored;
+        try { stored = _users.SavePlayer(session.Username, state.ToJson(), kept.IsEmpty ? null : kept.ToJson()); }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not store {User} on leaving; their things are put down instead.", session.Username);
+            stored = false;
+        }
+        if (!stored) return new List<int>();
+
+        var gone = _hands.Release(mapId, world, body, packed);
+        if (!kept.IsEmpty)
+            Log.Information("{User} left {Map} carrying {Count} thing(s) and {Spares} spare round(s); kept for their return.",
+                            session.Username, mapId, kept.Items.Count, Sum(kept.Spares));
+        return gone;
+    }
+
+    /// <summary>
+    /// A body still playing, written to the store as <see cref="Leave"/> would write it, its things left on
+    /// it: a crash or a power cut loses minutes, not the whole session (docs/SERVER_PLAN.md, batch 1).
+    /// </summary>
+    public bool Checkpoint(UserSession session, string mapId, World world, Entity body, Dictionary<int, Entity> lookup)
+    {
+        var state = Describe(session, mapId, world, body);
+        var kept = _hands.Pack(world, body, lookup, out _);
+        try { return _users.SavePlayer(session.Username, state.ToJson(), kept.IsEmpty ? null : kept.ToJson()); }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not store {User} while they play; tried again later.", session.Username);
+            return false;
+        }
+    }
+
+    /// <summary>The record of a body as it is now: its map, place, health, energy and any wait to come back
+    /// from death.</summary>
+    private PlayerState Describe(UserSession session, string mapId, World world, Entity body)
+    {
         var state = session.Saved ?? Load(session.Username);
         state.Map = mapId;
 
@@ -152,7 +190,9 @@ public sealed class PlayerStore
         {
             var t = world.Get<Transform>(body);
             float yaw = world.Has<PlayerComponent>(body) ? world.Get<PlayerComponent>(body).Yaw : YawOf(t.Rotation);
-            state.SetPlace(mapId, new SavedPlace { X = t.Position.X, Y = t.Position.Y, Z = t.Position.Z, Yaw = yaw });
+            // Leaving gets out of a seat first; a body stored while it rides is put back where it got in.
+            Vector3 at = world.Has<OccupantComponent>(body) ? world.Get<OccupantComponent>(body).BoardedFrom : t.Position;
+            state.SetPlace(mapId, new SavedPlace { X = at.X, Y = at.Y, Z = at.Z, Yaw = yaw });
             if (world.Has<HealthComponent>(body))
             {
                 var h = world.Get<HealthComponent>(body);
@@ -161,22 +201,7 @@ public sealed class PlayerStore
             }
         }
         session.Saved = state;
-
-        var kept = _hands.Pack(world, body, lookup, out var packed);
-        bool stored;
-        try { stored = _users.SavePlayer(session.Username, state.ToJson(), kept.IsEmpty ? null : kept.ToJson()); }
-        catch (Exception ex)
-        {
-            Log.Error(ex, "Could not store {User} on leaving; their things are put down instead.", session.Username);
-            stored = false;
-        }
-        if (!stored) return new List<int>();
-
-        var gone = _hands.Release(mapId, world, body, packed);
-        if (!kept.IsEmpty)
-            Log.Information("{User} left {Map} carrying {Count} thing(s) and {Spares} spare round(s); kept for their return.",
-                            session.Username, mapId, kept.Items.Count, Sum(kept.Spares));
-        return gone;
+        return state;
     }
 
     /// <summary>

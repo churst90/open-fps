@@ -454,6 +454,7 @@ OpenFPS.Schema/FieldDescriptor.cs	Schema
 OpenFPS.Schema/Tunable.cs	Schema	
 OpenFPS.Server/Core/Arms.cs	game	
 OpenFPS.Server/Core/AuthService.cs	game	
+OpenFPS.Server/Core/BackgroundLogSink.cs	game	
 OpenFPS.Server/Core/Bans.cs	game	
 OpenFPS.Server/Core/Bodies.cs	game	
 OpenFPS.Server/Core/BodyEnergy.cs	game	

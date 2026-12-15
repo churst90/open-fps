@@ -125,6 +125,37 @@ public class MovementSystemTests : IDisposable
         Assert.InRange(moved, WalkSpeed * FixedDeltaTime * 0.5f, WalkSpeed * FixedDeltaTime * 1.05f);
     }
 
+    /// <summary>Time the server dropped is paid from the credit, so a backlog left by a stall drains instead of
+    /// staying as latency (docs/SERVER_PLAN.md, batch 1).</summary>
+    [Fact]
+    public void DroppedTimeDrainsTheBacklogItLeft()
+    {
+        var rig = Build();
+        rig.Tick(30);
+        rig.Session.InputBudget = 0f;
+        rig.Session.InputCredit = 6 * FixedDeltaTime;   // 200 ms the loop dropped
+        rig.Queue(Forward, count: 8);
+
+        rig.Tick();
+        Assert.Equal(MaxInputsPerTick, (int)rig.Session.LastProcessedSequenceId);
+        rig.Tick();
+        Assert.Equal(8, (int)rig.Session.LastProcessedSequenceId);
+        Assert.Empty(rig.Session.InputQueue);
+        Assert.InRange(rig.Session.InputCredit, 0f, 1e-4f);
+    }
+
+    /// <summary>Credit with nothing waiting is forgotten: it would otherwise be free movement to spend later.</summary>
+    [Fact]
+    public void UnspentCreditIsForgottenWhenNothingWaits()
+    {
+        var rig = Build();
+        rig.Tick(30);
+        rig.Session.InputCredit = 1f;
+        rig.Queue(Forward);
+        rig.Tick();
+        Assert.Equal(0f, rig.Session.InputCredit);
+    }
+
     /// <summary>Budget saved up while idle is held to three ticks' worth, and no more than four
     /// inputs are taken in a tick.</summary>
     [Fact]

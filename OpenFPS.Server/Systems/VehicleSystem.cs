@@ -581,6 +581,9 @@ public sealed partial class VehicleSystem
         if (world.Has<T>(e)) world.Set(e, component); else world.Add(e, component);
     }
 
+    /// <summary>OPENFPS_TRACE_SHUTTLE, read once: it was read from the environment per vehicle per tick.</summary>
+    private static readonly string? TraceShuttle = System.Environment.GetEnvironmentVariable("OPENFPS_TRACE_SHUTTLE");
+
     public void Update(string mapId, World world, float dt, double? now = null)
     {
         EnsureDrivers(mapId, world);
@@ -642,7 +645,7 @@ public sealed partial class VehicleSystem
                     AudioChanged?.Invoke(v.MapId, v.Entity.Id);
                 }
                 // OPENFPS_TRACE_SHUTTLE, as for shuttles: a racer that fails to stop looks like one with no stops.
-                if (System.Environment.GetEnvironmentVariable("OPENFPS_TRACE_SHUTTLE") is { } rtrace
+                if (TraceShuttle is { } rtrace
                     && v.DisplayName.Contains(rtrace, StringComparison.OrdinalIgnoreCase)
                     && (int)(v.Phase * 2) != (int)((v.Phase - dt) * 2))
                     Log.Information("RACER {Name}: lap {Lap:F0}/{Len:F0} m speed {Speed:F1} "
@@ -661,7 +664,7 @@ public sealed partial class VehicleSystem
             // Where a shuttle is, twice a second, for a vehicle named by a substring:
             // OPENFPS_TRACE_SHUTTLE="Mower, garden 2" ./run-server.sh city. Settles from the server
             // whether something moves, which the client cannot tell for a slow machine.
-            if (System.Environment.GetEnvironmentVariable("OPENFPS_TRACE_SHUTTLE") is { } trace
+            if (TraceShuttle is { } trace
                 && v.DisplayName.Contains(trace, StringComparison.OrdinalIgnoreCase)
                 && (int)(v.Phase * 2) != (int)((v.Phase - dt) * 2))
                 Log.Information("SHUTTLE {Name}: {State} pos {Pos} speed {Speed:F2} progress {Prog:F1}",
