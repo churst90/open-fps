@@ -39,6 +39,45 @@ public class DoorTests : IDisposable
         Assert.Equal(new Vector3(0, 0, 0), f.World.Get<Transform>(door).Position, Near);
     }
 
+    /// <summary>
+    /// A door left alone is not visited, and anything that touches it wakes it: after a long rest it is told to
+    /// open and swings, rests open, is told to shut and shuts, and each move is announced to the client as it
+    /// was when every door was stepped every tick.
+    /// </summary>
+    [Fact]
+    public void ADoorAtRestWakesWhenItIsTouched()
+    {
+        var f = new Fixture(_dir);
+        var door = f.Door(new Vector3(0, 0, 0));
+        f.Tick(120);
+        Assert.Equal(0f, f.World.Get<DoorComponent>(door).Openness);
+        int resting = f.Announced.Count;
+
+        Assert.True(DoorSystem.Set(f.World, door, open: true));
+        f.Tick(1);
+        Assert.InRange(f.World.Get<DoorComponent>(door).Openness, 0.001f, 0.5f);
+        f.Tick(60);
+        Assert.Equal(1f, f.World.Get<DoorComponent>(door).Openness, 3);
+        int opened = f.Announced.Count;
+        Assert.True(opened > resting, "the opening was never announced");
+
+        f.Tick(120);                                           // open and left alone
+        Assert.Equal(1f, f.World.Get<DoorComponent>(door).Openness, 3);
+        Assert.Equal(opened, f.Announced.Count);
+
+        Assert.True(DoorSystem.Set(f.World, door, open: false));
+        f.Tick(60);
+        Assert.Equal(0f, f.World.Get<DoorComponent>(door).Openness, 3);
+        Assert.True(f.Announced.Count > opened, "the shutting was never announced");
+        Assert.Equal(0f, f.World.Get<PortalComponent>(door).ApertureSize);
+
+        // Touched in place, not through the system: a target written straight in, as the editor and a reset do.
+        f.Tick(30);
+        f.World.Get<DoorComponent>(door).Target = 1f;
+        f.Tick(60);
+        Assert.Equal(1f, f.World.Get<DoorComponent>(door).Openness, 3);
+    }
+
     /// <summary>It takes a moment: a door that jumped between states could not be heard opening.</summary>
     [Fact]
     public void ItTakesAMomentToSwing()

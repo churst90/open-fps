@@ -77,23 +77,91 @@ public sealed class DoorSystem
     {
         _doors.Clear();
         _peopleFound = false;
-        world.Query(new QueryDescription().WithAll<Transform, DoorComponent>(), (Entity e) => _doors.Add(e));
-
         var announced = _announced.GetValue(world, static _ => new());
-        // Doors gone with a tile or the editor: an id given to a new door starts unannounced.
-        if (announced.Count > _doors.Count)
+        var rested = _rested.GetValue(world, static _ => new());
+        // Doors gone with a tile or the editor: an id given to a new door starts unannounced (and unrested).
+        if (announced.Count > world.CountEntities(in AllDoors))
         {
-            var here = new HashSet<int>(_doors.Select(d => d.Id));
+            var here = new HashSet<int>();
+            world.Query(in AllDoors, (Entity e) => here.Add(e.Id));
             foreach (int id in announced.Keys.ToList())
-                if (!here.Contains(id)) announced.Remove(id);
+                if (!here.Contains(id)) { announced.Remove(id); rested.Forget(id); }
         }
+
+        // A door at rest, untouched since a step that found nothing to do, would do nothing again: it is not visited.
+        using (PerfProbe.Measure("doors.collect"))
+            world.Query(in AllDoors, (Entity e, ref DoorComponent d) => { if (!rested.Is(e.Id, in d)) _doors.Add(e); });
+        PerfProbe.Count("doors.stepped", _doors.Count);
 
         foreach (var door in _doors)
         {
-            try { Step(world, door, dt, announce, heard, announced); }
-            catch (Exception ex) { Log.Error(ex, "DoorSystem: door {Id} failed to move.", door.Id); }
+            try
+            {
+                Step(world, door, dt, announce, heard, announced);
+                ref var after = ref world.Get<DoorComponent>(door);
+                if (AtRest(world, door, in after, announced)) rested.Remember(door.Id, in after);
+                else rested.Forget(door.Id);
+            }
+            catch (Exception ex) { rested.Forget(door.Id); Log.Error(ex, "DoorSystem: door {Id} failed to move.", door.Id); }
         }
     }
+
+    private static readonly QueryDescription AllDoors = new QueryDescription().WithAll<Transform, DoorComponent>();
+
+    /// <summary>Doors at rest by world: the whole component as it stood after the step that found nothing to do. A
+    /// door is at rest while its component is byte for byte that, so anything that touches it (a walker's hand, a key,
+    /// the editor, a reset) wakes it with no hook of its own; the walk over every door in every tick was the cost.</summary>
+    private sealed class Rested
+    {
+        private DoorComponent[] _seen = new DoorComponent[256];
+        private bool[] _have = new bool[256];
+
+        public bool Is(int id, in DoorComponent d)
+            => (uint)id < (uint)_have.Length && _have[id] && Same(in _seen[id], in d);
+
+        public void Remember(int id, in DoorComponent d)
+        {
+            if (id >= _have.Length) { Array.Resize(ref _have, Math.Max(id + 1, _have.Length * 2)); Array.Resize(ref _seen, _have.Length); }
+            _seen[id] = d;
+            _have[id] = true;
+        }
+
+        public void Forget(int id) { if ((uint)id < (uint)_have.Length) _have[id] = false; }
+
+        private static ReadOnlySpan<byte> Bytes(in DoorComponent d)
+            => System.Runtime.InteropServices.MemoryMarshal.AsBytes(
+                System.Runtime.InteropServices.MemoryMarshal.CreateReadOnlySpan(ref System.Runtime.CompilerServices.Unsafe.AsRef(in d), 1));
+
+        private static bool Same(in DoorComponent a, in DoorComponent b) => Bytes(in a).SequenceEqual(Bytes(in b));
+    }
+
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<World, Rested> _rested = new();
+
+    /// <summary>
+    /// Whether a step just taken left this door with nothing to do next tick unless somebody touches it: not
+    /// travelling, no key turning, no sensor, no closer or motor with something to do, no live leaf body that
+    /// could be pushed, and its aperture already announced.
+    /// </summary>
+    private static bool AtRest(World world, Entity entity, in DoorComponent door, Dictionary<int, float> announced)
+    {
+        if (!door.Captured || door.KeySeconds > 0f || door.SensorMetres > 0f) return false;
+        if ((door.CloseAfterSeconds > 0f || door.Powered) && (door.Target > 0f || door.Openness > 0f)) return false;
+        if (door.Target != door.Openness || door.Travel != 0) return false;
+        if (LeafBody(door) && BodyWorldSystem.DoorLeaves(world) is { } leaves)
+        {
+            leaves.TryGet(entity.Id, out var live);
+            if (live != null) return false;
+        }
+        if (!world.Has<PortalComponent>(entity)) return true;
+        float aperture = door.Openness * door.Aperture;
+        return !NeedsAnnounce(announced, entity.Id, aperture, in door);
+    }
+
+    private static bool NeedsAnnounce(Dictionary<int, float> announced, int id, float aperture, in DoorComponent door)
+        => !announced.TryGetValue(id, out float last)
+           || MathF.Abs(aperture - last) >= AnnounceStep * MathF.Max(0.01f, door.Aperture)
+           || (aperture <= 0f && last > 0f)
+           || (door.Openness >= 1f && last < door.Aperture);
 
     private void Step(World world, Entity entity, float dt, Action<int> announce,
                       Action<int, string, IReadOnlyList<TransientSound>>? heard, Dictionary<int, float> announced)
@@ -151,10 +219,7 @@ public sealed class DoorSystem
             float aperture = door.Openness * door.Aperture;
             portal.ApertureSize = aperture;
 
-            if (!announced.TryGetValue(entity.Id, out float last)
-                || MathF.Abs(aperture - last) >= AnnounceStep * MathF.Max(0.01f, door.Aperture)
-                || (aperture <= 0f && last > 0f)
-                || (door.Openness >= 1f && last < door.Aperture))
+            if (NeedsAnnounce(announced, entity.Id, aperture, in door))
             {
                 announced[entity.Id] = aperture;
                 announce(entity.Id);

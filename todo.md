@@ -28,8 +28,8 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
 - The server (docs/SERVER_PLAN.md, Cody 2026-12-14: "make the server more robust ... manage any number of
   players", plan approved at large). Batch 1 and the first half of batch 2 done (changes.md, 2026-12-14). Next:
   - [ ] Batch 2, the rest, as measured under fire (tick 4 ms of 33): keeping people apart (0.8-1.2 ms a tick, 17 ms
-    peaks), the static visits and the physics' map-wide sets, a time budget for tile loads, and single spikes of
-    211 ms (characters) and 118 ms (speech) seen once each.
+    peaks), and single spikes of 211 ms (characters) and 118 ms (speech) seen once each. The static visits, the
+    physics' map-wide sets and the tile unload budget are done (changes.md, 2026-12-15).
   - [ ] Batch 3: send what a player can perceive (loudness and walls for sound, sight for silent things), voice
     in earshot, reused buffers, batched definitions and channels (the wire moves).
   - [ ] Beside them: database copies and WAL, flushed JSON stores, admin123 refused from outside, gateway

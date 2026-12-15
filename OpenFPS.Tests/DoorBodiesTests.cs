@@ -432,6 +432,28 @@ public class DoorBodiesTests : IDisposable
         Assert.Equal(0, BodyWorldSystem.DoorLeaves(rig.World)!.Count);
     }
 
+    /// <summary>
+    /// The body world follows the geometry only while it changes: a door opened after a long rest (the sets kept
+    /// across ticks) swings, is left open, and shuts again, with its leaf body left at no speed when it stops.
+    /// </summary>
+    [Fact]
+    public void ADoorOpenedAfterALongRestSwingsAndStopsAndShutsAgain()
+    {
+        using var rig = new Rig(_dir);
+        var door = rig.Door("door", 0f, -20f);
+        for (int i = 0; i < 120; i++) rig.Tick();
+        DoorSystem.Set(rig.World, door, open: true);
+        for (int i = 0; i < 90; i++) rig.Tick();
+        Assert.Equal(1f, rig.D(door).Openness, 2);
+        for (int i = 0; i < 120; i++) rig.Tick();           // open and left: the geometry does not change
+        Assert.Equal(1f, rig.D(door).Openness, 2);
+        Assert.Equal(0, BodyWorldSystem.DoorLeaves(rig.World)!.Count);
+        DoorSystem.Set(rig.World, door, open: false);
+        for (int i = 0; i < 120; i++) rig.Tick();
+        Assert.Equal(0f, rig.D(door).Openness, 2);
+        Assert.Equal(0, BodyWorldSystem.DoorLeaves(rig.World)!.Count);
+    }
+
     [Fact]
     public void LeavesAtRestCostNothingMeasurableAndOneMovingLeafCostsLittle()
     {
