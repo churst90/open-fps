@@ -1,4 +1,7 @@
+using System.Numerics;
 using OpenFPS.Environment;
+using OpenFPS.Graphics;
+using OpenFPS.Physics;
 
 namespace OpenFPS.Client.Core;
 
@@ -20,6 +23,16 @@ public static class RainFall
     /// <summary>A drop passes on 94% of the light over its 165-degree view, so it shows the mean of what lies behind
     /// it, nearly whatever that is (IJCV 2007, section 4.2.3).</summary>
     public const float DropBrightness = 0.94f;
+
+    /// <summary>The field of view a drop refracts into the eye, degrees (IJCV 2007, section 4.2.2).</summary>
+    public const float ViewDegrees = 165f;
+
+    /// <summary>The solid angle of the drop's view, sr: a cone of half-angle 82.5 degrees, 2 pi (1 - cos 82.5).</summary>
+    public static readonly float ViewSolidAngle = 2f * MathF.PI * (1f - MathF.Cos(ViewDegrees * MathF.PI / 360f));
+
+    /// <summary>The cosine of the drop view's half-angle, 82.5 degrees: a light whose direction from the drop lies
+    /// inside this cone about the direction from the eye through the drop is in its view (IJCV 2007, section 4.2.2).</summary>
+    public static readonly float ViewConeCosine = MathF.Cos(ViewDegrees * MathF.PI / 360f);
 
     /// <summary>An estimate, for the eye to judge: a flake's albedo, nearly snow's own.</summary>
     public const float FlakeAlbedo = 0.9f;
@@ -98,6 +111,105 @@ public static class RainFall
     /// <summary>The size a particle is seen at, mm: a flake its swollen size, anything else its own.</summary>
     public static float SeenMm(PrecipitationKind kind, float diameterMm)
         => kind == PrecipitationKind.Snow ? diameterMm * Hydrometeors.FlakeSwell : diameterMm;
+
+    /// <summary>
+    /// The wind at a height above the ground from the ten-metre wind the server sends: the log profile of
+    /// <see cref="WindField.HeightShare"/> (roughness 0.15 m, at least a tenth of the ten-metre wind). The rain field is
+    /// built round the eye, so drops near the eye take the wind there, not the ten-metre wind overhead.
+    /// </summary>
+    public static WindAir WindAtHeight(WindAir tenMetre, float heightMetres)
+    {
+        float share = WindField.HeightShare(heightMetres);
+        return tenMetre with { East = tenMetre.East * share, North = tenMetre.North * share };
+    }
+
+    /// <summary>
+    /// Whether a light lies inside the drop's 165-degree view as seen from <paramref name="eye"/>: the cone centred on
+    /// the direction from the eye through <paramref name="drop"/>, with <paramref name="towardLight"/> the direction
+    /// from the drop to the light, or the direction to a body at infinity (IJCV 2007, section 4.2.2).
+    /// </summary>
+    public static bool InDropView(Vector3 eye, Vector3 drop, Vector3 towardLight)
+    {
+        Vector3 view = drop - eye, light = towardLight;
+        if (view.LengthSquared() < 1e-12f || light.LengthSquared() < 1e-12f) return false;
+        return Vector3.Dot(Vector3.Normalize(view), Vector3.Normalize(light)) >= ViewConeCosine;
+    }
+
+    /// <summary>The radiance one lamp adds to a drop's view mean, cd/m2, before <see cref="DropBrightness"/>: its
+    /// illuminance facing the lamp over the view's solid angle, zero when the lamp is outside the view.</summary>
+    public static Vector3 LampDirect(Vector3 eye, Vector3 drop, Lamp lamp)
+    {
+        double cosInner = Math.Cos(lamp.Fitting.InnerDegrees * Math.PI / 180.0);
+        double cosOuter = Math.Cos(lamp.Fitting.OuterDegrees * Math.PI / 180.0);
+        float lux = SpotLampIlluminance(eye, drop, lamp.At, lamp.Axis, (float)lamp.Fitting.Candela,
+                                        (float)cosInner, (float)cosOuter, (float)lamp.FalloffMetres);
+        return ColourTemperature.Linear(lamp.Fitting.Kelvin) * (lux / ViewSolidAngle);
+    }
+
+    /// <summary>The radiance the lighting body (sun or moon) adds to a drop's view mean, before
+    /// <see cref="DropBrightness"/>: its directional light over the view's solid angle, weighted by the cosine of
+    /// its angle to the drop's view. Unlike the local fittings, the directional sun and moon stay on this law so the
+    /// day's broad direct beam does not grow (the day picture must not get stronger); the moon's share is below the
+    /// eye's threshold against the night sky.</summary>
+    public static Vector3 BodyDirect(Vector3 eye, Vector3 drop, SkyLight light)
+    {
+        Vector3 view = drop - eye;
+        if (view.LengthSquared() < 1e-12f || light.To.LengthSquared() < 1e-12f) return Vector3.Zero;
+        float along = MathF.Max(0f, Vector3.Dot(Vector3.Normalize(view), Vector3.Normalize(light.To)));
+        return light.Color * (float)(light.Lux * along / ViewSolidAngle);
+    }
+
+    /// <summary>
+    /// The radiance a drop shows, cd/m2: 94% of the environment behind it plus the lights in its view, each taken as
+    /// its illuminance over the view's solid angle (IJCV 2007, section 4.2.3).
+    /// </summary>
+    public static Vector3 DropRadiance(Vector3 behind, Vector3 directInView)
+        => DropBrightness * (behind + directInView);
+
+    /// <summary>
+    /// The illuminance a spot lamp puts on a drop, lux, zero when the lamp lies outside the drop's 165-degree view:
+    /// candela times the fitting's squared cone ramp against the cosine from the lamp towards the drop, over the
+    /// square of the distance with Filament's falloff window (IJCV 2007, section 4.2.2; rain.mat's directInView).
+    /// </summary>
+    public static float SpotLampIlluminance(Vector3 eye, Vector3 drop, Vector3 lampPosition, Vector3 beamAxis,
+                                            float candela, float innerCos, float outerCos, float reach)
+    {
+        Vector3 toLamp = lampPosition - drop;
+        if (!InDropView(eye, drop, toLamp)) return 0f;
+        float d2 = MathF.Max(toLamp.LengthSquared(), 1e-4f);
+        float d = MathF.Sqrt(d2);
+        float axisLength = beamAxis.Length();
+        if (axisLength < 1e-6f) return 0f;
+        float cosOut = Vector3.Dot(drop - lampPosition, beamAxis) / (d * axisLength);
+        if (cosOut <= 0f) return 0f;
+        float ramp = Math.Clamp((cosOut - outerCos) / MathF.Max(innerCos - outerCos, 1e-4f), 0f, 1f);
+        float r2 = reach * reach;
+        float window = Math.Clamp(1f - d2 * d2 / MathF.Max(r2 * r2, 1e-6f), 0f, 1f);
+        return candela * ramp * ramp / d2 * window * window;
+    }
+
+    /// <summary>
+    /// The share of a pixel a drop's light covers over the integration time (IJCV 2007, sections 4.3 and 10.3): the
+    /// time share D / (v T) times the defocused width D / (max(D, pixel) + pupil), where one pixel at the drop's
+    /// depth is depth / focalPixels metres and the defocus kernel adds the pupil to the larger of drop and pixel.
+    /// </summary>
+    public static float StreakShare(float sizeMetres, float speed, float integrationSeconds, float pupilMetres,
+                                    float depthMetres, float focalPixels)
+    {
+        float travel = speed * integrationSeconds;
+        float pixel = depthMetres / focalPixels;
+        float width = MathF.Max(sizeMetres, pixel) + pupilMetres;
+        return travel > 1e-9f && width > 1e-9f ? sizeMetres * sizeMetres / (travel * width) : 0f;
+    }
+
+    /// <summary>The streak's length in metres: its speed (fall and wind) over the eye's integration time, plus the
+    /// larger of its size and the pupil blur it is seen across.</summary>
+    public static float StreakMetres(float fallSpeed, float windEast, float windNorth, float integrationSeconds, float seenMetres)
+        => MathF.Sqrt(fallSpeed * fallSpeed + windEast * windEast + windNorth * windNorth) * integrationSeconds + seenMetres;
+
+    /// <summary>The slant from the vertical of a drop falling in a wind, degrees: atan(wind speed / fall speed).</summary>
+    public static float SlantDegrees(float windEast, float windNorth, float fallSpeed)
+        => MathF.Atan2(MathF.Sqrt(windEast * windEast + windNorth * windNorth), fallSpeed) * 180f / MathF.PI;
 
     /// <summary>One size of the field: its seen size and fall speed, its number in the air (per m³) and its box's side
     /// at full reach (m).</summary>

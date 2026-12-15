@@ -6,6 +6,15 @@ means todo.md. An item is taken into todo.md when its turn comes.
 
 ## Now, by subject
 
+### Day rain under one display level
+Found 2026-12-15 in rain round 4. By day against an overcast brick wall (395.7 cd/m2, EV100 14, T 25 ms, pupil
+2.30 mm, drop 5052.1 cd/m2), the eye's contrast threshold (Crumey 2014, refitting Blackwell 1946) is
+0.0027-0.0032; rain stands 2.7-9.1 times over it for 1 mm drops, 7.5-22.6 for 2 mm and 23.6-48.0 for 4 mm
+(0.5 mm 0.9-3.2), yet the drawn change is only 0.22-0.66, 0.58-1.60 and 1.78-3.30 display levels (0.5 mm
+0.08-0.23; EV100 12.72 gives 0.10-0.30, 0.28-0.84, 0.76-2.04 and 2.32-4.20), the eye-visible 1-2 mm drops
+under one display level (0.1 to 2.0 levels). Showing the rain needs a display rule (for example the local tone
+curve or dithering of the streak layer), not a stronger drop.
+
 ### `--voice-levels` reads NaN on two presets
 Found 2026-12-03 while re-declaring levels for the exhaust laws: the Flowmaster pickup and the mail truck come back
 NaN from `--voice-levels`, so their declared levels were checked another way (the pickup's 117 at full throttle on

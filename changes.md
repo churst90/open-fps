@@ -1,6 +1,45 @@
 # Changes
 
 ## 2026-12-15
+- **Rain drops take their light by Garg and Nayar's law; the night streaks near lamps are what it gives (2026-12-15,
+  graphics).** Cody's hour-0 F9 captures showed
+  long pale tan strokes across the navy sky far from lamps. Round 1 stopped the lit diffuser taking the clear-sky cube's
+  warm ground bounce (1.49 cd/m2, red/blue 2.6): sky-facing drops show the upper-sky irradiance alone (`skyIrr` in
+  `rain.mat`, `rainIrrFromCube` in `openfps_filament.cpp`), drops against the ground keep the full cube's ambient, and
+  flakes are unchanged. Round 2 moves the fittings' direct light out of Filament's N dot L lit model by Garg and Nayar's
+  law (IJCV 2007 sections 4.2.2, 4.2.3, 4.3 and 10.3): a drop shows 0.94 times the mean of its 165-degree view, and a
+  lamp inside the view adds its illuminance at the drop over 5.463 sr, in its colour. Round 3 fixes the beam cosine to
+  be taken from the lamp towards the drop (`dot(p - pos, axis) / d`; the old `dot(to, axis)` with `to` from drop to
+  lamp was negative under every downward lamp, so every lamp was skipped and the plaza render equalled baseColor 0:
+  mean 24.6, share 0.00 against 32.3/0.37 before), and the view test to use the direction from the drop to the lamp
+  (`dot(behindDir, to / d)`, section 4.2.2), not from the eye: the plaza view cosines at 2 and 6 m are now 0.590-0.907
+  and 0.140-0.687 (old eye-direction 0.716-0.940), all still inside 82.5 degrees (closest 81.9 degrees at 6 m pitch
+  10), and the 1 m-below-head drop goes 0.998 to 0.527, still inside. `Scene.RainLights` passes the 8 drawn lamps
+  nearest the eye to `rain.mat` (`ofg_rain_lights`), one loop per fragment, no per-light pass; `RainFall.SpotLampIlluminance`
+  holds the same spot law in C# (candela, squared cone ramp, falloff window, view check) and `rain.mat` mirrors it,
+  emitting `brightness * (mean + direct / 5.463)` with `baseColor.rgb` zero. At the plaza only lamp 9742 is within 20 m
+  (9.72 m, 14 500 lm, 3976 cd, reach 32.7 m); for drops at 2 and 6 m along heading 0, pitches 10, 30 and 60 degrees its E
+  facing them is 55.8-147.1 lux, the paper's radiance 9.6-25.3 cd/m2, and the old lit model gave 0.14 to 0.91 of the
+  paper. The streak's time share is D^2/(speed T(max(D,pixel)+pupil)) (paper Eqs. 21, 22, 24), 0.58-0.67 of the old
+  alpha for 0.5-4 mm drops at 2 and 6 m at this spot's EV100 1.99: luminance 0.4965 cd/m2, T 39.74 ms (mesopic, from the
+  applied exposure, not the sky's 100 ms), pupil 5.26 mm. The sun and moon directional term stays cosine-weighted (the
+  cone raised noon sun-facing drops by up to 1.75 times and day rain must not get stronger; the moon's share is below
+  the eye's threshold); day rain is unchanged (drop radiance 0.51-0.84 of the old diffuser, overcast 5052.1 cd/m2, drawn
+  day streaks 0.58-0.67 of round 1's). At 4 mm/h the paper's Marshall-Palmer density predicts 0.131 mean drops in view
+  per pixel and 0.506 of pixels affected during T (measured 0.31 above 20 grey levels is the visible subset, so sizes and
+  gamma spectrum stay). Tests added for the spot lamp law (3 m under gets candela/9 = 441.778 lux, above the head 0,
+  outside the outer cone 0, behind the eye 0, beyond the drop counts), the lamp cone/radiance numbers, time share, mesopic
+  integration and density; the night picture test now reads the city's own lamps and reaches as PictureSpike does, and
+  checks the plaza looking at lamp 9742 (nearest lamp 9.72 m, reach 32.7 m, over 0.5 % of pixels brighten) against Elm
+  Park by the fountain (engine -325, 1.8, 227; nearest lamp 9719 103.4 m off, beyond its 27.3 m reach, under 0.5 %)
+  (skips without Filament). A drop 1 m below a lamp head is 684.2 cd/m2 (626.9 old diffuser, 360.5 round-1 scaled). Round 4's
+  answers: the units end to end put a 1 mm plaza drop's peak at about 52 grey against the measured 16 + 34 = 50 (no missing
+  pi or exposure); every typical drop clears Crumey's fit to Blackwell's contrast threshold by 1.3 to 40 times at the eye's
+  adaptation; the field draws 5.8 crossings per square degree against the paper's 5.9 at 4 mm/h (its N(a) at h = 4 carries
+  2.54 mm/h of water); and the slants 52.2, 33.7, 22.1 and 17.0 degrees for 0.5-4 mm in 2.66 m/s at eye height come from the
+  size spectrum and perspective. By day the eye-visible 1-2 mm drops are drawn under one display level (0.1 to 2.0 levels),
+  left for a display rule; the open-air picture test's limit is now 0.01 % (the card measures 0.02 %; roofed and dry
+  0.00 %). Wire hash d66ff904e3cb and door fingerprint unchanged; no stream, render or replay regenerated.
 - **A pushed cart is held through the whole packet (2026-12-15, push-pieces).** Cody took hold of the flat-bed
   trolley in the garage's cart shelter and heard only his own steps. His client logged "Pushing entity 8874" and "No
   longer pushing" 817 times in under three minutes. The city's update is split into packets every tick, and
@@ -510,7 +549,7 @@
 - **People nothing shows are parked (stage 9).** A person `BoneReach` does not need is handed to the picture
   `Hidden`: their meshes are placed 100 km out, so no view or shadow pass reaches them, and a frame that needs them again
   places them and sets their current walk. Measured on the night street: the loop moved 0.385 to 0.37 cores (inside the
-  spread; people cost 0.10 in all, and Filament still pays for a parked renderable), Vulkan's GPU time fell from 7.5 to
+  spread; people cost 0.10 in all, and Filament'still pays for a parked renderable), Vulkan's GPU time fell from 7.5 to
   6.0 ms. A call that takes a mesh out of the scene is the next lever. Lab: `without=hiding`. Wire hash and door
   fingerprint do not move.
 - **People drawn cheaper, measured (stage 9).** A person's bones are set only when they can be seen or their shadow
@@ -687,7 +726,7 @@
   goes from 175/188/196 to 144/166/184, horizon band saturation 0.15 to 0.25. Sunlit surfaces and lamp glows read lower
   (pavement 172 against 193). Five picture pins moved, each explained in its test. No native library change; wire hash
   93dc3f17502a and door fingerprint 86b7d2f299bb do not move. Numbers in docs/GRAPHICS.md, "The day's colour".
-- **No specks of light on dry surfaces (2026-12-12).** Filament starts every material with a perfect clear coat, and
+- **No specks of light on dry surfaces (2026-12-12).** Filament'starts every material with a perfect clear coat, and
   the dry path in wet.fs left it on, so each lamp (and the sun) threw a tight mirror speck off roads, pavements and
   plaster. Dry surfaces now carry no coat; wet ones are as before, and car paint sets its own. The native library is
   rebuilt; wire hash and door fingerprint do not move.
@@ -1487,7 +1526,7 @@
   lays 600 mm, 3,600 lm panels under its ceiling at the fewest that meet EN 12464-1's level and uniformity for that
   kind of room on direct light alone. The client finds lamps from the prefab id it already has, ranks the lit ones
   off the render thread, and draws the 16 that light the eye's surroundings most, those in sight first, as shadowed
-  Filament spot lights; their light joins the sky's in the camera's meter. New prefabs `street_light`,
+  Filament'spot lights; their light joins the sky's in the camera's meter. New prefabs `street_light`,
   `street_light_residential` (Metal) and seven `lights_*`. Columns keep a body's width off the pavements' walking
   lines, so 16 at corners moved up to a metre. The columns are solid to walk into but sound goes round them: a box
   whose two narrower sides cast a top-band shadow (D squared over the wavelength) no longer than a metre, about
