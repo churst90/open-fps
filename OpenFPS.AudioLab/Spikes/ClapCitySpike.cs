@@ -86,6 +86,8 @@ public static class ClapCitySpike
                 Thread.Sleep(4);
             }
         }
+        // click: a 5 ms knock in the clap's place, whose own length cannot stand in for the room's answer.
+        bool click = Arg(args, "sound") == "click";
         // As the server sends /clap (CommandHandler.HandleClap): in front of the chest, on the body.
         var forward = Vector3.Transform(Vector3.UnitZ, player.Rotation);
         WorldAudioEvent Clap(int seed) => new()
@@ -95,7 +97,7 @@ public static class ClapCitySpike
             {
                 Character = SoundCharacter.Knock, Position = feet + new Vector3(0, 1.25f, 0) + forward * 0.3f,
                 OnBody = true, BodyOffset = new Vector3(0f, 1.25f, 0.3f), LevelDb = Applause.SingleClapDb,
-                SynthKey = Applause.ClapKey, DecaySeconds = 0.15f, Noisiness = 1f,
+                SynthKey = click ? "" : Applause.ClapKey, Hz = 1200f, DecaySeconds = click ? 0.005f : 0.15f, Noisiness = 1f,
             } },
         };
         // busy: the binaural pool as a street of traffic leaves it (a few free, under the reserve) while the room's
@@ -133,7 +135,7 @@ public static class ClapCitySpike
             Pump(0.5);
         }
         finally { facade.Dispose(); }
-        return Measure(wav, received);
+        return Measure(wav, received) | Early(wav, received);
     }
 
     /// <summary>Each clap found after it was received, and its room's two ears.</summary>
@@ -162,6 +164,58 @@ public static class ClapCitySpike
             }
         }
         return found == 0 ? 1 : 0;
+    }
+
+    /// <summary>
+    /// The first 80 ms after each sound, per octave: the energy of 6-30 and 30-80 ms in dB against that of
+    /// 0-6 ms (the sound and its floor), both ears summed, mean over the sounds; then the broadband energy in
+    /// 2 ms steps. With sound=click the sound is over in 5 ms, so what follows is the room's.
+    /// </summary>
+    private static int Early(string path, List<double> received)
+    {
+        var (l, r, sr) = ClapRoomSpike.ReadStereo(path);
+        var bands = new[] { (141f, 354f), (354f, 707f), (707f, 1414f), (1414f, 2828f), (2828f, 5657f), (150f, 8000f) };
+        var sum = new double[bands.Length, 3]; int n = 0;
+        var step = new double[40]; double direct = 0;
+        foreach (double t in received)
+        {
+            int from = (int)(t * sr), to = Math.Min(l.Length, from + sr);
+            double pk = 0; for (int i = from; i < to; i++) pk = Math.Max(pk, Math.Abs(l[i]) + Math.Abs(r[i]));
+            if (pk < 1e-4) continue;
+            int on = -1; for (int i = from; i < to; i++) if (Math.Abs(l[i]) + Math.Abs(r[i]) >= 0.3 * pk) { on = i; break; }
+            int a0 = Math.Max(0, on - (int)(0.03 * sr)), b0 = Math.Min(l.Length, on + (int)(0.1 * sr));
+            if (b0 - a0 < sr / 20) continue;
+            n++;
+            for (int b = 0; b < bands.Length; b++)
+            {
+                var bl = ClapRoomSpike.Band(l, a0, b0, bands[b].Item1, bands[b].Item2, sr);
+                var br = ClapRoomSpike.Band(r, a0, b0, bands[b].Item1, bands[b].Item2, sr);
+                double E(double x, double y)
+                {
+                    double e = 0; int i0 = on - a0 + (int)(x * sr), i1 = Math.Min(bl.Length, on - a0 + (int)(y * sr));
+                    for (int i = Math.Max(0, i0); i < i1; i++) e += bl[i] * bl[i] + br[i] * br[i];
+                    return e;
+                }
+                double d = E(-0.0005, 0.006);
+                sum[b, 0] += E(0.006, 0.030) / d; sum[b, 1] += E(0.030, 0.080) / d;
+            }
+            for (int i = on - sr / 2000; i < on + (int)(0.006 * sr); i++) direct += l[i] * (double)l[i] + r[i] * (double)r[i];
+            for (int k = 0; k < step.Length; k++)
+                for (int i = on + (int)(k * 0.002 * sr); i < on + (int)((k + 1) * 0.002 * sr) && i < l.Length; i++) step[k] += l[i] * (double)l[i] + r[i] * (double)r[i];
+        }
+        if (n == 0) return 1;
+        Console.WriteLine("  early energy against the sound's 0-6 ms, dB, mean over the sounds:    6-30 ms   30-80 ms");
+        string[] names = { "141-354", "354-707", "707-1.4k", "1.4k-2.8k", "2.8k-5.7k", "150-8000" };
+        for (int b = 0; b < bands.Length; b++)
+            Console.WriteLine($"  {names[b],39} Hz {10 * Math.Log10(sum[b, 0] / n + 1e-12),9:F1} {10 * Math.Log10(sum[b, 1] / n + 1e-12),9:F1}");
+        Console.WriteLine("  broadband energy in 2 ms steps against the sound's 0-6 ms (dB), 0-80 ms:");
+        for (int row = 0; row < 4; row++)
+        {
+            var line = new System.Text.StringBuilder($"    {row * 20,3}-{row * 20 + 18,3} ms:");
+            for (int k = row * 10; k < row * 10 + 10; k++) line.Append($" {10 * Math.Log10(step[k] / direct + 1e-12),6:F1}");
+            Console.WriteLine(line);
+        }
+        return 0;
     }
 
     private static string? Arg(string[] args, string key)
