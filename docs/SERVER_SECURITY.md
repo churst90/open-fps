@@ -105,6 +105,7 @@ The Owner has every row. The Admin has every row but the last.
 | `sessions`, `user` (`/account`), `throttled` (`/ratelimit`), `unlock` | no | no | no | yes |
 | `mint`: `/mint PLAYER AMOUNT [REASON]`, new money from the world's mint, logged | no | no | no | yes |
 | `setrole`, `role` (custom roles) | no | no | no | yes |
+| `resetpassword`: `/resetpassword NAME`, a one-time password good for 24 hours and one login that sets a new password; an owner can be reset only by an owner | no | no | no | yes |
 | `owners`: make an owner, change an owner's role | no | no | no | no |
 
 A mute lasts for the session or until it runs out.
@@ -280,6 +281,10 @@ Lost on restart:
 - `/setrole <name> player|moderator|dev|admin|owner|<custom role>`: changes a role. An online player
   gets the new role at once. You cannot change your own. Only an owner changes an owner or makes one,
   and the last owner stays one.
+- `/resetpassword <name>`: makes a one-time password for an account, said only to the admin who
+  asked. It is bcrypt-hashed in `password_resets.json` beside `friends.json`, good for 24 hours and
+  one login, which must also set a new password; then it is removed. The old password keeps working
+  until the new one is set. Only an owner can reset an owner, and the permission cannot be granted.
 
 ## Upgrading an older accounts database
 
@@ -292,7 +297,8 @@ Nothing else is needed. Delete the copy once the server is running normally.
 
 ## Not done yet
 
-- No command to change a password; `OPENFPS_ADMIN_PASSWORD` resets only `admin`.
+- No command to set another account's password directly; `/resetpassword` gives a one-time
+  password, and `OPENFPS_ADMIN_PASSWORD` resets only `admin`.
 - Bans are by account only. A banned player can register a new account from the same address (the
   new-account limit of 3, then one every 20 minutes, slows that).
 - The MUD port has no encryption.

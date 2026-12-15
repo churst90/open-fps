@@ -61,10 +61,10 @@ only record of how it behaves.
 
 Self-contained, with `maps/`, `prefabs/`, `composites/`, `machines/`, `motd.txt` and
 `world_places.json`. It does not carry the server's own state: `openfps.db` (accounts, roles,
-grants), `friends.json`, `teams.json`, `roles.json`, `map_access.json`, `maps/players/` (maps players
-made with `/map new`; the script deletes the local ones from the package), `world.json` and the world's
-tiles (`world/`, or wherever `world.json` puts them). Unpacking an update over the old folder leaves
-them alone.
+grants), `friends.json`, `teams.json`, `roles.json`, `map_access.json`, `password_resets.json`
+(one-time bcrypt hashes from `/resetpassword`), `maps/players/` (maps players made with `/map new`;
+the script deletes the local ones from the package), `world.json` and the world's tiles (`world/`,
+or wherever `world.json` puts them). Unpacking an update over the old folder leaves them alone.
 
 **The world's tiles** are kept in `world/` in the server's folder unless `world.json` says
 `"StorePath"` (a full path puts them elsewhere, such as a bigger disk). They take up to
