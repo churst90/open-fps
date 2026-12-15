@@ -713,11 +713,6 @@ internal sealed class TracedReverb : IDisposable
         return true;
     }
 
-    /// <summary>
-    /// The omnidirectional channel read back through a private convolution: warmed on silence (an effect
-    /// crossfades a new IR in over its first block), then one impulse. It costs its partitions squared, so this
-    /// is the fallback when the buffer cannot be read as it is.
-    /// </summary>
     /// <summary>The private effect that reads a result back by convolution, or that adopts it (<see cref="Adopt"/>).
     /// Tracer thread.</summary>
     private bool EnsureExtractEffect()
@@ -748,6 +743,11 @@ internal sealed class TracedReverb : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// The omnidirectional channel read back through a private convolution: warmed on silence (an effect
+    /// crossfades a new IR in over its first block), then one impulse. It costs its partitions squared, so this
+    /// is the fallback when the buffer cannot be read as it is.
+    /// </summary>
     private float[]? ReadConvolved(ref Phonon.IPLReflectionEffectParams prm, int need)
     {
         int frame = FrameSize, ch = Channels, frames = IrSize / frame;
