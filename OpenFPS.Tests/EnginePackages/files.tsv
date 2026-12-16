@@ -350,6 +350,7 @@ OpenFPS.Graphics/Human.cs	Graphics
 OpenFPS.Graphics/ImportedBodies.cs	Graphics	
 OpenFPS.Graphics/LampField.cs	Graphics	
 OpenFPS.Graphics/LampFittings.cs	Graphics	
+OpenFPS.Graphics/LampReach.cs	Graphics	
 OpenFPS.Graphics/Lamps.cs	Graphics	
 OpenFPS.Graphics/MeasuredBody.cs	Graphics	
 OpenFPS.Graphics/MeshCensus.cs	Graphics	
