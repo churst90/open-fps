@@ -69,6 +69,7 @@ internal sealed class LateField : IDisposable
     private IntPtr _effect;
     private Phonon.IPLAudioBuffer _in, _out;
     private float[] _mono = Array.Empty<float>(), _inter = Array.Empty<float>(), _w = Array.Empty<float>(), _y = Array.Empty<float>(), _z = Array.Empty<float>(), _x = Array.Empty<float>();
+    private double[] _win = Array.Empty<double>();
     /// <summary>First-order channels to a direction in Steam Audio's world, measured through its own
     /// encoder at creation rather than assumed (<see cref="CalibrateAxes"/>).</summary>
     private Vector3 _axisY, _axisZ, _axisX;
@@ -391,13 +392,25 @@ internal sealed class LateField : IDisposable
         if (!read) return false;
 
         int a = (int)(LateTailIr.FadeInStartSeconds * SampleRate), b = (int)(LateTailIr.FadeInEndSeconds * SampleRate);
-        double e = 0, iy = 0, iz = 0, ix = 0;
-        for (int i = a; i < _w.Length; i++)
+        if (_win.Length != b - a)
         {
-            double win = i >= b ? 1.0 : 0.5 - 0.5 * Math.Cos(Math.PI * (i - a) / Math.Max(1, b - a));
-            double wv = _w[i] * win;
+            _win = new double[b - a];
+            for (int i = a; i < b; i++)
+                _win[i - a] = 0.5 - 0.5 * Math.Cos(Math.PI * (i - a) / Math.Max(1, b - a));
+        }
+        double e = 0, iy = 0, iz = 0, ix = 0;
+        int ramp = Math.Min(b, _w.Length);
+        for (int i = a; i < ramp; i++)
+        {
+            double win = _win[i - a], wv = _w[i] * win;
             e += wv * wv;
             iy += wv * _y[i] * win; iz += wv * _z[i] * win; ix += wv * _x[i] * win;
+        }
+        for (int i = Math.Max(a, b); i < _w.Length; i++)
+        {
+            double wv = _w[i];
+            e += wv * wv;
+            iy += wv * _y[i]; iz += wv * _z[i]; ix += wv * _x[i];
         }
         energy = (float)e;
         if (e <= 0) return true;

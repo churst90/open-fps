@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace OpenFPS.Audio.SteamAudio;
 
@@ -532,6 +533,7 @@ internal sealed class SmoothTail
                 sinAt[i - start] = Math.Sin(0.5 * Math.PI * (i - start) / Math.Max(1, i1 - start));
             _diffuseSin = sinAt;
         }
+        const double invFrame = 1.0 / Frame;
         for (int b = 0; b < nb; b++)
         {
             var e = BandSmoothed(b);
@@ -551,14 +553,20 @@ internal sealed class SmoothTail
                 int lenCount = Math.Max(0, Math.Min(B, Length - s));
                 int carryAt = cy.On ? Math.Max(0, Math.Min(B, cy.From - s)) : B;
                 int centerCount = Math.Min(lenCount, carryAt);
-                for (; t < centerCount; t++)
+                while (t < centerCount)
                 {
                     int i = s + t;
                     int f = i < Frame / 2 ? -1 : (i - Frame / 2) / Frame;
-                    double tf = (i - (f * Frame + Frame / 2)) / (double)Frame;
-                    double a = gaAt[f + 1] + spanAt[f + 1] * tf;
-                    if (i < i1) a *= sinAt[i - start];
-                    r0 += a * Block1U[t]; r1 += a * BlockU[t]; tot += a * a;
+                    int baseIdx = f * Frame + Frame / 2;
+                    int segEnd = Math.Min(centerCount, baseIdx + Frame - s);
+                    double ga = gaAt[f + 1], span = spanAt[f + 1];
+                    for (; t < segEnd; t++)
+                    {
+                        i = s + t;
+                        double a = ga + span * ((i - baseIdx) * invFrame);
+                        if (i < i1) a *= sinAt[i - start];
+                        r0 += a * Block1U[t]; r1 += a * BlockU[t]; tot += a * a;
+                    }
                 }
                 if (t < B && cy.On && s + t >= cy.From)
                 {
@@ -773,7 +781,11 @@ internal sealed class SmoothTail
                 }
                 Shape(_dirCarrier[d * nb + b], env, x, s0, f0);
             }
-            for (int i = 0; i < n; i++) x[i] *= window[i];
+            ref float xx = ref MemoryMarshal.GetArrayDataReference(x), ww = ref MemoryMarshal.GetArrayDataReference(window);
+            int vec = Vector<float>.Count, wi = Math.Clamp(s0, 0, n);
+            for (; wi + vec <= n; wi += vec)
+                Store(ref xx, wi, Load(ref xx, wi) * Load(ref ww, wi));
+            for (; wi < n; wi++) Unsafe.Add(ref xx, wi) *= Unsafe.Add(ref ww, wi);
             parts[d] = x;
         }
         return parts;
@@ -842,6 +854,14 @@ internal sealed class SmoothTail
         return a;
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector<float> Load(ref float p, int off)
+        => Unsafe.ReadUnaligned<Vector<float>>(ref Unsafe.As<float, byte>(ref Unsafe.Add(ref p, off)));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Store(ref float p, int off, Vector<float> v)
+        => Unsafe.WriteUnaligned(ref Unsafe.As<float, byte>(ref Unsafe.Add(ref p, off)), v);
+
     private static void Shape(float[] carrier, double[] energy, float[] x, int from, int first = 0)
     {
         int n = Math.Min(x.Length, carrier.Length), frames = energy.Length;
@@ -851,6 +871,7 @@ internal sealed class SmoothTail
         int vec = Vector<float>.Count;
         var lanes = new Vector<float>(LaneFloats);
         float invFrame = 1f / Frame;
+        ref float xr = ref MemoryMarshal.GetArrayDataReference(x), cr = ref MemoryMarshal.GetArrayDataReference(carrier);
         for (int i = Math.Max(0, from); i < n;)
         {
             // Between the centres of frames f and f + 1. Before the first centre and after the last,
@@ -863,13 +884,13 @@ internal sealed class SmoothTail
             for (; i + vec <= end; i += vec)
             {
                 var t = (new Vector<float>((float)(i - start)) + lanes) * invFrame;
-                var v = new Vector<float>(x, i) + new Vector<float>(carrier, i) * (vga + vspan * t);
-                v.CopyTo(x, i);
+                var v = Load(ref xr, i) + Load(ref cr, i) * (vga + vspan * t);
+                Store(ref xr, i, v);
             }
             for (; i < end; i++)
             {
                 float t = (i - start) / (float)Frame;
-                x[i] += carrier[i] * (ga + span * t);
+                Unsafe.Add(ref xr, i) += Unsafe.Add(ref cr, i) * (ga + span * t);
             }
         }
     }

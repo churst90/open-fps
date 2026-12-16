@@ -168,8 +168,14 @@ internal sealed class LateTailIr
         var re = _scratchRe!; var im = _scratchIm!;
         for (int p = 0; p < count; p++)
         {
+            int start = from + p * block, len = Math.Min(block, length - start);
+            if (len <= 0 || x.AsSpan(start, len).IndexOfAnyExcept(0f) < 0)
+            {
+                Array.Clear(outRe, p * bins, bins); Array.Clear(outIm, p * bins, bins);
+                continue;
+            }
             Array.Clear(re, 0, n); Array.Clear(im, 0, n);
-            for (int k = 0; k < block; k++) { int i = from + p * block + k; if (i < length) re[k] = x[i]; }
+            Array.Copy(x, start, re, 0, len);
             fft.Forward(re, im);
             Array.Copy(re, 0, outRe, p * bins, bins);
             Array.Copy(im, 0, outIm, p * bins, bins);
