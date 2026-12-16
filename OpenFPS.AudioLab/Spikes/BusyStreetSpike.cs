@@ -249,6 +249,9 @@ public static class BusyStreetSpike
             {
                 case ServerStateUpdate update: world.SyncState(update); break;
                 case EntityDefinition def: world.RegisterDefinition(def); break;
+                case EntityDefinitionBatch batch:
+                    foreach (var def in batch.Definitions) world.RegisterDefinition(def);
+                    break;
                 case EntityRemoved gone: world.RemoveEntities(gone.EntityIds); break;
                 case WorldAudioEvent heard: audio.ReceiveWorldAudio(heard); break;
             }

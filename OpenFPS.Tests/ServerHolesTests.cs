@@ -1,8 +1,13 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Numerics;
 using Arch.Core;
 using Microsoft.EntityFrameworkCore;
 using MemoryPack;
+using OpenFPS.Audio.Core;
 using OpenFPS.Client.Core;
+using OpenFPS.Client.Core.Platform;
+using OpenFPS.Client.Core.Session;
 using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Common.Networking;
@@ -622,6 +627,136 @@ public class ServerHolesTests
         Assert.False(batch.DeferredAcoustics);
         Assert.Contains(batch.Definitions, d => d.EntityId == a.Id);
         Assert.Contains(batch.Definitions, d => d.EntityId == b.Id);
+    }
+
+    /// <summary>What a real game client on Main Street gets from the city's broadcast: its people and its
+    /// vehicles, through the manifest, map data, ready and first ticks, as the client's session handles them.</summary>
+    [Fact]
+    public void AClientOnMainStreetIsSentTheCitysPeopleAndTraffic()
+    {
+        var prefabs = new PrefabRepository(Path.Combine(AppContext.BaseDirectory, "prefabs"));
+        var maps = new MapManager(new MapRepository(Path.Combine(AppContext.BaseDirectory, "maps")), prefabs);
+        maps.Initialize();
+        Assert.True(maps.TryGetMap("city", out var world, out _, out var grid, out var lookup));
+        Assert.True(maps.TryGetMapData("city", out var data));
+        var composites = new CompositeService(maps, prefabs,
+            new CompositeRepository(Path.Combine(AppContext.BaseDirectory, "no-composites")));
+        composites.PlaceRecorded(maps);
+        var sessions = new SessionManager();
+        var server = new GameServer(new StubUserRepository());
+        server.Attach(maps, sessions, new OccupancyService(maps), new HandsService(maps));
+        server.Vehicles.Spawn(maps, composites);
+        server.Rail.Spawn(maps);
+        maps.RefreshEarshotRanges();
+
+        var network = new ClientNetworkService();
+        var speech = new TestSpeech();
+        var shell = new TestShell();
+        using var client = new ClientGameSession(network, speech, shell, new AudioEngineFacade(),
+            microphone: new NullMicrophoneCapture("no microphone here"), enableAudio: false);
+        network.OnMessageReceived += client.HandleMessage;
+        var toServer = new ConcurrentQueue<IMessage>();
+        var toClient = new ConcurrentQueue<IMessage>();
+        network.Sending = m => toServer.Enqueue(m);
+
+        var session = new UserSession
+        {
+            ConnectionId = 1,
+            Username = "listener",
+            CurrentMapId = "city",
+            Welcomed = true,
+            ArriveAt = ("city", new Vector3(2f, 0.1f, 132f), false),
+        };
+        sessions.AddSession(1, session);
+        void Deliver(IMessage m)
+        {
+            if (m is ServerStateUpdate update)
+                foreach (var piece in NetworkService.Pieces(update, 1431))
+                    toClient.Enqueue(MemoryPackSerializer.Deserialize<IMessage>(MemoryPackSerializer.Serialize<IMessage>(piece))!);
+            else
+                toClient.Enqueue(MemoryPackSerializer.Deserialize<IMessage>(MemoryPackSerializer.Serialize<IMessage>(m))!);
+        }
+        server.Sent = (to, m) => { if (to == session) Deliver(m); };
+        server.Broadcasted = (to, m) => { if (to == session) Deliver(m); };
+        server.SendManifest(session);
+
+        void Pump()
+        {
+            while (toServer.TryDequeue(out var m))
+            {
+                switch (m)
+                {
+                    case MapDataRequest req: server.MapDataAsked(session, req); break;
+                    case TextCommand { Command: "ready" }: server.HandlePlayerReady(1); break;
+                }
+            }
+            server.DrainCommandBuffer();
+            while (toClient.TryDequeue(out var m)) client.HandleMessage(m);
+        }
+
+        var deadline = Stopwatch.StartNew();
+        while (!client.IsInGame && deadline.Elapsed.TotalSeconds < 20)
+        {
+            Pump();
+            Thread.Sleep(5);
+        }
+        Assert.True(client.IsInGame, "the client never spawned on the city");
+        Assert.True(world.IsAlive(session.Entity));
+        var stood = world.Get<Transform>(session.Entity).Position;
+        Assert.InRange(stood.X, 1.9f, 2.1f);
+        Assert.InRange(stood.Z, 131.9f, 132.1f);
+
+        var occupancy = new OccupancySystem();
+        float dt = PhysicsConstants.FixedDeltaTime;
+        long tick = 512;
+        int npcs = 0, vehicles = 0;
+        var arrival = Stopwatch.StartNew();
+        while (arrival.Elapsed.TotalSeconds < 5 && (npcs == 0 || vehicles == 0))
+        {
+            MovementSystem.Update(world, data.WalkMin, data.WalkMax, grid, lookup, sessions, maps, dt);
+            server.Vehicles.Update("city", world, dt);
+            server.Rail.Update("city", world, dt);
+            DrivingSystem.Update(world, grid, data.WalkMin, data.WalkMax, dt);
+            ParentSystem.Update(world, lookup);
+            occupancy.Update(world, lookup);
+            server.BroadcastForTest(tick++);
+            Pump();
+            var snapshot = client.World.GetSnapshot();
+            npcs = 0; vehicles = 0;
+            foreach (var e in snapshot.DynamicEntities)
+            {
+                if (e.Definition.Type != EntityType.NPC) continue;
+                npcs++;
+                if (ModelKindTable.BodyOf(e.Definition.SoundEmitter.SoundId) is { } body && body != ModelBody.Walks)
+                    vehicles++;
+            }
+            Thread.Sleep(10);
+        }
+        _o.WriteLine($"on Main Street at (2, 132): client sees {npcs} NPCs, {vehicles} vehicles after {arrival.Elapsed.TotalSeconds:F2} s");
+        Assert.True(npcs > 0, "no NPCs arrived at the client on Main Street");
+        Assert.True(vehicles > 0, "no vehicles arrived at the client on Main Street");
+    }
+
+    private sealed class TestSpeech : ISpeechOutput
+    {
+        public string BackendName => "test";
+        public bool Initialize() => true;
+        public void Speak(string text, bool interrupt = true) { }
+        public void Interrupt() { }
+        public void Dispose() { }
+    }
+
+    private sealed class TestShell : IClientShell
+    {
+        public bool IsGameInputActive { get; set; } = true;
+        public event Action<string>? CommandEntered { add { } remove { } }
+        public void ShowLoading(string status, bool speak = true) { }
+        public void UpdateLoadingStatus(string text, int percent) { }
+        public void EnterGame() { }
+        public void OpenCommandConsole() { }
+        public void ShowGameMenu(Action<GameMenuChoice> chosen) { }
+        public void ReturnToMenu() { }
+        public void Quit() { }
     }
 
     [Fact]
