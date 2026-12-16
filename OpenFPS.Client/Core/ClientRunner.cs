@@ -33,7 +33,12 @@ public class ClientRunner
     /// <summary>The game loop's last tick in UTC ticks; zero until it has ticked once. See <see cref="Watchdog"/>.</summary>
     private long _loopBeat;
 
-    public ClientRunner(AudioEngineFacade audio) => _audio = audio;
+    public ClientRunner(AudioEngineFacade audio)
+    {
+        _audio = audio;
+        // Stage 2's budgets are on in the game (Cody heard them, 2026-12-15); the lab and the tests keep them off.
+        _audio.SetStageBudgets(true);
+    }
 
     public void Run()
     {

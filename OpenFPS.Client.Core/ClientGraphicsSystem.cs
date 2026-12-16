@@ -231,6 +231,7 @@ public sealed class ClientGraphicsSystem
     private SkyLight? _rainLight;
     private Vector3 _rainEye;
     private LightParts _rainWithout;
+    private LabOmit _rainOmit;
     private bool _rainLightsSet;
     private volatile bool _fallWorking;
     private Precipitation _fallOf;
@@ -666,13 +667,112 @@ public sealed class ClientGraphicsSystem
     public static LampField LampsOf(WorldSnapshot snapshot)
     {
         var fixtures = new List<LampField.Fixture>();
+        bool building = false;
         foreach (var s in snapshot.Entities.Values)
         {
             if (s.Definition is not { } def || !Lamps.IsLamp(def.Identity.PrefabId)) continue;
+            if (Lamps.InstallationOf(def.Identity.PrefabId) is { } installation)
+            {
+                if ((Omit & LabOmit.GarageLamps) != 0 && installation.PrefabId == "lights_parking") continue;
+                if ((Omit & LabOmit.BuildingLamps) != 0 && installation.PrefabId != "lights_parking") continue;
+                if (installation.PrefabId != "lights_parking") building = true;
+            }
             fixtures.Add(new LampField.Fixture(s.Id, def.Identity.PrefabId, s.Transform.Position, s.Transform.Rotation,
                                                def.Collider.Size));
         }
-        return LampField.From(fixtures);
+        var cells = snapshot.AcousticMap?.RoomCells;
+        var reach = building ? ReachOf(snapshot, fixtures, cells) : null;
+        return LampField.From(fixtures, reach, cells);
+    }
+
+    private readonly record struct RoomOpening(LampReach.Opening Frame, Vector3 Centre, Quaternion Turn, Vector3 Size, bool Glass);
+
+    /// <summary>Each building lamp fixture's room box, and every door, glass panel, portal and flood opening touching it.</summary>
+    private static LampReach ReachOf(WorldSnapshot snapshot, IReadOnlyList<LampField.Fixture> fixtures, RoomCells? cells)
+    {
+        var sources = new List<RoomOpening>();
+        var flooded = new HashSet<int>();
+        if (cells != null)
+            foreach (var f in cells.Openings)
+            {
+                if (f.Opening > 0) flooded.Add(f.Opening);
+                sources.Add(new(FrameOpening(f.Centre, f.Rotation, f.Size), f.Centre, f.Rotation, f.Size, false));
+            }
+        foreach (var s in snapshot.Entities.Values)
+        {
+            if (s.Definition is not { } def) continue;
+            if (EntityAcoustics.IsDoorLeaf(def))
+            {
+                var centre = def.Portal.OpeningRotation != default ? def.Portal.OpeningCentre : s.Transform.Position;
+                var turn = def.Portal.OpeningRotation != default ? def.Portal.OpeningRotation : s.Transform.Rotation;
+                sources.Add(new(FrameOpening(centre, turn, def.Collider.Size), centre, turn, def.Collider.Size, false));
+            }
+            else if (def.Portal.ApertureSize > 0f)
+            {
+                if (flooded.Contains(def.EntityId)) continue;
+                sources.Add(new(FrameOpening(s.Transform.Position, s.Transform.Rotation, def.Collider.Size),
+                                s.Transform.Position, s.Transform.Rotation, def.Collider.Size, false));
+            }
+            else if (AcousticRegistry.IsGlass(def.Material.Material))
+            {
+                sources.Add(new(GlassOpening(s.Transform.Position, s.Transform.Rotation, def.Collider.Size),
+                                s.Transform.Position, s.Transform.Rotation, def.Collider.Size, true));
+            }
+        }
+        const float margin = 0.6f;
+        var rooms = new List<(int, LampReach.Room)>();
+        foreach (var f in fixtures)
+        {
+            if (Lamps.InstallationOf(f.PrefabId) is not { } installation || installation.PrefabId == "lights_parking") continue;
+            int sourceRoom = cells != null && cells.TryRoomAt(f.At, out int roomId) ? roomId : 0;
+            var room = new LampReach.Room(f.At, f.Turn, f.Size) { SourceRoom = sourceRoom };
+            foreach (var source in sources)
+            {
+                bool touches = source.Glass ? BoxTouches(room, source.Centre, source.Turn, source.Size, margin)
+                                            : room.Near(source.Centre, margin);
+                if (touches) room.Add(source.Frame);
+            }
+            rooms.Add((f.Id, room));
+        }
+        return LampReach.From(rooms);
+    }
+
+    private static LampReach.Opening FrameOpening(Vector3 centre, Quaternion turn, Vector3 size)
+    {
+        var q = turn.LengthSquared() < 1e-6f ? Quaternion.Identity : Quaternion.Normalize(turn);
+        return new(centre, Vector3.Normalize(Vector3.Transform(Vector3.UnitX, q)),
+                   Vector3.Normalize(Vector3.Transform(Vector3.UnitY, q)), MathF.Abs(size.X) * 0.5f, MathF.Abs(size.Y) * 0.5f);
+    }
+
+    private static LampReach.Opening GlassOpening(Vector3 centre, Quaternion turn, Vector3 size)
+    {
+        var q = turn.LengthSquared() < 1e-6f ? Quaternion.Identity : Quaternion.Normalize(turn);
+        int thin = 0, a = 1, b = 2;
+        if (MathF.Abs(size[a]) < MathF.Abs(size[thin])) (thin, a) = (a, thin);
+        if (MathF.Abs(size[b]) < MathF.Abs(size[thin])) (thin, b) = (b, thin);
+        static Vector3 Axis(int i) => i == 0 ? Vector3.UnitX : i == 1 ? Vector3.UnitY : Vector3.UnitZ;
+        return new(centre, Vector3.Normalize(Vector3.Transform(Axis(a), q)), Vector3.Normalize(Vector3.Transform(Axis(b), q)),
+                   MathF.Abs(size[a]) * 0.5f, MathF.Abs(size[b]) * 0.5f);
+    }
+
+    private static bool BoxTouches(LampReach.Room room, Vector3 centre, Quaternion turn, Vector3 size, float margin)
+    {
+        var q = turn.LengthSquared() < 1e-6f ? Quaternion.Identity : Quaternion.Normalize(turn);
+        var half = Vector3.Abs(size) * 0.5f;
+        var inv = Quaternion.Conjugate(room.Turn);
+        var limit = room.Size * 0.5f + new Vector3(margin);
+        float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue,
+              minZ = float.MaxValue, maxZ = float.MinValue;
+        for (int i = 0; i < 8; i++)
+        {
+            var corner = new Vector3((i & 1) == 0 ? -half.X : half.X, (i & 2) == 0 ? -half.Y : half.Y, (i & 4) == 0 ? -half.Z : half.Z);
+            var p = Vector3.Transform(centre + Vector3.Transform(corner, q) - room.Centre, inv);
+            minX = MathF.Min(minX, p.X); maxX = MathF.Max(maxX, p.X);
+            minY = MathF.Min(minY, p.Y); maxY = MathF.Max(maxY, p.Y);
+            minZ = MathF.Min(minZ, p.Z); maxZ = MathF.Max(maxZ, p.Z);
+        }
+        return minX <= limit.X && maxX >= -limit.X && minY <= limit.Y && maxY >= -limit.Y
+            && minZ <= limit.Z && maxZ >= -limit.Z;
     }
 
     /// <summary>
@@ -1250,14 +1350,15 @@ public sealed class ClientGraphicsSystem
             Interlocked.Add(ref _spotsRemoved, removed);
         }
         if (!_rainLightsSet || !ReferenceEquals(lit, _rainLit) || !ReferenceEquals(light, _rainLight)
-            || Vector3.DistanceSquared(scene.Eye, _rainEye) > 0.25f || without != _rainWithout)
+            || Vector3.DistanceSquared(scene.Eye, _rainEye) > 0.25f || without != _rainWithout || Omit != _rainOmit)
         {
-            RainLights(scene, (without & LightParts.Lamps) != 0 ? null : lit.Lamps,
+            RainLights(scene, (without & LightParts.Lamps) != 0 || (Omit & LabOmit.RainLights) != 0 ? null : lit.Lamps,
                        (without & LightParts.Moon) != 0 ? null : light, scene.Eye);
             _rainLit = lit;
             _rainLight = light;
             _rainEye = scene.Eye;
             _rainWithout = without;
+            _rainOmit = Omit;
             _rainLightsSet = true;
         }
         Wetten(scene);
@@ -1480,7 +1581,7 @@ public sealed class ClientGraphicsSystem
 
     /// <summary>What the lab leaves out of the picture one at a time to cost it (docs/GRAPHICS.md stage 9); none in the game.</summary>
     [Flags]
-    public enum LabOmit { None = 0, People = 1, Vehicles = 2, BeamShadows = 4, Bones = 8 }
+    public enum LabOmit { None = 0, People = 1, Vehicles = 2, BeamShadows = 4, Bones = 8, GarageLamps = 16, BuildingLamps = 32, RainLights = 64 }
 
     /// <summary>What <see cref="LabOmit"/> leaves out; set only by AudioLab.</summary>
     public static LabOmit Omit { get; set; }
@@ -1526,22 +1627,26 @@ public sealed class ClientGraphicsSystem
     /// The ids of the first <paramref name="most"/> lamps of <paramref name="lamps"/> that cast a shadow, in that order.
     /// <see cref="LampField.Choose"/> puts the lamps whose pool sends the eye the most light first, then those hidden
     /// behind something, so the first are the ones that light the eye's surroundings most. A lamp marked faint beside
-    /// the daylight is left out and takes no place, since its shadow map could change no pixel.
+    /// the daylight is left out and takes no place, since its shadow map could change no pixel. A building lamp is
+    /// always shadowed: with no map it would light through its room's walls.
     /// </summary>
     internal static HashSet<int> ShadowedLamps(IReadOnlyList<Lamp> lamps, IReadOnlySet<int>? faint, int most)
     {
         var shadowed = new HashSet<int>();
-        if (most <= 0) return shadowed;
+        int counted = 0;
         foreach (var lamp in lamps)
         {
             if (!ShadowOf(lamp, faint)) continue;
+            if (lamp.Building) { shadowed.Add(lamp.Id); continue; }
+            if (counted >= most) continue;
             shadowed.Add(lamp.Id);
-            if (shadowed.Count >= most) break;
+            counted++;
         }
         return shadowed;
     }
 
-    private static bool ShadowOf(in Lamp lamp, IReadOnlySet<int>? faint) => LampShadows && (faint == null || !faint.Contains(lamp.Id));
+    private static bool ShadowOf(in Lamp lamp, IReadOnlySet<int>? faint)
+        => LampShadows && (lamp.Building || faint == null || !faint.Contains(lamp.Id));
 
     /// <summary>The fires the pictures last built, or null when none. Diagnostic and test access.</summary>
     internal FireFlames.Frame? CurrentFireFrame => Volatile.Read(ref _fireFrame);

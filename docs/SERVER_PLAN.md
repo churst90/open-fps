@@ -106,6 +106,7 @@ Measured 2026-12-15 with 50 bots on the city (Release, `OPENFPS_PROFILE=1`, 75 s
 `~/.cache/openfps-build/server-b3-bot`, never committed): against `27ea8d58`, received bytes fell from 186.1 to
 96.3 KiB/s per player and server allocation from 75.0 to 54.0 MB/s in the last steady 30 s window, tick average was
 22.13 vs 20.30 ms, broadcast average 18.9 vs 29.4 ms and the minute's logged drops 33 vs 292. Batch 3 is done.
+`GameServer` is split into a `partial` class under `OpenFPS.Server/Server/`: `GameServer.cs` holds the fields, constructor, `Start`, `Shutdown`, `StartWorld`/`Attach` and shared helpers; `GameServer.Loop.cs` the loop and the tick's named stages; `GameServer.Connections.cs` connections, login and sessions; `GameServer.Maps.cs` manifests, map data, tile streaming and moving between maps; `GameServer.Broadcast.cs` the world-state broadcast, removals and `BroadcastEnvironment`; `GameServer.Sound.cs` player sound, definitions, slides and lightning; `GameServer.Chat.cs` chat, presence and telling; and `GameServer.Interact.cs` the interact key and its helpers. `Program.cs` holds `Program`. Nothing changed in behaviour; the wire hash stayed `7a29cb65cacc`.
 
 ## Batch 3 follow-up: the 50-player broadcast cost (2026-12-15)
 

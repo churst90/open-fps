@@ -157,6 +157,26 @@ public class BusNightPictureTests
     }
 
     [Fact]
+    public void Leaving_out_the_saloon_draws_no_saloon_panels()
+    {
+        var fit = FittingsOf("transit_bus");
+        var panels = fit.Saloon!.Panels.Count;
+        var state = new CarLights.State(true, false, false, null);
+        var all = new List<Part>();
+        CarLights.Faces(fit, state, 0, all);
+        var old = CarLights.LabNoSaloon;
+        try
+        {
+            CarLights.LabNoSaloon = true;
+            var less = new List<Part>();
+            CarLights.Faces(fit, state, 0, less);
+            Assert.Equal(all.Count - panels, less.Count);
+            Assert.DoesNotContain(less, p => p.Key >= fit.Lamps.Count + 2);
+        }
+        finally { CarLights.LabNoSaloon = old; }
+    }
+
+    [Fact]
     public void Every_saloon_box_lies_inside_the_body()
     {
         foreach (var preset in new[] { "transit_bus", "school_bus" })

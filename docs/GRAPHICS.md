@@ -3738,3 +3738,60 @@ the right 60 percent of the frame are identical. The garage from far off is stil
 street: a lit open structure is bright against a dark night, but it is no longer clipped. The lamp posts are not
 changed: Metal (iron, roughness 0.5) in LightCards is in the wire hash's source list, and the posts read dark grey in
 the stills. Only the lamp layout changed: wire hash and door fingerprint do not move. The native lib is unchanged.
+
+### Stage 9, a night frame after the night picture work, how to measure (2026-12-15)
+
+The night picture has gained night colour, ground bounce, white balance, the garage's lamps, the bus saloon, lit rain
+drops and the latest sun and exposure changes. The lab's `without=` names now also take `nightcolour` (night grading
+off), `bounce` (the lamps' ground bounce in `ClearSky.GlowOf` zeroed; the town's sky glow stays), `whitebalance` (the
+per-tick adaptation rows stop changing; the identity per-pixel multiply stays), `garagelamps` and `buildinglamps`
+(those installations are removed before the lamp field is chosen), `saloon` (the bus saloon panels are not added) and
+`rainlights` (no nearest-lamp rain uniforms; use it with `rain=10`, since rain is off by default in the window). The
+default run is unchanged. A `quality=low|medium|high` argument sets the picture preset (default High).
+
+The tie-break in `LampField.Choose` orders equal-lux entries by lamp id and place. In the lab's city walk it cuts chosen
+lamp set changes over the first 14 m at the 0.35 m fetch cadence from 28 (32 spots made and 32 removed) to 5 (5 and 5),
+and at 50 mm steps from 121 to 5; it changes which of several stacked building panels over one pool is picked at a still
+eye, from an unstable-sort member to the deterministic one (same count, all still 16 shadowed and all eight visible
+street lamps unchanged).
+
+Run each line three times on the RTX 5070 under the GPU lock, alternating each switch with the base it is compared with
+(base, switch, base, switch, base, switch), and report the mean. For `rainlights` the pair is the `rain=10` line. These
+are 20 s after a 15 s warm-up at 2,132 facing north at 23:00, 2560x1600 at scale 75, quiet, with the default walk. The
+run list is one command per line, Vulkan first and OpenGL (`fastgpu`) second:
+
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-base window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-nightcolour window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23 without=nightcolour
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-bounce window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23 without=bounce
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-whitebalance window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23 without=whitebalance
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-garagelamps window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23 without=garagelamps
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-buildinglamps window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23 without=buildinglamps
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-saloon window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23 without=saloon
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-rain window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23 rain=10
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-rainlights window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23 rain=10 without=rainlights
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-base window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-nightcolour window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 without=nightcolour
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-bounce window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 without=bounce
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-whitebalance window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 without=whitebalance
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-garagelamps window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 without=garagelamps
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-buildinglamps window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 without=buildinglamps
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-saloon window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 without=saloon
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-rain window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 rain=10
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-rainlights window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 rain=10 without=rainlights
+
+### Stage 9, a building lamp is a light only where its light can reach the eye (2026-12-15)
+
+A building's lamps are all in `LampField`, and before this change eight of the sixteen spots drawn at the lab's Main Street spot were stairwell panels behind brick walls. The rule now culls a building lamp from the picture when its room cannot be seen: the eye is not in the room, and no opening of the room can be seen from the eye.
+
+**The room and its openings.** A room's lighting fixture is a box filling the room floor to ceiling (`Lamps.Layout` and the `lights_*` prefabs), so its `Fixture.At`, `Turn` and `Size` are the room's bounds. `ClientGraphicsSystem.LampsOf` builds a `LampReach` for every such fixture from the snapshot's entities when the lamp field is fetched: door leaves use their shut doorway plane (`Portal.OpeningCentre`, `Portal.OpeningRotation`, `EntityAcoustics.IsDoorLeaf`), portals use `Portal.ApertureSize`, glass surfaces are recognised by `AcousticRegistry.IsGlass` and opened on their two largest faces, and when the snapshot carries `AcousticMap.RoomCells` its `FloodOpenings` frames also supply the openings (including open sides and sky patches). Each opening is associated with a fixture whose room box it touches, within 0.6 m (a wall's thickness and a door's frame); the same geometry works in the picture instrument, whose snapshot has no flooded acoustic map. A door leaf is not a hole: an open doorway has no opaque leaf in the current `TriangleWorld`, a shut opaque door has one, and glass leaves and panes pass through `SkyView.ThroughGlass`. An open door and a shut one were checked in the unit tests, as were an eye inside the room, an eye outside facing glass, and an eye facing a blank wall.
+
+**The rule and its cost.** `LampField.Choose` ranks and fills its sixteen as before, so the street lamps chosen beside a building keep the same set. It then drops any building lamp whose room is not the eye's room and none of whose openings is visible: up to five sight lines across each opening (`LampReach.Reaches`) test the physics world with `TriangleWorld.Any` and `SkyView.ThroughGlass`, skipping openings on the far side of the room whose line crosses the room's own interior first. There are no tests per frame and none in sound placement: `LampsOf` rebuilds the field on the snapshot's geometry version and entity count, and `Choose` runs on the existing niced fetch thread. On this CPU a local probe of the city at the lab spot (2,132, hour 23) timed `Choose` at 835 us after the rule against 727 us before it (mean of 300 alternating calls after warm-up; medians 754 and 671), about 108 us a choice; at the plaza it was 323 against 321 us. At the lab spot the old choice was 16 lamps: 8 street lamps and 8 stairwell panels (Selby House floors 0 to 6, Brandt Court floor 0). The rule keeps the two ground-floor panels whose glass front entrances can be seen from Main Street (ids 9810 and 9797), culls the six upper stairwell panels, and leaves the same eight street lamps, so 10 spots are made rather than 16. At the plaza no building lamp was chosen before or after (16 street lamps).
+
+**Unshadowed building lamps.** A drawn building lamp is always shadowed: `Lamp.Building` puts it in `ShadowedLamps` even beside daylight or beyond the preset's shadowed-lamp count. A Filament spot without a shadow map passes through every wall in its falloff sphere (`ofg_spot` calls `castShadows(shadows != 0)`; `LightManager.h` makes falloff a sphere of influence), and a building panel's falloff radius is 19 to 32 m at the lab while its nearest wall is about 2.3 m away. In the old choice the Selby House ground-floor panel (falloff 20.71 m) sits 2.25 m from the room's box side; at the wall distance Filament's window (1 - (d/r)^4)^2 still passes 0.9997 of the light, and `Lamp.Illuminance` gives a point on level dirt 0.35 m outside that wall (3.9 m from the fitting) 47 lux with no shadow map, where the same panel puts 208 lux under itself. Shortening the falloff radius to stop at the wall would cut the room's own floor out first, so the shadow map is the right stop; the `without=lampshadows` lab switch still removes every shadow map for measurement. The lab's `buildinglamps` switch still drops the same installations before the field is built. Wire hash and door fingerprint do not move, and no sound, stored stream or door render changes.
+
+The round-2 measurement is the same lab run, base (main `c02ef3365`) against this change, Vulkan first and OpenGL second, three interleaved runs each pair:
+
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-round2-base window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-round2-change window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-round2-base window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-round2-change window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23

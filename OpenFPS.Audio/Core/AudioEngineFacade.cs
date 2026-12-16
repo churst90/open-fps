@@ -515,8 +515,8 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
     /// <summary>Turns the baked tail on or off (/bakedtail); the cells are where OPENFPS_TAIL_BAKE says.</summary>
     public void SetTailBake(bool on) => Options.TailBakeOn = on;
 
-    /// <summary>Turns stage 2's tracing and engine budgets on or off (/budgets, the lab's budgets=on); off by
-    /// default, and off every helper is the identity so every stored stream and render is as before.</summary>
+    /// <summary>Turns stage 2's tracing and engine budgets on or off (/budgets, the lab's budgets=on); off unless
+    /// a game head turns it on, and off every helper is the identity so every stored stream and render is as before.</summary>
     public void SetStageBudgets(bool on) => Options.StageBudgets.On = on;
 
     /// <summary>The /budgets readout: whether the budgets are on, and what each system last cost against its share.</summary>

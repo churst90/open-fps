@@ -294,6 +294,128 @@ public class LampsTests
         return ClientGraphicsSystem.LampsOf(snapshot);
     }
 
+    private static SolidSpec RoomBox(int owner, Vector3 centre, Vector3 size, string material)
+        => new(owner, centre, Quaternion.Identity, size,
+               EntityGeometry.SurfaceOf(material, size, 0, 0, false, 0, 0, emitter: false, moves: false, doorLeaf: false));
+
+    private static TriangleWorld RoomWorld(string front, bool leafAside = false)
+    {
+        var specs = new List<SolidSpec>
+        {
+            RoomBox(90, new Vector3(0f, -0.1f, 0f), new Vector3(20f, 0.2f, 20f), "Concrete"),
+            RoomBox(91, new Vector3(0f, 3.1f, 0f), new Vector3(2f, 0.2f, 2f), "Concrete"),
+            RoomBox(92, new Vector3(-0.8f, 1.5f, 1.05f), new Vector3(0.4f, 3f, 0.1f), "Concrete"),
+            RoomBox(93, new Vector3(0.8f, 1.5f, 1.05f), new Vector3(0.4f, 3f, 0.1f), "Concrete"),
+            RoomBox(94, new Vector3(0f, 2.6f, 1.05f), new Vector3(1.2f, 0.8f, 0.1f), "Concrete"),
+            RoomBox(95, new Vector3(0f, 1.5f, -1.05f), new Vector3(2f, 3f, 0.1f), "Concrete"),
+            RoomBox(96, new Vector3(-1.05f, 1.5f, 0f), new Vector3(0.1f, 3f, 2f), "Concrete"),
+            RoomBox(97, new Vector3(1.05f, 1.5f, 0f), new Vector3(0.1f, 3f, 1.9f), "Concrete"),
+        };
+        if (leafAside) specs.Add(RoomBox(98, new Vector3(-0.57f, 1.1f, 0.45f), new Vector3(0.06f, 2.2f, 1.2f), "Metal"));
+        else specs.Add(RoomBox(98, new Vector3(0f, 1.1f, 1.05f), new Vector3(1.2f, 2.2f, 0.06f), front));
+        return new TriangleWorldBuilder(250f).Build(specs, Array.Empty<SolidSpec>());
+    }
+
+    private static LampField OneRoomField()
+    {
+        var size = new Vector3(2f, 3f, 2f);
+        var at = new Vector3(0f, 1.5f, 0f);
+        var room = new LampReach.Room(at, Quaternion.Identity, size);
+        room.Add(new LampReach.Opening(new Vector3(0f, 1.1f, 1.05f), Vector3.UnitX, Vector3.UnitY, 0.6f, 1.1f));
+        var reach = LampReach.From(new[] { (1, room) });
+        return LampField.From(new[] { new LampField.Fixture(1, "lights_corridor", at, Quaternion.Identity, size) }, reach);
+    }
+
+    [Fact]
+    public void ABuildingLampDrawsInsideItsRoomOrWhereAnOpeningCanBeSeen()
+    {
+        var field = OneRoomField();
+        var inside = field.Choose(new Vector3(0f, 1.6f, 0f), 0, false, RoomWorld("Glass"));
+        Assert.Contains(inside.Lamps, l => l.Id == 1);
+
+        var window = field.Choose(new Vector3(0f, 1.6f, 4f), 0, false, RoomWorld("Glass"));
+        Assert.Contains(window.Lamps, l => l.Id == 1);
+
+        var blank = field.Choose(new Vector3(0f, 1.6f, 4f), 0, false, RoomWorld("Concrete"));
+        Assert.DoesNotContain(blank.Lamps, l => l.Id == 1);
+
+        var shut = field.Choose(new Vector3(0f, 1.6f, 4f), 0, false, RoomWorld("Metal"));
+        Assert.DoesNotContain(shut.Lamps, l => l.Id == 1);
+        var open = field.Choose(new Vector3(0f, 1.6f, 4f), 0, false, RoomWorld("Metal", leafAside: true));
+        Assert.Contains(open.Lamps, l => l.Id == 1);
+
+        // Even beside bright daylight a building lamp seen through its opening keeps a shadow map, so it never lights through the wall.
+        var noon = field.Choose(new Vector3(0f, 1.6f, 4f), 100_000, false, RoomWorld("Glass"));
+        Assert.Contains(1, noon.Faint);
+        Assert.Contains(1, ClientGraphicsSystem.ShadowedLamps(noon.Lamps, noon.Faint, 0));
+    }
+
+    [Fact]
+    public void LampsOfFindsAGlassOpeningInTheSnapshot()
+    {
+        var snapshot = new WorldSnapshot();
+        var room = new EntityDefinition
+        {
+            EntityId = 1, Identity = { PrefabId = "lights_corridor", Name = "room lights" },
+            Collider = { Size = new Vector3(2f, 3f, 2f) }, Transform = { Position = new Vector3(0f, 1.5f, 0f), Rotation = Quaternion.Identity },
+        };
+        var glass = new EntityDefinition
+        {
+            EntityId = 2, Identity = { PrefabId = "glass_wall", Name = "window" },
+            Collider = { Size = new Vector3(0.1f, 2f, 3f) }, Transform = { Position = new Vector3(1.05f, 1.5f, 0f), Rotation = Quaternion.Identity },
+            Material = { Material = "Glass" },
+        };
+        foreach (var def in new[] { room, glass })
+            snapshot.Entities[def.EntityId] = new EntitySnapshot { Id = def.EntityId, Definition = def, Transform = def.Transform };
+        var field = ClientGraphicsSystem.LampsOf(snapshot);
+        var specs = new List<SolidSpec>
+        {
+            RoomBox(90, new Vector3(0f, -0.1f, 0f), new Vector3(20f, 0.2f, 20f), "Concrete"),
+            RoomBox(91, new Vector3(1.05f, 1.5f, 0f), new Vector3(0.1f, 2f, 3f), "Glass"),
+        };
+        var window = new TriangleWorldBuilder(250f).Build(specs, Array.Empty<SolidSpec>());
+        Assert.Contains(field.Choose(new Vector3(4f, 1.6f, 0f), 0, false, window).Lamps, l => l.Id == 1);
+        specs[1] = RoomBox(91, new Vector3(1.05f, 1.5f, 0f), new Vector3(0.1f, 2f, 3f), "Concrete");
+        var blank = new TriangleWorldBuilder(250f).Build(specs, Array.Empty<SolidSpec>());
+        Assert.DoesNotContain(field.Choose(new Vector3(4f, 1.6f, 0f), 0, false, blank).Lamps, l => l.Id == 1);
+    }
+
+    [Fact]
+    public void LabCullsHiddenRoomLampsAndKeepsTheSameStreetSet()
+    {
+        var defs = CityDefinitions.Value;
+        var snapshot = new WorldSnapshot();
+        var statics = new List<SolidSpec>();
+        foreach (var d in defs)
+        {
+            snapshot.Entities[d.EntityId] = new EntitySnapshot { Id = d.EntityId, Definition = d, Transform = d.Transform };
+            var role = EntityGeometry.RoleOf(d);
+            if (role is GeometryRole.Static or GeometryRole.SightOnly) statics.Add(EntityGeometry.SpecOf(d, d.Transform, role));
+        }
+        var world = new TriangleWorldBuilder(250f).Build(statics, Array.Empty<SolidSpec>());
+        var oldField = LampField.From(defs.Where(d => Lamps.IsLamp(d.Identity.PrefabId))
+            .Select(d => new LampField.Fixture(d.EntityId, d.Identity.PrefabId, d.Transform.Position, d.Transform.Rotation, d.Collider.Size)));
+        var field = ClientGraphicsSystem.LampsOf(snapshot);
+        var light = ClientGraphicsSystem.LightAt(23f, 172);
+        double ambient = ClientGraphicsSystem.AmbientLux(light);
+        var accept = new AcceptAll();
+        float floor = world.FloorAt(2f, 132f, 100f, GeometryLayers.Physical, ref accept, out _);
+        var eye = new Vector3(2f, floor + 1.7f, 132f);
+        var oldLit = oldField.Choose(eye, ambient, false, world);
+        var lit = field.Choose(eye, ambient, false, world);
+        var byId = defs.ToDictionary(d => d.EntityId);
+        string Key(Lamp l) => $"{l.Id}@{l.At.X:F2},{l.At.Y:F2},{l.At.Z:F2}";
+        var oldStreet = oldLit.Lamps.Where(l => Lamps.StreetLightOf(byId[l.Id].Identity.PrefabId) != null).Select(Key).ToHashSet();
+        var newStreet = lit.Lamps.Where(l => Lamps.StreetLightOf(byId[l.Id].Identity.PrefabId) != null).Select(Key).ToHashSet();
+        Assert.Equal(8, oldStreet.Count);
+        Assert.Equal(oldStreet, newStreet);
+        var oldBuilding = oldLit.Lamps.Where(l => Lamps.InstallationOf(byId[l.Id].Identity.PrefabId) is { } i && i.PrefabId != "lights_parking").ToList();
+        var newBuilding = lit.Lamps.Where(l => Lamps.InstallationOf(byId[l.Id].Identity.PrefabId) is { } i && i.PrefabId != "lights_parking").ToList();
+        Assert.Equal(8, oldBuilding.Count);
+        Assert.Equal(new[] { 9797, 9810 }, newBuilding.Select(l => l.Id).Distinct().OrderBy(x => x));
+        Assert.Equal(10, lit.Lamps.Count);
+    }
+
     [Fact]
     public void EveryRoomTheCityLightsMeetsItsLevel()
     {
@@ -364,5 +486,80 @@ public class LampsTests
             var d = p - a;
             return MathF.Abs(d.X * u.Y - d.Y * u.X);
         }
+    }
+
+    [Fact]
+    public void StackedLampsOverOnePoolKeepTheSameChoiceWhileTheEyeIsStillAndWalks()
+    {
+        var defs = CityDefinitions.Value;
+        var snapshot = new WorldSnapshot();
+        var statics = new List<SolidSpec>();
+        foreach (var d in defs)
+        {
+            snapshot.Entities[d.EntityId] = new EntitySnapshot { Id = d.EntityId, Definition = d, Transform = d.Transform };
+            var role = EntityGeometry.RoleOf(d);
+            if (role is GeometryRole.Static or GeometryRole.SightOnly) statics.Add(EntityGeometry.SpecOf(d, d.Transform, role));
+        }
+        var world = new TriangleWorldBuilder(250f).Build(statics, Array.Empty<SolidSpec>());
+        var field = ClientGraphicsSystem.LampsOf(snapshot);
+        var light = ClientGraphicsSystem.LightAt(23f, 172);
+        double ambient = ClientGraphicsSystem.AmbientLux(light);
+        var accept = new AcceptAll();
+        float floor = world.FloorAt(2f, 132f, 100f, GeometryLayers.Physical, ref accept, out _);
+        var eye = new Vector3(2f, floor + 1.7f, 132f);
+        var start = field.Choose(eye, ambient, false, world);
+        var ids = start.Lamps.Select(l => (l.Id, l.At, (float)l.FalloffMetres)).ToHashSet();
+        var shadowed = ClientGraphicsSystem.ShadowedLamps(start.Lamps, start.Faint, LampField.Drawn);
+        Assert.Equal(10, ids.Count);
+        Assert.Equal(10, shadowed.Count);
+        // A still eye gets the same lamps and order every time.
+        for (int i = 0; i < 10; i++)
+        {
+            var again = field.Choose(eye, ambient, false, world);
+            Assert.Equal(start.Lamps.Select(l => l.Id), again.Lamps.Select(l => l.Id));
+            Assert.Equal(shadowed, ClientGraphicsSystem.ShadowedLamps(again.Lamps, again.Faint, LampField.Drawn));
+        }
+        // Walking the fetch cadence (0.35 m at 1.4 m/s) crosses no tied lamp swap before 6 m; before the tie-break it
+        // swapped stacked building panels every 0.35 m as the sort reordered equal-lux entries.
+        for (int step = 1; step <= 17; step++)
+        {
+            var walked = field.Choose(new Vector3(eye.X, eye.Y, eye.Z + step * 0.35f), ambient, false, world);
+            Assert.Equal(ids, walked.Lamps.Select(l => (l.Id, l.At, (float)l.FalloffMetres)).ToHashSet());
+            Assert.Equal(shadowed, ClientGraphicsSystem.ShadowedLamps(walked.Lamps, walked.Faint, LampField.Drawn));
+        }
+    }
+
+    [Fact]
+    public void LampOmissionsLeaveStreetLightsAndTheOtherInstallations()
+    {
+        var all = CityLamps(out var defs);
+        var prefab = defs.ToDictionary(d => d.EntityId, d => d.Identity.PrefabId);
+        string KindOf(Lamp l)
+        {
+            var id = prefab[l.Id];
+            if (Lamps.StreetLightOf(id) != null) return "street";
+            return Lamps.InstallationOf(id)?.PrefabId == "lights_parking" ? "garage" : "building";
+        }
+        Assert.Contains(all.All, l => KindOf(l) == "street");
+        Assert.Contains(all.All, l => KindOf(l) == "garage");
+        Assert.Contains(all.All, l => KindOf(l) == "building");
+        var old = ClientGraphicsSystem.Omit;
+        try
+        {
+            ClientGraphicsSystem.Omit = ClientGraphicsSystem.LabOmit.GarageLamps;
+            var noGarage = CityLamps(out _);
+            Assert.Contains(noGarage.All, l => KindOf(l) == "street");
+            Assert.Contains(noGarage.All, l => KindOf(l) == "building");
+            Assert.DoesNotContain(noGarage.All, l => KindOf(l) == "garage");
+            Assert.True(noGarage.All.Count < all.All.Count);
+
+            ClientGraphicsSystem.Omit = ClientGraphicsSystem.LabOmit.BuildingLamps;
+            var noBuilding = CityLamps(out _);
+            Assert.Contains(noBuilding.All, l => KindOf(l) == "street");
+            Assert.Contains(noBuilding.All, l => KindOf(l) == "garage");
+            Assert.DoesNotContain(noBuilding.All, l => KindOf(l) == "building");
+            Assert.True(noBuilding.All.Count < all.All.Count);
+        }
+        finally { ClientGraphicsSystem.Omit = old; }
     }
 }
