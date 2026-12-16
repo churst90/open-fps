@@ -2123,6 +2123,7 @@ public class GameServer
             var hearing = HearingFor(mapEntry.Key);
             // A map streamed in tiles: each client is sent the tiles near it, and only what stands in them.
             _maps.TryGetTiles(mapEntry.Key, out var tiles);
+            bool anyResent = _dirtyAudioBuffer.Count > 0;
 
             foreach (var session in sessionsInMap)
             {
@@ -2188,7 +2189,7 @@ public class GameServer
                             bool isDynamic = item.Dynamic;
                             // Unmoved geometry this client already has: most of the city, settled by one lookup.
                             bool known = session.KnownEntities.Contains(e.Id);
-                            if (!isDynamic && !item.Dirty && known && !Resent(mapEntry.Key, e.Id)) continue;
+                            if (!isDynamic && !item.Dirty && known && (!anyResent || !Resent(mapEntry.Key, e.Id))) continue;
                             // On a streamed map the map's own geometry is the tile streamer's to send.
                             if (!isDynamic && !known && tiles != null && tiles.IsTiled(e.Id)) continue;
                             // Removed earlier this tick: asking a dead entity anything throws and would skip
@@ -2215,6 +2216,7 @@ public class GameServer
                     PerfProbe.Count("server.broadcast.cells", cellsChecked);
                     PerfProbe.Count("server.broadcast.items", itemsChecked);
                     PerfProbe.Count("server.broadcast.wall-checks", wallsChecked);
+                    PerfProbe.Count("server.broadcast.selected", _broadcastSelected.Count);
 
                     using (PerfProbe.Measure("server.broadcast.build"))
                     foreach (var (e, isDynamic, isDirty) in _broadcastSelected)
@@ -2224,7 +2226,7 @@ public class GameServer
 
                         // The definition before the first state, once: KnownEntities keeps it to once.
                         bool isNew = session.KnownEntities.Add(e.Id);
-                        bool defined = isNew || Resent(mapEntry.Key, e.Id);
+                        bool defined = isNew || (anyResent && Resent(mapEntry.Key, e.Id));
                         // Into or out of a seat: the definition says which (EntityDefinition.RidingEntityId),
                         // or a body moving at a car's speed sounds as if it is running. Noticed here
                         // rather than at each of the many ways in and out of a seat.
