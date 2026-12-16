@@ -495,6 +495,20 @@ was 27.5 / 30.9 / 38.9 ms; live it was 22.6 / 21.0 / 23.2 ms in the simulator, 3
 and build, SmoothTail 26.8 / 24.8 / 26.8 ms. The simulator's baked lookup was not cheaper than the live trace at
 this spot, and the read-back and SmoothTail, most of TracedReverb's cost, are unchanged by the bake. The bake is
 off by default and not yet heard.
+
+**As built (2026-12-15, branch `reverb-readback`).** The traced reverb's build step was timed with
+`--reverb-build reps=60 rays=8192`, 60 runs after a warm-up, interleaved against `4f2176a2b` at the same simulation
+speed (about 186 ms a trace). Median milliseconds before / after: ReadBack (all) 5.029 / 2.678, SmoothTail.Add 4.972 /
+4.631, BuildDirectional 5.628 / 2.871, BuildDiffuseLate 5.111 / 3.351, BuildLate 0.886 / 0.430, SmoothTail (all)
+16.796 / 11.313, the read-back plus SmoothTail 21.885 / 14.004. LateField's ReadBack was 4.251 / 3.119 ms and its
+PublishAnswers 4.818 / 3.682 ms (rest 0.563 / 0.562). The trace step allocates 7,328 / 120 bytes. The cuts: the
+read-back inverts the first-order channels only through the directional window and the higher channels only from
+the late window, taking the skipped covariance from the spectra; the directional build reuses the energy it summed
+for the cut and transforms through `Fft`'s reference loads and stores with the same butterfly arithmetic; the
+tail's all-zero leading partitions are cleared rather than transformed; SmoothTail keeps its smoothed bands, fade,
+direction and segment tables and shapes with the same vector arithmetic, and `EarlyCopies`, `LastCopies` and
+`FillLateShares` reuse kept buffers. `ReverbBuildHashTests` hashes are unchanged, the three replays pass unchanged,
+and no stream or render was regenerated.
 ## The library and Sean
 
 The pool, the significance and the bake's reader and writer belong in the library: the pools they replace are in
