@@ -56,6 +56,8 @@ internal sealed class LateField : IDisposable
     // two steps are the simulator's run and the read-back, so the read-back (most of the thread's time) stays off the
     // floor workers and off the placement pass. Not pooled (tests, labs that never started a pool): the thread as before.
     private readonly bool _pooled = OpenFPS.Native.Platform.WorkPool.IsStarted;
+    /// <summary>Lab only: no thread or timer; the lab calls <see cref="TraceInLab"/> itself.</summary>
+    public bool LabManual;
     private System.Threading.Timer? _timer;
     private readonly object _schedLock = new();
     private bool _jobActive, _wakeNext;
@@ -137,7 +139,7 @@ internal sealed class LateField : IDisposable
             Phonon.iplSimulatorCommit(_simulator);
             _haveScene = true;
         }
-        if (_thread == null)
+        if (_thread == null && !LabManual)
         {
             if (_pooled)
             {

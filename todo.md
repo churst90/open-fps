@@ -40,7 +40,8 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   placement pass, nothing slower; stage 2 is done and measured 2026-12-15 (BAKE_AND_SCHEDULE.md, "Stage 2, done"):
   significance per source, the per-system tracing shares and engines shedding to their tables, on in the game
   since Cody heard it (2026-12-15; /budgets off, and the lab's budgets=on); the busy street took 0.56 of a core less (7.43 to 6.87) with quieter paths, the
-  city login held its steady pass and mixer, and the open over-share floors are logged. Next: stage 3, the bake.
+  city login held its steady pass and mixer, and the open over-share floors are logged. Stage 3 baked the tail
+  (`/bakedtail`, off, unheard); the late field stays live (Cody 2026-12-16: no cheap direction met the bar).
   Decay time and late direction are held to no worse than live against live (Cody, 2026-12-13).
 - Graphics (docs/GRAPHICS.md, Cody 2026-12-07: engine work, near the top, beside the rest): the world drawn in the
   same client by Filament used as a library, a settings checkbox, its own thread, in the window or full screen.

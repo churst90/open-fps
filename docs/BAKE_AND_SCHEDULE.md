@@ -435,7 +435,8 @@ in the tallest tower.
    half an hour on 12 cores, 13 MB as figures with early bins or about 190 MB as the energy field. Cells of 64 m
    keyed by the geometry within 100 m. The same-place blend. The game's 8192 rays.
 2. The late field's ratio per room: 4 m listener grid, 8 m source grid, never a zero blended with a non-zero,
-   direction live; corridors, stairwells and unbaked cells live.
+   direction live; corridors, stairwells and unbaked cells live. Not built: the ratio and direction come from one
+   trace, and no direction short of tracing met the bar (Cody 2026-12-16, "Stage 3, step 2: the late field, measured").
 3. Not built: the routes (live is already cheap), barriers and the direct answer (the bake is right only where live
    is cheap), early reflections (they stay live, paced by significance in stage 2).
 
@@ -514,6 +515,62 @@ tail's all-zero leading partitions are cleared rather than transformed; SmoothTa
 direction and segment tables and shapes with the same vector arithmetic, and `EarlyCopies`, `LastCopies` and
 `FillLateShares` reuse kept buffers. `ReverbBuildHashTests` hashes are unchanged, the three replays pass unchanged,
 and no stream or render was regenerated.
+## Stage 3, step 2: the late field, measured 2026-12-16
+
+On branch `bake-field` from main `67fe258f1`, the Release lab on cores 12-23 with both test locks:
+stage 0's room pairs (seed 1, listeners from the city's halls and small rooms: 201 scored pairs from
+61 listeners; 160 sampled pairs left out when the 4 m listener or 8 m source grid had no standable
+same-place corner), the game's LateField at 4096 rays and 48 bounces, listener grid 4 m, source grid
+8 m, blended bilinearly only among corners of the same place and floor and never mixing a zero ratio
+with a non-zero (`--bake-field mode=direction`).
+
+Two live traces at the same pair agree: ratio 100 % within 1 dB (median 0.12 dB, worst 1.07);
+late direction median 22.65 degrees, p90 48.52, worst 118.88; directivity |I|/E difference median
+0.01, p90 0.04, worst 0.10 (live |I|/E median 0.07, p90 0.13, worst 0.24). The baked ratio
+reproduces stage 0: 78 % within 1 dB, median 0.52 dB, worst 3.30 dB. The blended directivity's
+error against live is 0.02 median, 0.06 p90, 0.14 worst, within the live-live difference for 35 % of
+pairs: about twice the live-live spread.
+
+Direction choices, against the first live trace:
+
+- (a) the baked direction and directivity blended from the grid: 45.1 degrees median, 81.9 p90, 132.4
+  worst; within the live-live spread on 21 % of pairs (159 wrong). The wrong pairs' baked directivity
+  has median 0.09, p90 0.12, worst 0.22 (live 0.08, 0.13, 0.24). Costs no trace; the blend is under
+  0.01 us a pair. Energy-weighted, ratio-weighted and ratio*directivity-weighted blends and the
+  nearest corner alone leave 42.8 to 52.9 degrees median and 17 to 21 % within.
+- (b) a direction that costs no trace: the straight line to the source, weighted by the baked
+  directivity: 112.8 degrees median, 149.2 p90, within the live-live spread on 4 %; the wrong pairs'
+  directivity median 0.09, p90 0.12, worst 0.22. The opposite (arrival) direction is 67.2 degrees
+  median, 8 % within. The opening graph's route query refuses a same-place pair in 1.83 us median
+  (stage 0's 28 us is across places); inside a room it has no route to give a direction.
+- (c) live only where the baked directivity is high enough that direction is heard: at a threshold of
+  0.075 on the baked directivity, 73 % of pairs are traced live and no untraced pair has live
+  |I|/E at or above 0.15; at 0.08, 59 % are traced and a pair with live |I|/E 0.18 is left untraced
+  with its direction 129 degrees off. A threshold on the largest grid-corner directivity is no
+  better: 0.10 traces 89 % and misses nothing at live |I|/E at least 0.15, while 0.12 traces 63 % and
+  leaves a live |I|/E 0.18 pair 129 degrees off. To keep every pair with live |I|/E at least 0.15
+  exact takes tracing 73 to 89 % of pairs live, saving at most 27 % of a single source's traces (a
+  Release trace measured 26 ms for one source and the reference, 61 ms for four, 73 ms for eight,
+  129 ms for sixteen; two traces a pair split over sources 27.7 ms median). In a room with several
+  wanted sources the trace runs unless every one is under the threshold, so the saving falls to
+  almost nothing. At the 3 % of pairs a high threshold would trace, untraced pairs with live
+  |I|/E 0.20 are left 129 degrees off, heard beyond the bar.
+- (d) other directions: the listener's own late direction from its existing tail trace, 51.5 degrees
+  median and 17 % within; early reflections (363 us a pair), 99.6 and 80.4 degrees median; a 4 m
+  source grid and a 2 m listener grid in separate 60-pair runs, 48.1 and 43.9 degrees median.
+
+No choice meets the bar (ratio as stage 0 holds; direction and directivity no worse than two live
+traces at the same point) and still saves time: the best zero-trace direction is twice the
+live-live spread, the directional energy vector error is 0.05 median against live-live 0.04 (p90
+0.13 against 0.07), and choice (c) reaches the bar only by tracing 73 to 89 % of pairs live, which
+in a room with several wanted sources rarely skips the trace. Lowering the threshold to trace 3 % of
+pairs leaves heard pairs wrong by more than 100 degrees. The task stops here and asks Cody rather
+than building the bake.
+
+Cody chose on 2026-12-16 to keep the late field live and close this step: the whole trace costs at most about a third
+of a core, only indoors with several sources in the room, and every cheap direction is heard wrong somewhere. The
+`--bake-field mode=direction` lab command stays as the instrument behind these numbers; nothing in the game changed.
+
 ## The library and Sean
 
 The pool, the significance and the bake's reader and writer belong in the library: the pools they replace are in
