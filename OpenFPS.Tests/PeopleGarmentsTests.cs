@@ -3,6 +3,7 @@ using System.Text;
 using OpenFPS.Client.Core;
 using OpenFPS.Geometry;
 using OpenFPS.Graphics;
+using OpenFPS.Physics;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -547,7 +548,7 @@ public class PeopleGarmentsTests(ITestOutputHelper output)
 
         public GarmentProbe(Garments.Garment g, Vector3[] standing, int lod)
         {
-            _fitted = g.Fit(standing);
+            _fitted = g.Fit(standing, lod);
             _tris = lod == 0 ? g.Triangles : g.Lod1Triangles;
             _seen = new int[_tris.Length / 3];
             float hem = float.MaxValue;
@@ -1049,5 +1050,301 @@ public class PeopleGarmentsTests(ITestOutputHelper output)
             }
             output.WriteLine($"{name} of 3000 ids: coat {coat}, skirt {skirt}, hood {hood}, skirt+hood {both}");
         }
+    }
+
+    private static Vector3 PosedPosition(Vector3 p, int[] bi, float[] bw, int i, IReadOnlyList<int> bonePart, Matrix4x4[] parts)
+    {
+        Vector3 sum = default;
+        for (int k = 0; k < 4; k++)
+        {
+            float w = bw[i * 4 + k];
+            if (w == 0f) continue;
+            sum += Vector3.Transform(p, parts[bonePart[bi[i * 4 + k]]]) * w;
+        }
+        return sum;
+    }
+
+    private static Vector3 PosedNormal(Vector3 n, int[] bi, float[] bw, int i, IReadOnlyList<int> bonePart, Matrix4x4[] parts)
+    {
+        Vector3 sum = default;
+        for (int k = 0; k < 4; k++)
+        {
+            float w = bw[i * 4 + k];
+            if (w == 0f) continue;
+            sum += Vector3.TransformNormal(n, parts[bonePart[bi[i * 4 + k]]]) * w;
+        }
+        return sum.LengthSquared() > 0f ? Vector3.Normalize(sum) : Vector3.UnitY;
+    }
+
+    private static Matrix4x4[] PoseMatrices(Population.Person person, Vector3[] joints, float phase)
+    {
+        var parts = new Matrix4x4[BodyPlan.Count];
+        var pose = phase <= 0f ? BodyPose.Standing()
+            : BodyPose.Walking(phase, Gait.StepLength(1.4f, Gait.LegOf(person.Metres)), HumanWalk.LawHeight(joints));
+        HumanWalk.Parts(pose, joints, parts);
+        return parts;
+    }
+
+    [Fact]
+    public void Fitted_cloth_folds_stay_small_on_stills_and_extreme_bodies()
+    {
+        var bodies = RuleBodies();
+        foreach (var (bodyName, person) in bodies)
+        {
+            var (_, human) = Human.Fit(person);
+            var standing = human.Standing();
+            foreach (var kind in new[] { Garments.Kind.Coat, Garments.Kind.Skirt })
+            {
+                var g = Garments.All.Value.Single(x => x.Kind == kind);
+                var fitted = g.Fit(standing);
+                float area = 0f, maxArea = 0f, maxStretch = 0f;
+                int folds = 0;
+                var tris = g.Triangles;
+                for (int t = 0; t < tris.Length; t += 3)
+                {
+                    int a = tris[t], b = tris[t + 1], c = tris[t + 2];
+                    Vector3 fa = fitted[a], fb = fitted[b], fc = fitted[c];
+                    Vector3 raw = Vector3.Cross(fb - fa, fc - fa);
+                    Vector3 src = Vector3.Cross(g.Vertices[b] - g.Vertices[a], g.Vertices[c] - g.Vertices[a]);
+                    if (raw.LengthSquared() < 1e-18f || src.LengthSquared() < 1e-18f) continue;
+                    float triArea = 0.5f * raw.Length();
+                    maxArea = MathF.Max(maxArea, triArea);
+                    float eF = MathF.Max(Vector3.Distance(fa, fb), MathF.Max(Vector3.Distance(fb, fc), Vector3.Distance(fc, fa)));
+                    float eS = MathF.Max(Vector3.Distance(g.Vertices[a], g.Vertices[b]),
+                        MathF.Max(Vector3.Distance(g.Vertices[b], g.Vertices[c]), Vector3.Distance(g.Vertices[c], g.Vertices[a])));
+                    if (eS > 1e-5f) maxStretch = MathF.Max(maxStretch, eF / eS);
+                    if (Vector3.Dot(raw, src) < 0f) { folds++; area += triArea; }
+                }
+                float areaCm2 = area * 1e4f, maxAreaCm2 = maxArea * 1e4f;
+                output.WriteLine($"folds {bodyName} {kind}: {folds} tris, {areaCm2:F1} cm2, max tri {maxAreaCm2:F1} cm2, max stretch {maxStretch:F2}");
+                if (kind == Garments.Kind.Coat)
+                {
+                    Assert.True(areaCm2 <= 250f, $"{bodyName} coat folded area {areaCm2:F1} cm2");
+                    Assert.True(maxAreaCm2 <= 35f, $"{bodyName} coat folded triangle {maxAreaCm2:F1} cm2");
+                    Assert.True(maxStretch <= 14f, $"{bodyName} coat stretch {maxStretch:F2}");
+                }
+                else
+                {
+                    Assert.True(areaCm2 <= 10f, $"{bodyName} skirt folded area {areaCm2:F1} cm2");
+                    Assert.True(maxAreaCm2 <= 15f, $"{bodyName} skirt folded triangle {maxAreaCm2:F1} cm2");
+                    Assert.True(maxStretch <= 6f, $"{bodyName} skirt stretch {maxStretch:F2}");
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void Folded_cloth_keeps_smooth_shading_instead_of_a_flat_face_normal()
+    {
+        foreach (var (bodyName, person) in RuleBodies())
+        {
+            var (_, human) = Human.Fit(person);
+            var standing = human.Standing();
+            foreach (var g in Garments.All.Value.Where(x => x.Kind != Garments.Kind.Hood))
+                for (int lod = 0; lod < 2; lod++)
+                {
+                    var tris = lod == 0 ? g.Triangles : g.Lod1Triangles;
+                    var fitted = g.Fit(standing, lod);
+                    var smooth = Garments.Garment.Normals(fitted, g.Vertices, tris);
+                    var (_, meshNormals, _, _, _) = g.Mesh(standing, lod);
+                    for (int t = 0; t < tris.Length; t += 3)
+                    {
+                        Vector3 raw = Vector3.Cross(fitted[tris[t + 1]] - fitted[tris[t]], fitted[tris[t + 2]] - fitted[tris[t]]);
+                        if (raw.LengthSquared() < 1e-18f) continue;
+                        Vector3 sa = smooth[tris[t]], sb = smooth[tris[t + 1]], sc = smooth[tris[t + 2]];
+                        float spreadS = MathF.Max(Vector3.Distance(sa, sb), MathF.Max(Vector3.Distance(sb, sc), Vector3.Distance(sc, sa)));
+                        if (spreadS <= 0.02f) continue;
+                        Vector3 ma = meshNormals[t], mb = meshNormals[t + 1], mc = meshNormals[t + 2];
+                        float spreadM = MathF.Max(Vector3.Distance(ma, mb), MathF.Max(Vector3.Distance(mb, mc), Vector3.Distance(mc, ma)));
+                        Assert.True(spreadM > 1e-5f, $"{g.Name} {bodyName} lod{lod}: triangle {t / 3} smooth spread {spreadS:F3} flattened");
+                    }
+                }
+        }
+    }
+
+    [Fact]
+    public void Posed_garments_keep_the_body_cloth_under_them_outside()
+    {
+        var (_, coatOutfit, _, _) = StillOutfits();
+        var (_, _, _, skirtOutfit) = StillOutfits();
+        var stills = new[]
+        {
+            ("coat still", Population.Of(Find(o => o.WantsCoat, Winter).Id), coatOutfit),
+            ("skirt still", Population.Of(Find(o => o.WantsSkirt && !o.RainLayer, Summer).Id), skirtOutfit),
+            ("thinnest", Extreme(p => p.BodyMassIndex, false), coatOutfit),
+            ("heaviest", Extreme(p => p.BodyMassIndex, true), coatOutfit),
+            ("thinnest skirt", Extreme(p => p.BodyMassIndex, false), skirtOutfit),
+            ("heaviest skirt", Extreme(p => p.BodyMassIndex, true), skirtOutfit),
+        };
+        var phases = new[] { 0f, 0.125f, 0.375f, 0.625f, 0.875f };
+        foreach (var (name, person, outfit) in stills)
+        {
+            var (_, human) = Human.Fit(person);
+            var joints = human.PartJoints();
+            for (int lod = 0; lod < 2; lod++)
+            {
+                var ready = Dress(person, outfit, lod, out _, out _, out _, out _);
+                var garment = ready.Parts.Single(p => p.HasUv);
+                int[] gidx = garment.Indices;
+                var gpos = garment.Positions; var gnor = garment.Normals;
+                var clothParts = ready.Parts.Where(p => !p.HasUv && (p.Surface == (int)Human.Surface.Top || p.Surface == (int)Human.Surface.Bottoms)).ToList();
+                // Filter by the bind ray passing through an interior triangle point, away from collar and hem edges.
+                var parts0 = PoseMatrices(person, joints, 0f);
+                var gp0 = new Vector3[gpos.Length]; var gn0 = new Vector3[gnor.Length];
+                for (int i = 0; i < gp0.Length; i++)
+                {
+                    gp0[i] = PosedPosition(gpos[i], garment.BoneIndices, garment.BoneWeights, i, ready.BonePart, parts0);
+                    gn0[i] = PosedNormal(gnor[i], garment.BoneIndices, garment.BoneWeights, i, ready.BonePart, parts0);
+                }
+                var ggrid = new PoseRayGrid(gp0, gidx);
+                var edgeCount = new Dictionary<(int, int), int>();
+                for (int t = 0; t < gidx.Length; t += 3)
+                {
+                    int a = gidx[t], b = gidx[t + 1], c = gidx[t + 2];
+                    foreach (var (u, v) in new[] { (a, b), (b, c), (c, a) })
+                    {
+                        var e = u < v ? (u, v) : (v, u);
+                        edgeCount[e] = edgeCount.GetValueOrDefault(e) + 1;
+                    }
+                }
+                var rim = new List<int>();
+                foreach (var (e, count) in edgeCount) if (count == 1) { rim.Add(e.Item1); rim.Add(e.Item2); }
+                var samples = new List<(int Part, int V, int A, int B, int C, float U, float Vv, float W)>();
+                for (int ci = 0; ci < clothParts.Count; ci++)
+                {
+                    var part = clothParts[ci];
+                    for (int i = 0; i < part.Positions.Length; i++)
+                    {
+                        Vector3 n = part.Normals[i];
+                        if (n.LengthSquared() < 1e-8f) continue;
+                        n = Vector3.Normalize(n);
+                        var p0 = part.Positions[i];
+                        var hits = ggrid.RaySpan(p0 + n * 1e-3f, n, 0.05f);
+                        if (hits.Count == 0) continue;
+                        hits.Sort((x, y) => x.T.CompareTo(y.T));
+                        int tri = hits[0].Tri;
+                        int ia = gidx[tri * 3], ib = gidx[tri * 3 + 1], ic = gidx[tri * 3 + 2];
+                        Vector3 at = p0 + n * (1e-3f + hits[0].T);
+                        Bary(at, gp0[ia], gp0[ib], gp0[ic], out float u, out float v, out float w);
+                        if (MathF.Min(u, MathF.Min(v, w)) < 0.08f) continue;
+                        Vector3 hitPoint = gp0[ia] * u + gp0[ib] * v + gp0[ic] * w;
+                        bool nearRim = false;
+                        foreach (int rv in rim)
+                            if (Vector3.DistanceSquared(hitPoint, gp0[rv]) < 0.06f * 0.06f) { nearRim = true; break; }
+                        if (nearRim) continue;
+                        samples.Add((ci, i, ia, ib, ic, u, v, w));
+                    }
+                }
+                foreach (float phase in phases)
+                {
+                    var parts = PoseMatrices(person, joints, phase);
+                    var posedG = new Dictionary<int, Vector3>();
+                    Vector3 PosedG(int i)
+                    {
+                        if (!posedG.TryGetValue(i, out var q))
+                            posedG[i] = q = PosedPosition(gpos[i], garment.BoneIndices, garment.BoneWeights, i, ready.BonePart, parts);
+                        return q;
+                    }
+                    foreach (var s in samples)
+                    {
+                        var part = clothParts[s.Part];
+                        Vector3 p = PosedPosition(part.Positions[s.V], part.BoneIndices, part.BoneWeights, s.V, ready.BonePart, parts);
+                        Vector3 n = PosedNormal(part.Normals[s.V], part.BoneIndices, part.BoneWeights, s.V, ready.BonePart, parts);
+                        Vector3 q = PosedG(s.A) * s.U + PosedG(s.B) * s.Vv + PosedG(s.C) * s.W;
+                        float gap = Vector3.Dot(q - p, n);
+                        Assert.True(gap >= -0.0015f,
+                            $"{name} {outfit.Top}/{outfit.Bottoms} LOD {lod} phase {phase:F3}: body cloth part{s.Part} v{s.V} at ({p.X:F3},{p.Y:F3},{p.Z:F3}) is {-gap * 1000f:F1} mm outside garment");
+                    }
+                }
+            }
+        }
+    }
+
+
+    private sealed class PoseRayGrid
+    {
+        private const float Cell = 0.05f;
+        private readonly Vector3[] _p;
+        private readonly int[] _idx;
+        private readonly Dictionary<(int, int, int), List<int>> _grid = new();
+        private int[] _seen = new int[0];
+        private int _stamp;
+
+        public PoseRayGrid(Vector3[] p, int[] idx)
+        {
+            _p = p; _idx = idx;
+            for (int t = 0; t < idx.Length / 3; t++)
+            {
+                Vector3 a = p[idx[t * 3]], b = p[idx[t * 3 + 1]], c = p[idx[t * 3 + 2]];
+                Vector3 lo = Vector3.Min(a, Vector3.Min(b, c)), hi = Vector3.Max(a, Vector3.Max(b, c));
+                int x0 = (int)MathF.Floor(lo.X / Cell), x1 = (int)MathF.Floor(hi.X / Cell);
+                int y0 = (int)MathF.Floor(lo.Y / Cell), y1 = (int)MathF.Floor(hi.Y / Cell);
+                int z0 = (int)MathF.Floor(lo.Z / Cell), z1 = (int)MathF.Floor(hi.Z / Cell);
+                for (int x = x0; x <= x1; x++)
+                    for (int y = y0; y <= y1; y++)
+                        for (int z = z0; z <= z1; z++)
+                        {
+                            var key = (x, y, z);
+                            if (!_grid.TryGetValue(key, out var list)) _grid[key] = list = new List<int>();
+                            list.Add(t);
+                        }
+            }
+        }
+
+        public List<(float T, int Tri)> RaySpan(Vector3 origin, Vector3 dir, float maxDist)
+        {
+            if (_seen.Length != _idx.Length / 3) _seen = new int[_idx.Length / 3];
+            _stamp++;
+            int stamp = _stamp;
+            var hits = new List<(float T, int Tri)>();
+            int x = (int)MathF.Floor(origin.X / Cell), y = (int)MathF.Floor(origin.Y / Cell), z = (int)MathF.Floor(origin.Z / Cell);
+            int sx = dir.X > 0f ? 1 : dir.X < 0f ? -1 : 0;
+            int sy = dir.Y > 0f ? 1 : dir.Y < 0f ? -1 : 0;
+            int sz = dir.Z > 0f ? 1 : dir.Z < 0f ? -1 : 0;
+            float dx = sx != 0 ? MathF.Abs(Cell / dir.X) : float.PositiveInfinity;
+            float dy = sy != 0 ? MathF.Abs(Cell / dir.Y) : float.PositiveInfinity;
+            float dz = sz != 0 ? MathF.Abs(Cell / dir.Z) : float.PositiveInfinity;
+            float nx = sx > 0 ? ((x + 1) * Cell - origin.X) / dir.X : sx < 0 ? (x * Cell - origin.X) / dir.X : float.PositiveInfinity;
+            float ny = sy > 0 ? ((y + 1) * Cell - origin.Y) / dir.Y : sy < 0 ? (y * Cell - origin.Y) / dir.Y : float.PositiveInfinity;
+            float nz = sz > 0 ? ((z + 1) * Cell - origin.Z) / dir.Z : sz < 0 ? (z * Cell - origin.Z) / dir.Z : float.PositiveInfinity;
+            float t = 0f;
+            while (t <= maxDist)
+            {
+                if (_grid.TryGetValue((x, y, z), out var list))
+                    foreach (int ti in list)
+                    {
+                        if (_seen[ti] == stamp) continue;
+                        _seen[ti] = stamp;
+                        Vector3 a = _p[_idx[ti * 3]], b = _p[_idx[ti * 3 + 1]], c = _p[_idx[ti * 3 + 2]];
+                        Vector3 e1 = b - a, e2 = c - a, h = Vector3.Cross(dir, e2);
+                        float det = Vector3.Dot(e1, h);
+                        if (MathF.Abs(det) < 1e-12f) continue;
+                        float f = 1f / det;
+                        Vector3 s = origin - a;
+                        float u = f * Vector3.Dot(s, h);
+                        if (u < -1e-6f || u > 1f + 1e-6f) continue;
+                        Vector3 q = Vector3.Cross(s, e1);
+                        float v = f * Vector3.Dot(dir, q);
+                        if (v < -1e-6f || u + v > 1f + 1e-6f) continue;
+                        float hit = f * Vector3.Dot(e2, q);
+                        if (hit >= 0f && hit <= maxDist) hits.Add((hit, ti));
+                    }
+                if (nx < ny && nx < nz) { t = nx; nx += dx; x += sx; }
+                else if (ny < nz) { t = ny; ny += dy; y += sy; }
+                else { t = nz; nz += dz; z += sz; }
+                if (float.IsPositiveInfinity(t)) break;
+            }
+            return hits;
+        }
+    }
+    private static void Bary(Vector3 p, Vector3 a, Vector3 b, Vector3 c, out float u, out float v, out float w)
+    {
+        Vector3 v0 = b - a, v1 = c - a, v2 = p - a;
+        float d00 = Vector3.Dot(v0, v0), d01 = Vector3.Dot(v0, v1), d11 = Vector3.Dot(v1, v1);
+        float d20 = Vector3.Dot(v2, v0), d21 = Vector3.Dot(v2, v1);
+        float den = d00 * d11 - d01 * d01;
+        v = den != 0f ? (d11 * d20 - d01 * d21) / den : 0f;
+        w = den != 0f ? (d00 * d21 - d01 * d20) / den : 0f;
+        u = 1f - v - w;
     }
 }

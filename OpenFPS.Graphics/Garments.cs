@@ -41,54 +41,200 @@ public static class Garments
 
         public Human.Surface Surface => Kind == Kind.Skirt ? Human.Surface.Bottoms : Human.Surface.Top;
 
-        /// <summary>The garment's vertices in the body's own fitted, stood position, metres.</summary>
-        public Vector3[] Fit(Vector3[] basePositions)
+        private Lazy<(int[] Body, float[] Weight)[]>? _grip;
+
+        // The garment's rest vertices live on the author default body (the young caucasian body the items were exported
+        // on); sparse smooth weights over its surface anchors move the authored cloth with the body's shape and stance.
+        // The .mhclo extrapolation multiplies target differences by up to 17 and tore the robe into folds elsewhere.
+        private (int[] Body, float[] Weight)[] Grip => (_grip ??= new Lazy<(int[] Body, float[] Weight)[]>(() =>
         {
-            var scale = new Vector3(
-                ScaleRef[0] > 0f ? MathF.Abs(basePositions[ScaleA[0]].X - basePositions[ScaleB[0]].X) / ScaleRef[0] : 1f,
-                ScaleRef[1] > 0f ? MathF.Abs(basePositions[ScaleA[1]].Y - basePositions[ScaleB[1]].Y) / ScaleRef[1] : 1f,
-                ScaleRef[2] > 0f ? MathF.Abs(basePositions[ScaleA[2]].Z - basePositions[ScaleB[2]].Z) / ScaleRef[2] : 1f);
-            var fitted = new Vector3[Vertices.Length];
-            for (int v = 0; v < fitted.Length; v++)
+            var bf = Field(Kind);
+            var grip = new (int[], float[])[Vertices.Length];
+            for (int v = 0; v < Vertices.Length; v++)
             {
-                int b = v * 3;
-                Vector3 p = basePositions[Bound[b]] * Weights[b]
-                          + basePositions[Bound[b + 1]] * Weights[b + 1]
-                          + basePositions[Bound[b + 2]] * Weights[b + 2];
-                fitted[v] = p + Offsets[v] * scale;
+                Vector3 x = Vertices[v];
+                float d0 = float.MaxValue;
+                for (int a = 0; a < bf.Anchors.Length; a++)
+                {
+                    float d = Vector3.Distance(x, bf.APos[a]);
+                    if (d < d0) d0 = d;
+                }
+                float sigma = 0.025f + 0.10f * d0;
+                float cut = 2.2f * sigma;
+                var ids = new List<int>();
+                var ws = new List<float>();
+                float total = 0f;
+                for (int a = 0; a < bf.Anchors.Length; a++)
+                {
+                    float delta = Vector3.Distance(x, bf.APos[a]) - d0;
+                    if (delta > cut) continue;
+                    float w = MathF.Exp(-0.5f * delta * delta / (sigma * sigma));
+                    if (w < 1e-4f) continue;
+                    ids.Add(bf.Anchors[a]); ws.Add(w); total += w;
+                }
+                var ia = ids.ToArray();
+                var wa = ws.ToArray();
+                for (int k = 0; k < wa.Length; k++) wa[k] /= total;
+                grip[v] = (ia, wa);
+            }
+            return grip;
+        }, LazyThreadSafetyMode.ExecutionAndPublication)).Value;
+
+        private readonly record struct Seat(int A, int B, int C, float U, float V, float W, float Clear, float Dist);
+        private Lazy<Seat[]>? _seats;
+
+        // Each rest vertex's nearest point on the author body triangle under it, with the point's barycentric weights
+        // and authored clearance: near-fit cloth follows that triangle's own displacement to the target body, while far
+        // cloth follows the smoother anchor field. On the author body both displacements are zero and the fit is exact.
+        private Seat[] Seats => (_seats ??= new Lazy<Seat[]>(() =>
+        {
+            var bf = Field(Kind);
+            var seats = new Seat[Vertices.Length];
+            for (int v = 0; v < Vertices.Length; v++)
+            {
+                Vector3 x = Vertices[v];
+                float d0 = float.MaxValue;
+                for (int a = 0; a < bf.Anchors.Length; a++) d0 = MathF.Min(d0, Vector3.Distance(x, bf.APos[a]));
+                var (ta, tb, tc, u, w1, w2, q, n) = bf.Closest(x, d0 + 0.10f);
+                seats[v] = new Seat(ta, tb, tc, u, w1, w2, Vector3.Dot(x - q, n), Vector3.Distance(x, q));
+            }
+            return seats;
+        }, LazyThreadSafetyMode.ExecutionAndPublication)).Value;
+
+        /// <summary>The garment's vertices in the body's own fitted, stood position, metres: the authored rest cloth moved
+        /// by the smooth displacement of the body surface under it, then, on a body unlike the author's, kept at least
+        /// the clearance cap outside the target body triangle nearest each near-body vertex. The coat also widens a
+        /// little (2 percent at LOD 0, 17 percent at the quarter mesh) so reduced triangles and walking keep the body
+        /// under it, without the .mhclo extrapolation's amplification or folds.</summary>
+        public Vector3[] Fit(Vector3[] basePositions) => Fit(basePositions, 0.0072f, false);
+
+        /// <summary>The fitted vertices for a LOD: the quarter mesh keeps the clearance cap and is widened 17 percent
+        /// about the body's vertical axis, and the coat is widened 2 percent at LOD 0, so coarse triangles and the
+        /// body's own movement do not open the cloth over the skin.</summary>
+        public Vector3[] Fit(Vector3[] basePositions, int lod) => Fit(basePositions, 0.0072f, lod != 0);
+
+        private Vector3[] Fit(Vector3[] basePositions, float clearanceCap, bool coarse)
+        {
+            var bf = Field(Kind);
+            var grip = Grip;
+            var seats = Seats;
+            var moved = new Vector3[bf.A.Length];
+            bool changed = false;
+            foreach (int v in Human.Data.Value.Drawn)
+            {
+                moved[v] = basePositions[v] - bf.A[v];
+                if (moved[v].LengthSquared() > 1e-10f) changed = true;
+            }
+            var fitted = new Vector3[Vertices.Length];
+            for (int vi = 0; vi < fitted.Length; vi++)
+            {
+                var (ids, ws) = grip[vi];
+                Vector3 d = default;
+                for (int g = 0; g < ids.Length; g++) d += moved[ids[g]] * ws[g];
+                fitted[vi] = Vertices[vi] + d;
+            }
+            if (!changed) return fitted;
+            const float Cell = 0.05f;
+            int nt = bf.Tri.Length / 3;
+            var grid = new Dictionary<(int, int, int), List<int>>();
+            for (int t = 0; t < nt; t++)
+            {
+                Vector3 cen = (basePositions[bf.Tri[t * 3]] + basePositions[bf.Tri[t * 3 + 1]] + basePositions[bf.Tri[t * 3 + 2]]) / 3f;
+                var key = ((int)MathF.Floor(cen.X / Cell), (int)MathF.Floor(cen.Y / Cell), (int)MathF.Floor(cen.Z / Cell));
+                if (!grid.TryGetValue(key, out var list)) grid[key] = list = new List<int>();
+                list.Add(t);
+            }
+            for (int vi = 0; vi < fitted.Length; vi++)
+            {
+                if (seats[vi].Dist > 0.15f) continue;
+                Vector3 p = fitted[vi];
+                int cx = (int)MathF.Floor(p.X / Cell), cy = (int)MathF.Floor(p.Y / Cell), cz = (int)MathF.Floor(p.Z / Cell);
+                float best = float.MaxValue;
+                Vector3 bestQ = p, bestN = default;
+                const int Rad = 2;
+                for (int dx = -Rad; dx <= Rad; dx++)
+                for (int dy = -Rad; dy <= Rad; dy++)
+                for (int dz = -Rad; dz <= Rad; dz++)
+                {
+                    if (!grid.TryGetValue((cx + dx, cy + dy, cz + dz), out var list)) continue;
+                    foreach (int t in list)
+                    {
+                        int a = bf.Tri[t * 3], b = bf.Tri[t * 3 + 1], c = bf.Tri[t * 3 + 2];
+                        Vector3 pa = basePositions[a], pb = basePositions[b], pc = basePositions[c];
+                        var (q, _, _, _) = ClosestBary(p, pa, pb, pc);
+                        float dist = Vector3.DistanceSquared(p, q);
+                        if (dist >= best) continue;
+                        Vector3 n = Vector3.Cross(pb - pa, pc - pa);
+                        if (n.LengthSquared() < 1e-18f) continue;
+                        best = dist; bestQ = q; bestN = Vector3.Normalize(n) * bf.Outward;
+                    }
+                }
+                if (best == float.MaxValue) continue;
+                float signed = Vector3.Dot(p - bestQ, bestN);
+                float push = MathF.Min(clearanceCap - signed, clearanceCap);
+                if (push > 0f) p += bestN * push;
+                if (coarse) { p.X *= 1.17f; p.Z *= 1.17f; }
+                else if (Kind == Kind.Coat) { p.X *= 1.02f; p.Z *= 1.02f; }
+                fitted[vi] = p;
             }
             return fitted;
         }
 
-        /// <summary>The garment's own four bones and weights at each vertex: the mhclo barycentric weights over its three
-        /// bound body vertices' own skinning, kept to the four heaviest positive shares and renormalised like the body's.
-        /// Negative binding weights extrapolate the item past the base triangles; a negative skin weight would make the
-        /// fourth weight negative, which Filament reads as more than four bones.</summary>
+        private static (Vector3 Q, float U, float V, float W) ClosestBary(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
+        {
+            Vector3 ab = b - a, ac = c - a, ap = p - a;
+            float d1 = Vector3.Dot(ab, ap), d2 = Vector3.Dot(ac, ap);
+            if (d1 <= 0f && d2 <= 0f) return (a, 1f, 0f, 0f);
+            Vector3 bp = p - b;
+            float d3 = Vector3.Dot(ab, bp), d4 = Vector3.Dot(ac, bp);
+            if (d3 >= 0f && d4 <= d3) return (b, 0f, 1f, 0f);
+            float vc = d1 * d4 - d3 * d2;
+            if (vc <= 0f && d1 >= 0f && d3 <= 0f)
+            {
+                float t = d1 / (d1 - d3);
+                return (a + ab * t, 1f - t, t, 0f);
+            }
+            Vector3 cp = p - c;
+            float d5 = Vector3.Dot(ab, cp), d6 = Vector3.Dot(ac, cp);
+            if (d6 >= 0f && d5 <= d6) return (c, 0f, 0f, 1f);
+            float vb = d5 * d2 - d1 * d6;
+            if (vb <= 0f && d2 >= 0f && d6 <= 0f)
+            {
+                float t = d2 / (d2 - d6);
+                return (a + ac * t, 1f - t, 0f, t);
+            }
+            float va = d3 * d6 - d5 * d4;
+            if (va <= 0f && d4 - d3 >= 0f && d5 - d6 >= 0f)
+            {
+                float t = (d4 - d3) / ((d4 - d3) + (d5 - d6));
+                return (b + (c - b) * t, 0f, 1f - t, t);
+            }
+            float denom = 1f / (va + vb + vc);
+            float v = vb * denom, w = vc * denom;
+            return (a + ab * v + ac * w, 1f - v - w, v, w);
+        }
+
+        /// <summary>The garment's own four bones and weights at each vertex: the body weights under the fitted surface,
+        /// blended over the same nearby anchors, so cloth and body bend together in every pose. Nonnegative, sum one,
+        /// four heaviest kept as Filament expects.</summary>
         public (int[] BoneIndices, float[] BoneWeights) SkinWeights
         {
             get
             {
                 _skin ??= new(() =>
                 {
-                    var baseWeights = Human.Data.Value.VertexWeights;
+                    var d = Human.Data.Value;
+                    var seats = Seats;
                     var bones = new int[Vertices.Length * 4];
                     var weights = new float[Vertices.Length * 4];
                     var sum = new Dictionary<int, float>();
                     for (int v = 0; v < Vertices.Length; v++)
                     {
                         sum.Clear();
-                        int b = v * 3;
-                        for (int k = 0; k < 3; k++)
-                        {
-                            float w = Weights[b + k];
-                            if (w == 0f) continue;
-                            var bw = baseWeights[Bound[b + k]];
-                            for (int j = 0; j < bw.Length; j++)
-                            {
-                                int bone = bw[j].Bone;
-                                sum[bone] = sum.GetValueOrDefault(bone) + bw[j].Weight * w;
-                            }
-                        }
+                        var s = seats[v];
+                        foreach (var (ids, share) in new[] { (s.A, s.U), (s.B, s.V), (s.C, s.W) })
+                            foreach (var (bone, weight) in d.VertexWeights[ids])
+                                sum[bone] = sum.GetValueOrDefault(bone) + weight * share;
                         var top = sum.Where(x => x.Value > 0f).OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(4).ToArray();
                         float total = top.Sum(x => x.Value);
                         for (int k = 0; k < 4; k++)
@@ -103,6 +249,105 @@ public static class Garments
             }
         }
 
+        private sealed class BodyField
+        {
+            public required Vector3[] A;
+            public required int[] Anchors;
+            public required Vector3[] APos;
+            public required int[] Tri;
+            public required Dictionary<(int, int, int), List<int>> TriGrid;
+            public required float Outward;
+            public const float Cell = 0.06f;
+
+            public float Nearest(Vector3 x)
+            {
+                float best = float.MaxValue;
+                for (int a = 0; a < Anchors.Length; a++) best = MathF.Min(best, Vector3.Distance(x, APos[a]));
+                return best;
+            }
+
+            public (int A, int B, int C, float U, float V, float W, Vector3 Q, Vector3 N) Closest(Vector3 x, float reach)
+            {
+                int cx = (int)MathF.Floor(x.X / Cell), cy = (int)MathF.Floor(x.Y / Cell), cz = (int)MathF.Floor(x.Z / Cell);
+                int rad = (int)MathF.Ceiling(reach / Cell) + 1;
+                int ba = 0, bb = 0, bc = 0; float bu = 0f, bv = 0f, bw = 0f; Vector3 bq = x, bn = Vector3.UnitY;
+                float best = float.MaxValue;
+                for (int dx = -rad; dx <= rad; dx++)
+                for (int dy = -rad; dy <= rad; dy++)
+                for (int dz = -rad; dz <= rad; dz++)
+                {
+                    if (!TriGrid.TryGetValue((cx + dx, cy + dy, cz + dz), out var list)) continue;
+                    foreach (int t in list)
+                    {
+                        int a = Tri[t * 3], b = Tri[t * 3 + 1], c = Tri[t * 3 + 2];
+                        Vector3 pa = A[a], pb = A[b], pc = A[c];
+                        var (q, u, v, w) = ClosestBary(x, pa, pb, pc);
+                        float d = Vector3.DistanceSquared(x, q);
+                        if (d >= best) continue;
+                        Vector3 n = Vector3.Cross(pb - pa, pc - pa);
+                        if (n.LengthSquared() < 1e-18f) continue;
+                        best = d; ba = a; bb = b; bc = c; bu = u; bv = v; bw = w; bq = q; bn = Vector3.Normalize(n) * Outward;
+                    }
+                }
+                return (ba, bb, bc, bu, bv, bw, bq, bn);
+            }
+        }
+
+        private static readonly Lazy<BodyField> MaleField = new(() => MakeField(Garments.Kind.Coat), LazyThreadSafetyMode.ExecutionAndPublication);
+        private static readonly Lazy<BodyField> FemaleField = new(() => MakeField(Garments.Kind.Skirt), LazyThreadSafetyMode.ExecutionAndPublication);
+        private static BodyField Field(Kind kind)
+            => (kind == Kind.Skirt ? FemaleField : MaleField).Value;
+
+        private static BodyField MakeField(Kind kind)
+        {
+            var d = Human.Data.Value;
+            var A = (Vector3[])d.Base.Clone();
+            string targetName = kind == Kind.Skirt ? "caucasian-female-young" : "caucasian-male-young";
+            if (d.Targets.TryGetValue(targetName, out var target))
+                for (int i = 0; i < target.Vertices.Length; i++) A[target.Vertices[i]] += target.Offsets[i];
+            var cells = new Dictionary<(int, int, int), int>();
+            var anchors = new List<int>();
+            const float Cell = 0.04f;
+            foreach (int v in d.Drawn)
+            {
+                var p = A[v];
+                var key = ((int)MathF.Floor(p.X / Cell), (int)MathF.Floor(p.Y / Cell), (int)MathF.Floor(p.Z / Cell));
+                if (cells.TryAdd(key, anchors.Count)) anchors.Add(v);
+            }
+            Vector3 centre = default;
+            foreach (int v in d.Drawn) centre += A[v];
+            centre /= d.Drawn.Length;
+            float outSign = 0f;
+            var tri = new List<int>(d.Quads.Length * 6);
+            foreach (var q in d.Quads)
+            {
+                int[] c = { q.A, q.B, q.C, q.D };
+                Vector3 p0 = A[c[0]], p1 = A[c[1]], p2 = A[c[2]], p3 = A[c[3]];
+                Vector3 n = Vector3.Cross(p1 - p0, p2 - p0) + Vector3.Cross(p2 - p0, p3 - p0);
+                outSign += Vector3.Dot(n, (p0 + p1 + p2 + p3) * 0.25f - centre);
+                tri.Add(c[0]); tri.Add(c[1]); tri.Add(c[2]);
+                tri.Add(c[0]); tri.Add(c[2]); tri.Add(c[3]);
+            }
+            float outward = outSign < 0f ? -1f : 1f;
+            var triArr = tri.ToArray();
+            var grid = new Dictionary<(int, int, int), List<int>>();
+            for (int t = 0; t < triArr.Length / 3; t++)
+            {
+                Vector3 cen = (A[triArr[t * 3]] + A[triArr[t * 3 + 1]] + A[triArr[t * 3 + 2]]) / 3f;
+                var key = ((int)MathF.Floor(cen.X / BodyField.Cell), (int)MathF.Floor(cen.Y / BodyField.Cell), (int)MathF.Floor(cen.Z / BodyField.Cell));
+                if (!grid.TryGetValue(key, out var list)) grid[key] = list = new();
+                list.Add(t);
+            }
+            return new BodyField
+            {
+                A = A,
+                Anchors = anchors.ToArray(),
+                APos = anchors.Select(v => A[v]).ToArray(),
+                Tri = triArr,
+                TriGrid = grid,
+                Outward = outward,
+            };
+        }
         /// <summary>
         /// The fitted vertices' normals, from the given triangles, smooth over the whole garment. A fitted triangle's
         /// geometric normal follows the source triangle's side, so a fold in the fitted cloth cannot turn a closed
@@ -131,7 +376,7 @@ public static class Garments
         public (MeshAsset Shape, Vector3[] Normals, int[] BoneIndices, float[] BoneWeights, Vector2[] Uvs) Mesh(
             Vector3[] basePositions, int lod)
         {
-            var fitted = Fit(basePositions);
+            var fitted = Fit(basePositions, lod);
             int[] tris = lod == 0 ? Triangles : Lod1Triangles;
             int[] uvTris = lod == 0 ? UvTriangles : Lod1UvTriangles;
             var normals = Normals(fitted, Vertices, tris);
@@ -158,18 +403,27 @@ public static class Garments
                     cornerWeights[i * 4 + k] = weights[v * 4 + k];
                 }
             }
-            // Folded fitted triangles can have smooth normals past the source side, so single-sided rendering culls
-            // them (the robe's front crease); give those the flat normal on the source side.
+            // A triangle whose smooth normals sum past its source side would be wound back by the renderer and culled
+            // from outside. Bias its three corner normals by the smallest common amount along the source side, so it
+            // keeps its smooth cloth shading instead of being flattened to a dark facet.
             for (int t = 0; t < corners; t += 3)
             {
                 Vector3 raw = Vector3.Cross(positions[t + 1] - positions[t], positions[t + 2] - positions[t]);
                 if (raw.LengthSquared() < 1e-18f) continue;
                 Vector3 source = Vector3.Cross(Vertices[tris[t + 1]] - Vertices[tris[t]], Vertices[tris[t + 2]] - Vertices[tris[t]]);
                 float want = Vector3.Dot(raw, source);
-                float got = Vector3.Dot(raw, cornerNormals[t] + cornerNormals[t + 1] + cornerNormals[t + 2]);
-                if ((want >= 0f) == (got >= 0f)) continue;
-                Vector3 flat = Vector3.Normalize(raw) * (want >= 0f ? 1f : -1f);
-                cornerNormals[t] = flat; cornerNormals[t + 1] = flat; cornerNormals[t + 2] = flat;
+                Vector3 side = Vector3.Normalize(raw) * (want >= 0f ? 1f : -1f);
+                Vector3 bias = side * 0.001f;
+                for (int pass = 0; pass < 24; pass++)
+                {
+                    Vector3 sum = cornerNormals[t] + cornerNormals[t + 1] + cornerNormals[t + 2];
+                    float s = Vector3.Dot(sum, side);
+                    if (s > 1e-3f) break;
+                    bias *= 2f;
+                    cornerNormals[t] = Vector3.Normalize(cornerNormals[t] + bias);
+                    cornerNormals[t + 1] = Vector3.Normalize(cornerNormals[t + 1] + bias);
+                    cornerNormals[t + 2] = Vector3.Normalize(cornerNormals[t + 2] + bias);
+                }
             }
             Array.Fill(surfaces, slot);
             var shape = new MeshAsset(positions, indices, surfaces, closed: false, convex: false);

@@ -339,7 +339,7 @@ public sealed class Crowd
             Vector3 lo = new(1e9f), hi = new(-1e9f);
             foreach (var g in wanted)
             {
-                var fitted = g.Fit(standing);
+                var fitted = g.Fit(standing, lod);
                 int[] gt = lod == 0 ? g.Triangles : g.Lod1Triangles;
                 for (int t = 0; t + 2 < gt.Length; t += 3)
                 {

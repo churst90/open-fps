@@ -3896,3 +3896,31 @@ the right 60 percent of the frame are identical. The garage from far off is stil
 street: a lit open structure is bright against a dark night, but it is no longer clipped. The lamp posts are not
 changed: Metal (iron, roughness 0.5) in LightCards is in the wire hash's source list, and the posts read dark grey in
 the stills. Only the lamp layout changed: wire hash and door fingerprint do not move. The native lib is unchanged.
+
+
+**Garments round 4, posed shapes (2026-12-16).** The close-up stills pose the body with
+`HumanWalk.Parts(BodyPose.Standing(), joints)` and the card skins each garment with the mesh's four-bone indices and
+weights, so a bind-shape check missed the diff. The old `.mhclo` fit extrapolated weights up to 17.35 and extracted
+folds: on the coat still, 282 fitted triangles faced opposite their source (3,511 cm^2, max triangle 80.5 cm^2, max
+edge stretch 32.3), and on the skirt still 73 (26 cm^2, stretch 5.4). The new fit moves each garment vertex by the
+smooth displacement of the author body anchors around it, then on a changed body pushes near-body vertices to at
+least 7.2 mm outside the nearest target-body triangle (measured with the target triangle grid, not the author seat's
+clearance). The author target stays exact (rms 0.00000 m). The coat still now has 91 source-opposed triangles
+(50.5 cm^2, max triangle 15.7 cm^2, stretch 8.64); the skirt still 3 (0.0 cm^2, stretch 1.86). The coat is widened
+2 percent at LOD 0 and 17 percent at the quarter mesh, and the quarter mesh keeps the same clearance, after measured
+walking poses showed the coarse triangles dipping into the chest and sleeves.
+`Crowd.CoverField` now fits with the LOD's own positions and triangles, so the coverage mask matches the drawn LOD.
+`SkinWeights` now takes its weights from the body triangle under each garment vertex (the barycentric reference
+triangle's body vertex weights, top four renormalised), instead of the old .mhclo bound-vertex sum, so garment and
+body move together in the card's standing and walking poses. `cloth.mat` is now `doubleSided` with `culling : none`:
+the GPU cannot rewind indices after skinning, so folded triangles that face away in a pose were culled as holes; a
+double-sided cloth closes those holes in every pose and the fitted fold normals are smoothed rather than flattened
+(the old flat override covered 526 coat still triangles; the new normals keep their corner spread). The posed CPU
+check samples the body's still-drawn cloth parts against the garment triangle they map to in the bind pose, in
+standing plus four walking phases (0.125, 0.375, 0.625, 0.875), for the coat and skirt stills and the heaviest and
+thinnest bodies at LOD 0 and 1, ignoring a 6 cm rim at garment openings; it finds no sampled body vertex more than
+1.5 mm outside its garment. The fit fold test bounds coat folded area at 250 cm^2 (max triangle 35 cm^2, stretch 14)
+and skirt at 10 cm^2 (15 cm^2, stretch 6); the flat-normal test catches the old per-triangle flat override. The
+native library was rebuilt with `tools/build-filament.sh` for the cloth material change; wire hash `8f4beb5db0bc`
+and door fingerprint `90de782fe5a3` are unchanged. `PeopleGarmentsTests` now has 17 tests, all passing (the new three
+are the fold bounds, smooth folded normals and posed body-under-garment test); picture tests skip here with no GPU.
