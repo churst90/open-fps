@@ -427,17 +427,23 @@ public sealed class Scene : IDisposable
     /// <summary>Takes <paramref name="mesh"/> out of the shadow passes: its body's joined shadow casts for it.</summary>
     public void CastsNone(int mesh) => Casts(mesh, false);
 
-    /// <summary>Set once a call the graphics library does not have is met: an older library keeps standing bodies.</summary>
+    /// <summary>Set once the graphics library is found without a call the graphics library does not have is met: an older library keeps standing bodies.</summary>
     internal bool SkinningMissing { get; private set; }
+
+    /// <summary>Set once the graphics library is found without a skinned mesh's UV attribute: it keeps the triplanar weave.</summary>
+    internal bool SkinningUvMissing { get; private set; }
 
     /// <summary>
     /// A mesh skinned on the GPU (stage 7, step 2): the same positions, normals and indices as <see cref="Mesh"/>, with
     /// four bone indices and weights at each vertex and <paramref name="boneCount"/> bones, in the skeleton's order.
-    /// Returns 0 if Filament refused it, or if the graphics library is older than the call; the caller then draws the
-    /// standing mesh. <see cref="Bones"/> moves the bones each frame.
+    /// With <paramref name="uvs"/>, each vertex also carries its garment UV (stage 7, step 3, step 6), for the woven
+    /// thread to follow the item's own .obj; without it, the body's shells keep the triplanar weave. Returns 0 if
+    /// Filament refused it, or if the graphics library is older than the call; the caller then draws the standing mesh.
+    /// <see cref="Bones"/> moves the bones each frame.
     /// </summary>
     public int SkinnedMesh(Vector3[] positions, Vector3[] normals, int[] boneIndices, float[] boneWeights,
-                           int[] indices, int boneCount, Vector3 baseColor, float roughness, float metallic)
+                           int[] indices, int boneCount, Vector3 baseColor, float roughness, float metallic,
+                           Vector2[]? uvs = null)
     {
         var p = new float[positions.Length * 3];
         var n = new float[normals.Length * 3];
@@ -457,6 +463,22 @@ public sealed class Scene : IDisposable
         }
         var bones = new ushort[boneIndices.Length];
         for (int i = 0; i < bones.Length; i++) bones[i] = (ushort)boneIndices[i];
+        float[]? uv = null;
+        if (uvs != null && uvs.Length == positions.Length)
+        {
+            uv = new float[uvs.Length * 2];
+            for (int i = 0; i < uvs.Length; i++) { uv[i * 2] = uvs[i].X; uv[i * 2 + 1] = uvs[i].Y; }
+        }
+        if (uv != null && !SkinningUvMissing)
+        {
+            try
+            {
+                int made = F.ofg_skinned_mesh_add_uv(_handle, p, n, uv, bones, boneWeights, (uint)positions.Length, idx,
+                                                     (uint)idx.Length, (uint)boneCount, Axes.Array(baseColor), roughness, metallic);
+                if (made != 0) { Census?.Added(made, positions, indices.Length, true, true, CensusKind); return made; }
+            }
+            catch (EntryPointNotFoundException) { SkinningUvMissing = true; }
+        }
         try
         {
             int made = F.ofg_skinned_mesh_add(_handle, p, n, bones, boneWeights, (uint)positions.Length, idx, (uint)idx.Length,
@@ -573,6 +595,21 @@ public sealed class Scene : IDisposable
         if (WeaveMissing) return false;
         try { return F.ofg_mesh_weave(_handle, mesh, layer, strength, thicknessMetres) != 0; }
         catch (EntryPointNotFoundException) { WeaveMissing = true; return false; }
+    }
+
+    /// <summary>Set once the graphics library is found without <see cref="WeaveUv"/>: the triplanar weave stands in.</summary>
+    internal bool WeaveUvMissing { get; private set; }
+
+    /// <summary>
+    /// Lays the weave on a garment from its own UVs (stage 7, step 3, step 6): <paramref name="uvMetres"/> is how many
+    /// metres one UV unit spans in the item's .obj, so the atlas keeps its real thread pitch. On an older library the
+    /// garment falls back to <see cref="Weave"/>'s triplanar projection.
+    /// </summary>
+    public bool WeaveUv(int mesh, int layer, float strength, float thicknessMetres, float uvMetres)
+    {
+        if (WeaveUvMissing) return Weave(mesh, layer, strength, thicknessMetres);
+        try { return F.ofg_mesh_weave_uv(_handle, mesh, layer, strength, thicknessMetres, uvMetres) != 0; }
+        catch (EntryPointNotFoundException) { WeaveUvMissing = true; return Weave(mesh, layer, strength, thicknessMetres); }
     }
 
     /// <summary>

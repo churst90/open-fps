@@ -15,6 +15,8 @@
 material {
     name : cloth,
     shadingModel : cloth,
+    doubleSided : true,
+    culling : none,
     parameters : [
         { type : float3, name : baseColor },
         { type : float, name : roughness },
@@ -35,9 +37,10 @@ material {
     variables : [
         { name : restPos, precision : high },
         { name : restNormal, precision : high },
-        { name : restTangent, precision : high }
+        { name : restTangent, precision : high },
+        { name : restUv, precision : high }
     ],
-    requires : [ tangents ]
+    requires : [ tangents, uv0 ]
 }
 
 vertex {
@@ -47,6 +50,7 @@ vertex {
         material.restPos = vec4(mesh_position.xyz, 0.0);
         material.restNormal = vec4(n, 0.0);
         material.restTangent = vec4(t, mesh_tangents.w);
+        material.restUv = vec4(mesh_uv0, 0.0, 0.0);
         // The cloth's thickness, out of the skin.
         material.worldPosition.xyz += material.worldNormal * materialParams.shell;
     }
@@ -69,37 +73,46 @@ fragment {
         float fill = wetShare(p, n);
         float shade = 1.0, rough = 0.0;
         float strength = materialParams.weave.z * (1.0 - smoothstep(20.0, 40.0, length(p - getWorldCameraPosition())));
-        highp vec3 rp = variable_restPos.xyz * materialParams.weave.y;
-        highp vec3 dpx = dFdx(rp), dpy = dFdy(rp);
         if (strength > 0.0) {
-            vec3 nr = normalize(variable_restNormal.xyz);
-            vec3 tr = normalize(variable_restTangent.xyz - nr * dot(nr, variable_restTangent.xyz));
-            vec3 br = cross(nr, tr) * variable_restTangent.w;
-            vec3 w = pow(abs(nr), vec3(4.0));
-            w /= w.x + w.y + w.z;
-            vec3 tilt = vec3(0.0);
-            float shadeSum = 0.0, roughSum = 0.0;
-            // x faces: (z, y); y faces: (x, z); z faces: (x, y). A texel's red lies along the first, green the second.
-            if (w.x > 0.02) {
-                vec4 t = plane(rp.zy, dpx.zy, dpy.zy);
-                tilt += w.x * ((t.r * 2.0 - 1.0) * vec3(0.0, 0.0, 1.0) + (t.g * 2.0 - 1.0) * vec3(0.0, 1.0, 0.0));
-                shadeSum += w.x * t.a; roughSum += w.x * t.b;
+            if (materialParams.weave.w > 0.0) {
+                // A fitted garment brings its own .obj UVs (stage 7, step 3, step 6); weave.w is metres per UV unit.
+                highp vec2 uv = variable_restUv.xy * (materialParams.weave.y * materialParams.weave.w);
+                vec4 t = plane(uv, dFdx(uv), dFdy(uv));
+                shade = mix(1.0, 2.0 * t.a, strength);
+                rough = (t.b - 0.5) * strength;
+                material.normal = normalize(vec3((t.r * 2.0 - 1.0) * strength, (t.g * 2.0 - 1.0) * strength, 1.0));
+            } else {
+                highp vec3 rp = variable_restPos.xyz * materialParams.weave.y;
+                highp vec3 dpx = dFdx(rp), dpy = dFdy(rp);
+                vec3 nr = normalize(variable_restNormal.xyz);
+                vec3 tr = normalize(variable_restTangent.xyz - nr * dot(nr, variable_restTangent.xyz));
+                vec3 br = cross(nr, tr) * variable_restTangent.w;
+                vec3 w = pow(abs(nr), vec3(4.0));
+                w /= w.x + w.y + w.z;
+                vec3 tilt = vec3(0.0);
+                float shadeSum = 0.0, roughSum = 0.0;
+                // x faces: (z, y); y faces: (x, z); z faces: (x, y). A texel's red lies along the first, green the second.
+                if (w.x > 0.02) {
+                    vec4 t = plane(rp.zy, dpx.zy, dpy.zy);
+                    tilt += w.x * ((t.r * 2.0 - 1.0) * vec3(0.0, 0.0, 1.0) + (t.g * 2.0 - 1.0) * vec3(0.0, 1.0, 0.0));
+                    shadeSum += w.x * t.a; roughSum += w.x * t.b;
+                }
+                if (w.y > 0.02) {
+                    vec4 t = plane(rp.xz, dpx.xz, dpy.xz);
+                    tilt += w.y * ((t.r * 2.0 - 1.0) * vec3(1.0, 0.0, 0.0) + (t.g * 2.0 - 1.0) * vec3(0.0, 0.0, 1.0));
+                    shadeSum += w.y * t.a; roughSum += w.y * t.b;
+                }
+                if (w.z > 0.02) {
+                    vec4 t = plane(rp.xy, dpx.xy, dpy.xy);
+                    tilt += w.z * ((t.r * 2.0 - 1.0) * vec3(1.0, 0.0, 0.0) + (t.g * 2.0 - 1.0) * vec3(0.0, 1.0, 0.0));
+                    shadeSum += w.z * t.a; roughSum += w.z * t.b;
+                }
+                float norm = 1.0 / (step(0.02, w.x) * w.x + step(0.02, w.y) * w.y + step(0.02, w.z) * w.z);
+                shade = mix(1.0, 2.0 * shadeSum * norm, strength);
+                rough = (roughSum * norm - 0.5) * strength;
+                vec3 np = normalize(nr + tilt * norm * strength);
+                material.normal = normalize(vec3(dot(np, tr), dot(np, br), dot(np, nr)));
             }
-            if (w.y > 0.02) {
-                vec4 t = plane(rp.xz, dpx.xz, dpy.xz);
-                tilt += w.y * ((t.r * 2.0 - 1.0) * vec3(1.0, 0.0, 0.0) + (t.g * 2.0 - 1.0) * vec3(0.0, 0.0, 1.0));
-                shadeSum += w.y * t.a; roughSum += w.y * t.b;
-            }
-            if (w.z > 0.02) {
-                vec4 t = plane(rp.xy, dpx.xy, dpy.xy);
-                tilt += w.z * ((t.r * 2.0 - 1.0) * vec3(1.0, 0.0, 0.0) + (t.g * 2.0 - 1.0) * vec3(0.0, 1.0, 0.0));
-                shadeSum += w.z * t.a; roughSum += w.z * t.b;
-            }
-            float norm = 1.0 / (step(0.02, w.x) * w.x + step(0.02, w.y) * w.y + step(0.02, w.z) * w.z);
-            shade = mix(1.0, 2.0 * shadeSum * norm, strength);
-            rough = (roughSum * norm - 0.5) * strength;
-            vec3 np = normalize(nr + tilt * norm * strength);
-            material.normal = normalize(vec3(dot(np, tr), dot(np, br), dot(np, nr)));
         }
         prepareMaterial(material);
         material.baseColor.rgb = soakedBy(materialParams.baseColor * shade, fill);

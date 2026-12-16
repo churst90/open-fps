@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-16
+- **Coats and skirts fit the posed body, with no holes (2026-12-16, graphics, docs/GRAPHICS.md "Stage 7, step 3, step 6,
+  fitted coat, skirt and hood, as built").** A garment vertex now moves with the body anchors around it and stays at
+  least 7.2 mm outside the body it is fitted to, and takes its skin weights from the body triangle under it, so cloth
+  and body bend together when walking. The body is hidden only where the garment covers it from every side, and the
+  cloth material is double-sided, so a fold that turns away in a pose no longer opens a hole. On the card the coat's
+  back is whole and the dark strip down its front is gone; the navy patches left on the coat's side and the skirt's hip
+  are the arm's shadow on grey cloth under a blue sky. Double-sided cloth cost nothing measurable on the rainy busy
+  street (GPU 7.2 to 7.6 ms both ways at night, 3.2 to 3.5 by day). The native library must be rebuilt for
+  `cloth.mat`. Wire hash 7a29cb65cacc and door fingerprint 90de782fe5a3 do not move; no stream or render regenerated.
 - **The late field stays live (2026-12-16, audio, docs/BAKE_AND_SCHEDULE.md "Stage 3, step 2").** Baking its ratio
   per room holds 78 % of 201 room pairs within 1 dB, but its direction comes from the same trace, and every direction
   that skips the trace is about twice as far off as two live traces are from each other (45 degrees median against
@@ -19,6 +28,33 @@
   heads turn the budgets on at start; `/budgets off` turns them off for the session. The lab and the tests keep them off
   (docs/BAKE_AND_SCHEDULE.md, "Stage 2, on in the game").
 - **The server's `GameServer` is split into a `partial` class by the tick's stages (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").** `OpenFPS.Server/Server/` holds `GameServer.cs` (fields, constructor, `Start`, `Shutdown`, `StartWorld`, `Attach` and shared helpers), `GameServer.Loop.cs` (loop, health, autosave, map weather and `Update`'s named stages `DrainCommandsAndNetwork`, `StepEditorEnvironmentAndSignals`, `StepWorldTiles`, `StepMaps`, `StepOnceASecond` and `StepBroadcast`), `GameServer.Connections.cs` (handlers, login, sessions, kick, disconnect and body teardown), `GameServer.Maps.cs` (manifests, map data, tile streaming, moving between maps and `StaticMapCache`), `GameServer.Broadcast.cs` (world-state broadcast, removals and environment), `GameServer.Sound.cs` (player sound, definitions, slides and lightning), `GameServer.Chat.cs` (chat, presence and telling) and `GameServer.Interact.cs` (the interact key and its helpers); `Program.cs` holds `Program`. Nothing changed in behaviour: every method body moved unchanged, `Update` only calls the named stages in its old order, the wire hash stayed `7a29cb65cacc`, the door fingerprint did not move, EnginePackages moved from 822 to 830 files with all other ratchets unchanged, and every GameServer test count matched the baseline.
+- **Fitted garments: nonnegative skin weights, and close views aimed from the body's joints (2026-12-15, graphics, docs/GRAPHICS.md "Stage 7, step 3, step 6, fitted coat, skirt and hood, as built").**
+  `Garments.SkinWeights` now keeps only positive barycentric shares before taking the four heaviest, so all garment
+  skin weights are nonnegative and sum to one; negative extrapolation weights had made the fourth weight negative,
+  putting Filament's vertex shader into its advanced-skinning branch, where a fourth bone index below 3 underflowed
+  its loop to about 4.29 billion iterations (white or static frames) and the hood's read the unfilled 1×1
+  skinning-pair texture. The garment path's body Top, Bottoms, Leather and shadow flats are bit-identical to the plain
+  path's; Skin differs only by the 2,468 deleted head triangles, and the skin-coloured shapes in the old hood close-ups
+  were the hands, at least 0.1762 m from the trousers and visible at the hip-height aim (3,216 Skin vertices in the
+  back frame, 1,677 in the side, 0 in the front), so no shell rule changed. `PeopleGarmentsStillsTests` aims close-ups
+  from the body's own joints (robe shoulder to ankle, skirt hip to knee, hood crown to shoulder). Tests:
+  `PeopleGarmentsTests` (10), and 144 related people and graphics tests (116 passed, 28 skipped without a GPU). Wire
+  hash 8f4beb5db0bc and door fingerprint 90de782fe5a3 do not move; no stream or render regenerated.
+- **Fitted coat, skirt and hood on people (2026-12-15, graphics, docs/GRAPHICS.md "Stage 7, step 3, step 6, fitted coat, skirt and hood, as built").**
+  Three CC0 MakeHuman items, fitted by their `.mhclo` bindings to every body: Donitz's `donitz_monk_robe` as the long
+  coat (10,233 vertices, 19,820 triangles, 4,954 at LOD 1, `# license: CC0`), MRT's `toigo_skirt_with_lace_ruffle`
+  (2,856/5,576/1,394, `# license CC0`) and culturalibre's `culturalibre_hero-heroine_hood_1` (1,502/3,004/750,
+  `# license CC-0`). `tools/people/bake.py` writes a new `Garments.bin.br` (646,801 bytes) and raises `People.bin.br`
+  to version 2 with helper-tights/helper-skirt vertices, targets and weights (1,839,762 bytes from 1,275,868, +44.2%).
+  A person wears a garment only for `Outfit.WantsStep6`; `Crowd.Make` hides skin triangles touching `delete_verts`
+  through LOD 0/1, removes the shell top for a coat and shell bottoms for a skirt, keeps the rain top under the hood,
+  draws garments at LOD 0 and 1 only, and remakes the body when the weather changes `GarmentSet`; the full body stays
+  the shadow caster. Garments use the cloth material with the outfit's colour and the item's UVs
+  (`ofg_skinned_mesh_add_uv`, `ofg_mesh_weave_uv`, `cloth.mat` `restUv` branch). LOD 0 people cost 41,146 (coat),
+  31,203 (skirt) or 28,292 (hood) triangles against 27,756 drawn body triangles (+48.2%, +12.4%, +1.9%; LOD 1 9,270,
+  7,023, 6,988 against 6,758); over 3,000 ids winter wears 1,998 coats, rain 2,135 hoods, summer 657 skirts. Tests:
+  `PeopleGarmentsTests` (7), `PeopleGarmentsStillsTests` (2, skip here) and the cut-change test in `WardrobeTests`.
+  Wire hash 8f4beb5db0bc and door fingerprint 90de782fe5a3 do not move; no stored stream, render or replay regenerated.
 - **Rain drops take their light by Garg and Nayar's law; the night streaks near lamps are what it gives (2026-12-15,
   graphics).** Cody's hour-0 F9 captures showed
   long pale tan strokes across the navy sky far from lamps. Round 1 stopped the lit diffuser taking the clear-sky cube's

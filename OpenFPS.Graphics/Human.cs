@@ -783,7 +783,7 @@ public sealed class Human
         using var stream = new BrotliStream(packed, CompressionMode.Decompress);
         using var r = new BinaryReader(stream);
         if (new string(r.ReadChars(4)) != "OFPP") throw new InvalidDataException("People.bin.br is not body data");
-        if (r.ReadUInt32() != 1) throw new InvalidDataException("People.bin.br is of another version");
+        if (r.ReadUInt32() != 2) throw new InvalidDataException("People.bin.br is of another version");
 
         var vertices = new Vector3[r.ReadUInt32()];
         for (int i = 0; i < vertices.Length; i++) vertices[i] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());

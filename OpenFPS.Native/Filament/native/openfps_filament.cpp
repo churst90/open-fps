@@ -1474,7 +1474,9 @@ OFG_API void ofg_mesh_transform(Graphics* g, int32_t id, const float* matrix) {
 // ofg_mesh_add, four bone indices (unsigned, the skeleton's order) and four weights at each vertex, and boneCount
 // bones. The bounding box is the standing skin's widened by the step a walk swings a limb through: culling reads it
 // before the bones move the skin. ofg_skinned_mesh_bones sets the bones each frame. The mesh's handle, or 0.
-OFG_API int32_t ofg_skinned_mesh_add(Graphics* g, const float* positions, const float* normals,
+// ofg_skinned_mesh_add_uv additionally carries a UV0 attribute for fitted garments (step 3 step 6); the plain add
+// feeds zero UVs so the same cloth material can require the attribute.
+static int32_t skinnedMeshAdd(Graphics* g, const float* positions, const float* normals, const float* uvs,
         const uint16_t* boneIndices, const float* boneWeights, uint32_t vertexCount,
         const uint32_t* indices, uint32_t indexCount, uint32_t boneCount,
         const float* baseColor, float roughness, float metallic) {
@@ -1502,12 +1504,13 @@ OFG_API int32_t ofg_skinned_mesh_add(Graphics* g, const float* positions, const 
     Mesh m;
     m.vertices = VertexBuffer::Builder()
         .vertexCount(vertexCount)
-        .bufferCount(4)
+        .bufferCount(5)
         .attribute(VertexAttribute::POSITION, 0, VertexBuffer::AttributeType::FLOAT3)
         .attribute(VertexAttribute::TANGENTS, 1, VertexBuffer::AttributeType::SHORT4)
         .normalized(VertexAttribute::TANGENTS)
         .attribute(VertexAttribute::BONE_INDICES, 2, VertexBuffer::AttributeType::USHORT4)
         .attribute(VertexAttribute::BONE_WEIGHTS, 3, VertexBuffer::AttributeType::FLOAT4)
+        .attribute(VertexAttribute::UV0, 4, VertexBuffer::AttributeType::FLOAT2)
         .build(*g->engine);
     m.vertices->setBufferAt(*g->engine, 0, VertexBuffer::BufferDescriptor(
         copyOf(positions, size_t(vertexCount) * 3), size_t(vertexCount) * 12, freeArray<float>));
@@ -1517,6 +1520,9 @@ OFG_API int32_t ofg_skinned_mesh_add(Graphics* g, const float* positions, const 
         copyOf(boneIndices, size_t(vertexCount) * 4), size_t(vertexCount) * 8, freeArray<uint16_t>));
     m.vertices->setBufferAt(*g->engine, 3, VertexBuffer::BufferDescriptor(
         copyOf(boneWeights, size_t(vertexCount) * 4), size_t(vertexCount) * sizeof(float4), freeArray<float>));
+    float* uvCopy = uvs ? copyOf(uvs, size_t(vertexCount) * 2) : new float[size_t(vertexCount) * 2]();
+    m.vertices->setBufferAt(*g->engine, 4, VertexBuffer::BufferDescriptor(
+        uvCopy, size_t(vertexCount) * 8, freeArray<float>));
 
     m.indices = IndexBuffer::Builder()
         .indexCount(indexCount)
@@ -1550,6 +1556,22 @@ OFG_API int32_t ofg_skinned_mesh_add(Graphics* g, const float* positions, const 
     g->meshes.emplace(id, m);
     return id;
     )
+}
+
+OFG_API int32_t ofg_skinned_mesh_add(Graphics* g, const float* positions, const float* normals,
+        const uint16_t* boneIndices, const float* boneWeights, uint32_t vertexCount,
+        const uint32_t* indices, uint32_t indexCount, uint32_t boneCount,
+        const float* baseColor, float roughness, float metallic) {
+    return skinnedMeshAdd(g, positions, normals, nullptr, boneIndices, boneWeights, vertexCount,
+                          indices, indexCount, boneCount, baseColor, roughness, metallic);
+}
+
+OFG_API int32_t ofg_skinned_mesh_add_uv(Graphics* g, const float* positions, const float* normals, const float* uvs,
+        const uint16_t* boneIndices, const float* boneWeights, uint32_t vertexCount,
+        const uint32_t* indices, uint32_t indexCount, uint32_t boneCount,
+        const float* baseColor, float roughness, float metallic) {
+    return skinnedMeshAdd(g, positions, normals, uvs, boneIndices, boneWeights, vertexCount,
+                          indices, indexCount, boneCount, baseColor, roughness, metallic);
 }
 
 // Moves a skinned mesh's bones: boneCount 4x4 matrices, each taking the bind skin to the pose in the body's own frame.
@@ -1696,6 +1718,19 @@ OFG_API int32_t ofg_mesh_weave(Graphics* g, int32_t id, int32_t layer, float str
     MaterialInstance* instance = it->second.instance;
     if (instance->getMaterial() != g->cloth) return 0;
     instance->setParameter("weave", float4(float(layer), 1.0f / weave::TileMetres[layer], strength, 0.0f));
+    instance->setParameter("shell", thicknessMetres);
+    return 1;
+}
+
+// Lays a weave on a fitted garment from its own UVs (stage 7, step 3, step 6): as ofg_mesh_weave, with uvMetres the
+// metres one UV unit spans in the item's .obj, so the atlas keeps its real pitch and the warp follows the seam.
+OFG_API int32_t ofg_mesh_weave_uv(Graphics* g, int32_t id, int32_t layer, float strength, float thicknessMetres,
+                                  float uvMetres) {
+    auto it = g->meshes.find(id);
+    if (it == g->meshes.end() || !it->second.person || !g->weaveMap || layer < 0 || layer >= weave::Layers) return 0;
+    MaterialInstance* instance = it->second.instance;
+    if (instance->getMaterial() != g->cloth) return 0;
+    instance->setParameter("weave", float4(float(layer), 1.0f / weave::TileMetres[layer], strength, uvMetres));
     instance->setParameter("shell", thicknessMetres);
     return 1;
 }
