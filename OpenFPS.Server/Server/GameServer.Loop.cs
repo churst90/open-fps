@@ -151,188 +151,18 @@ public partial class GameServer
         using var _perf = PerfProbe.Measure("server.tick");
         try
         {
-            DrainCommandBuffer();
-            while (_network.TryDequeueMessage(out var item))
-            {
-                _dispatcher.Dispatch(item.peer.Id, item.message, msg => _network.SendMessage(item.peer, msg, DeliveryMethod.ReliableOrdered));
-            }
+            DrainCommandsAndNetwork();
 
             float dt = FixedDeltaTime;
-            // A road or railway being laid by walking it drops its points as the editor walks.
-            if (tick % 8 == 0) _commands.Editor.Tick();
-            _environment.Update(dt);
-            Lightning(dt);
-            // Horns whose key has not been reported down for a few ticks are let go.
-            VehicleSignals.Update(dt);
+            StepEditorEnvironmentAndSignals(tick, dt);
 
-            // The world's tiles round its players, every quarter of a second, before the maps are walked:
-            // an arrival may make a frame.
-            if (World != null && tick % 8 == 0)
-            {
-                using var _world = PerfProbe.Measure("server.world");
-                World.Update(ArriveInWorld);
-                if (tick % (TickRate * 30) == 0) World.Service.Store.SaveIndex();
-            }
-            // Tiles read since, into their frames, a few milliseconds' worth a tick.
-            if (World != null)
-            {
-                using var _pump = PerfProbe.Measure("server.world.pump");
-                World.Pump(OpenFPS.Server.OneWorld.WorldMaps.PumpBudget);
-            }
+            StepWorldTiles(tick);
 
-            // The maps somebody is on, this tick: only those are stepped (MapSleep).
-            _occupied.Clear();
-            foreach (var s in _sessions.GetAllSessions()) _occupied.Add(s.CurrentMapId);
-            double serverNow = Clock.Now;
+            StepMaps(dt);
 
-            foreach (var entry in _maps.GetAllMaps())
-            {
-                string mapId = entry.Key;
-                bool wasAsleep = _sleep.IsAsleep(mapId);
-                double slept = _sleep.AsleepFor(mapId, serverNow);
-                if (!_sleep.Step(mapId, _occupied.Contains(mapId), serverNow))
-                {
-                    if (!wasAsleep) Log.Information("Map {MapId} sleeps: nobody is on it.", mapId);
-                    float owed = _sleep.Weather(mapId, dt);
-                    if (owed > 0f) _faults.Run(mapId, "server.map.weather", () => StepWeather(mapId, owed));
-                    continue;
-                }
-                if (wasAsleep) Log.Information("Map {MapId} wakes after {Seconds:0} s asleep.", mapId, slept);
+            StepOnceASecond(tick);
 
-                var world = entry.Value.world;
-                var grid = entry.Value.grid;
-                var lookup = entry.Value.lookup;
-                // The map's own clock, stopped while it slept.
-                double now = _sleep.Now(mapId, serverNow);
-
-                _faults.Run(mapId, "server.map.grid", () =>
-                {
-                    grid.Clear();
-                    world.Query(new QueryDescription().WithAll<Transform, ColliderComponent>().WithAny<Velocity, PlayerComponent>(), (Entity e, ref Transform t, ref ColliderComponent c) => {
-                        grid.AddOverlapping(t.Position, c.Size, t.Rotation, e, false);
-                    });
-                });
-
-                // This tick's contacts (ContactStream): the bodies and the cars add to it as they move.
-                var contacts = ContactStreams.Of(world);
-                contacts.Begin();
-                try
-                {
-                    _faults.Run(mapId, "server.map.movement", () =>
-                        MovementSystem.Update(world, entry.Value.data.WalkMin, entry.Value.data.WalkMax, grid, lookup, _sessions, _maps, dt));
-                    var atmosphere = _maps.TryGetMapData(mapId, out var mapData) ? MapAtmosphere.Of(mapData) : MapAtmosphere.Default;
-                    var weather = _environment.GetStateForMap(atmosphere);
-                    // The water on the roads first: traffic reads it under every wheel.
-                    _faults.Run(mapId, "server.map.weather", () => StepWeather(mapId, dt));
-                    // Fire in the same weather: the rain that wets the roads wets the fuel.
-                    _faults.Run(mapId, "server.map.fires", () =>
-                        Fires.Update(_maps, mapId, world, weather, _environment.RainRate(weather), dt, _environment.WindTravel));
-                    _faults.Run(mapId, "server.map.traffic", () => _vehicles.Update(mapId, world, dt, now));
-                    // Before the seats carry anybody: Alex gets on and off the bus here.
-                    if (_characters.Count > 0)
-                        _faults.Run(mapId, "server.map.characters", () =>
-                            _characters.Update(mapId, world, grid, dt, weather, _environment.CurrentScenario, now));
-                    // Reloads that are due, the dead got up again or taken away.
-                    _faults.Run(mapId, "server.map.combat", () => _commands.Combat.Update(mapId, world));
-                    _faults.Run(mapId, "server.map.rail", () => _rail.Update(mapId, world, dt));
-                    _faults.Run(mapId, "server.map.crossings", () => _crossings.Update(mapId, world, dt));
-
-                    // People in the street saying things to whoever they pass.
-                    _faults.Run(mapId, "server.map.speech", () =>
-                        _speech.Update(mapId, world, now,
-                                       PedestrianSpeech.Conditions(weather, _environment.CurrentScenario),
-                                       (id, label, sound) => EmitWorldAudio(mapId, id, label, new[] { sound })));
-
-                    // ...and the people watching them: a source with a place and a size, no loop.
-                    _faults.Run(mapId, "server.map.crowd", () =>
-                        CrowdSystem.Update(mapId, world, now, (crowdId, at, spec) =>
-                            EmitWorldAudio(mapId, crowdId, "crowd", new[]
-                            {
-                                new TransientSound
-                                {
-                                    Character = SoundCharacter.Knock,
-                                    Position = at,
-                                    LevelDb = Applause.LevelDb(spec.Clappers, spec.Intensity),
-                                    SynthKey = Applause.Key(spec),
-                                    DecaySeconds = spec.Seconds,
-                                    Noisiness = 1f,
-                                    // How far across they are: inside the patch the people fill, the level
-                                    // does not change as you move.
-                                    ExtentMetres = Applause.SpreadRadiusMetres(spec.Clappers),
-                                },
-                            })));
-                    // Order matters: driven composites move after the players steering them and before
-                    // anything is carried; parts follow the root exactly; occupants keep their own
-                    // heads, so they come last.
-                    // A driven car pushes through its map's air, as a bullet flies through it.
-                    var driveAir = _environment.GetStateForMap(MapAtmosphere.Of(entry.Value.data));
-                    _faults.Run(mapId, "server.map.driving", () =>
-                        DrivingSystem.Update(world, grid, entry.Value.data.WalkMin, entry.Value.data.WalkMax, dt,
-                                             (id, label, sounds) => EmitWorldAudio(mapId, id, label, sounds), mapId,
-                                             _maps.TryGetTiles(mapId, out var driveTiles) && driveTiles.Dynamic
-                                                 ? new DrivingSystem.TileFence(driveTiles.IsReady, driveTiles.TileMetres) : null,
-                                             root => TellDriver(world, root, "The road ahead is not built yet. Stopping here until it is."),
-                                             driveAir.Outdoors.Air));
-                    // The glass in every car's windows, toward wherever it was last sent.
-                    _faults.Run(mapId, "server.map.windows", () => WindowSystem.Update(world, dt));
-                    // Doors swing before ParentSystem places the parts, or the swing of a door in a
-                    // building is overwritten. Re-sending the door's definition carries its aperture to
-                    // the client.
-                    _faults.Run(mapId, "server.map.doors", () =>
-                        _doors.Update(world, dt, id => SyncAudioComponent(mapId, id),
-                                      (id, label, sounds) => EmitWorldAudio(mapId, id, label, sounds)));
-                    _faults.Run(mapId, "server.map.parents", () => ParentSystem.Update(world, lookup));
-                    // Door leaves where they now are in the triangle world, and any static spawned this
-                    // tick taken into it (docs/GEOMETRY.md stage 1).
-                    _faults.Run(mapId, "server.map.geometry", () => _maps.SyncGeometry(mapId));
-                    // The map's own bodies (docs/PHYSICS_BOUNDARY.md 18.2 step 7): the geometry as Jolt
-                    // meshes, the dropped and thrown things as dynamic bodies, their impacts heard from
-                    // the contacts. After the doors and the parts, before the stream closes.
-                    _faults.Run(mapId, "server.map.bodies", () =>
-                    {
-                        _maps.TryGetGeometry(mapId, out var bodyGeometry);
-                        BodyWorldSystem.Update(mapId, world, bodyGeometry, contacts,
-                                               (id, label, sounds) => EmitWorldAudio(mapId, id, label, sounds),
-                                               (person, text) => TellPerson(world, person, text),
-                                               thing => { int lost = thing.Id; _maps.DestroyEntity(mapId, thing); BroadcastRemoval(mapId, lost); },
-                                               slides => TellSlides(mapId, slides));
-                    });
-                    _faults.Run(mapId, "server.map.occupancy", () => _occupancy.Update(world, lookup));
-                    // What moving and being alive cost this tick, after the last body has moved.
-                    _faults.Run(mapId, "server.map.energy", () =>
-                        EnergySystem.Update(world, dt, (person, text) => TellPerson(world, person, text)));
-                    // The pans on the hobs, and the food in them (docs/COOKING.md 3).
-                    _faults.Run(mapId, "server.map.cooking", () =>
-                        CookingSystem.Update(world, lookup, _maps.Prefabs, dt, (at, text) => TellNear(world, at, CookingSystem.TellMetres, text),
-                                             id => SyncAudioComponent(mapId, id)));
-                    // The air the bodies moved this tick, after the last of them has moved.
-                    _faults.Run(mapId, "server.map.air", () => _airFields.Update(mapId, world));
-                    // The ground's loose layer: its step is a second's, not a tick's. Nothing reads the server's
-                    // yet, so it runs only with the moving-air lever on.
-                    if (LitterSystem.Running)
-                        _faults.Run(mapId, "server.map.litter", () =>
-                            _litter.Update(mapId, world, weather, _environment.RainRate(weather),
-                                           now, _environment.WindTravel, dt, _airFields.Of(mapId)));
-                }
-                finally
-                {
-                    contacts.Close();
-                }
-            }
-
-            if (tick % TickRate == 0)  // once per second
-            {
-                var nowUtc = DateTime.UtcNow;
-                Autosave(nowUtc);
-                _userRepo.BackupIfDue(nowUtc);
-                BroadcastEnvironment();
-                CloseConnectionsThatNeverLoggedIn();
-                UpdatePresenceForAll(nowUtc);
-                MaybeLogHealth(nowUtc);
-            }
-
-            if (broadcast)
-                using (PerfProbe.Measure("server.broadcast")) BroadcastWorldState(tick);
+            StepBroadcast(tick, broadcast);
         }
         catch (Exception ex)
         {
@@ -342,5 +172,205 @@ public partial class GameServer
         {
             RecordHealthTick(Stopwatch.GetTimestamp() - healthStart);
         }
+    }
+
+    private void DrainCommandsAndNetwork()
+    {
+        DrainCommandBuffer();
+        while (_network.TryDequeueMessage(out var item))
+        {
+            _dispatcher.Dispatch(item.peer.Id, item.message, msg => _network.SendMessage(item.peer, msg, DeliveryMethod.ReliableOrdered));
+        }
+    }
+
+    private void StepEditorEnvironmentAndSignals(long tick, float dt)
+    {
+        // A road or railway being laid by walking it drops its points as the editor walks.
+        if (tick % 8 == 0) _commands.Editor.Tick();
+        _environment.Update(dt);
+        Lightning(dt);
+        // Horns whose key has not been reported down for a few ticks are let go.
+        VehicleSignals.Update(dt);
+    }
+
+    private void StepWorldTiles(long tick)
+    {
+        // The world's tiles round its players, every quarter of a second, before the maps are walked:
+        // an arrival may make a frame.
+        if (World != null && tick % 8 == 0)
+        {
+            using var _world = PerfProbe.Measure("server.world");
+            World.Update(ArriveInWorld);
+            if (tick % (TickRate * 30) == 0) World.Service.Store.SaveIndex();
+        }
+        // Tiles read since, into their frames, a few milliseconds' worth a tick.
+        if (World != null)
+        {
+            using var _pump = PerfProbe.Measure("server.world.pump");
+            World.Pump(OpenFPS.Server.OneWorld.WorldMaps.PumpBudget);
+        }
+    }
+
+    private void StepMaps(float dt)
+    {
+        // The maps somebody is on, this tick: only those are stepped (MapSleep).
+        _occupied.Clear();
+        foreach (var s in _sessions.GetAllSessions()) _occupied.Add(s.CurrentMapId);
+        double serverNow = Clock.Now;
+
+        foreach (var entry in _maps.GetAllMaps())
+        {
+            string mapId = entry.Key;
+            bool wasAsleep = _sleep.IsAsleep(mapId);
+            double slept = _sleep.AsleepFor(mapId, serverNow);
+            if (!_sleep.Step(mapId, _occupied.Contains(mapId), serverNow))
+            {
+                if (!wasAsleep) Log.Information("Map {MapId} sleeps: nobody is on it.", mapId);
+                float owed = _sleep.Weather(mapId, dt);
+                if (owed > 0f) _faults.Run(mapId, "server.map.weather", () => StepWeather(mapId, owed));
+                continue;
+            }
+            if (wasAsleep) Log.Information("Map {MapId} wakes after {Seconds:0} s asleep.", mapId, slept);
+
+            var world = entry.Value.world;
+            var grid = entry.Value.grid;
+            var lookup = entry.Value.lookup;
+            // The map's own clock, stopped while it slept.
+            double now = _sleep.Now(mapId, serverNow);
+
+            _faults.Run(mapId, "server.map.grid", () =>
+            {
+                grid.Clear();
+                world.Query(new QueryDescription().WithAll<Transform, ColliderComponent>().WithAny<Velocity, PlayerComponent>(), (Entity e, ref Transform t, ref ColliderComponent c) => {
+                    grid.AddOverlapping(t.Position, c.Size, t.Rotation, e, false);
+                });
+            });
+
+            // This tick's contacts (ContactStream): the bodies and the cars add to it as they move.
+            var contacts = ContactStreams.Of(world);
+            contacts.Begin();
+            try
+            {
+                _faults.Run(mapId, "server.map.movement", () =>
+                    MovementSystem.Update(world, entry.Value.data.WalkMin, entry.Value.data.WalkMax, grid, lookup, _sessions, _maps, dt));
+                var atmosphere = _maps.TryGetMapData(mapId, out var mapData) ? MapAtmosphere.Of(mapData) : MapAtmosphere.Default;
+                var weather = _environment.GetStateForMap(atmosphere);
+                // The water on the roads first: traffic reads it under every wheel.
+                _faults.Run(mapId, "server.map.weather", () => StepWeather(mapId, dt));
+                // Fire in the same weather: the rain that wets the roads wets the fuel.
+                _faults.Run(mapId, "server.map.fires", () =>
+                    Fires.Update(_maps, mapId, world, weather, _environment.RainRate(weather), dt, _environment.WindTravel));
+                _faults.Run(mapId, "server.map.traffic", () => _vehicles.Update(mapId, world, dt, now));
+                // Before the seats carry anybody: Alex gets on and off the bus here.
+                if (_characters.Count > 0)
+                    _faults.Run(mapId, "server.map.characters", () =>
+                        _characters.Update(mapId, world, grid, dt, weather, _environment.CurrentScenario, now));
+                // Reloads that are due, the dead got up again or taken away.
+                _faults.Run(mapId, "server.map.combat", () => _commands.Combat.Update(mapId, world));
+                _faults.Run(mapId, "server.map.rail", () => _rail.Update(mapId, world, dt));
+                _faults.Run(mapId, "server.map.crossings", () => _crossings.Update(mapId, world, dt));
+
+                // People in the street saying things to whoever they pass.
+                _faults.Run(mapId, "server.map.speech", () =>
+                    _speech.Update(mapId, world, now,
+                                   PedestrianSpeech.Conditions(weather, _environment.CurrentScenario),
+                                   (id, label, sound) => EmitWorldAudio(mapId, id, label, new[] { sound })));
+
+                // ...and the people watching them: a source with a place and a size, no loop.
+                _faults.Run(mapId, "server.map.crowd", () =>
+                    CrowdSystem.Update(mapId, world, now, (crowdId, at, spec) =>
+                        EmitWorldAudio(mapId, crowdId, "crowd", new[]
+                        {
+                            new TransientSound
+                            {
+                                Character = SoundCharacter.Knock,
+                                Position = at,
+                                LevelDb = Applause.LevelDb(spec.Clappers, spec.Intensity),
+                                SynthKey = Applause.Key(spec),
+                                DecaySeconds = spec.Seconds,
+                                Noisiness = 1f,
+                                // How far across they are: inside the patch the people fill, the level
+                                // does not change as you move.
+                                ExtentMetres = Applause.SpreadRadiusMetres(spec.Clappers),
+                            },
+                        })));
+                // Order matters: driven composites move after the players steering them and before
+                // anything is carried; parts follow the root exactly; occupants keep their own
+                // heads, so they come last.
+                // A driven car pushes through its map's air, as a bullet flies through it.
+                var driveAir = _environment.GetStateForMap(MapAtmosphere.Of(entry.Value.data));
+                _faults.Run(mapId, "server.map.driving", () =>
+                    DrivingSystem.Update(world, grid, entry.Value.data.WalkMin, entry.Value.data.WalkMax, dt,
+                                         (id, label, sounds) => EmitWorldAudio(mapId, id, label, sounds), mapId,
+                                         _maps.TryGetTiles(mapId, out var driveTiles) && driveTiles.Dynamic
+                                             ? new DrivingSystem.TileFence(driveTiles.IsReady, driveTiles.TileMetres) : null,
+                                         root => TellDriver(world, root, "The road ahead is not built yet. Stopping here until it is."),
+                                         driveAir.Outdoors.Air));
+                // The glass in every car's windows, toward wherever it was last sent.
+                _faults.Run(mapId, "server.map.windows", () => WindowSystem.Update(world, dt));
+                // Doors swing before ParentSystem places the parts, or the swing of a door in a
+                // building is overwritten. Re-sending the door's definition carries its aperture to
+                // the client.
+                _faults.Run(mapId, "server.map.doors", () =>
+                    _doors.Update(world, dt, id => SyncAudioComponent(mapId, id),
+                                  (id, label, sounds) => EmitWorldAudio(mapId, id, label, sounds)));
+                _faults.Run(mapId, "server.map.parents", () => ParentSystem.Update(world, lookup));
+                // Door leaves where they now are in the triangle world, and any static spawned this
+                // tick taken into it (docs/GEOMETRY.md stage 1).
+                _faults.Run(mapId, "server.map.geometry", () => _maps.SyncGeometry(mapId));
+                // The map's own bodies (docs/PHYSICS_BOUNDARY.md 18.2 step 7): the geometry as Jolt
+                // meshes, the dropped and thrown things as dynamic bodies, their impacts heard from
+                // the contacts. After the doors and the parts, before the stream closes.
+                _faults.Run(mapId, "server.map.bodies", () =>
+                {
+                    _maps.TryGetGeometry(mapId, out var bodyGeometry);
+                    BodyWorldSystem.Update(mapId, world, bodyGeometry, contacts,
+                                           (id, label, sounds) => EmitWorldAudio(mapId, id, label, sounds),
+                                           (person, text) => TellPerson(world, person, text),
+                                           thing => { int lost = thing.Id; _maps.DestroyEntity(mapId, thing); BroadcastRemoval(mapId, lost); },
+                                           slides => TellSlides(mapId, slides));
+                });
+                _faults.Run(mapId, "server.map.occupancy", () => _occupancy.Update(world, lookup));
+                // What moving and being alive cost this tick, after the last body has moved.
+                _faults.Run(mapId, "server.map.energy", () =>
+                    EnergySystem.Update(world, dt, (person, text) => TellPerson(world, person, text)));
+                // The pans on the hobs, and the food in them (docs/COOKING.md 3).
+                _faults.Run(mapId, "server.map.cooking", () =>
+                    CookingSystem.Update(world, lookup, _maps.Prefabs, dt, (at, text) => TellNear(world, at, CookingSystem.TellMetres, text),
+                                         id => SyncAudioComponent(mapId, id)));
+                // The air the bodies moved this tick, after the last of them has moved.
+                _faults.Run(mapId, "server.map.air", () => _airFields.Update(mapId, world));
+                // The ground's loose layer: its step is a second's, not a tick's. Nothing reads the server's
+                // yet, so it runs only with the moving-air lever on.
+                if (LitterSystem.Running)
+                    _faults.Run(mapId, "server.map.litter", () =>
+                        _litter.Update(mapId, world, weather, _environment.RainRate(weather),
+                                       now, _environment.WindTravel, dt, _airFields.Of(mapId)));
+            }
+            finally
+            {
+                contacts.Close();
+            }
+        }
+    }
+
+    private void StepOnceASecond(long tick)
+    {
+        if (tick % TickRate == 0)  // once per second
+        {
+            var nowUtc = DateTime.UtcNow;
+            Autosave(nowUtc);
+            _userRepo.BackupIfDue(nowUtc);
+            BroadcastEnvironment();
+            CloseConnectionsThatNeverLoggedIn();
+            UpdatePresenceForAll(nowUtc);
+            MaybeLogHealth(nowUtc);
+        }
+    }
+
+    private void StepBroadcast(long tick, bool broadcast)
+    {
+        if (broadcast)
+            using (PerfProbe.Measure("server.broadcast")) BroadcastWorldState(tick);
     }
 }

@@ -1,24 +1,16 @@
 // The server's state, start and shutdown, and the helpers every part shares.
-using System.Diagnostics;
 using System.Numerics;
 using LiteNetLib;
 using Serilog;
 using Arch.Core;
-using NetworkEntityState = OpenFPS.Common.Networking.EntityState;
 using OpenFPS.Common;
-using OpenFPS.Physics;
 using OpenFPS.Common.Networking;
 using OpenFPS.Common.Components;
 using OpenFPS.Server.Core;
 using OpenFPS.Server.Repositories;
 using OpenFPS.Server.Systems;
 using OpenFPS.Server.Services;
-using OpenFPS.Geometry;
-using OpenFPS.Acoustics;
 using OpenFPS.Sound;
-using OpenFPS.Environment;
-using OpenFPS.Models;
-using static OpenFPS.Common.PhysicsConstants;
 
 namespace OpenFPS.Server;
 
