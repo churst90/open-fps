@@ -38,6 +38,7 @@ internal sealed partial class GraphicsHost
                                   _parentWindow, cursor, 0);
         if (status != GrabSuccess)
         {
+            Serilog.Log.Warning("Mouse look: X refused the pointer grab (status {Status}).", status);
             XFreeCursor(_display, cursor);
             return false;
         }

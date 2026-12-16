@@ -41,8 +41,15 @@ internal sealed partial class GameWindow
     {
         var left = GestureClick.New();
         left.SetButton(1);
-        left.OnPressed += (_, _) => _mouse?.LeftDown();
-        left.OnReleased += (_, _) => _mouse?.LeftUp();
+        // X refuses a pointer grab while the button that GTK's own implicit grab holds is down, so the
+        // capturing click takes the mouse on its release; once captured, presses and releases pass through.
+        left.OnPressed += (_, _) => { if (_mouse?.Captured == true) _mouse.LeftDown(); };
+        left.OnReleased += (_, _) =>
+        {
+            if (_mouse == null) return;
+            if (_mouse.Captured) { _mouse.LeftUp(); return; }
+            if (_mouse.LeftDown()) _mouse.LeftUp();   // the capturing click is not a shot
+        };
         _window!.AddController(left);
 
         var right = GestureClick.New();
@@ -71,13 +78,14 @@ internal sealed partial class GameWindow
     private void OnMouseMotion(double x, double y)
     {
         if (!_mouseTracking || !_mouse.Captured) return;
-        int dx = (int)Math.Round(x - _mouseX);
-        int dy = (int)Math.Round(y - _mouseY);
+        // GTK reports scaled pixels; the counts are the screen's own, so a scaled desktop loses no slow movement.
+        int scale = Math.Max(1, _window!.GetScaleFactor());
+        int dx = (int)Math.Round((x - _mouseX) * scale);
+        int dy = (int)Math.Round((y - _mouseY) * scale);
         if (dx != 0 || dy != 0) _mouse.AddMotion(dx, dy);
         _mouseX = x;
         _mouseY = y;
-        // Warping leaves a motion event at the centre; its delta from the centre is zero, and rounding
-        // absorbs the pixel's fraction, so only real movement is passed on.
+        // Warping leaves a motion event at the centre, whose delta from the centre is zero.
         if (Math.Abs(x - _mouseCentreX) > 2.0 || Math.Abs(y - _mouseCentreY) > 2.0)
         {
             _graphics?.WarpPointerToCentre(_window!);
