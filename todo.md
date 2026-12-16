@@ -28,7 +28,6 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
 - The server (docs/SERVER_PLAN.md, Cody 2026-12-14: "make the server more robust ... manage any number of
   players", plan approved at large). Batches 1, 2 and 3 and the safety items beside them except the Program.cs
   split are done (changes.md, 2026-12-14 and 2026-12-15). Next:
-  - [ ] Split Program.cs into the tick's stages (after batch 3 is merged; batch 3's broadcast follow-up is measured and fixed, changes.md 2026-12-15).
 - Efficiency (docs/EFFICIENCY.md, Cody 2026-12-10): stages 0 to 3 done (an empty server 140 % of a
   core to 19 %; no starves on arriving at the city; where a login's time and garbage go, and the garbage
   that could go without changing who reads what). Stage 4's lab renders approved by Cody; stage 5 put them in the
