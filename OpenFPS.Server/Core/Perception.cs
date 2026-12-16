@@ -90,7 +90,7 @@ public static class Perception
 /// things in it so a player skips a whole cell that cannot reach them.</summary>
 internal sealed class PerceptionGrid
 {
-    public readonly record struct Item(Entity Entity, bool Dynamic, float SoundReach);
+    public readonly record struct Item(Entity Entity, bool Dynamic, bool Dirty, float SoundReach, Vector3 Position);
 
     internal sealed class Cell(int x, int z)
     {
@@ -109,7 +109,7 @@ internal sealed class PerceptionGrid
     {
         foreach (var cell in _used) { cell.Items.Clear(); cell.MaxReach = 0f; }
         _used.Clear();
-        foreach (var (e, dynamic, _) in candidates)
+        foreach (var (e, dynamic, dirty) in candidates)
         {
             if (!world.IsAlive(e) || !world.Has<Transform>(e)) continue;
             ref var t = ref world.Get<Transform>(e);
@@ -119,7 +119,7 @@ internal sealed class PerceptionGrid
             if (!_cells.TryGetValue((cx, cz), out var cell))
                 _cells[(cx, cz)] = cell = new Cell(cx, cz);
             if (cell.Items.Count == 0) _used.Add(cell);
-            cell.Items.Add(new Item(e, dynamic, soundReach));
+            cell.Items.Add(new Item(e, dynamic, dirty, soundReach, t.Position));
             if (reach > cell.MaxReach) cell.MaxReach = reach;
         }
     }

@@ -90,7 +90,10 @@ public class NetworkService : INetEventListener
 
     /// <summary>Writes a message into a reusable pooled frame buffer, the one path every send uses.</summary>
     internal static void SerializeFrame(IMessage message, IBufferWriter<byte> writer)
-        => MemoryPackSerializer.Serialize<IMessage, IBufferWriter<byte>>(writer, message);
+    {
+        using var _ = PerfProbe.Measure("server.broadcast.pool");
+        MemoryPackSerializer.Serialize<IMessage, IBufferWriter<byte>>(writer, message);
+    }
 
     /// <summary>Sends one message; returns its size in bytes (0 if it could not be sent).</summary>
     public int SendMessage(NetPeer peer, IMessage message, DeliveryMethod deliveryMethod, byte channel = 0)
