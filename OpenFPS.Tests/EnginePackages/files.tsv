@@ -562,6 +562,7 @@ OpenFPS.Server/Repositories/RoleRepository.cs	game
 OpenFPS.Server/Repositories/SqliteUserRepository.cs	game	
 OpenFPS.Server/Repositories/TeamRepository.cs	game	
 OpenFPS.Server/Repositories/UserRepository.cs	game	
+OpenFPS.Server/Server/GameServer.Loop.cs	game	
 OpenFPS.Server/Server/GameServer.cs	game	
 OpenFPS.Server/Services/DiscoveryService.cs	game	
 OpenFPS.Server/Services/SocialService.cs	game	
