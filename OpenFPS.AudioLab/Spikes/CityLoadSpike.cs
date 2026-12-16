@@ -210,6 +210,9 @@ public static class CityLoadSpike
 
     public static int Run(string[] args)
     {
+        var processStart = Process.GetCurrentProcess();
+        double firstPassAt = -1, firstPassCpu = -1;
+        DateTime firstPassWall = default;
         string outDir = Arg(args, "out") ?? Path.Combine(
             System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), ".cache", "openfps-build", "warm1", "city-load");
         double seconds = double.Parse(Arg(args, "sec") ?? "30", CultureInfo.InvariantCulture);
@@ -697,6 +700,12 @@ public static class CityLoadSpike
 
                     partAt2 = Stopwatch.GetTimestamp();
                     int tickBefore = audio.World.LabTickCount;
+                    if (load == 1 && firstPassAt < 0)
+                    {
+                        firstPassWall = DateTime.Now;
+                        firstPassAt = (firstPassWall - processStart.StartTime).TotalSeconds;
+                        firstPassCpu = processStart.TotalProcessorTime.TotalSeconds;
+                    }
                     audio.Update(snapshot);
                     iterationParts[LoopAudio] = Ms(partAt2);
 
@@ -807,6 +816,8 @@ public static class CityLoadSpike
         }
 
         WriteCsv(outDir, reports);
+        if (firstPassAt >= 0)
+            Console.WriteLine($"start: {firstPassWall:HH:mm:ss.fff} first placement pass at {firstPassAt:F3} s from process start, process CPU {firstPassCpu:F3} s");
         string text = BuildReport(outDir, reports, feet, spotNote, args);
         File.WriteAllText(Path.Combine(outDir, "report.txt"), text);
         Console.Write(text);

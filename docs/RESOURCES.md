@@ -259,10 +259,23 @@ late and the capture short, mostly in the first six seconds.
   polls, and a polling thread keeps a core awake. With the mixer lighter, the engines starve far less at the start. The other
   `iplReflectionEffectApply` calls (`TracedReverb.ReadBack`, `LateField.ReadBack`) run on the tracer's and the late
   field's own threads, not the mixer's.
-- **Tiered JIT off, measured (not in).** With `DOTNET_TieredCompilation=0` the engine renderers start at full speed
-  rather than at tier 0: their starves at the load fell from 550 to 2,450 a run to 0 to 58, and with the claimed
-  mixer the late blocks to 8 and 14 in two runs. The warm-up took 3.2 s instead of 3.5. How long the client takes
-  to start without it is still to measure.
+- **Tiered JIT off, measured, not put in (2026-12-16).** Release AudioLab on cores 12-23, interleaved runs of
+  A (as built: tiered, call-counting delay 0), B (`DOTNET_TieredCompilation=0`), C (`DOTNET_TieredPGO=0`) and
+  D (`DOTNET_TC_QuickJitForLoops=0`). The city load (`--city-load sec=10 repeat=1 warm=1`) now prints the time
+  from process start to its first placement pass and the process CPU to there: A started in 12.02 to 15.08 s
+  (27.2 to 32.4 s CPU; one warm-up gave up and was left out), B in 12.80 to 13.59 s (22.3 to 23.8 s), C in 12.01
+  to 12.32 s (23.3 to 24.1 s), D in 12.22 to 14.08 s (24.2 to 28.9 s). In the first ten seconds A had 1 to 5
+  late blocks (6 starves in A1 and 221 in A7, none in the rest), B 1 to 2 late blocks and longest passes 69 to
+  106 ms, C no late blocks, no starves and longest passes 25 to 36 ms, D 1 to 3 late blocks and longest passes
+  35 to 106 ms (81 starves in D1); traced-tail late blocks were 1 in A1 and 0 in every other run. In steady
+  state (`--busy-street sec=40 warm=15 graphics=cpu hour=12`, 40 s after 15 s warming) A used 7.77 to 7.97
+  cores with placement pass mean 7.95 to 8.65 ms, mixer 42 to 43 % average and 45 to 48 % peak, 20.7 to
+  21.2 MB/s garbage; B 8.19 to 8.32 cores and 8.76 to 9.28 ms; C 8.18 to 8.31 cores and 8.73 to 9.23 ms; D
+  8.00 to 8.08 cores and 8.47 to 8.76 ms in its three runs at the usual 2,000 passes (two disturbed runs had
+  1,819 and 1,567 passes and 12.2 and 17.0 ms). B and D are not put in: both cost steady state and D does not
+  better the first ten seconds. C alone gives the arrival gain (no late blocks, starves or long pass in the
+  first ten seconds; lower start CPU) at about 0.25 cores and 0.7 ms of placement mean in steady state;
+  nothing was put in and the choice is left to Cody.
 - **What would cut the mixer's load, for Cody's ear:**
   - another room's reverb at order 1 instead of 2: four channels instead of nine, about half of its 14 %. The
     direction of that room's tail would be coarser;
