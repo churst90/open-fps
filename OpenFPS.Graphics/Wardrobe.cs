@@ -53,9 +53,17 @@ public static class Wardrobe
         /// colour share one.</summary>
         public Cut Cut => new(LongSleeves, BareLegs);
 
-        /// <summary>Whether the rule wanted a garment the shells cannot show (a coat's length, a skirt, a hood): they
-        /// are drawn as the nearest shell garment and wait for step 6.</summary>
-        public bool WantsStep6 => Top == TopKind.Coat || Bottoms == BottomKind.Skirt || RainLayer;
+        /// <summary>Whether the outfit wants the fitted coat, skirt or hood (step 6).</summary>
+        public bool WantsCoat => Top == TopKind.Coat;
+        public bool WantsSkirt => Bottoms == BottomKind.Skirt;
+        public bool WantsHood => RainLayer;
+
+        /// <summary>The fitted garments the outfit asks for, as bits: coat 1, skirt 2, hood 4. A change in this, like a
+        /// change of <see cref="Cut"/>, changes the body's meshes and makes it again.</summary>
+        public byte GarmentSet => (byte)((WantsCoat ? 1 : 0) | (WantsSkirt ? 2 : 0) | (WantsHood ? 4 : 0));
+
+        /// <summary>Whether the rule wanted a garment the shells cannot show (a coat's length, a skirt, a hood).</summary>
+        public bool WantsStep6 => GarmentSet != 0;
     }
 
     /// <summary>How long the sleeves and legs are drawn: the one thing of an outfit that changes the body's meshes.</summary>

@@ -207,6 +207,7 @@ public class WardrobeTests
         Assert.NotSame(summer, winter);
         Assert.False(winter.Outfit!.Value.BareLegs);
         Assert.Equal(PeopleLook.Of(id, winter.Outfit.Value), winter.Ready.Dress);
-        Assert.Equal(summer.Ready.Triangles, winter.Ready.Triangles);
+        // A new cut or a fitted garment changes the drawn meshes, while the underlying body shape keeps its count.
+        Assert.Equal(summer.Shape.TriangleCount, winter.Shape.TriangleCount);
     }
 }

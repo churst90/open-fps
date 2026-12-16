@@ -95,7 +95,7 @@ public sealed class Crowd
             if (body.Outfit is not { } old) continue;
             var outfit = Wardrobe.Of(id, body.Person, _weather);
             if (outfit == old) { _stale.Remove(id); continue; }
-            if (outfit.Cut != old.Cut) { _stale.Add(id); continue; }
+            if (outfit.Cut != old.Cut || outfit.GarmentSet != old.GarmentSet) { _stale.Add(id); continue; }
             _stale.Remove(id);
             var dress = PeopleLook.Of(id, outfit);
             _made[id] = body with
@@ -224,18 +224,95 @@ public sealed class Crowd
         var (_, human) = Human.Fit(person);
         var standing = human.Standing();
         var (shape, normals, boneIndices, boneWeights) = Human.DrawnSkinned(standing);
-        var ready = WorldPicture.Ready.OfSkinned(Wardrobe.Recut(shape, boneIndices, boneWeights, outfit.Cut), normals, Human.Materials,
-                                                 boneIndices, boneWeights, Human.BoneCount, Human.BoneParts.ToArray()).Dressed(dress);
+        var wanted = outfit.WantsStep6 ? Garments.For(outfit) : Array.Empty<Garments.Garment>();
+        var cut = Wardrobe.Recut(shape, boneIndices, boneWeights, outfit.Cut);
+        var hidden = HiddenBase(wanted);
+        WorldPicture.Ready ready;
+        if (wanted.Length == 0)
+            ready = WorldPicture.Ready.OfSkinned(cut, normals, Human.Materials, boneIndices, boneWeights,
+                                                 Human.BoneCount, Human.BoneParts.ToArray()).Dressed(dress);
+        else
+            ready = DressedWithGarments(cut, normals, boneIndices, boneWeights, 0, HiddenDrawn(cut, hidden), wanted, standing, dress);
         if (levels is not { Count: > 0 }) return new Body(shape, ready, person, human.PartJoints(), Outfit: outfit);
         var reduced = new WorldPicture.Ready[levels.Count];
         var triangles = new int[levels.Count];
         for (int i = 0; i < levels.Count; i++)
         {
             var (s, n, bi, bw) = PeopleLod.DrawnSkinned(standing, levels[i]);
-            reduced[i] = WorldPicture.Ready.OfSkinned(Wardrobe.Recut(s, bi, bw, outfit.Cut), n, Human.Materials, bi, bw, Human.BoneCount, Human.BoneParts.ToArray()).Dressed(dress);
+            var levelCut = Wardrobe.Recut(s, bi, bw, outfit.Cut);
+            // Garments are drawn at LOD 0 and LOD 1 only; at LOD 2 and beyond the shell stands in as before.
+            if (i == 0 && wanted.Length > 0)
+                reduced[i] = DressedWithGarments(levelCut, n, bi, bw, 1, HiddenLevel(levels[i], hidden), wanted, standing, dress);
+            else
+                reduced[i] = WorldPicture.Ready.OfSkinned(levelCut, n, Human.Materials, bi, bw,
+                                                          Human.BoneCount, Human.BoneParts.ToArray()).Dressed(dress);
             triangles[i] = levels[i].Triangles;
         }
         return new Body(shape, ready, person, human.PartJoints(), reduced, triangles, levels, outfit);
+    }
+
+    private static HashSet<int> HiddenBase(IReadOnlyList<Garments.Garment> wanted)
+    {
+        var hidden = new HashSet<int>();
+        foreach (var g in wanted)
+            foreach (int v in g.DeleteBody) hidden.Add(v);
+        return hidden;
+    }
+
+    // A skin vertex is hidden when delete_verts names it; a cut point along an edge is hidden if either end is.
+    // The level's own shape vertices map straight to its kept base vertices.
+    private static bool[] HiddenDrawn(MeshAsset shape, IReadOnlyCollection<int> hidden)
+    {
+        var d = Human.Data.Value;
+        var mask = new bool[shape.Vertices.Length];
+        for (int i = 0; i < d.Drawn.Length; i++) mask[i] = hidden.Contains(d.Drawn[i]);
+        for (int c = 0; c < d.Cuts.Length; c++)
+            mask[d.Drawn.Length + c] = hidden.Contains(d.Cuts[c].A) || hidden.Contains(d.Cuts[c].B);
+        return mask;
+    }
+
+    private static bool[] HiddenLevel(PeopleLod.Level level, IReadOnlyCollection<int> hidden)
+    {
+        var mask = new bool[level.Vertices.Length];
+        for (int i = 0; i < mask.Length; i++) mask[i] = hidden.Contains(level.Vertices[i]);
+        return mask;
+    }
+
+    private static MeshAsset HideTouched(MeshAsset shape, bool[] hidden, byte hideA = 255, byte hideB = 255)
+    {
+        var indices = shape.Indices;
+        var surfaces = shape.TriangleSurface;
+        var keep = new List<int>(indices.Length);
+        var keepSurface = new List<byte>(surfaces.Length);
+        bool changed = false;
+        for (int t = 0; t < surfaces.Length; t++)
+        {
+            int a = indices[t * 3], b = indices[t * 3 + 1], c = indices[t * 3 + 2];
+            byte s = surfaces[t];
+            if (hidden[a] || hidden[b] || hidden[c] || s == hideA || s == hideB) { changed = true; continue; }
+            keep.Add(a); keep.Add(b); keep.Add(c); keepSurface.Add(s);
+        }
+        return changed
+            ? new MeshAsset(shape.Vertices, keep.ToArray(), keepSurface.ToArray(), shape.Closed, shape.Convex)
+            : shape;
+    }
+
+    private static WorldPicture.Ready DressedWithGarments(MeshAsset cut, Vector3[] normals, int[] boneIndices, float[] boneWeights,
+        int lod, bool[] mask, IReadOnlyList<Garments.Garment> wanted, Vector3[] standing, PeopleLook.Dress dress)
+    {
+        // A coat replaces the shell top and a skirt replaces the shell bottoms; the hood sits over the rain top.
+        byte hideTop = wanted.Any(g => g.Kind == Garments.Kind.Coat) ? (byte)Human.Surface.Top : (byte)255;
+        byte hideBottoms = wanted.Any(g => g.Kind == Garments.Kind.Skirt) ? (byte)Human.Surface.Bottoms : (byte)255;
+        var viewBody = HideTouched(cut, mask, hideTop, hideBottoms);
+        var bodyParts = WorldPicture.Flat.Indexed(viewBody, normals, Human.Materials, boneIndices, boneWeights, Human.BoneCount);
+        var shadowParts = WorldPicture.Flat.Indexed(cut, normals, Human.Materials, boneIndices, boneWeights, Human.BoneCount);
+        var parts = new List<WorldPicture.Flat>(bodyParts);
+        foreach (var g in wanted)
+        {
+            var (gs, gn, gb, gw, guv) = g.Mesh(standing, lod);
+            parts.AddRange(WorldPicture.Flat.Indexed(gs, gn, Human.Materials, gb, gw, Human.BoneCount, guv, g.UvMetres));
+        }
+        return WorldPicture.Ready.OfSkinnedParts(parts, Human.BoneCount, Human.BoneParts.ToArray(), shadowParts).Dressed(dress);
     }
 
     private sealed class Job(int id)

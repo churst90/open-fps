@@ -70,6 +70,11 @@ internal static class Filament
                                                   float[] boneWeights, uint vertexCount, uint[] indices, uint indexCount,
                                                   uint boneCount, float[] baseColor, float roughness, float metallic);
     [DllImport(Lib, CallingConvention = CC)]
+    public static extern int ofg_skinned_mesh_add_uv(IntPtr g, float[] positions, float[] normals, float[] uvs,
+                                                     ushort[] boneIndices, float[] boneWeights, uint vertexCount,
+                                                     uint[] indices, uint indexCount, uint boneCount, float[] baseColor,
+                                                     float roughness, float metallic);
+    [DllImport(Lib, CallingConvention = CC)]
     public static extern void ofg_skinned_mesh_bones(IntPtr g, int id, ref System.Numerics.Matrix4x4 bones, uint count);
     // The sixteen floats of a System.Numerics matrix as they lie in memory (copied during the call): no array per mesh
     // per frame.
@@ -88,6 +93,8 @@ internal static class Filament
                                              float amount);
     [DllImport(Lib, CallingConvention = CC)]
     public static extern int ofg_mesh_weave(IntPtr g, int id, int layer, float strength, float thicknessMetres);
+    [DllImport(Lib, CallingConvention = CC)]
+    public static extern int ofg_mesh_weave_uv(IntPtr g, int id, int layer, float strength, float thicknessMetres, float uvMetres);
     [DllImport(Lib, CallingConvention = CC)]
     public static extern void ofg_mesh_lamp(IntPtr g, int id, float[] lens, float roughness, float[] colour, float luminance);
     [DllImport(Lib, CallingConvention = CC)]

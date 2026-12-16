@@ -2741,8 +2741,12 @@ it is a little uneven at the wrist at 3 m; a smoother one needs a cut inside the
 threshold changes no one. A colour-only change is a cheap `Ready.Dressed`; a change of cut makes the body again off the render
 thread through the crowd's job queue, the way a LOD switch does.
 
-**Drawn as the nearest shell for now (step 6).** The coat is a long-sleeved wool top, the skirt is bare-legged shorts, and
-the hood, hat and any fitted or layered garment are not drawn. Shorts and skirt look alike.
+**Drawn with fitted garments (step 6).** A coat, a skirt and a rain-layer hood are now drawn as fitted MakeHuman meshes at
+LOD 0 and LOD 1 (`Garments.bin.br`, `Garments.cs`, `Crowd.Make`): the coat is Donitz's long monk robe over the body with
+the shell top removed, the skirt is the lace-ruffle skirt over bare calves, and the hood is the open-face hero/heroine
+hood over the rain layer's top. The skin triangles touching `delete_verts` are not drawn; at LOD 2 and beyond the shells
+stand in as before. See "Stage 7, step 3, step 6, fitted coat, skirt and hood, as built (2026-12-15)" below for the items,
+their licences and the measures.
 
 **Tests.** `WardrobeTests` (9): deterministic in any order; summer and winter bands as above; rain raises cover at 8, 16,
 22 and 30 C; a sweep from 35 C to -15 C in 0.1 steps over 3,000 ids never takes clothes off as it cools, with at most five
@@ -2820,6 +2824,105 @@ pixels within 90 % of it: id 7, 0.5: 0.709 and 1,440; 0.63: 0.568 and 4,277 (pea
 0.50; after: 0.63) in `~/.cache/openfps-build/skingloss-out/{before,after}`. The test's exposure is brighter than the
 game's, so it shows the sheen, not the capture's own look. Client graphics only: no native change, wire hash and door
 fingerprint do not move. Not yet judged by Cody's eye.
+
+### Stage 7, step 3, step 6, fitted coat, skirt and hood, as built (2026-12-15)
+
+**Items taken.** All three are fitted to the hm08 base mesh and their own `.mhclo` headers say CC0 (the hood writes
+`CC-0`). Each was downloaded from the MakeHuman community's asset pack URL
+`https://files.makehumancommunity.org/asset_packs/<pack>/<pack>_cc0.zip` into its own folder under
+`~/.cache/openfps-build/people-garments/<pack>/`; nothing downloaded is run, and only the `.mhclo` and `.obj` are read.
+The files an item ships are the `.mhclo`, `.obj`, `.mhmat`, texture PNGs and `.thumb`; the textures are not taken.
+
+| garment | item (pack) | .mhclo licence line and author | vertices | triangles | LOD 1 | delete_verts | files |
+|---|---|---|---|---|---|---|---|
+| coat | `donitz_monk_robe` (`suits02`) | `# author: Donitz`, `# license: CC0` | 10,233 | 19,820 | 4,954 | 2,608 entries, 2,590 unique body vertices | `donitz_monk_robe.mhclo`, `Monks_Robe.obj`, `monks_robe_brown.mhmat`, `robe_brown__diffuse.png`, `robe__normal_gl.png`, `.thumb` |
+| skirt | `toigo_skirt_with_lace_ruffle` (`skirts01`) | `# author MRT`, `# license CC0` | 2,856 | 5,576 | 1,394 | 560 entries, 554 unique body vertices | `toigo_skirt_with_lace_ruffle.mhclo`, `skirt_full_lace_ruffle.obj`, `skirt_full_lace_ruffle.mhmat`, `LaceRuffleSkirt.png`, `.thumb` |
+| hood | `culturalibre_hero-heroine_hood_1` (`masks01`) | `# author culturalibre`, `# license CC-0` | 1,502 | 3,004 | 750 | 1,227 entries, 1,195 unique body vertices (1,187 on drawn skin, 8 on `joint-head-2`) | `culturalibre_hero-heroine_hood_1.mhclo`, `hero-heroine_hood_1.obj`, `hero-heroine_hood_1.mhmat`, `hero-heroine_hood_1.png`, `.thumb` |
+
+The `.mhclo` sets `basemesh hm08` and `z_depth` 60 (robe) and 50 (skirt and hood); `z_depth` is a MakeHuman depth hint,
+not part of the vertex position (the bind reproduces the `.obj` without it). No CC0 item is a modern coat: the CC0
+suits (`suits01`, `suits02` hero suits, MPFB2 system suits) are whole outfits with trousers, the Viking tunic has no
+delete_verts and is a short-sleeved hip tunic, and `donitz_monk_robe` is the one CC0 long-sleeved full-length outer
+garment, an ankle-length medieval robe. No CC0 hooded rain jacket exists; the open-face 3,004-triangle
+`culturalibre_hero-heroine_hood_1` was picked over `hero-heroine_hood_2` (3,928 triangles, covers the face) and Donitz's
+monk hood (9,008 triangles, no delete_verts). For skirts, `toigo_skirt_with_lace_ruffle` is the knee-length CC0 item;
+the other CC0 choices are floor length (`toigo_long_full_skirt`, 5,848 triangles), longer tiered (`toigo_tiered_skirt`,
+12,960) or mini (`toigo_tiered_mini_skirt`, 10,656), and the two frankyaye mini skirts state AGPL3. The hero/heroine
+hood is the smallest open-face CC0 hood.
+
+**Baked files and binding.** `People.bin.br` (version 2) now keeps the helper-tights and helper-skirt vertices, targets
+and skin weights as well as the body (17,470 vertices, 13,518 quads, 212 targets, 53 bones; largest target offset
+0.720 m), because the skirt binds to helper-tights and helper-skirt. It grew from 1,275,868 to 1,839,762 bytes (+563,894,
++44.2%; 21,143,094 unpacked). The garments are in a new small file beside it, `OpenFPS.Graphics/Garments.bin.br` (version
+1, 646,801 bytes, 1,600,498 unpacked, three items), so a garment change does not reshape the body file; its layout is
+own vertices, UVs, UV triangles, metres per UV unit, three scale vertex pairs and reference lengths, three bound body
+vertices with weights and offsets per garment vertex, mapped `delete_verts`, and the LOD 1 triangles. A garment vertex
+is `sum(w[k] * base[idx[k]]) + offset * scale`, with each scale axis `|base[a] - base[b]| / reference` when a scale
+pair exists; `z_depth` is not used. The garment's skin weights are the same barycentric weights over the bound body
+vertices' four-bone weights, keeping the four heaviest and renormalising, so garments add no bones. LOD 1 is made by
+`bake.py` with a half-edge quadric edge collapse keeping boundary edges fixed and rejecting flips, to about a quarter of
+the triangles (4,954, 1,394 and 750).
+
+**Bind check.** On the neutral hm08 base the bind matches the item `.obj` to rms/max 0.0566/0.1151 m (coat slouch),
+0.0490/0.0823 m (skirt) and 0.0894/0.1041 m (hood); the items were authored on MakeHuman's default young caucasian
+target, so that shape is the fairer test. On that target (`caucasian-male-young` for coat and hood,
+`caucasian-female-young` for skirt, targets already in `People.bin.br`) the skirt and hood match to rms 0.000005/
+max 0.000010 m (float precision), and the coat to rms 0.017517/max 0.025708 m on the closest default target
+(`caucasian-male-young`); the coat was evidently authored on another MakeHuman shape. The test bounds are max 0.12 m
+on the neutral base and max 0.03 m (coat) or 0.0001 m (skirt, hood) on the author default target.
+
+**What is drawn.** `Crowd.Make` fits the wanted garment to the body (`Garments.For`: coat for `TopKind.Coat`, skirt for
+`BottomKind.Skirt`, hood for `RainLayer`), hides every skin triangle touching a `delete_verts` vertex (a cut point is
+hidden if either edge end is; mapped through the LOD 1 level's own vertices), and removes the body's shell top for a coat
+or shell bottoms for a skirt; the hood is drawn over the rain layer's top. `Wardrobe.Recut` still makes bare calves for
+a skirt and long sleeves for a coat. Garments are drawn at LOD 0 and LOD 1 only; at LOD 2 and beyond the shell stands in.
+The full body's uncut `ShadowParts` remain the shadow casters at LOD 0 (27,756 triangles) and LOD 1 (6,758), while
+garments cast no shadow of their own. A weather change that changes `Outfit.GarmentSet` marks the body stale and remakes
+it on the crowd queue like a cut change. Garment meshes use the cloth material with the outfit's colour/material
+(`PeopleLook.ClothOf`) and the item's UVs; native `ofg_skinned_mesh_add_uv` adds the UV0 attribute (the old
+`ofg_skinned_mesh_add` supplies zero UV0 so `cloth.mat` can require it), `cloth.mat` samples the weave on `restUv` scaled
+by `uvMetres` when `weave.w > 0`, and `ofg_mesh_weave_uv`/`Scene.WeaveUv` set it, falling back to the triplanar weave
+on an older library.
+
+**Cost.** The drawn body is 27,756 triangles after the 360 border cuts (the baked skin before cuts is 27,036; LOD 1 is
+6,758). Removing `delete_verts` triangles and the replaced shell gives:
+
+| garment | LOD 0 body triangles removed | garment LOD 0 | person LOD 0 | against 27,756 | against 27,036 | LOD 1 body removed | garment LOD 1 | person LOD 1 | against 6,758 |
+|---|---|---|---|---|---|---|---|---|---|
+| coat | 6,430 (5,764 delete_verts + 666 shell top) | 19,820 | 41,146 | +48.2% | +52.2% | 2,442 | 4,954 | 9,270 | +37.2% |
+| skirt | 2,129 (1,372 delete_verts + 757 shell bottoms) | 5,576 | 31,203 | +12.4% | +15.4% | 1,129 | 1,394 | 7,023 | +3.9% |
+| hood | 2,468 delete_verts | 3,004 | 28,292 | +1.9% | +4.6% | 520 | 750 | 6,988 | +3.4% |
+
+No single garment crosses the 60 percent LOD 0 stop line (the coat is +48.2% over the drawn body). Over 3,000 ids from
+`Wardrobe`: winter 3 C dry wears 1,998 coats (66.6%), 0 skirts, 0 hoods; rain 14 C 3 mm/h wears 2,135 hoods (71.2%), 0
+coats, 0 skirts; summer 29 C wears 657 skirts (21.9%), 0 coats, 0 hoods. The coat and hood are never worn together (the
+rain layer is only put on without a coat); skirt plus hood is possible at warm rain but none of the 3,000 ids wore both
+on those days.
+
+**Extreme bodies.** Measured on the thinnest (male, 29 y, 1.714 m, 51.9 kg, BMI 17.7), heaviest (female, 38 y, 1.554 m,
+121.0 kg, BMI 50.1), tallest (male, 49 y, 1.912 m, 118.3 kg, BMI 32.4) and shortest (female, 87 y, 1.439 m, 56.3 kg,
+BMI 27.2) of 20,000 ids. Clearance is the signed distance from each covered skin vertex to the nearest garment triangle
+along the garment's outward normal, positive when the skin is inside the garment and negative when the garment is inside
+the skin; `delete_verts` covers 2,590 coat, 554 skirt and 1,187 hood skin vertices on the drawn body. Least distance is
+the smallest unsigned vertex-to-garment distance.
+
+| garment | covered skin | least distance, m | clearance min / median, cm | skin vertices outside | drawn skin vertices outside |
+|---|---|---|---|---|---|
+| coat | 2,590 | 0.0000 | -8.85 to -2.43 / +0.85 to +1.27 | 334 to 381 of 2,590 | 0 |
+| skirt | 554 | 0.0000 to 0.0013 | -2.52 to -1.56 / +2.36 to +3.05 | 5 to 34 of 554 | 0 |
+| hood | 1,187 | 0.0000 | -0.92 to -0.83 / -0.09 to -0.05 | 593 to 635 of 1,187 | 0 |
+
+The negative clearances are mostly hidden skin: the hood shell is modelled flush with (about 0.5 to 0.9 mm inside) the
+head it covers, and the robe and skirt hide slack skin on heavy bodies; every triangle touching `delete_verts` is not
+drawn, so no drawn skin vertex ends outside a garment where it is meant to cover. The test holds drawn outside at 0,
+least distance under 5 mm and minimum clearance above -10 cm over all four bodies.
+
+**Checks and stills.** `PeopleGarmentsTests` (7): the three baked items and their counts/quarter LODs, binding on the
+base and author target, extreme-body clearances, delete_verts hiding/shadows, garments only for `WantsStep6` and only at
+LOD 0/1, weather remakes, determinism and the wardrobe counts. `PeopleGarmentsStillsTests` (2, need the GPU, skip here):
+rows of ten at 6 m on a 3 C and a 14 C rainy day, coat/skirt/hood close at 1.2 m from front/side/back, and a walker at
+the LOD 0-to-1 and 1-to-2 switch distances. `WardrobeTests`' cut-change test now compares the unchanged body shape's
+triangle count because fitted garments change the drawn mesh. The wire hash and door fingerprint do not move.
 
 ### Smooth motion between frames, as built (2026-12-10)
 

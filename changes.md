@@ -1,6 +1,21 @@
 # Changes
 
 ## 2026-12-15
+- **Fitted coat, skirt and hood on people (2026-12-15, graphics, docs/GRAPHICS.md "Stage 7, step 3, step 6, fitted coat, skirt and hood, as built").**
+  Three CC0 MakeHuman items, fitted by their `.mhclo` bindings to every body: Donitz's `donitz_monk_robe` as the long
+  coat (10,233 vertices, 19,820 triangles, 4,954 at LOD 1, `# license: CC0`), MRT's `toigo_skirt_with_lace_ruffle`
+  (2,856/5,576/1,394, `# license CC0`) and culturalibre's `culturalibre_hero-heroine_hood_1` (1,502/3,004/750,
+  `# license CC-0`). `tools/people/bake.py` writes a new `Garments.bin.br` (646,801 bytes) and raises `People.bin.br`
+  to version 2 with helper-tights/helper-skirt vertices, targets and weights (1,839,762 bytes from 1,275,868, +44.2%).
+  A person wears a garment only for `Outfit.WantsStep6`; `Crowd.Make` hides skin triangles touching `delete_verts`
+  through LOD 0/1, removes the shell top for a coat and shell bottoms for a skirt, keeps the rain top under the hood,
+  draws garments at LOD 0 and 1 only, and remakes the body when the weather changes `GarmentSet`; the full body stays
+  the shadow caster. Garments use the cloth material with the outfit's colour and the item's UVs
+  (`ofg_skinned_mesh_add_uv`, `ofg_mesh_weave_uv`, `cloth.mat` `restUv` branch). LOD 0 people cost 41,146 (coat),
+  31,203 (skirt) or 28,292 (hood) triangles against 27,756 drawn body triangles (+48.2%, +12.4%, +1.9%; LOD 1 9,270,
+  7,023, 6,988 against 6,758); over 3,000 ids winter wears 1,998 coats, rain 2,135 hoods, summer 657 skirts. Tests:
+  `PeopleGarmentsTests` (7), `PeopleGarmentsStillsTests` (2, skip here) and the cut-change test in `WardrobeTests`.
+  Wire hash 8f4beb5db0bc and door fingerprint 90de782fe5a3 do not move; no stored stream, render or replay regenerated.
 - **Rain drops take their light by Garg and Nayar's law; the night streaks near lamps are what it gives (2026-12-15,
   graphics).** Cody's hour-0 F9 captures showed
   long pale tan strokes across the navy sky far from lamps. Round 1 stopped the lit diffuser taking the clear-sky cube's

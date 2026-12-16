@@ -30,6 +30,8 @@
     <EmbeddedResource Include="MeasuredBodies.json" LogicalName="MeasuredBodies.json" />
     <!-- MakeHuman's adult body data (CC0), baked by tools/people/bake.py (stage 7). -->
     <EmbeddedResource Include="People.bin.br" LogicalName="People.bin.br" />
+    <!-- The fitted coat, skirt and hood (stage 7, step 3, step 6), baked by tools/people/bake.py. -->
+    <EmbeddedResource Include="Garments.bin.br" LogicalName="Garments.bin.br" Condition="Exists('Garments.bin.br')" />
     <!-- Five CC BY 4.0 car bodies, baked by tools/vehicles/bake.py (stage 6, imported bodies). -->
     <EmbeddedResource Include="Vehicles.bin.br" LogicalName="Vehicles.bin.br" />
   </ItemGroup>

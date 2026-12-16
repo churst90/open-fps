@@ -64,14 +64,23 @@ public sealed partial class WorldPicture
         // What its person is drawn in (skin and clothes in their own materials), or null for flat card colours.
         internal readonly PeopleLook.Dress? Dress;
 
-        private Ready(List<Flat> parts, int boneCount = 0, int[]? bonePart = null, PeopleLook.Dress? dress = null)
+        // For a person with fitted garments: the full body's parts, which cast the body's shadow proxy unchanged, while
+        // the garments themselves cast none.
+        internal readonly List<Flat>? ShadowParts;
+
+        private Ready(List<Flat> parts, int boneCount = 0, int[]? bonePart = null, PeopleLook.Dress? dress = null,
+                      List<Flat>? shadowParts = null)
         {
-            Parts = parts; BoneCount = boneCount; BonePart = bonePart ?? Array.Empty<int>(); Dress = dress;
+            Parts = parts; BoneCount = boneCount; BonePart = bonePart ?? Array.Empty<int>(); Dress = dress; ShadowParts = shadowParts;
         }
 
         /// <summary>The same meshes drawn in <paramref name="dress"/>: the skin, top and bottoms of a person
         /// (<see cref="Human.Surface"/>) in the skin and cloth materials, shoes and eyes as they were.</summary>
-        public Ready Dressed(PeopleLook.Dress dress) => new(Parts, BoneCount, BonePart, dress);
+        public Ready Dressed(PeopleLook.Dress dress) => new(Parts, BoneCount, BonePart, dress, ShadowParts);
+
+        /// <summary>A person's view parts with a separate body shadow proxy (when fitted garments are drawn).</summary>
+        internal static Ready OfSkinnedParts(List<Flat> parts, int boneCount, int[] bonePart, List<Flat> shadowParts)
+            => new(parts, boneCount, bonePart, null, shadowParts);
 
         /// <summary><paramref name="shape"/> with a normal at each of its vertices, each surface the material at its
         /// index in <paramref name="materials"/>.</summary>
@@ -633,7 +642,7 @@ public sealed partial class WorldPicture
             {
                 if (held != null) RemoveBody(scene, held);
                 var meshes = Add(scene, b.Ready?.Parts ?? Flat.Of(b.Shape, b.Materials), paint: b.Paint, painted: b.PaintedSurfaces,
-                                 coats: b.Coats, dress: b.Ready?.Dress);
+                                 coats: b.Coats, dress: b.Ready?.Dress, shadowParts: b.Ready?.ShadowParts);
                 _bodies[b.Id] = held = new Held(shape)
                 {
                     RimMaterial = b.Materials.Count > (int)BodyFace.Panel ? b.Materials[(int)BodyFace.Panel] ?? "Metal" : "Metal",
@@ -977,14 +986,14 @@ public sealed partial class WorldPicture
     }
 
     private int[] Add(Scene scene, List<Flat> parts, Drawn? owner = null, Paint? paint = null, uint painted = 0,
-                      IReadOnlyList<Coat>? coats = null, PeopleLook.Dress? dress = null)
+                      IReadOnlyList<Coat>? coats = null, PeopleLook.Dress? dress = null, IReadOnlyList<Flat>? shadowParts = null)
     {
         parts = Alike(parts, paint, painted, coats, dress);
         _madeShadow = null; _madeShadowMesh = 0;
         var meshes = new List<int>(parts.Count + 1);
         // The meshes that cast for it today, so a group's proxy can take them out and give them back.
         var casting = owner == null ? null : new List<int>(parts.Count + 1);
-        var shadow = scene.ShadowsApart ? Shadow(parts) : null;
+        var shadow = scene.ShadowsApart ? Shadow(shadowParts ?? parts) : null;
         foreach (var p in parts)
         {
             var (color, rough, metal) = Look(p.Card);
@@ -993,7 +1002,7 @@ public sealed partial class WorldPicture
             scene.CensusKind = owner != null ? owner.Moves ? "mover" : "world" : p.Skinned ? "person" : "body";
             bool casts = shadow == null || !InShadow(p, shadow);
             int m = p.Skinned
-                ? scene.SkinnedMesh(p.Positions, p.Normals, p.BoneIndices, p.BoneWeights, p.Indices, p.BoneCount, color, rough, metal)
+                ? scene.SkinnedMesh(p.Positions, p.Normals, p.BoneIndices, p.BoneWeights, p.Indices, p.BoneCount, color, rough, metal, p.Uvs)
                 : 0;
             if (m != 0 && !casts) scene.CastsNone(m);
             if (m == 0) m = scene.Mesh(p.Positions, p.Normals, p.Indices, color, rough, metal, casts);
@@ -1013,7 +1022,7 @@ public sealed partial class WorldPicture
                 scene.Paint(m, coat.Color, coat.Roughness, coat.Metallic, Paints.ClearCoatRoughness);
                 continue;
             }
-            if (dress is { } d && p.Skinned && p.Surface <= (int)Human.Surface.Bottoms && DressMesh(scene, m, p.Surface, d)) continue;
+            if (dress is { } d && p.Skinned && p.Surface <= (int)Human.Surface.Bottoms && DressMesh(scene, m, p.Surface, d, p.Uvs, p.UvMetres)) continue;
             if (Textures == null || !SurfaceSets.TryGet(p.Material, out var set) || !Textures.Want(set.Id)) continue;
             if (_sets.ContainsKey(set.Id)) Pattern(scene, m, p.Card, set);
             else
@@ -1038,21 +1047,22 @@ public sealed partial class WorldPicture
 
     // A person's skin, top or bottoms drawn in the skin or cloth material; false where the library has neither, and the
     // mesh keeps its card's flat colour.
-    private static bool DressMesh(Scene scene, int mesh, int surface, PeopleLook.Dress d)
+    private static bool DressMesh(Scene scene, int mesh, int surface, PeopleLook.Dress d, Vector2[]? uvs, float uvMetres)
     {
         if (surface == (int)Human.Surface.Skin)
             return scene.Person(mesh, false, d.Skin.Albedo, d.Skin.Roughness, d.Skin.Subsurface, d.Skin.Thickness);
         var c = surface == (int)Human.Surface.Top ? d.Top : d.Bottoms;
         if (!scene.Person(mesh, true, c.Albedo, c.Roughness, c.Sheen, c.Wrap)) return false;
         var cloth = ClothWeave.Of(surface);
-        scene.Weave(mesh, (int)cloth.Weave, 1f, cloth.ThicknessMetres);
+        if (uvs != null && uvMetres > 0f) scene.WeaveUv(mesh, (int)cloth.Weave, 1f, cloth.ThicknessMetres, uvMetres);
+        else scene.Weave(mesh, (int)cloth.Weave, 1f, cloth.ThicknessMetres);
         return true;
     }
 
     // Surfaces placed together (a body's, a door leaf's, a tile's) cast their shadow as one: their opaque surfaces joined,
     // a draw in each lamp's shadow pass in place of one a surface. A person's skinned surfaces join apart from anything
     // that does not bend, and ride the same bones. Null when fewer than two would join.
-    internal static Flat? Shadow(List<Flat> parts)
+    internal static Flat? Shadow(IReadOnlyList<Flat> parts)
     {
         List<Flat>? still = null, bent = null;
         foreach (var p in parts)
@@ -1073,13 +1083,14 @@ public sealed partial class WorldPicture
     {
         if (parts.Count < 2) return parts;
         var groups = new List<List<Flat>>(parts.Count);
-        var by = new Dictionary<(string, Paint?, int), List<Flat>>();
+        var by = new Dictionary<(string, Paint?, int, int), List<Flat>>();
         foreach (var p in parts)
         {
             if (p.Surface < 0 || Clearness(p.Material, p.Card) == Seen.Body) { groups.Add(new() { p }); continue; }
             // A dressed person's skin, top and bottoms are three materials though two are both Fabric.
             string material = dress != null && p.Skinned && p.Surface <= (int)Human.Surface.Bottoms ? p.Material + "#" + p.Surface : p.Material;
-            var key = (material, CoatOf(p.Surface, paint, painted, coats), p.Skinned ? p.BoneCount : -1);
+            var key = (material, CoatOf(p.Surface, paint, painted, coats), p.Skinned ? p.BoneCount : -1,
+                       p.HasUv ? BitConverter.SingleToInt32Bits(p.UvMetres) : 0);
             if (!by.TryGetValue(key, out var same)) { by[key] = same = new(); groups.Add(same); }
             same.Add(p);
         }
@@ -1168,8 +1179,12 @@ public sealed partial class WorldPicture
         // Set for a skinned shape: four bones and weights a vertex, in the skeleton's order, and its bone count.
         private List<int>? _boneIndices;
         private List<float>? _boneWeights;
+        private List<Vector2>? _uvs;
         public int BoneCount { get; private set; }
         public bool Skinned => _boneIndices != null;
+        public bool HasUv => _uvs != null;
+        public Vector2[]? Uvs => _uvs?.ToArray();
+        public float UvMetres { get; private set; }
         public Vector3[] Positions => _p.ToArray();
         public Vector3[] Normals => _n.ToArray();
         public int[] Indices => _indices ?? Enumerable.Range(0, _p.Count).ToArray();
@@ -1195,8 +1210,9 @@ public sealed partial class WorldPicture
         {
             if (same.Count == 1) return same[0];
             var first = same[0];
-            var joined = new Flat(first.Card, first.Material, first.Surface) { BoneCount = first.BoneCount };
+            var joined = new Flat(first.Card, first.Material, first.Surface) { BoneCount = first.BoneCount, UvMetres = first.UvMetres };
             if (first.Skinned) { joined._boneIndices = new(); joined._boneWeights = new(); }
+            if (first.HasUv) joined._uvs = new();
             var indices = new List<int>();
             foreach (var f in same)
             {
@@ -1205,6 +1221,7 @@ public sealed partial class WorldPicture
                 joined._n.AddRange(f._n);
                 foreach (int i in f.Indices) indices.Add(at + i);
                 if (joined.Skinned) { joined._boneIndices!.AddRange(f._boneIndices!); joined._boneWeights!.AddRange(f._boneWeights!); }
+                if (joined.HasUv) joined._uvs!.AddRange(f._uvs!);
             }
             joined._indices = indices.ToArray();
             return joined;
@@ -1376,7 +1393,8 @@ public sealed partial class WorldPicture
         /// triangles on them: smooth as the shape's maker made it, and a third the vertices. With bone data, each
         /// surface also carries four bone indices and weights a vertex.</summary>
         public static List<Flat> Indexed(MeshAsset shape, Vector3[] normals, IReadOnlyList<string> materials,
-                                         int[]? boneIndices = null, float[]? boneWeights = null, int boneCount = 0)
+                                         int[]? boneIndices = null, float[]? boneWeights = null, int boneCount = 0,
+                                         Vector2[]? uvs = null, float uvMetres = 0f)
         {
             var by = new Dictionary<int, (Flat Flat, Dictionary<int, int> At, List<int> Indices)>();
             var idx = shape.Indices;
@@ -1388,8 +1406,10 @@ public sealed partial class WorldPicture
                     string material = s < materials.Count ? materials[s] ?? "" : "";
                     var card = LightCards.Of(material);
                     if (card.Invisible) continue;
-                    by[s] = part = (new Flat(card, material, s) { BoneCount = boneCount }, new Dictionary<int, int>(), new List<int>());
+                    by[s] = part = (new Flat(card, material, s) { BoneCount = boneCount, UvMetres = uvMetres },
+                                    new Dictionary<int, int>(), new List<int>());
                     if (boneIndices != null) { part.Flat._boneIndices = new List<int>(); part.Flat._boneWeights = new List<float>(); }
+                    if (uvs != null) part.Flat._uvs = new List<Vector2>();
                 }
                 for (int k = 0; k < 3; k++)
                 {
@@ -1399,6 +1419,7 @@ public sealed partial class WorldPicture
                         part.At[v] = i = part.Flat._p.Count;
                         part.Flat._p.Add(shape.Vertices[v]);
                         part.Flat._n.Add(normals[v]);
+                        if (uvs != null) part.Flat._uvs!.Add(uvs[v]);
                         if (boneIndices != null)
                         {
                             for (int b = 0; b < 4; b++)
