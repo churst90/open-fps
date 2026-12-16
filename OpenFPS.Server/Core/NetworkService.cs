@@ -160,6 +160,8 @@ public class NetworkService : INetEventListener
     [ThreadStatic] private static byte[]? _statePackBuffer;
     [ThreadStatic] private static int[]? _stateOffsets;
     [ThreadStatic] private static ServerStateUpdate? _statePiece;
+    [ThreadStatic] private static Dictionary<int, byte[]>? _stateSlices;
+    private const int MaxCachedStateSlices = 1024;
 
     public void SendStateUpdate(NetPeer peer, ServerStateUpdate update, DeliveryMethod deliveryMethod)
     {
@@ -196,7 +198,7 @@ public class NetworkService : INetEventListener
                     continue;
                 }
                 int length = offsets[last] - offsets[first];
-                var slice = new byte[length];
+                var slice = SliceBuffer(length);
                 Buffer.BlockCopy(packed, offsets[first], slice, 0, length);
                 FillPiece(piece, update, slice);
                 SendStatePiece(peer, piece, writer, deliveryMethod);
@@ -212,6 +214,16 @@ public class NetworkService : INetEventListener
         {
             Log.Error(ex, "FAILED to send a world state update of {Count} entities to peer {Id}", update.States.Count, peer.Id);
         }
+    }
+
+    private static byte[] SliceBuffer(int length)
+    {
+        if (length == 0) return Array.Empty<byte>();
+        var cache = _stateSlices ??= new Dictionary<int, byte[]>();
+        if (cache.TryGetValue(length, out var buffer)) return buffer;
+        buffer = new byte[length];
+        if (cache.Count < MaxCachedStateSlices) cache[length] = buffer;
+        return buffer;
     }
 
     private static void SendStatePiece(NetPeer peer, ServerStateUpdate piece, PooledBufferWriter writer, DeliveryMethod deliveryMethod)
