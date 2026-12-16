@@ -1,6 +1,18 @@
 # Changes
 
 ## 2026-12-15
+- **Fitted garments: nonnegative skin weights, and close views aimed from the body's joints (2026-12-15, graphics, docs/GRAPHICS.md "Stage 7, step 3, step 6, fitted coat, skirt and hood, as built").**
+  `Garments.SkinWeights` now keeps only positive barycentric shares before taking the four heaviest, so all garment
+  skin weights are nonnegative and sum to one; negative extrapolation weights had made the fourth weight negative,
+  putting Filament's vertex shader into its advanced-skinning branch, where a fourth bone index below 3 underflowed
+  its loop to about 4.29 billion iterations (white or static frames) and the hood's read the unfilled 1×1
+  skinning-pair texture. The garment path's body Top, Bottoms, Leather and shadow flats are bit-identical to the plain
+  path's; Skin differs only by the 2,468 deleted head triangles, and the skin-coloured shapes in the old hood close-ups
+  were the hands, at least 0.1762 m from the trousers and visible at the hip-height aim (3,216 Skin vertices in the
+  back frame, 1,677 in the side, 0 in the front), so no shell rule changed. `PeopleGarmentsStillsTests` aims close-ups
+  from the body's own joints (robe shoulder to ankle, skirt hip to knee, hood crown to shoulder). Tests:
+  `PeopleGarmentsTests` (10), and 144 related people and graphics tests (116 passed, 28 skipped without a GPU). Wire
+  hash 8f4beb5db0bc and door fingerprint 90de782fe5a3 do not move; no stream or render regenerated.
 - **Fitted coat, skirt and hood on people (2026-12-15, graphics, docs/GRAPHICS.md "Stage 7, step 3, step 6, fitted coat, skirt and hood, as built").**
   Three CC0 MakeHuman items, fitted by their `.mhclo` bindings to every body: Donitz's `donitz_monk_robe` as the long
   coat (10,233 vertices, 19,820 triangles, 4,954 at LOD 1, `# license: CC0`), MRT's `toigo_skirt_with_lace_ruffle`

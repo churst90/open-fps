@@ -2859,7 +2859,13 @@ own vertices, UVs, UV triangles, metres per UV unit, three scale vertex pairs an
 vertices with weights and offsets per garment vertex, mapped `delete_verts`, and the LOD 1 triangles. A garment vertex
 is `sum(w[k] * base[idx[k]]) + offset * scale`, with each scale axis `|base[a] - base[b]| / reference` when a scale
 pair exists; `z_depth` is not used. The garment's skin weights are the same barycentric weights over the bound body
-vertices' four-bone weights, keeping the four heaviest and renormalising, so garments add no bones. LOD 1 is made by
+vertices' four-bone weights, but only positive shares are kept: the four heaviest positive sums are renormalised, so
+garments add no bones. Negative binding weights extrapolate the item past its base triangles; kept as skin weights
+they made the fourth weight negative, which Filament takes for its more-than-four-bones encoding and fetches the
+skinning-pair texture (a 1×1 RG32F texture created for every skinned mesh and left unfilled for the four-bone ones),
+so a fourth bone index below 3 underflowed the loop end to about 4.29 billion iterations and the others read the
+unfilled texel into wrong weights.
+Keeping positive shares keeps every vertex on Filament's four-bone path. LOD 1 is made by
 `bake.py` with a half-edge quadric edge collapse keeping boundary edges fixed and rejecting flips, to about a quarter of
 the triangles (4,954, 1,394 and 750).
 
@@ -2917,12 +2923,15 @@ head it covers, and the robe and skirt hide slack skin on heavy bodies; every tr
 drawn, so no drawn skin vertex ends outside a garment where it is meant to cover. The test holds drawn outside at 0,
 least distance under 5 mm and minimum clearance above -10 cm over all four bodies.
 
-**Checks and stills.** `PeopleGarmentsTests` (7): the three baked items and their counts/quarter LODs, binding on the
-base and author target, extreme-body clearances, delete_verts hiding/shadows, garments only for `WantsStep6` and only at
-LOD 0/1, weather remakes, determinism and the wardrobe counts. `PeopleGarmentsStillsTests` (2, need the GPU, skip here):
-rows of ten at 6 m on a 3 C and a 14 C rainy day, coat/skirt/hood close at 1.2 m from front/side/back, and a walker at
-the LOD 0-to-1 and 1-to-2 switch distances. `WardrobeTests`' cut-change test now compares the unchanged body shape's
-triangle count because fitted garments change the drawn mesh. The wire hash and door fingerprint do not move.
+**Checks and stills.** `PeopleGarmentsTests` (10): the three baked items and their counts/quarter LODs, every garment
+mesh and dressed body finite and complete at LOD 0/1, the garment skin weights nonnegative and summing to one,
+binding on the base and author target, extreme-body clearances, delete_verts hiding/shadows, garments only for
+`WantsStep6` and only at LOD 0/1, weather remakes, determinism and the wardrobe counts. `PeopleGarmentsStillsTests`
+(2, need the GPU, skip here): rows of ten at 6 m on a 3 C and a 14 C rainy day, coat/skirt/hood close at 1.2 m from
+front/side/back aimed at the garment from the body's own joints (the robe shoulder to ankle, the skirt hip to knee, the
+hood crown to shoulder), and a walker at the LOD 0-to-1 and 1-to-2 switch distances. `WardrobeTests`' cut-change test
+now compares the unchanged body shape's triangle count because fitted garments change the drawn mesh. The wire hash
+and door fingerprint do not move.
 
 ### Smooth motion between frames, as built (2026-12-10)
 

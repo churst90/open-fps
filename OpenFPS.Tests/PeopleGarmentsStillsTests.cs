@@ -11,8 +11,9 @@ namespace OpenFPS.Tests;
 /// <summary>
 /// Stills of the fitted coat, skirt and hood (docs/GRAPHICS.md, stage 7, step 3, step 6), kept as PNG files in
 /// OPENFPS_GRAPHICS_OUT: ten people at 6 m at noon on a 3 C dry day and a 14 C rainy day, each garment close at 1.2 m
-/// from front, side and back, and one walking person at the LOD 0 to 1 and 1 to 2 switch distances. They need the GPU
-/// (the lock file ~/.cache/openfps-build/gpu-busy) and skip here.
+/// from front, side and back, aimed at the garment from the body's own joint heights (the hood on head and
+/// shoulders), and one walking person at the LOD 0 to 1 and 1 to 2 switch distances. They need the GPU (the lock
+/// file ~/.cache/openfps-build/gpu-busy) and skip here.
 /// </summary>
 public class PeopleGarmentsStillsTests(ITestOutputHelper output)
 {
@@ -82,7 +83,20 @@ public class PeopleGarmentsStillsTests(ITestOutputHelper output)
         foreach (var (tag, id, weather) in new[] { ("coat", coat.Item1, coat.Item2), ("skirt", skirt.Item1, skirt.Item2), ("hood", hood.Item1, hood.Item2) })
         {
             var body = new[] { Person(1, id, 0f, weather) };
-            float y = Human.Fit(Population.Of(id)).Item2.Height * 0.53f;
+            var (_, human) = Human.Fit(Population.Of(id));
+            var joints = human.PartJoints();
+            var d = Human.Data.Value;
+            float shoulders = (joints[3].Y + joints[4].Y) * 0.5f;
+            float hips = joints[0].Y;
+            float knees = (joints[9].Y + joints[10].Y) * 0.5f;
+            float ankles = (human.Heads[d.Named("foot_l")].Y + human.Heads[d.Named("foot_r")].Y) * 0.5f;
+            // Aim at the garment from the body's own joints: the robe shoulder to ankle, the skirt hip to knee, the hood crown to shoulder.
+            float y = tag switch
+            {
+                "hood" => (shoulders + human.Height) * 0.5f,
+                "skirt" => (hips + knees) * 0.5f,
+                _ => (shoulders + ankles) * 0.5f,
+            };
             Still($"garments-close-{tag}-front", 800u, 1000u, body, new Vector3(0f, y, 1.2f), new Vector3(0f, y, 0f), 40f);
             Still($"garments-close-{tag}-side", 800u, 1000u, body, new Vector3(1.2f, y, 0f), new Vector3(0f, y, 0f), 40f);
             Still($"garments-close-{tag}-back", 800u, 1000u, body, new Vector3(0f, y, -1.2f), new Vector3(0f, y, 0f), 40f);

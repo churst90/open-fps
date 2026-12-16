@@ -61,7 +61,9 @@ public static class Garments
         }
 
         /// <summary>The garment's own four bones and weights at each vertex: the mhclo barycentric weights over its three
-        /// bound body vertices' own skinning, kept to the four heaviest and renormalised like the body's.</summary>
+        /// bound body vertices' own skinning, kept to the four heaviest positive shares and renormalised like the body's.
+        /// Negative binding weights extrapolate the item past the base triangles; a negative skin weight would make the
+        /// fourth weight negative, which Filament reads as more than four bones.</summary>
         public (int[] BoneIndices, float[] BoneWeights) SkinWeights
         {
             get
@@ -87,7 +89,7 @@ public static class Garments
                                 sum[bone] = sum.GetValueOrDefault(bone) + bw[j].Weight * w;
                             }
                         }
-                        var top = sum.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(4).ToArray();
+                        var top = sum.Where(x => x.Value > 0f).OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(4).ToArray();
                         float total = top.Sum(x => x.Value);
                         for (int k = 0; k < 4; k++)
                         {

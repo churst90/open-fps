@@ -211,6 +211,154 @@ public class PeopleGarmentsTests(ITestOutputHelper output)
         return sb.ToString();
     }
 
+    private static (string Name, Vector3[] Standing)[] GarmentTestBodies()
+    {
+        var people = new List<(string Name, Population.Person Person)>
+        {
+            ("thinnest", Extreme(p => p.BodyMassIndex, false)),
+            ("heaviest", Extreme(p => p.BodyMassIndex, true)),
+            ("tallest", Extreme(p => p.Metres, true)),
+            ("shortest", Extreme(p => p.Metres, false)),
+        };
+        for (int id = 30; id < 40; id++) people.Add(($"row-{id}", Population.Of(id)));
+        people.Add(("coat", Population.Of(Find(o => o.WantsCoat, Winter).Id)));
+        people.Add(("skirt", Population.Of(Find(o => o.WantsSkirt && !o.RainLayer, Summer).Id)));
+        people.Add(("hood", Population.Of(Find(o => o.WantsHood && !o.WantsSkirt, Rain).Id)));
+        var seen = new HashSet<Population.Person>();
+        var bodies = new List<(string Name, Vector3[] Standing)>();
+        foreach (var (name, person) in people)
+            if (seen.Add(person)) bodies.Add((name, Human.Fit(person).Item2.Standing()));
+        return bodies.ToArray();
+    }
+
+    // One string per fault, empty when the drawn flat is whole: finite positions within 3 m of the body origin, unit
+    // normals, in-range indices, finite UVs matching the vertices, and nonnegative weights summing to one.
+    private static string Problems(WorldPicture.Flat p)
+    {
+        var pos = p.Positions; var nor = p.Normals; var idx = p.Indices;
+        var bi = p.BoneIndices; var bw = p.BoneWeights; var uvs = p.Uvs;
+        int n = pos.Length;
+        if (n == 0) return "no vertices";
+        if (nor.Length != n) return $"normals {nor.Length} vs {n}";
+        if (p.Skinned && (bi.Length != n * 4 || bw.Length != n * 4)) return $"bones {bi.Length}/{bw.Length} vs {n}";
+        if (!p.Skinned && (bi.Length != 0 || bw.Length != 0)) return "unskinned bones";
+        if (uvs != null && uvs.Length != n) return $"uvs {uvs.Length} vs {n}";
+        if (idx.Length % 3 != 0) return $"indices {idx.Length} not threes";
+        for (int v = 0; v < n; v++)
+        {
+            var q = pos[v];
+            if (!float.IsFinite(q.X) || !float.IsFinite(q.Y) || !float.IsFinite(q.Z)) return $"v{v} non-finite position";
+            if (q.Length() > 3f) return $"v{v} position {q.Length():F3} m from the body origin";
+            var nn = nor[v];
+            if (!float.IsFinite(nn.X) || !float.IsFinite(nn.Y) || !float.IsFinite(nn.Z)) return $"v{v} non-finite normal";
+            float nl = nn.Length();
+            if (nl < 0.999f || nl > 1.001f) return $"v{v} normal length {nl}";
+            if (uvs != null) { var uv = uvs[v]; if (!float.IsFinite(uv.X) || !float.IsFinite(uv.Y)) return $"v{v} non-finite UV"; }
+            if (p.Skinned)
+            {
+                float sum = 0f;
+                for (int k = 0; k < 4; k++)
+                {
+                    int b = bi[v * 4 + k];
+                    float w = bw[v * 4 + k];
+                    if (b < 0 || b >= p.BoneCount) return $"v{v} bone {b}";
+                    if (!float.IsFinite(w) || w < 0f || w > 1f) return $"v{v} weight {k} is {w}";
+                    sum += w;
+                }
+                if (sum < 0.999f || sum > 1.001f) return $"v{v} weights sum {sum}";
+            }
+        }
+        foreach (int i in idx) if (i < 0 || i >= n) return $"index {i} vs {n}";
+        return "";
+    }
+
+    private static string Problems(Garments.Garment g, string name, int lod, MeshAsset shape, Vector3[] normals,
+                                   int[] bones, float[] weights, Vector2[] uvs)
+    {
+        int n = shape.Vertices.Length;
+        string at = $"{g.Name} {name} lod{lod}";
+        if (n == 0) return $"{at}: no vertices";
+        if (normals.Length != n || uvs.Length != n || bones.Length != n * 4 || weights.Length != n * 4)
+            return $"{at}: lengths pos {n} nor {normals.Length} uv {uvs.Length} bones {bones.Length} weights {weights.Length}";
+        if (!(g.UvMetres > 0f)) return $"{at}: uvMetres {g.UvMetres}";
+        for (int v = 0; v < n; v++)
+        {
+            var q = shape.Vertices[v];
+            if (!float.IsFinite(q.X) || !float.IsFinite(q.Y) || !float.IsFinite(q.Z)) return $"{at}: v{v} non-finite position";
+            if (q.Length() > 3f) return $"{at}: v{v} position {q.Length():F3} m from the body origin";
+            var nn = normals[v];
+            if (!float.IsFinite(nn.X) || !float.IsFinite(nn.Y) || !float.IsFinite(nn.Z)) return $"{at}: v{v} non-finite normal";
+            float nl = nn.Length();
+            if (nl < 0.999f || nl > 1.001f) return $"{at}: v{v} normal length {nl}";
+            var uv = uvs[v];
+            if (!float.IsFinite(uv.X) || !float.IsFinite(uv.Y)) return $"{at}: v{v} non-finite UV";
+            float sum = 0f;
+            for (int k = 0; k < 4; k++)
+            {
+                int b = bones[v * 4 + k];
+                float w = weights[v * 4 + k];
+                if (b < 0 || b >= Human.BoneCount) return $"{at}: v{v} bone {b}";
+                if (!float.IsFinite(w) || w < 0f || w > 1f) return $"{at}: v{v} weight {k} is {w}";
+                sum += w;
+            }
+            if (sum < 0.999f || sum > 1.001f) return $"{at}: v{v} weights sum {sum}";
+        }
+        foreach (int i in shape.Indices) if (i < 0 || i >= n) return $"{at}: index {i} vs {n}";
+        return "";
+    }
+
+    [Fact]
+    public void Every_fitted_garment_mesh_is_finite_and_complete_at_both_lods()
+    {
+        var bodies = GarmentTestBodies();
+        foreach (var g in Garments.All.Value)
+            foreach (var (name, standing) in bodies)
+                for (int lod = 0; lod <= 1; lod++)
+                {
+                    var (shape, normals, bones, weights, uvs) = g.Mesh(standing, lod);
+                    string bad = Problems(g, name, lod, shape, normals, bones, weights, uvs);
+                    Assert.True(bad.Length == 0, bad);
+                    var parts = WorldPicture.Flat.Indexed(shape, normals, Human.Materials, bones, weights, Human.BoneCount, uvs, g.UvMetres);
+                    Assert.Single(parts);
+                    var flat = parts[0];
+                    Assert.True(flat.Skinned && flat.HasUv, $"{g.Name} {name} lod{lod}: no UV-skinned flat");
+                    Assert.Equal(g.UvMetres, flat.UvMetres);
+                    Assert.Equal(shape.Indices.Length, flat.Indices.Length);
+                    bad = Problems(flat);
+                    Assert.True(bad.Length == 0, $"{g.Name} {name} lod{lod}: {bad}");
+                }
+    }
+
+    [Fact]
+    public void Dressed_bodies_and_their_garments_are_finite_and_complete_at_lod_0_and_1()
+    {
+        foreach (var (id, weather) in new[]
+        {
+            (Find(o => o.WantsCoat, Winter).Id, Winter),
+            (Find(o => o.WantsSkirt && !o.RainLayer, Summer).Id, Summer),
+            (Find(o => o.WantsHood && !o.WantsSkirt, Rain).Id, Rain),
+        })
+        {
+            var body = Crowd.Make(id, PeopleLevels.Levels, weather);
+            foreach (var ready in new[] { body.Ready, body.Reduced![0] })
+            {
+                var covers = ready.Parts.Count(p => p.HasUv);
+                Assert.Equal(1, covers);
+                foreach (var p in ready.Parts)
+                {
+                    string bad = Problems(p);
+                    Assert.True(bad.Length == 0, $"id {id}: part {p.Material}/{p.Surface}: {bad}");
+                }
+                Assert.NotNull(ready.ShadowParts);
+                foreach (var p in ready.ShadowParts!)
+                {
+                    string bad = Problems(p);
+                    Assert.True(bad.Length == 0, $"id {id}: shadow part {p.Material}/{p.Surface}: {bad}");
+                }
+            }
+        }
+    }
+
     [Fact]
     public void The_three_items_are_baked_with_their_counts_and_quarter_lods()
     {
@@ -244,6 +392,32 @@ public class PeopleGarmentsTests(ITestOutputHelper output)
                 Assert.InRange(sum, 0.999f, 1.001f);
             }
             foreach (int v in g.DeleteBody) Assert.InRange(v, 0, Human.Data.Value.Base.Length - 1);
+        }
+    }
+
+    [Fact]
+    public void Garment_skin_weights_are_nonnegative_and_sum_to_one()
+    {
+        foreach (var g in Garments.All.Value)
+        {
+            var (bones, weights) = g.SkinWeights;
+            int n = g.Vertices.Length;
+            Assert.Equal(n * 4, bones.Length);
+            Assert.Equal(n * 4, weights.Length);
+            for (int v = 0; v < n; v++)
+            {
+                float sum = 0f;
+                for (int k = 0; k < 4; k++)
+                {
+                    float w = weights[v * 4 + k];
+                    Assert.True(float.IsFinite(w), $"{g.Name} v{v} weight {k} is not finite: {w}");
+                    Assert.True(w >= 0f && w <= 1f, $"{g.Name} v{v} weight {k} is {w}, outside 0..1");
+                    Assert.InRange(bones[v * 4 + k], 0, Human.BoneCount - 1);
+                    sum += w;
+                }
+                Assert.InRange(sum, 0.999f, 1.001f);
+                Assert.True(weights[v * 4 + 3] >= 0f, $"{g.Name} v{v} fourth weight is negative: {weights[v * 4 + 3]}");
+            }
         }
     }
 
