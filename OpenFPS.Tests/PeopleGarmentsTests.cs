@@ -10,8 +10,9 @@ namespace OpenFPS.Tests;
 
 /// <summary>
 /// Fitted MakeHuman garments (docs/GRAPHICS.md, stage 7, step 3, step 6): the baked CC0 items, their .mhclo binding on
-/// the base and default bodies, the extreme-body clearance, the skin delete_verts hides, the quarter LOD 1 mesh,
-/// shadows, weather remakes, and the cost and shares of the wardrobe rule.
+/// the base and default bodies, the extreme-body clearance, the coverage hiding and skirt's bare legs, the robe's
+/// source-facing closed front (the hood keeps delete_verts), the quarter LOD 1 mesh, shadows, weather remakes, and
+/// the cost and shares of the wardrobe rule.
 /// </summary>
 public class PeopleGarmentsTests(ITestOutputHelper output)
 {
@@ -82,8 +83,7 @@ public class PeopleGarmentsTests(ITestOutputHelper output)
         return at;
     }
 
-    // A body vertex is hidden if delete_verts lists it; a cut point is hidden if either end is. A triangle is not drawn
-    // when any of its corners is hidden, as Crowd.HideTouched does.
+    // The authored delete_verts list's mask: a drawn vertex is named, and a cut point is hidden if either end is.
     private static bool[] HiddenShape(MeshAsset shape, IReadOnlyCollection<int> hidden)
     {
         var d = Human.Data.Value;
@@ -92,16 +92,6 @@ public class PeopleGarmentsTests(ITestOutputHelper output)
         for (int c = 0; c < d.Cuts.Length; c++)
             mask[d.Drawn.Length + c] = hidden.Contains(d.Cuts[c].A) || hidden.Contains(d.Cuts[c].B);
         return mask;
-    }
-
-    private static int RemovedTriangles(MeshAsset shape, bool[] mask, byte hideA = 255, byte hideB = 255)
-    {
-        int removed = 0;
-        var idx = shape.Indices;
-        for (int t = 0; t < shape.TriangleCount; t++)
-            if (mask[idx[t * 3]] || mask[idx[t * 3 + 1]] || mask[idx[t * 3 + 2]]
-                || shape.TriangleSurface[t] == hideA || shape.TriangleSurface[t] == hideB) removed++;
-        return removed;
     }
 
     private readonly record struct Clearance(float MinSigned, int OutsideAll, int OutsideDrawn, float MinDistance, float Median, int Covered, int DrawnCovered);
@@ -486,59 +476,479 @@ public class PeopleGarmentsTests(ITestOutputHelper output)
         }
     }
 
-    [Fact]
-    public void Delete_verts_hides_only_skin_under_the_garment_and_shadows_stay_the_body()
+    private static readonly Vector3[] IndependentDirs = BuildIndependentDirs();
+    private static Vector3[] BuildIndependentDirs()
     {
-        var cases = new (Garments.Kind Kind, Wardrobe.Weather Weather, Func<Wardrobe.Outfit, bool> Wants, int Triangles)[]
+        var dirs = new List<Vector3> { Vector3.UnitY, -Vector3.UnitY };
+        for (int k = 0; k < 8; k++)
         {
-            (Garments.Kind.Coat, Winter, o => o.WantsCoat, 19820),
-            (Garments.Kind.Skirt, new Wardrobe.Weather(32f, 0f), o => o.WantsSkirt && !o.RainLayer, 5576),
-            (Garments.Kind.Hood, Rain, o => o.WantsHood && !o.WantsSkirt, 3004),
+            float a = (k + 0.5f) * MathF.PI / 4f;
+            dirs.Add(new Vector3(MathF.Cos(a), 0f, MathF.Sin(a)));
+        }
+        return dirs.ToArray();
+    }
+
+    private static (int CoatId, Wardrobe.Outfit Coat, int SkirtId, Wardrobe.Outfit Skirt) StillOutfits()
+    {
+        var (coatId, coat) = Find(o => o.WantsCoat, Winter);
+        var (skirtId, skirt) = Find(o => o.WantsSkirt && !o.RainLayer, Summer);
+        return (coatId, coat, skirtId, skirt);
+    }
+
+    private static (string Name, Population.Person Person)[] RuleBodies()
+    {
+        var (coatId, _, skirtId, _) = StillOutfits();
+        return new (string, Population.Person)[]
+        {
+            ("coat still", Population.Of(coatId)),
+            ("skirt still", Population.Of(skirtId)),
+            ("thinnest", Extreme(p => p.BodyMassIndex, false)),
+            ("heaviest", Extreme(p => p.BodyMassIndex, true)),
+            ("tallest", Extreme(p => p.Metres, true)),
+            ("shortest", Extreme(p => p.Metres, false)),
         };
-        foreach (var c in cases)
+    }
+
+    private static (MeshAsset Cut, Vector3[] Normals, int[] Bones, float[] Weights, Vector3[] Standing, Garments.Garment[] Wanted)
+        Prepare(Population.Person person, Wardrobe.Outfit outfit, int lod)
+    {
+        var (_, human) = Human.Fit(person);
+        var standing = human.Standing();
+        MeshAsset shape; Vector3[] normals; int[] bones; float[] weights;
+        if (lod == 0) (shape, normals, bones, weights) = Human.DrawnSkinned(standing);
+        else (shape, normals, bones, weights) = PeopleLod.DrawnSkinned(standing, PeopleLevels.Levels[0]);
+        var cut = Wardrobe.Recut(shape, bones, weights, outfit.Cut);
+        return (cut, normals, bones, weights, standing, Garments.For(outfit));
+    }
+
+    private static WorldPicture.Ready Dress(Population.Person person, Wardrobe.Outfit outfit, int lod,
+        out MeshAsset cut, out Vector3[] normals, out Vector3[] standing, out Garments.Garment[] wanted)
+    {
+        int[] bones; float[] weights;
+        (cut, normals, bones, weights, standing, wanted) = Prepare(person, outfit, lod);
+        return Crowd.DressedWithGarments(cut, normals, bones, weights, lod, null, wanted, standing, PeopleLook.Of(0, outfit));
+    }
+
+    private static IEnumerable<(int A, int B, int C)> FlatTriangles(WorldPicture.Flat part)
+    {
+        var idx = part.Indices;
+        for (int t = 0; t < part.Triangles; t++) yield return (idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]);
+    }
+
+    private sealed class GarmentProbe
+    {
+        private const float Band = 0.04f;
+        private readonly Vector3[] _fitted;
+        private readonly int[] _tris;
+        private readonly Dictionary<int, List<int>> _bands = new();
+        private readonly int[] _seen;
+        private int _stamp;
+        public readonly float Hem;
+
+        public GarmentProbe(Garments.Garment g, Vector3[] standing, int lod)
         {
-            var (id, outfit) = Find(c.Wants, c.Weather);
-            var body = Crowd.Make(id, null, c.Weather);
+            _fitted = g.Fit(standing);
+            _tris = lod == 0 ? g.Triangles : g.Lod1Triangles;
+            _seen = new int[_tris.Length / 3];
+            float hem = float.MaxValue;
+            for (int t = 0, nt = _tris.Length / 3; t < nt; t++)
+            {
+                Vector3 a = _fitted[_tris[t * 3]], b = _fitted[_tris[t * 3 + 1]], c = _fitted[_tris[t * 3 + 2]];
+                float lo = MathF.Min(a.Y, MathF.Min(b.Y, c.Y)), hi = MathF.Max(a.Y, MathF.Max(b.Y, c.Y));
+                hem = MathF.Min(hem, lo);
+                for (int k = (int)MathF.Floor(lo / Band); k <= (int)MathF.Floor(hi / Band); k++)
+                {
+                    if (!_bands.TryGetValue(k, out var list)) _bands[k] = list = new List<int>();
+                    list.Add(t);
+                }
+            }
+            Hem = hem;
+        }
+
+        private (Vector3 A, Vector3 B, Vector3 C) At(int t) => (_fitted[_tris[t * 3]], _fitted[_tris[t * 3 + 1]], _fitted[_tris[t * 3 + 2]]);
+
+        private static bool Hit(Vector3 o, Vector3 d, float max, Vector3 a, Vector3 b, Vector3 c, out float t)
+        {
+            t = 0f;
+            var e1 = b - a; var e2 = c - a;
+            var h = Vector3.Cross(d, e2);
+            float det = Vector3.Dot(e1, h);
+            if (MathF.Abs(det) < 1e-12f) return false;
+            float f = 1f / det;
+            var s = o - a;
+            float u = f * Vector3.Dot(s, h);
+            if (u < -1e-6f || u > 1f + 1e-6f) return false;
+            var q = Vector3.Cross(s, e1);
+            float v = f * Vector3.Dot(d, q);
+            if (v < -1e-6f || u + v > 1f + 1e-6f) return false;
+            t = f * Vector3.Dot(e2, q);
+            return t > 0.0005f && t <= max;
+        }
+
+        private IEnumerable<int> Along(float y0, float y1, float half)
+        {
+            int k0 = (int)MathF.Floor((MathF.Min(y0, y1) - half) / Band);
+            int k1 = (int)MathF.Floor((MathF.Max(y0, y1) + half) / Band);
+            int stamp = ++_stamp;
+            for (int k = k0; k <= k1; k++)
+                if (_bands.TryGetValue(k, out var list))
+                    foreach (int t in list)
+                        if (_seen[t] != stamp) { _seen[t] = stamp; yield return t; }
+        }
+
+        public bool RayHits(Vector3 origin, Vector3 dir, float max)
+        {
+            float y1 = origin.Y + dir.Y * max;
+            foreach (int t in Along(origin.Y, y1, 0.001f))
+            {
+                var (a, b, c) = At(t);
+                if (Hit(origin, dir, max, a, b, c, out _)) return true;
+            }
+            return false;
+        }
+
+        public float OuterRadius(Vector3 p)
+        {
+            float r = MathF.Sqrt(p.X * p.X + p.Z * p.Z);
+            if (r < 1e-4f) return -1f;
+            var o = new Vector3(0f, p.Y, 0f);
+            var d = new Vector3(p.X / r, 0f, p.Z / r);
+            float far = -1f;
+            if (!_bands.TryGetValue((int)MathF.Floor(p.Y / Band), out var list)) return -1f;
+            foreach (int t in list)
+            {
+                var (a, b, c) = At(t);
+                if (Hit(o, d, 0.85f, a, b, c, out float h) && h > far) far = h;
+            }
+            return far;
+        }
+
+        public bool Blocked(Vector3 p, Vector3 dir, float hem)
+        {
+            float maxT = 0.85f;
+            if (dir.Y < -1e-4f)
+            {
+                float toHem = (p.Y - hem) / -dir.Y;
+                if (toHem < maxT) maxT = toHem;
+            }
+            if (maxT <= 0.001f) return true;
+            if (RayHits(p, dir, maxT)) return true;
+            return maxT < 0.85f;
+        }
+
+        public float Nearest(Vector3 p, float within)
+        {
+            float best = float.MaxValue;
+            foreach (int t in Along(p.Y, p.Y, within))
+            {
+                var (a, b, c) = At(t);
+                var q = ClosestOnTriangle(p, a, b, c);
+                float d = Vector3.DistanceSquared(p, q);
+                if (d < best) best = d;
+            }
+            return best == float.MaxValue ? float.MaxValue : MathF.Sqrt(best);
+        }
+
+        public float NearestDistance(Vector3 p, float within = 0.05f) => Nearest(p, within);
+    }
+
+    [Fact]
+    public void Garments_hide_covered_body_above_the_hem_and_keep_shadows_the_body()
+    {
+        var (coatId, coatOutfit, skritId, skirtOutfit) = StillOutfits();
+        foreach (var (kind, id, outfit, weather, tris) in new[]
+                 {
+                     (Garments.Kind.Coat, coatId, coatOutfit, Winter, 19820),
+                     (Garments.Kind.Skirt, skritId, skirtOutfit, Summer, 5576),
+                 })
+        {
+            var body = Crowd.Make(id, null, weather);
             Assert.Equal(outfit, body.Outfit);
             Assert.True(outfit.WantsStep6);
-            var wanted = Assert.Single(Garments.For(outfit));
-            Assert.Equal(c.Kind, wanted.Kind);
-            Assert.True(HasGarment(body.Ready));
+            var g = Assert.Single(Garments.For(outfit));
+            Assert.Equal(kind, g.Kind);
+            Assert.NotNull(body.Ready.ShadowParts);
+            Assert.All(body.Ready.ShadowParts!, p => Assert.False(p.HasUv));
             var (_, human) = Human.Fit(body.Person);
             var (shape, _, bi, bw) = Human.DrawnSkinned(human.Standing());
             shape = Wardrobe.Recut(shape, bi, bw, outfit.Cut);
-            Assert.NotNull(body.Ready.ShadowParts);
-            Assert.All(body.Ready.ShadowParts!, p => Assert.False(p.HasUv));
             Assert.Equal(shape.TriangleCount, body.Ready.ShadowParts!.Sum(p => p.Triangles));
-
-            var g = wanted;
-            var mask = HiddenShape(shape, new HashSet<int>(g.DeleteBody));
-            byte hideA = c.Kind == Garments.Kind.Coat ? (byte)Human.Surface.Top : c.Kind == Garments.Kind.Skirt ? (byte)Human.Surface.Bottoms : (byte)255;
-            int removed = RemovedTriangles(shape, mask, hideA);
             int garmentTris = body.Ready.Parts.Where(p => p.HasUv).Sum(p => p.Triangles);
-            Assert.Equal(c.Triangles, garmentTris);
-            Assert.Equal(shape.TriangleCount - removed + garmentTris, body.Ready.Triangles);
-            Assert.DoesNotContain(body.Ready.Parts, p => !p.HasUv && p.Surface == hideA);
-            if (c.Kind == Garments.Kind.Hood)
-                Assert.Contains(body.Ready.Parts, p => !p.HasUv && p.Surface == (int)Human.Surface.Top);
-            output.WriteLine($"{g.Name} id {id}: removes {removed} of {shape.TriangleCount} skin triangles, draws {garmentTris} garment triangles, {body.Ready.Triangles} in all; body parts " + string.Join(", ", body.Ready.Parts.Where(p => !p.HasUv).Select(p => $"{p.Surface}:{p.Triangles}")) + "; garment parts " + string.Join(", ", body.Ready.Parts.Where(p => p.HasUv).Select(p => $"{p.Surface}:{p.Triangles}")));
-
-            // Every skin triangle hidden is touched by a delete_verts vertex or belongs to the replaced shell.
-            var idx = shape.Indices;
-            int touched = 0;
-            for (int t = 0; t < shape.TriangleCount; t++)
-                if (mask[idx[t * 3]] || mask[idx[t * 3 + 1]] || mask[idx[t * 3 + 2]] || shape.TriangleSurface[t] == hideA) touched++;
-            Assert.Equal(removed, touched);
-            Assert.True(removed > 0);
+            Assert.Equal(tris, garmentTris);
+            output.WriteLine($"{g.Name} id {id}: {body.Ready.Triangles} triangles; body parts " +
+                             string.Join(", ", body.Ready.Parts.Where(p => !p.HasUv).Select(p => $"{p.Surface}:{p.Triangles}")));
+            if (kind == Garments.Kind.Coat)
+                Assert.Contains(body.Ready.Parts, p => !p.HasUv && p.Surface == (int)Human.Surface.Top && p.Triangles > 0);
         }
+
+        // The hood keeps its round 2 authored delete_verts rule exactly (round 3 leaves the approved hood alone).
+        var (hoodId, hoodOutfit) = Find(o => o.WantsHood && !o.WantsSkirt, Rain);
+        var hoodBody = Crowd.Make(hoodId, null, Rain);
+        Assert.Equal(hoodOutfit, hoodBody.Outfit);
+        var hood = Assert.Single(Garments.For(hoodOutfit));
+        Assert.Equal(Garments.Kind.Hood, hood.Kind);
+        Assert.Equal(12582, hoodBody.Ready.Parts.Single(p => !p.HasUv && p.Surface == (int)Human.Surface.Skin).Triangles);
+        Assert.Equal(5160, hoodBody.Ready.Parts.Single(p => !p.HasUv && p.Surface == (int)Human.Surface.Top).Triangles);
+        Assert.Equal(2916, hoodBody.Ready.Parts.Single(p => !p.HasUv && p.Surface == (int)Human.Surface.Bottoms).Triangles);
+        Assert.Equal(3004, hoodBody.Ready.Parts.Where(p => p.HasUv).Sum(p => p.Triangles));
+        Assert.Equal(28292, hoodBody.Ready.Triangles);
 
         var (plainId, plain) = Find(o => !o.WantsStep6, new Wardrobe.Weather(20f, 0f));
         var plainBody = Crowd.Make(plainId, null, new Wardrobe.Weather(20f, 0f));
         Assert.False(plain.WantsStep6);
         Assert.False(HasGarment(plainBody.Ready));
         Assert.Null(plainBody.Ready.ShadowParts);
-        foreach (var g in Garments.All.Value)
-            Assert.Empty(Garments.For(plain));
+        foreach (var g in Garments.All.Value) Assert.Empty(Garments.For(plain));
+    }
+
+    [Fact]
+    public void Hidden_body_triangles_are_above_the_garment_hem_and_covered_from_every_visible_side()
+    {
+        var (_, coatOutfit, _, skirtOutfit) = StillOutfits();
+        var cases = new (string Name, Wardrobe.Outfit Outfit, Garments.Kind Kind)[]
+        {
+            ("coat", coatOutfit, Garments.Kind.Coat),
+            ("skirt", skirtOutfit, Garments.Kind.Skirt),
+        };
+        foreach (var (bodyName, person) in RuleBodies())
+        {
+            foreach (var c in cases)
+            {
+                for (int lod = 0; lod < 2; lod++)
+                {
+                    var (cut, normals, _, _, standing, wanted) = Prepare(person, c.Outfit, lod);
+                    var g = Assert.Single(wanted);
+                    Assert.Equal(c.Kind, g.Kind);
+                    var probe = new GarmentProbe(g, standing, lod);
+                    var mask = Crowd.CoveredMask(cut, normals, wanted, standing, lod);
+                    var indices = cut.Indices;
+                    int hidden = 0;
+                    bool rayCheck = bodyName == (c.Kind == Garments.Kind.Coat ? "coat still" : "skirt still");
+                    var checkedHidden = new HashSet<int>();
+                    for (int t = 0; t < cut.TriangleCount; t++)
+                    {
+                        if (cut.TriangleSurface[t] > (byte)Human.Surface.Bottoms) continue;
+                        int a = indices[t * 3], b = indices[t * 3 + 1], d = indices[t * 3 + 2];
+                        if (!(mask[a] && mask[b] && mask[d])) continue;
+                        hidden++;
+                        if (!rayCheck) continue;
+                        foreach (int v in new[] { a, b, d })
+                        {
+                            Vector3 p = cut.Vertices[v];
+                            Assert.True(p.Y >= probe.Hem - 1e-4f,
+                                $"{c.Name} on {bodyName} LOD {lod}: hides a body vertex {p.Y - probe.Hem:F4} m below the hem");
+                            if (!checkedHidden.Add(v)) continue;
+                            Vector3 n = normals[v];
+                            if (n.LengthSquared() < 1e-8f) continue;
+                            n = Vector3.Normalize(n);
+                            Vector3 p0 = p - n * Crowd.CoverMargin;
+                            foreach (var dir in IndependentDirs)
+                            {
+                                if (Vector3.Dot(n, dir) <= 0.5f) continue;
+                                Assert.True(probe.Blocked(p0, dir, probe.Hem),
+                                    $"{c.Name} on {bodyName} LOD {lod}: hides surface {cut.TriangleSurface[t]} vertex ({p.X:F3},{p.Y:F3},{p.Z:F3}) normal ({n.X:F2},{n.Y:F2},{n.Z:F2}) visible along ({dir.X:F2},{dir.Y:F2},{dir.Z:F2})");
+                            }
+                            Assert.True(probe.Blocked(p0, n, probe.Hem), $"{c.Name} on {bodyName} LOD {lod}: hides vertex visible along its normal");
+                        }
+                    }
+                    if (!rayCheck)
+                    {
+                        // Hem bound applies on every body and LOD, including the extremes.
+                        for (int t = 0; t < cut.TriangleCount; t++)
+                        {
+                            if (cut.TriangleSurface[t] > (byte)Human.Surface.Bottoms) continue;
+                            int a = indices[t * 3], b = indices[t * 3 + 1], d = indices[t * 3 + 2];
+                            if (!(mask[a] && mask[b] && mask[d])) continue;
+                            foreach (int v in new[] { a, b, d })
+                            {
+                                Vector3 p = cut.Vertices[v];
+                                Assert.True(p.Y >= probe.Hem - 1e-4f,
+                                    $"{c.Name} on {bodyName} LOD {lod}: hides a body vertex {p.Y - probe.Hem:F4} m below the hem");
+                            }
+                        }
+                    }
+                    Assert.True(hidden > 0, $"{c.Name} on {bodyName} LOD {lod}: no body hidden");
+                    output.WriteLine($"{c.Name} {bodyName} LOD {lod}: hides {hidden} body triangles");
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void Drawn_cloth_has_no_poke_outside_its_garment_within_one_millimetre()
+    {
+        // Two cloth shells differ by at most 0.2 mm (jersey 0.7 mm, twill 0.9 mm) and float rounding is far below
+        // a tenth; one millimetre is the allowance for a still-drawn cloth point outside the garment's surface.
+        const float tolerance = 0.001f;
+        const float span = Crowd.CoverSpan;
+        var (_, coatOutfit, _, skirtOutfit) = StillOutfits();
+        var cases = new (string Name, Wardrobe.Outfit Outfit, Garments.Kind Kind)[]
+        {
+            ("coat", coatOutfit, Garments.Kind.Coat),
+            ("skirt", skirtOutfit, Garments.Kind.Skirt),
+        };
+        foreach (var (bodyName, person) in RuleBodies())
+        {
+            foreach (var c in cases)
+            {
+                for (int lod = 0; lod < 2; lod++)
+                {
+                    var ready = Dress(person, c.Outfit, lod, out _, out _, out var standing, out var wanted);
+                    var g = Assert.Single(wanted);
+                    var probe = new GarmentProbe(g, standing, lod);
+                    int checkedVertices = 0, misses = 0;
+                    float worst = 0f;
+                    var impossible = new List<string>();
+                    void CheckSample(Vector3 p, Vector3 n, string what, int surface)
+                    {
+                        float r = MathF.Sqrt(p.X * p.X + p.Z * p.Z);
+                        float outer = probe.OuterRadius(p);
+                        if (r < 0.04f || outer < 0f || r > outer + span || r < outer - Crowd.CoverMargin) return;
+                        if (!probe.RayHits(p, Vector3.UnitY, 0.85f)) return;
+                        if (n.LengthSquared() < 1e-8f) return;
+                        n = Vector3.Normalize(n);
+                        if (probe.RayHits(p, n, 0.85f)) return;
+                        float d = probe.NearestDistance(p);
+                        if (d > span) return;
+                        misses++;
+                        if (d > worst) worst = d;
+                        if (d > tolerance) impossible.Add($"{c.Name} on {bodyName} LOD {lod}: surface {surface} {what} ({p.X:F3},{p.Y:F3},{p.Z:F3}) normal ({n.X:F2},{n.Y:F2},{n.Z:F2}) r {r:F3} outer {outer:F3} nearest {d * 1000:F2} mm");
+                    }
+                    foreach (var part in ready.Parts)
+                    {
+                        if (part.HasUv || (part.Surface != (int)Human.Surface.Top && part.Surface != (int)Human.Surface.Bottoms)) continue;
+                        var pos = part.Positions;
+                        var nor = part.Normals;
+                        var tri = part.Indices;
+                        var outerCache = new float[pos.Length];
+                        var done = new bool[pos.Length];
+                        bool NearVertex(int i)
+                        {
+                            if (!done[i])
+                            {
+                                done[i] = true;
+                                var p = pos[i];
+                                outerCache[i] = probe.OuterRadius(p);
+                            }
+                            var q = pos[i];
+                            float r = MathF.Sqrt(q.X * q.X + q.Z * q.Z);
+                            float outer = outerCache[i];
+                            return r >= 0.04f && outer >= 0f && r <= outer + span && r >= outer - Crowd.CoverMargin - 1e-4f;
+                        }
+                        for (int t = 0; t < part.Triangles; t++)
+                        {
+                            int ia = tri[t * 3], ib = tri[t * 3 + 1], ic = tri[t * 3 + 2];
+                            if (!NearVertex(ia) && !NearVertex(ib) && !NearVertex(ic)) continue;
+                            Vector3 pa = pos[ia], pb = pos[ib], pc = pos[ic];
+                            Vector3 na = nor[ia], nb = nor[ib], nc = nor[ic];
+                            checkedVertices += 3;
+                            CheckSample(pa, na, "vertex", part.Surface);
+                            CheckSample(pb, nb, "vertex", part.Surface);
+                            CheckSample(pc, nc, "vertex", part.Surface);
+                            CheckSample((pa + pb) * 0.5f, na + nb, "edge midpoint", part.Surface);
+                            CheckSample((pb + pc) * 0.5f, nb + nc, "edge midpoint", part.Surface);
+                            CheckSample((pc + pa) * 0.5f, nc + na, "edge midpoint", part.Surface);
+                            CheckSample((pa + pb + pc) / 3f, na + nb + nc, "centroid", part.Surface);
+                        }
+                    }
+                    output.WriteLine($"{c.Name} {bodyName} LOD {lod}: checked {checkedVertices} drawn cloth vertices, {misses} samples unsupported, worst {worst * 1000:F2} mm, over tolerance {impossible.Count}");
+                    foreach (var line in impossible.Take(8)) output.WriteLine("  " + line);
+                    Assert.Empty(impossible);
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void Skirt_keeps_bare_legs_below_its_hem_without_a_hole()
+    {
+        var (_, _, _, skirtOutfit) = StillOutfits();
+        foreach (var (bodyName, person) in RuleBodies())
+        {
+            for (int lod = 0; lod < 2; lod++)
+            {
+                var ready = Dress(person, skirtOutfit, lod, out var cut, out _, out var standing, out var wanted);
+                var g = Assert.Single(wanted);
+                Assert.Equal(Garments.Kind.Skirt, g.Kind);
+                var probe = new GarmentProbe(g, standing, lod);
+                var idx = cut.Indices;
+                int expected = 0;
+                for (int t = 0; t < cut.TriangleCount; t++)
+                {
+                    byte s = cut.TriangleSurface[t];
+                    if (s != (byte)Human.Surface.Skin && s != (byte)Human.Surface.Bottoms) continue;
+                    Vector3 a = cut.Vertices[idx[t * 3]], b = cut.Vertices[idx[t * 3 + 1]], c = cut.Vertices[idx[t * 3 + 2]];
+                    if (a.Y < probe.Hem || b.Y < probe.Hem || c.Y < probe.Hem) expected++;
+                }
+                int drawn = 0;
+                var bands = new HashSet<int>();
+                foreach (var part in ready.Parts)
+                {
+                    if (part.HasUv || part.Surface != (int)Human.Surface.Skin) continue;
+                    var pos = part.Positions;
+                    foreach (var (a, b, c) in FlatTriangles(part))
+                    {
+                        Vector3 pa = pos[a], pb = pos[b], pc = pos[c];
+                        if (pa.Y < probe.Hem || pb.Y < probe.Hem || pc.Y < probe.Hem) drawn++;
+                        float cy = (pa.Y + pb.Y + pc.Y) / 3f;
+                        if (cy <= probe.Hem && cy >= probe.Hem - 0.20f) bands.Add((int)MathF.Floor((probe.Hem - cy) / 0.02f));
+                    }
+                }
+                Assert.Equal(expected, drawn);
+                Assert.True(drawn > 50, $"skirt on {bodyName} LOD {lod}: only {drawn} skin triangles below the hem");
+                for (int b = 0; b < 10; b++)
+                    Assert.Contains(b, bands);
+                output.WriteLine($"skirt {bodyName} LOD {lod}: hem {probe.Hem:F3} m, {drawn} drawn skin triangles below the hem, bands {bands.Count}");
+            }
+        }
+    }
+
+    [Fact]
+    public void Robe_front_is_closed_and_every_fitted_triangle_faces_its_source_side()
+    {
+        var g = Assert.Single(Garments.All.Value, x => x.Kind == Garments.Kind.Coat);
+        var edges = new Dictionary<(int, int), int>();
+        foreach (var (a, b, c) in Enumerable.Range(0, g.TriangleCount).Select(t => (g.Triangles[t * 3], g.Triangles[t * 3 + 1], g.Triangles[t * 3 + 2])))
+            foreach (var (u, v) in new[] { (a, b), (b, c), (c, a) })
+            {
+                var e = u < v ? (u, v) : (v, u);
+                edges[e] = edges.GetValueOrDefault(e) + 1;
+            }
+        int openFront = 0;
+        foreach (var (e, count) in edges)
+        {
+            if (count != 1) continue;
+            Vector3 p = g.Vertices[e.Item1], q = g.Vertices[e.Item2];
+            if (Vector3.Distance(p, q) < 1e-5f) continue;
+            static bool Front(Vector3 v) => MathF.Abs(v.X) < 0.09f && v.Y < 0.0f && v.Z > 0.08f;
+            if (Front(p) && Front(q)) openFront++;
+        }
+        Assert.Equal(0, openFront);
+
+        foreach (var (bodyName, person) in RuleBodies())
+        {
+            var (_, human) = Human.Fit(person);
+            var standing = human.Standing();
+            for (int lod = 0; lod < 2; lod++)
+            {
+                var (shape, normals, _, _, _) = g.Mesh(standing, lod);
+                int[] tris = lod == 0 ? g.Triangles : g.Lod1Triangles;
+                var pos = shape.Vertices;
+                int wrong = 0, total = 0;
+                for (int t = 0; t < tris.Length; t += 3)
+                {
+                    Vector3 raw = Vector3.Cross(pos[t + 1] - pos[t], pos[t + 2] - pos[t]);
+                    if (raw.LengthSquared() < 1e-18f) continue;
+                    Vector3 src = Vector3.Cross(g.Vertices[tris[t + 1]] - g.Vertices[tris[t]], g.Vertices[tris[t + 2]] - g.Vertices[tris[t]]);
+                    if (src.LengthSquared() < 1e-18f) continue;
+                    total++;
+                    Vector3 sum = normals[t] + normals[t + 1] + normals[t + 2];
+                    if (Vector3.Dot(raw, sum) * Vector3.Dot(raw, src) <= 0f) wrong++;
+                }
+                Assert.Equal(0, wrong);
+                output.WriteLine($"robe {bodyName} LOD {lod}: {total} non-degenerate triangles, {wrong} facing opposite the source");
+            }
+        }
     }
 
     [Fact]
@@ -574,21 +984,11 @@ public class PeopleGarmentsTests(ITestOutputHelper output)
             Assert.NotNull(body.Reduced[0].ShadowParts);
             Assert.Equal(levels[0].Triangles, body.Reduced[0].ShadowParts!.Sum(p => p.Triangles));
             Assert.True(body.Reduced[1].ShadowParts is null);
-            var (_, human) = Human.Fit(body.Person);
-            var standing = human.Standing();
-            var (lod1Shape, _, lb1, lw1) = PeopleLod.DrawnSkinned(standing, levels[0]);
-            lod1Shape = Wardrobe.Recut(lod1Shape, lb1, lw1, outfit.Cut);
-            var hidden = new HashSet<int>(g.DeleteBody);
-            var mask = new bool[lod1Shape.Vertices.Length];
-            for (int i = 0; i < mask.Length; i++) mask[i] = hidden.Contains(levels[0].Vertices[i]);
-            int removed = RemovedTriangles(lod1Shape, mask);
             var parts = body.Reduced[0].Parts.Where(p => p.HasUv).Sum(p => p.Triangles);
-            byte hideA = g.Kind == Garments.Kind.Coat ? (byte)Human.Surface.Top : g.Kind == Garments.Kind.Skirt ? (byte)Human.Surface.Bottoms : (byte)255;
-            int removedAll = RemovedTriangles(lod1Shape, mask, hideA);
             Assert.Equal(g.Lod1TriangleCount, parts);
-            Assert.Equal(lod1Shape.TriangleCount - removedAll + parts, body.Reduced[0].Triangles);
-            Assert.DoesNotContain(body.Reduced[0].Parts, p => !p.HasUv && p.Surface == hideA);
-            output.WriteLine($"{g.Name} id {id} LOD 1: removes {removedAll} of {lod1Shape.TriangleCount} skin triangles, draws {parts} garment triangles, {body.Reduced[0].Triangles} in all");
+            Assert.Equal(body.Reduced[0].Parts.Sum(p => p.Triangles), body.Reduced[0].Triangles);
+            output.WriteLine($"{g.Name} id {id} LOD 1: draws {parts} garment triangles, {body.Reduced[0].Triangles} in all; body parts " +
+                             string.Join(", ", body.Reduced[0].Parts.Where(p => !p.HasUv).Select(p => $"{p.Surface}:{p.Triangles}")));
         }
     }
 

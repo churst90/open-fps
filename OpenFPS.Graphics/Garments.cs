@@ -103,14 +103,19 @@ public static class Garments
             }
         }
 
-        /// <summary>The fitted vertices' normals, from the given triangles, smooth over the whole garment.</summary>
-        public static Vector3[] Normals(Vector3[] fitted, int[] triangles)
+        /// <summary>
+        /// The fitted vertices' normals, from the given triangles, smooth over the whole garment. A fitted triangle's
+        /// geometric normal follows the source triangle's side, so a fold in the fitted cloth cannot turn a closed
+        /// source surface into a back face the picture culls (robe front, round 3). </summary>
+        public static Vector3[] Normals(Vector3[] fitted, Vector3[] rest, int[] triangles)
         {
             var normals = new Vector3[fitted.Length];
             for (int t = 0; t + 2 < triangles.Length; t += 3)
             {
                 int a = triangles[t], b = triangles[t + 1], c = triangles[t + 2];
                 var n = Vector3.Cross(fitted[b] - fitted[a], fitted[c] - fitted[a]);
+                var source = Vector3.Cross(rest[b] - rest[a], rest[c] - rest[a]);
+                if (Vector3.Dot(n, source) < 0f) n = -n;
                 normals[a] += n; normals[b] += n; normals[c] += n;
             }
             for (int i = 0; i < normals.Length; i++)
@@ -129,7 +134,7 @@ public static class Garments
             var fitted = Fit(basePositions);
             int[] tris = lod == 0 ? Triangles : Lod1Triangles;
             int[] uvTris = lod == 0 ? UvTriangles : Lod1UvTriangles;
-            var normals = Normals(fitted, tris);
+            var normals = Normals(fitted, Vertices, tris);
             var (bones, weights) = SkinWeights;
             int corners = tris.Length;
             var positions = new Vector3[corners];
@@ -152,6 +157,19 @@ public static class Garments
                     cornerBones[i * 4 + k] = bones[v * 4 + k];
                     cornerWeights[i * 4 + k] = weights[v * 4 + k];
                 }
+            }
+            // Folded fitted triangles can have smooth normals past the source side, so single-sided rendering culls
+            // them (the robe's front crease); give those the flat normal on the source side.
+            for (int t = 0; t < corners; t += 3)
+            {
+                Vector3 raw = Vector3.Cross(positions[t + 1] - positions[t], positions[t + 2] - positions[t]);
+                if (raw.LengthSquared() < 1e-18f) continue;
+                Vector3 source = Vector3.Cross(Vertices[tris[t + 1]] - Vertices[tris[t]], Vertices[tris[t + 2]] - Vertices[tris[t]]);
+                float want = Vector3.Dot(raw, source);
+                float got = Vector3.Dot(raw, cornerNormals[t] + cornerNormals[t + 1] + cornerNormals[t + 2]);
+                if ((want >= 0f) == (got >= 0f)) continue;
+                Vector3 flat = Vector3.Normalize(raw) * (want >= 0f ? 1f : -1f);
+                cornerNormals[t] = flat; cornerNormals[t + 1] = flat; cornerNormals[t + 2] = flat;
             }
             Array.Fill(surfaces, slot);
             var shape = new MeshAsset(positions, indices, surfaces, closed: false, convex: false);

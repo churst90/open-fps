@@ -2742,11 +2742,12 @@ threshold changes no one. A colour-only change is a cheap `Ready.Dressed`; a cha
 thread through the crowd's job queue, the way a LOD switch does.
 
 **Drawn with fitted garments (step 6).** A coat, a skirt and a rain-layer hood are now drawn as fitted MakeHuman meshes at
-LOD 0 and LOD 1 (`Garments.bin.br`, `Garments.cs`, `Crowd.Make`): the coat is Donitz's long monk robe over the body with
-the shell top removed, the skirt is the lace-ruffle skirt over bare calves, and the hood is the open-face hero/heroine
-hood over the rain layer's top. The skin triangles touching `delete_verts` are not drawn; at LOD 2 and beyond the shells
-stand in as before. See "Stage 7, step 3, step 6, fitted coat, skirt and hood, as built (2026-12-15)" below for the items,
-their licences and the measures.
+LOD 0 and LOD 1 (`Garments.bin.br`, `Garments.cs`, `Crowd.Make`): the coat is Donitz's long monk robe, the skirt is the
+lace-ruffle skirt over bare calves, and the hood is the open-face hero/heroine hood over the rain layer's top. The body
+triangles under the coat and skirt are hidden only where the garment covers them from every sampled visible side, the
+hem bounds hiding, and skirt Bottoms left below the hem are recut Skin; the hood keeps its authored `delete_verts` rule.
+At LOD 2 and beyond the shells stand in as before. See "Stage 7, step 3, step 6, fitted coat, skirt and hood, as built
+(2026-12-15)" below for the items, their licences and the measures.
 
 **Tests.** `WardrobeTests` (9): deterministic in any order; summer and winter bands as above; rain raises cover at 8, 16,
 22 and 30 C; a sweep from 35 C to -15 C in 0.1 steps over 3,000 ids never takes clothes off as it cools, with at most five
@@ -2878,25 +2879,36 @@ max 0.000010 m (float precision), and the coat to rms 0.017517/max 0.025708 m on
 on the neutral base and max 0.03 m (coat) or 0.0001 m (skirt, hood) on the author default target.
 
 **What is drawn.** `Crowd.Make` fits the wanted garment to the body (`Garments.For`: coat for `TopKind.Coat`, skirt for
-`BottomKind.Skirt`, hood for `RainLayer`), hides every skin triangle touching a `delete_verts` vertex (a cut point is
-hidden if either edge end is; mapped through the LOD 1 level's own vertices), and removes the body's shell top for a coat
-or shell bottoms for a skirt; the hood is drawn over the rain layer's top. `Wardrobe.Recut` still makes bare calves for
-a skirt and long sleeves for a coat. Garments are drawn at LOD 0 and LOD 1 only; at LOD 2 and beyond the shell stands in.
-The full body's uncut `ShadowParts` remain the shadow casters at LOD 0 (27,756 triangles) and LOD 1 (6,758), while
-garments cast no shadow of their own. A weather change that changes `Outfit.GarmentSet` marks the body stale and remakes
-it on the crowd queue like a cut change. Garment meshes use the cloth material with the outfit's colour/material
-(`PeopleLook.ClothOf`) and the item's UVs; native `ofg_skinned_mesh_add_uv` adds the UV0 attribute (the old
-`ofg_skinned_mesh_add` supplies zero UV0 so `cloth.mat` can require it), `cloth.mat` samples the weave on `restUv` scaled
-by `uvMetres` when `weave.w > 0`, and `ofg_mesh_weave_uv`/`Scene.WeaveUv` set it, falling back to the triplanar weave
-on an older library.
+`BottomKind.Skirt`, hood for `RainLayer`). For the coat and skirt, `Crowd.CoverField` builds a triangle grid of the fitted
+garment at the body's LOD and `DressedWithGarments` hides a body triangle only when its vertices are covered from every
+sampled direction an eye can see it from above the hem (16 azimuths at horizontal, 45-degree up and down, and both poles;
+the hem stops downward rays from blocking), with the garment outside the point by the 8 mm coverage margin. The margin
+is the skirt waistband's worst fitted poke (6.0 mm along the body normal) plus the two cloth shells (0.7 and 0.9 mm),
+rounded up. Still-drawn cloth vertices near the garment's horizontal silhouette (within the 8 mm margin and 20 mm span)
+are pulled the margin inside it, and a cloth triangle whose vertices, edge midpoints and centroid all become covered after
+that pull is hidden, so a triangle bridging a pleat cannot poke through. A skirt recuts its remaining Bottoms triangles
+to Skin, so the thighs and knees below the hem are bare skin. The hood is unchanged from round 2: the fitted hood sits
+inside the ears and scalp by 3.5 to 6 mm, so its authored `delete_verts` triangle removal is kept (1,187 drawn skin
+vertices named; 2,468 LOD 0 triangles). `Wardrobe.Recut` still makes bare calves for a skirt and long sleeves for a coat.
+The robe's fitted triangles take their normal orientation from the source `.obj` side: `Garments.Normals` flips fitted face
+normals against the source side before smoothing, and `Garments.Mesh` gives any triangle whose smooth normals still point
+past the source the flat normal on the source side, so single-sided rendering does not cull folded robe triangles. The
+source robe front below the belt has no open boundary edge; the folded front crease was culled, not missing.
+Garments are drawn at LOD 0 and LOD 1 only; at LOD 2 and beyond the shell stands in. The full body's uncut `ShadowParts`
+remain the shadow casters at LOD 0 (27,756 triangles) and LOD 1 (6,758), while garments cast no shadow of their own. A
+weather change that changes `Outfit.GarmentSet` marks the body stale and remakes it on the crowd queue like a cut change.
+Garment meshes use the cloth material with the outfit's colour/material (`PeopleLook.ClothOf`) and the item's UVs; native
+`ofg_skinned_mesh_add_uv` adds the UV0 attribute (the old `ofg_skinned_mesh_add` supplies zero UV0 so `cloth.mat` can
+require it), `cloth.mat` samples the weave on `restUv` scaled by `uvMetres` when `weave.w > 0`, and
+`ofg_mesh_weave_uv`/`Scene.WeaveUv` set it, falling back to the triplanar weave on an older library.
 
 **Cost.** The drawn body is 27,756 triangles after the 360 border cuts (the baked skin before cuts is 27,036; LOD 1 is
 6,758). Removing `delete_verts` triangles and the replaced shell gives:
 
 | garment | LOD 0 body triangles removed | garment LOD 0 | person LOD 0 | against 27,756 | against 27,036 | LOD 1 body removed | garment LOD 1 | person LOD 1 | against 6,758 |
 |---|---|---|---|---|---|---|---|---|---|
-| coat | 6,430 (5,764 delete_verts + 666 shell top) | 19,820 | 41,146 | +48.2% | +52.2% | 2,442 | 4,954 | 9,270 | +37.2% |
-| skirt | 2,129 (1,372 delete_verts + 757 shell bottoms) | 5,576 | 31,203 | +12.4% | +15.4% | 1,129 | 1,394 | 7,023 | +3.9% |
+| coat | 7,760 (coverage 7,758 + 2 bridging pokes) | 19,820 | 39,816 | +43.4% | +47.3% | 3,179 (coverage 3,174 + 5 bridging) | 4,954 | 8,533 | +26.3% |
+| skirt | 1,668 coverage | 5,576 | 31,664 | +14.1% | +17.1% | 773 coverage | 1,394 | 7,379 | +9.2% |
 | hood | 2,468 delete_verts | 3,004 | 28,292 | +1.9% | +4.6% | 520 | 750 | 6,988 | +3.4% |
 
 No single garment crosses the 60 percent LOD 0 stop line (the coat is +48.2% over the drawn body). Over 3,000 ids from
@@ -2923,15 +2935,49 @@ head it covers, and the robe and skirt hide slack skin on heavy bodies; every tr
 drawn, so no drawn skin vertex ends outside a garment where it is meant to cover. The test holds drawn outside at 0,
 least distance under 5 mm and minimum clearance above -10 cm over all four bodies.
 
-**Checks and stills.** `PeopleGarmentsTests` (10): the three baked items and their counts/quarter LODs, every garment
+**Checks and stills.** `PeopleGarmentsTests` (14): the three baked items and their counts/quarter LODs, every garment
 mesh and dressed body finite and complete at LOD 0/1, the garment skin weights nonnegative and summing to one,
-binding on the base and author target, extreme-body clearances, delete_verts hiding/shadows, garments only for
+binding on the base and author target, extreme-body clearances, coverage hiding above the hem with shadows still the
+body, drawn cloth samples inside the garment within 1 mm, skirt bare legs below the hem without a gap, the closed
+robe front and every fitted triangle facing its source side, the hood's unchanged delete_verts counts, garments only for
 `WantsStep6` and only at LOD 0/1, weather remakes, determinism and the wardrobe counts. `PeopleGarmentsStillsTests`
 (2, need the GPU, skip here): rows of ten at 6 m on a 3 C and a 14 C rainy day, coat/skirt/hood close at 1.2 m from
 front/side/back aimed at the garment from the body's own joints (the robe shoulder to ankle, the skirt hip to knee, the
 hood crown to shoulder), and a walker at the LOD 0-to-1 and 1-to-2 switch distances. `WardrobeTests`' cut-change test
 now compares the unchanged body shape's triangle count because fitted garments change the drawn mesh. The wire hash
 and door fingerprint do not move.
+
+**Round 3 diagnosis and fixes (2026-12-16).** The round 2 stills showed three faults. The coat and skirt showed body
+cloth through them: the old rule removed one whole shell surface (body Top for coat, body Bottoms for skirt) and every
+triangle touching the authored `delete_verts`, but still drew the other surface and uncovered vertices wherever the
+fitted garment happened to lie behind them. On the stills id 0 (coat) still drew 1,706 Bottoms and 14,990 Skin triangles
+(old LOD 0 total 41,146; no Top); id 8 (skirt) still drew 3,822 Top and 17,175 Skin (old total 31,203; no Bottoms).
+Both garment and body cloth shells are drawn with their own cloth offset (Top jersey 0.7 mm for coat and body Top;
+Bottoms twill 0.9 mm for skirt and body Bottoms), so the two surfaces have no depth bias and the fitted folds crossed.
+The skirt's waistband poked up to 6.0 mm along the body normal (worst ray depth difference 6.26 mm; e.g. poking
+vertices near (-0.149, 0.894, 0.049) and (0.148, 0.893, 0.025) on id 8), and coat/pelvis and skirt/shirt folds crossed
+on the stills' four extreme bodies too. The new coverage rule above hides only body triangles covered from every
+sampled visible side above the hem, pulls near-silhouette cloth inside by 8 mm, and hides any bridging poked triangle
+after that pull; the 1 mm test tolerance is the measured shell difference (0.2 mm) plus rounding for a cloth point
+outside the garment. Final tests on the stills and four extreme bodies at LOD 0 and 1 find 0 drawn cloth points outside
+beyond 1 mm (worst 0.31 mm on the heaviest skirt LOD 1); coat keeps 321 Top and 77 Bottoms LOD 0 (116/15 LOD 1) for
+openings and skirt keeps 3,822 Top LOD 0 (1,371 LOD 1), all covered body triangles hidden (7,731 to 7,837 coat and
+1,448 to 1,668 skirt LOD 0; 3,117 to 3,205 and 649 to 792 LOD 1 across the six bodies), every hidden vertex at or
+above the fitted hem.
+
+The robe's front slits were backface culling, not an open source mesh: the source front below the belt has 0 open
+boundary edges (662 boundary edges are neck, cuffs/hem and other components), all 19,820 LOD 0 triangles are drawn, and
+on id 0 old smooth normals left 380 of 19,820 triangles (53 of 2,955 in the front panel) facing opposite the source
+side after folding; 3aeb84c44's normals made the dark crease. The source-side normals now leave 0 of 19,292
+non-degenerate LOD 0 triangles opposite on every body and 0 of 4,426 LOD 1.
+
+The hole under the skirt came from the old rule hiding every surface-Bottoms triangle (and delete_verts-triangle):
+2,129 triangles hidden on id 8 LOD 0 (757 blanket surface, 242 delete_verts, 1,130 both); 465 of them lay below the
+0.495 m hem, lowest centroid 0.382 m (11.3 cm below the hem), because `Wardrobe.Recut(BareLegs)` moved only shank
+triangles to Skin and left thighs and knees as Bottoms. The new skirt recuts all kept Bottoms to Skin and the hem bounds
+coverage; id 8 LOD 0 now draws all 1,542 cut Skin triangles below the hem (1,500 to 1,584 LOD 0 and 758 to 818 LOD 1
+across the six bodies, every 2 cm band down 20 cm filled). The hood keeps its round 2 delete_verts rule and counts
+(12,582 Skin, 5,160 Top, 2,916 Bottoms, 3,004 garment; 28,292 LOD 0; 6,988 LOD 1).
 
 ### Smooth motion between frames, as built (2026-12-10)
 
