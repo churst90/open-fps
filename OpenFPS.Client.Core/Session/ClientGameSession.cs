@@ -698,7 +698,7 @@ public sealed partial class ClientGameSession : IDisposable
             _bindings.Execute(context, key, modifiers);
         }
         _listening.Tick(_simTime);
-        if (calibrating) menuOpen = true;
+        if (calibrating) menuOpen = true;   // stand still while listening
         // The mouse is taken once a tick, after any release the keys caused: its left button is Enter's
         // action (fire a gun, else interact) and its right button is NumpadMultiply's (the scope).
         var mouse = MouseLook.Take();

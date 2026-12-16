@@ -16,6 +16,7 @@ namespace OpenFPS.Tests;
 /// motion summed once over several ticks, riding ignored, the scope's power dividing it, the camera taking
 /// it, the capture state's start and every release, and the buttons doing Enter's and the scope's work.
 /// </summary>
+[Collection(nameof(PicturesSwitch))]
 public class MouseLookTests : IDisposable
 {
     private const float Dt = PhysicsConstants.FixedDeltaTime;

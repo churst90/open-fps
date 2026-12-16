@@ -7,6 +7,7 @@ using Xunit;
 namespace OpenFPS.Tests;
 
 /// <summary>Stage 1 of docs/GRAPHICS.md: the switches, the command, and the camera at the player's ears.</summary>
+[Collection(nameof(PicturesSwitch))]
 public class ClientGraphicsTests
 {
     [Fact]
@@ -503,4 +504,10 @@ public class ClientGraphicsTests
         int centre = (H / 2 * W + W / 2) * 4;
         Assert.True(rgba![centre + 2] > rgba[centre] + 20, $"blue sky: {rgba[centre]}, {rgba[centre + 1]}, {rgba[centre + 2]}");
     }
+}
+
+/// <summary>The classes that set the process-wide <see cref="Pictures.On"/> switch run one at a time.</summary>
+[CollectionDefinition(nameof(PicturesSwitch), DisableParallelization = true)]
+public sealed class PicturesSwitch
+{
 }
