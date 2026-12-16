@@ -58,6 +58,8 @@ public sealed class Luminaire
 /// fitting faces, what it is, and whether a photocell switches it.</summary>
 public readonly record struct Lamp(int Id, Vector3 At, Vector3 Axis, Luminaire Fitting, bool Photocell)
 {
+    /// <summary>A room's panel (not a street light or a garage panel): its light can leave its room only through the room's openings.</summary>
+    public bool Building { get; init; }
     /// <summary>The illuminance a lamp's light is cut off at, lux: a tenth of a lux, under a full moon's quarter.</summary>
     public const double FadeLux = 0.1;
 

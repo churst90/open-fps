@@ -51,6 +51,9 @@ public sealed class LampField
     /// <summary>Every lamp, as the fixtures lay them out.</summary>
     public IReadOnlyList<Lamp> All { get; }
 
+    private readonly LampReach? _reach;
+    private readonly RoomCells? _cells;
+
     // Each lamp's landing as found against the world it was cast in, NaN until it is needed. Lamps do not move and the
     // rays see only what does not, so one cast serves until the world is another.
     private double[] _landing, _axis, _albedo;
@@ -60,10 +63,12 @@ public sealed class LampField
     /// <summary>The fittings the lamps hang in, one for each entity that carries lamps, as <see cref="LampFittings"/> draws them.</summary>
     public IReadOnlyList<LampFittings.Fitting> Fittings { get; }
 
-    private LampField(List<Lamp> all, List<LampFittings.Fitting> fittings)
+    private LampField(List<Lamp> all, List<LampFittings.Fitting> fittings, LampReach? reach, RoomCells? cells)
     {
         All = all;
         Fittings = fittings;
+        _reach = reach;
+        _cells = cells;
         _landing = Fresh(all.Count);
         _axis = Fresh(all.Count);
         _albedo = new double[all.Count];
@@ -199,17 +204,22 @@ public sealed class LampField
         return c != 0 ? c : a.Index.CompareTo(b.Index);
     }
 
-    /// <summary>The lamps the fixtures carry; anything not a lamp is passed over.</summary>
-    public static LampField From(IEnumerable<Fixture> fixtures)
+    /// <summary>The lamps the fixtures carry; anything not a lamp is passed over. Building lamps use <paramref name="reach"/> when given.</summary>
+    public static LampField From(IEnumerable<Fixture> fixtures, LampReach? reach = null, RoomCells? cells = null)
     {
         var all = new List<Lamp>();
         var fittings = new List<LampFittings.Fitting>();
         foreach (var f in fixtures)
         {
+            int start = all.Count;
             Lamps.Of(f.Id, f.PrefabId, f.At, f.Turn, f.Size, all);
+            var installation = Lamps.InstallationOf(f.PrefabId);
+            bool room = installation != null && installation.PrefabId != "lights_parking" && reach?.For(f.Id) != null;
+            if (room)
+                for (int k = start; k < all.Count; k++) all[k] = all[k] with { Building = true };
             if (LampFittings.Of(f.Id, f.PrefabId, f.At, f.Turn, f.Size) is { } fitting) fittings.Add(fitting);
         }
-        return new LampField(all, fittings);
+        return new LampField(all, fittings, reach, cells);
     }
 
     /// <summary>
@@ -316,6 +326,11 @@ public sealed class LampField
             else if (hidden.Count < Drawn) hidden.Add(lamp);
         }
         for (int k = 0; seen.Count < Drawn && k < hidden.Count; k++) seen.Add(hidden[k]);
+        // A room's lamp the eye cannot see into is no light in the picture; the street lamps chosen beside it stay as they were.
+        if (_reach != null)
+            for (int k = seen.Count - 1; k >= 0; k--)
+                if (seen[k].Building && _reach.For(seen[k].Id) is { } room && !_reach.Reaches(room, eye, world, _cells))
+                    seen.RemoveAt(k);
         // What the sky puts on the eye: its open share of the daylight. Under a roof it is little, and every lamp keeps
         // its shadow, as a garage's do at noon.
         var faint = new HashSet<int>();
