@@ -157,26 +157,106 @@ public class NetworkService : INetEventListener
     /// and the whole tick is lost for that client (docs/AUDIO_LOAD_DROPOUTS.md, section 2). The states go
     /// packed (<see cref="StatePacking"/>), cut at state boundaries into packets filled as far as allowed.
     /// </summary>
+    [ThreadStatic] private static byte[]? _statePackBuffer;
+    [ThreadStatic] private static int[]? _stateOffsets;
+    [ThreadStatic] private static ServerStateUpdate? _statePiece;
+
     public void SendStateUpdate(NetPeer peer, ServerStateUpdate update, DeliveryMethod deliveryMethod)
     {
         try
         {
             int max = peer.GetMaxSinglePacketSize(deliveryMethod);
             var writer = SendWriter;
-            foreach (var piece in Pieces(update, max))
+            var piece = _statePiece ??= new ServerStateUpdate();
+            FillPiece(piece, update, Array.Empty<byte>());
+            writer.Reset();
+            MemoryPackSerializer.Serialize<IMessage, IBufferWriter<byte>>(writer, piece);
+            // What a piece costs besides its states: the message's own fields, and room for the length of
+            // the packed array to grow by a few bytes.
+            int budget = max - writer.WrittenSpan.Length - 8;
+            int count = update.States.Count;
+            int[] offsets = EnsureOffsets(count + 1);
+            byte[] packed = EnsurePackBuffer(PackBound(update.States));
+            int at = 0;
+            for (int i = 0; i < count; i++)
             {
-                writer.Reset();
-                SerializeFrame(piece, writer);
-                int length = writer.WrittenSpan.Length;
-                PerfProbe.Count("net.state-bytes", length);
-                PerfProbe.Count("net.state-packets");
-                peer.Send(writer.WrittenSpan, deliveryMethod);
+                offsets[i] = at;
+                at += StatePacking.Write(packed.AsSpan(at), update.States[i]);
+            }
+            offsets[count] = at;
+            int first = 0;
+            while (first < count)
+            {
+                int last = first + 1;
+                while (last < count && offsets[last + 1] - offsets[first] <= budget) last++;
+                if (offsets[last] - offsets[first] > budget)
+                {
+                    Log.Warning("A single entity state is larger than the packet limit ({Max} bytes); dropped.", max);
+                    first = last;
+                    continue;
+                }
+                int length = offsets[last] - offsets[first];
+                var slice = new byte[length];
+                Buffer.BlockCopy(packed, offsets[first], slice, 0, length);
+                FillPiece(piece, update, slice);
+                SendStatePiece(peer, piece, writer, deliveryMethod);
+                first = last;
+            }
+            if (count == 0)
+            {
+                FillPiece(piece, update, Array.Empty<byte>());
+                SendStatePiece(peer, piece, writer, deliveryMethod);
             }
         }
         catch (Exception ex)
         {
             Log.Error(ex, "FAILED to send a world state update of {Count} entities to peer {Id}", update.States.Count, peer.Id);
         }
+    }
+
+    private static void SendStatePiece(NetPeer peer, ServerStateUpdate piece, PooledBufferWriter writer, DeliveryMethod deliveryMethod)
+    {
+        writer.Reset();
+        SerializeFrame(piece, writer);
+        int length = writer.WrittenSpan.Length;
+        PerfProbe.Count("net.state-bytes", length);
+        PerfProbe.Count("net.state-packets");
+        peer.Send(writer.WrittenSpan, deliveryMethod);
+    }
+
+    private static int PackBound(List<EntityState> states)
+    {
+        int wheelBytes = System.Runtime.CompilerServices.Unsafe.SizeOf<OpenFPS.Physics.WheelState>();
+        long bound = (long)states.Count * 64;
+        for (int i = 0; i < states.Count; i++)
+            bound += (long)(states[i].Wheels?.Length ?? 0) * wheelBytes;
+        return (int)Math.Min(int.MaxValue, bound);
+    }
+
+    private static byte[] EnsurePackBuffer(int bound)
+    {
+        if (_statePackBuffer == null || _statePackBuffer.Length < bound)
+            _statePackBuffer = new byte[Math.Max(bound, 4096)];
+        return _statePackBuffer;
+    }
+
+    private static int[] EnsureOffsets(int length)
+    {
+        if (_stateOffsets == null || _stateOffsets.Length < length)
+            _stateOffsets = new int[Math.Max(length, 1024)];
+        return _stateOffsets;
+    }
+
+    private static void FillPiece(ServerStateUpdate piece, ServerStateUpdate update, byte[] packed)
+    {
+        piece.Tick = update.Tick;
+        piece.LastProcessedSequenceId = update.LastProcessedSequenceId;
+        piece.States = NoStates;
+        piece.RidingEntityId = update.RidingEntityId;
+        piece.RidingControls = update.RidingControls;
+        piece.Packed = packed;
+        piece.Held = update.Held;
+        piece.PushingEntityId = update.PushingEntityId;
     }
 
     private static readonly List<EntityState> NoStates = new();
