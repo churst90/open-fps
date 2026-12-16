@@ -31,6 +31,7 @@ internal sealed class SmoothTail
     /// 4.4 dB off the trace's own spectrum in third octaves (--tail-steady), octaves 1-2 dB above 200 Hz.
     /// </summary>
     public static readonly float[] EdgesHz = { 88f, 177f, 355f, 710f, 1420f, 2840f, 5680f, 11360f };
+    private const int EdgeCount = 8;
     public static int Bands => EdgesHz.Length + 1;
 
     /// <summary>
@@ -87,7 +88,7 @@ internal sealed class SmoothTail
     /// <summary>The last trace's early energy per band: what the placed copies carry, and how much of
     /// it the trace had and gave up to them (EarlyCopies.TakeFrom). For the lab and the tests.</summary>
     public double[] LastTook { get; } = new double[EdgesHz.Length + 1];
-    public double[] LastCopies { get; private set; } = new double[EdgesHz.Length + 1];
+    public double[] LastCopies { get; } = new double[EdgesHz.Length + 1];
 
     /// <summary>What the last trace counted for (1: a fresh start). For the log and the lab.</summary>
     public double LastWeight { get; private set; }
@@ -108,7 +109,7 @@ internal sealed class SmoothTail
     private float[]? _dirWindow;
     private int _dirWindowS0 = -1;
     private bool _dirWindowFifty;
-    private double[]? _diffuseSin, _diffuseCenter;
+    private double[]? _diffuseSin, _diffuseCenter, _diffuseGa, _diffuseSpan;
     private const int DiffuseBlock = DiffuseLateNoise.Block;
     private static readonly double[] BlockU = BlockUs(), Block1U = Block1s();
     private static double[] BlockUs()
@@ -224,16 +225,18 @@ internal sealed class SmoothTail
         }
 
         /// <summary>One sample into <paramref name="bands"/>[b].</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Run(double x, Span<double> bands)
         {
-            for (int e = 0; e < EdgesHz.Length; e++)
+            for (int e = 0; e < EdgeCount; e++)
             {
                 ref Biquad lo0 = ref _lo[2 * e], lo1 = ref _lo[2 * e + 1];
                 ref Biquad hi0 = ref _hi[2 * e], hi1 = ref _hi[2 * e + 1];
-                bands[e] = lo1.Run(lo0.Run(x));
-                x = hi1.Run(hi0.Run(x));
+                double low = lo0.Run(x), high = hi0.Run(x);
+                bands[e] = lo1.Run(low);
+                x = hi1.Run(high);
             }
-            bands[EdgesHz.Length] = x;
+            bands[EdgeCount] = x;
         }
     }
 
@@ -292,7 +295,7 @@ internal sealed class SmoothTail
         else if (copies != null)
         {
             copies.TakeFrom(_mOmni, Frames, Frame, SampleRate, LastTook);
-            LastCopies = copies.Total();
+            copies.TotalInto(LastCopies);
             _start = Math.Min(copies.FirstArrival, Length - 1);
         }
         else
@@ -519,6 +522,8 @@ internal sealed class SmoothTail
         var energy = _diffuseEnergy!;
         Array.Clear(energy, 0, maxP);
         var center = _diffuseCenter ??= new double[Frames];
+        var gaAt = _diffuseGa ??= new double[Frames + 2];
+        var spanAt = _diffuseSpan ??= new double[Frames + 2];
         var sinAt = _diffuseSin;
         if (sinAt == null || sinAt.Length != Math.Max(0, i1 - start))
         {
@@ -531,33 +536,43 @@ internal sealed class SmoothTail
         {
             var e = BandSmoothed(b);
             for (int f = 0; f < Frames; f++) center[f] = Math.Sqrt(Math.Max(0.0, e[f]) / Frame);
+            for (int f = -1; f <= Frames; f++)
+            {
+                double ga = center[Math.Clamp(f, 0, Frames - 1)];
+                double gb = center[Math.Clamp(f + 1, 0, Frames - 1)];
+                gaAt[f + 1] = ga; spanAt[f + 1] = gb - ga;
+            }
             var cy = carry[b];
             double step = cy.On ? Math.Exp(cy.Rate) : 1, cyCur = 0;
             for (int p = 0; p < maxP; p++)
             {
+                int s = start + p * B, t = 0;
                 double r0 = 0, r1 = 0, tot = 0;
-                for (int t = 0; t < B; t++)
+                int lenCount = Math.Max(0, Math.Min(B, Length - s));
+                int carryAt = cy.On ? Math.Max(0, Math.Min(B, cy.From - s)) : B;
+                int centerCount = Math.Min(lenCount, carryAt);
+                for (; t < centerCount; t++)
                 {
-                    int i = start + p * B + t;
-                    double a;
-                    if (cy.On && i >= cy.From)
-                    {
-                        // The straight line on a decibel scale: one multiply a sample, started afresh each block.
-                        if (t == 0 || i == cy.From) cyCur = cy.Amp * Math.Exp(cy.Rate * (i - cy.From));
-                        else cyCur *= step;
-                        a = cyCur;
-                    }
-                    else if (i >= Length) break;
-                    else
-                    {
-                        int f = i < Frame / 2 ? -1 : (i - Frame / 2) / Frame;
-                        double tf = (i - (f * Frame + Frame / 2)) / (double)Frame;
-                        double ga = center[Math.Clamp(f, 0, Frames - 1)];
-                        double gb = center[Math.Clamp(f + 1, 0, Frames - 1)];
-                        a = ga + (gb - ga) * tf;
-                    }
+                    int i = s + t;
+                    int f = i < Frame / 2 ? -1 : (i - Frame / 2) / Frame;
+                    double tf = (i - (f * Frame + Frame / 2)) / (double)Frame;
+                    double a = gaAt[f + 1] + spanAt[f + 1] * tf;
                     if (i < i1) a *= sinAt[i - start];
                     r0 += a * Block1U[t]; r1 += a * BlockU[t]; tot += a * a;
+                }
+                if (t < B && cy.On && s + t >= cy.From)
+                {
+                    // The straight line on a decibel scale: one multiply a sample, started afresh each block.
+                    cyCur = cy.Amp * Math.Exp(cy.Rate * ((s + t) - cy.From));
+                    for (;;)
+                    {
+                        int i = s + t;
+                        double a = cyCur;
+                        if (i < i1) a *= sinAt[i - start];
+                        r0 += a * Block1U[t]; r1 += a * BlockU[t]; tot += a * a;
+                        if (++t >= B) break;
+                        cyCur *= step;
+                    }
                 }
                 double x0 = (g11 * r0 - g01 * r1) / det, x1 = (g00 * r1 - g01 * r0) / det;
                 if (x0 < 0) { x0 = 0; x1 = Math.Max(0, r1 / g11); }

@@ -139,6 +139,16 @@ internal sealed class TracedReverb : IDisposable
     public OpenFPS.Sound.Core.Atmosphere Atmosphere { get; init; } = new();
     /// <summary>The scene's boxes, for the placed copies' share of the early energy (EarlyCopies).</summary>
     private IReadOnlyList<EarlyReflections.Solid> _solids = Array.Empty<EarlyReflections.Solid>();
+    private EarlyCopies? _copyScratch;
+    private readonly List<EarlyReflections.Arrival> _copyFound = new();
+    private readonly List<RoomEcho> _copyPlan = new();
+
+    private EarlyCopies? CopiesAt(Vector3 at)
+    {
+        if (_solids.Count == 0) return null;
+        _copyScratch ??= EarlyCopies.Create();
+        return EarlyCopies.FillInto(_copyScratch, _solids, at, SampleRate, Atmosphere.SpeedOfSound, _copyFound, _copyPlan);
+    }
 
     private void PublishProbe(float seconds)
     {
@@ -250,7 +260,7 @@ internal sealed class TracedReverb : IDisposable
         int k = into.Length;
         if (_dirGains == null || _chanPower == null || cov[0] <= 0) { for (int d = 0; d < k; d++) into[d] = 1f / k; return; }
         double sum = 0;
-        var f = new double[k];
+        Span<double> f = k <= 64 ? stackalloc double[k] : new double[k];
         for (int d = 0; d < k; d++)
         {
             double v = 1.0;
@@ -390,7 +400,7 @@ internal sealed class TracedReverb : IDisposable
                     dirs = _directions;
                 }
                 _smooth ??= new SmoothTail(SampleRate, IrSize, DiffuseBranch.Count);
-                var copies = _solids.Count > 0 ? EarlyCopies.From(_solids, at, SampleRate, Atmosphere.SpeedOfSound) : null;
+                var copies = CopiesAt(at);
                 _smooth.Add(w, _c1, _c2, _c3, _ax1, _ax2, _ax3, dirs, _lateCov, at, _place, false, copies);
             }
             return w;
@@ -745,13 +755,14 @@ internal sealed class TracedReverb : IDisposable
                     LastBuildDiffuseLateMs = LastBuildLateMs = 0;
             _smooth ??= new SmoothTail(SampleRate, IrSize, DiffuseBranch.Count);
             _smooth.FromFiftyMs = Lab.TailFromFiftyMs;
-            var copies = _solids.Count > 0 ? EarlyCopies.From(_solids, at, SampleRate, Atmosphere.SpeedOfSound) : null;
+            var copies = CopiesAt(at);
             if (ProfileParts) { LastEarlyCopiesMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
             _smooth.Add(w, _c1, _c2, _c3, _ax1, _ax2, _ax3, dirs, _lateCov, at, place, sceneChanged, copies);
             if (ProfileParts) { LastSmoothAddMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
             if (dirs != null)
             {
                 var sdm = _smooth.BuildDirectional(FrameSize, _pool);
+
                 if (ProfileParts) { LastBuildDirectionalMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
                 FillLateShares(_smooth.Cov, sdm.LateShare);
                 if (ProfileParts) { LastFillLateSharesMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
