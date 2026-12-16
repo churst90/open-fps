@@ -104,6 +104,7 @@ public sealed partial class MainWindow
         _view = view;
         _renderer = renderer;
         _pictures!.Attach(renderer);
+        if (RegisterRawMouse()) _mouse.PicturesRunning = true;
     }
 
     /// <summary>The picture follows the window's size; minimised, nothing is drawn.</summary>
@@ -130,6 +131,9 @@ public sealed partial class MainWindow
     /// its last cleanup crashed the process on Linux (12-07).</summary>
     private void StopGraphics()
     {
+        _mouse?.Release();
+        UnregisterRawMouse();
+        if (_mouse != null) _mouse.PicturesRunning = false;
         _pictures?.Detach();
         _renderer?.Dispose();
         _renderer = null;

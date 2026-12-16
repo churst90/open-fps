@@ -34,11 +34,12 @@ public sealed partial class MainWindow : Form
 
     public event Action<string>? OnCommandEntered;
 
-    public MainWindow(InputStateBuffer input, NvdaSpeechOutput speech, Action<UiCue> cue)
+    public MainWindow(InputStateBuffer input, MouseLook mouse, NvdaSpeechOutput speech, Action<UiCue> cue)
     {
         _input = input;
         _speech = speech;
         _cue = cue;
+        HookMouse(mouse);
 
         Text = "OpenFPS — In Game";
         ClientSize = new Size(640, 360);
@@ -57,7 +58,7 @@ public sealed partial class MainWindow : Form
         Scene.Style(this);
 
         Activated += (_, _) => { _active = true; _input.Clear(); };
-        Deactivate += (_, _) => { _active = false; _input.Clear(); };
+        Deactivate += (_, _) => { _active = false; _input.Clear(); _mouse.Release(); };
     }
 
     // Every key is input here: none of them should move focus or press a button.
@@ -128,6 +129,7 @@ public sealed partial class MainWindow : Form
     /// </summary>
     protected override void WndProc(ref Message m)
     {
+        OnMouseMessage(ref m);
         if (m.Msg == WM_SYSCOMMAND && ((int)m.WParam & 0xFFF0) == SC_KEYMENU && m.LParam == IntPtr.Zero)
             return;
         if (m.Msg is WM_KEYDOWN or WM_KEYUP or WM_SYSKEYDOWN or WM_SYSKEYUP)
@@ -143,6 +145,7 @@ public sealed partial class MainWindow : Form
         _modalOpen = true;
         // The key that opened this is still down, and its release goes to the dialog, not here.
         _input.Clear();
+        _mouse.Release();
 
         using var dialog = new Form
         {
@@ -209,6 +212,7 @@ public sealed partial class MainWindow : Form
         _modalOpen = true;
         // The Enter that chose the item is still down, and its release goes to the dialog.
         _input.Clear();
+        _mouse.Release();
 
         using var dialog = new Form
         {
@@ -290,6 +294,7 @@ public sealed partial class MainWindow : Form
         if (_modalOpen) return;
         _modalOpen = true;
         _input.Clear();
+        _mouse.Release();
 
         var choice = GameMenuChoice.KeepPlaying;
         using var dialog = new Form
@@ -347,6 +352,7 @@ public sealed partial class MainWindow : Form
         if (_modalOpen) return;
         _modalOpen = true;
         _input.Clear();
+        _mouse.Release();
         try { menu.ShowSettingsOver(this, form => _openDialog = form); }
         finally { _modalOpen = false; _openDialog = null; _input.Clear(); }
         if (!IsDisposed) Activate();
@@ -358,6 +364,7 @@ public sealed partial class MainWindow : Form
         if (_modalOpen) return;
         _modalOpen = true;
         _input.Clear();
+        _mouse.Release();
         try { menu.ShowInGameChangePassword(this, form => _openDialog = form); }
         finally { _modalOpen = false; _openDialog = null; _input.Clear(); }
         if (!IsDisposed) Activate();
@@ -366,6 +373,7 @@ public sealed partial class MainWindow : Form
     /// <summary>Closes the console or game menu if one is open, for leaving the game.</summary>
     public void CloseModals()
     {
+        _mouse.Release();
         var open = _openDialog;
         if (open is { IsDisposed: false }) open.Close();
     }
