@@ -303,15 +303,19 @@ public class GameServer
     /// teardown runs on the loop thread, so nothing is disposed under a simulation step.</summary>
     public void Stop() => _isRunning = false;
 
+    private long _definitionVersion;
+
     /// <summary>Sends an entity's definition again at the next broadcast, on whichever map has that id.</summary>
     public void SyncAudioComponent(int entityId)
     {
+        _definitionVersion++;
         _dirtyAudioEntities.Enqueue((null, entityId));
     }
 
     /// <summary>Sends an entity's definition again at the next broadcast, to the players on its map only.</summary>
     public void SyncAudioComponent(string mapId, int entityId)
     {
+        _definitionVersion++;
         _dirtyAudioEntities.Enqueue((mapId, entityId));
     }
 
@@ -1767,33 +1771,36 @@ public class GameServer
         session.Tiles.Reset();
         session.Tiles.Radii = keepRadii;
 
-        List<Entity> staticEntities;
+        long bytes = 0;
         bool streamed = _maps.TryGetTiles(session.CurrentMapId, out var tiles);
-        if (streamed)
+        if (!streamed)
         {
-            if (request.FullDetailMetres > 0f || request.FarMetres > 0f)
-                session.Tiles.Radii = StreamRadii.Clamp(request.FullDetailMetres, request.FarMetres);
-            var ids = TileStreamer.Begin(session.Tiles, tiles, ArrivalPoint(session, session.CurrentMapId));
-            staticEntities = new List<Entity>(ids.Count);
-            foreach (int id in ids)
-                if ((lookup.TryGetValue(id, out var e) || tiles.TryGetGlobal(id, out e)) && world.IsAlive(e)) staticEntities.Add(e);
+            var cache = StaticMapCacheFor(session.CurrentMapId, world);
+            Log.Information("Streaming {Count} entities to {User}...", cache.EntityIds.Length, session.Username);
+            foreach (int id in cache.EntityIds) session.KnownEntities.Add(id);
+            foreach (var pack in cache.Packs)
+                bytes += SendCounted(session, pack, NetworkService.MapStreamChannel);
+            Log.Information("Join of {Map} for {User}: {Count} entities, {KB:F0} KB, {Ms} ms.",
+                             session.CurrentMapId, session.Username, cache.EntityIds.Length, bytes / 1024.0, started.ElapsedMilliseconds);
+            bytes += SendCounted(session, RoadsFor(session.CurrentMapId), NetworkService.MapStreamChannel);
+            SendToSession(session, new MapLoadComplete(), channel: NetworkService.MapStreamChannel);
+            return;
         }
-        else
-        {
-            staticEntities = new List<Entity>();
-            world.Query(new QueryDescription().WithAll<Transform>(), (Entity e, ref Transform t) => {
-                if (!world.Has<PlayerComponent>(e) && !world.Has<Velocity>(e)) staticEntities.Add(e);
-            });
-        }
+
+        if (request.FullDetailMetres > 0f || request.FarMetres > 0f)
+            session.Tiles.Radii = StreamRadii.Clamp(request.FullDetailMetres, request.FarMetres);
+        var ids = TileStreamer.Begin(session.Tiles, tiles, ArrivalPoint(session, session.CurrentMapId));
+        var staticEntities = new List<Entity>(ids.Count);
+        foreach (int id in ids)
+            if ((lookup.TryGetValue(id, out var e) || tiles.TryGetGlobal(id, out e)) && world.IsAlive(e)) staticEntities.Add(e);
 
         Log.Information("Streaming {Count} entities to {User}...", staticEntities.Count, session.Username);
 
         // In batches: one reliable message per definition made the load wait on round trips.
-        long bytes = 0;
         var batch = new EntityDefinitionBatch();
         foreach (var e in staticEntities)
         {
-            batch.Definitions.Add(streamed ? TileStreamer.Definition(world, e, tiles, session.Tiles) : CreateDefinition(world, e));
+            batch.Definitions.Add(TileStreamer.Definition(world, e, tiles, session.Tiles));
             session.KnownEntities.Add(e.Id);
             if (batch.Definitions.Count < EntityDefinitionBatch.Size) continue;
             bytes += SendCounted(session, EntityDefinitionPack.Pack(batch), NetworkService.MapStreamChannel);
@@ -1801,22 +1808,63 @@ public class GameServer
         }
         if (batch.Definitions.Count > 0) bytes += SendCounted(session, EntityDefinitionPack.Pack(batch), NetworkService.MapStreamChannel);
 
-        if (streamed)
-        {
-            bytes += SendCounted(session, TileStreamer.Snapshot(session.Tiles, tiles, staticEntities.Count), NetworkService.MapStreamChannel);
-            session.Tiles.DefinitionsSent = staticEntities.Count;
-            session.Tiles.BytesSent = bytes;
-            int full = session.Tiles.Levels.Count(kv => kv.Value == TileDetail.Full);
-            Log.Information("Join of {Map} for {User}: {Full} full and {Coarse} coarse tile(s) of {All} ({FullM:F0} m and {FarM:F0} m), "
-                          + "{Count} of {Total} entities, {KB:F0} KB, {Ms} ms.",
-                            session.CurrentMapId, session.Username, full, session.Tiles.Levels.Count - full, tiles.Tiles.Count(),
-                            session.Tiles.Radii.FullMetres, session.Tiles.Radii.FarMetres,
-                            staticEntities.Count, tiles.TiledCount + tiles.Global.Count, bytes / 1024.0, started.ElapsedMilliseconds);
-        }
-        else Log.Information("Join of {Map} for {User}: {Count} entities, {KB:F0} KB, {Ms} ms.",
-                             session.CurrentMapId, session.Username, staticEntities.Count, bytes / 1024.0, started.ElapsedMilliseconds);
+        bytes += SendCounted(session, TileStreamer.Snapshot(session.Tiles, tiles, staticEntities.Count), NetworkService.MapStreamChannel);
+        session.Tiles.DefinitionsSent = staticEntities.Count;
+        session.Tiles.BytesSent = bytes;
+        int full = session.Tiles.Levels.Count(kv => kv.Value == TileDetail.Full);
+        Log.Information("Join of {Map} for {User}: {Full} full and {Coarse} coarse tile(s) of {All} ({FullM:F0} m and {FarM:F0} m), "
+                      + "{Count} of {Total} entities, {KB:F0} KB, {Ms} ms.",
+                        session.CurrentMapId, session.Username, full, session.Tiles.Levels.Count - full, tiles.Tiles.Count(),
+                        session.Tiles.Radii.FullMetres, session.Tiles.Radii.FarMetres,
+                        staticEntities.Count, tiles.TiledCount + tiles.Global.Count, bytes / 1024.0, started.ElapsedMilliseconds);
         bytes += SendCounted(session, RoadsFor(session.CurrentMapId), NetworkService.MapStreamChannel);
         SendToSession(session, new MapLoadComplete(), channel: NetworkService.MapStreamChannel);
+    }
+
+    private sealed class StaticMapCache
+    {
+        public long GeometryVersion, DefinitionVersion, ContentVersion;
+        public int[] EntityIds = Array.Empty<int>();
+        public List<EntityDefinitionPack> Packs = new();
+    }
+
+    private readonly Dictionary<string, StaticMapCache> _staticMapCaches = new(StringComparer.OrdinalIgnoreCase);
+
+    private StaticMapCache StaticMapCacheFor(string mapId, World world)
+    {
+        long geometry = _maps.SoundGeometryVersion(mapId);
+        long content = _maps.ContentVersion(mapId);
+        if (_staticMapCaches.TryGetValue(mapId, out var cached)
+            && cached.GeometryVersion == geometry
+            && cached.DefinitionVersion == _definitionVersion
+            && cached.ContentVersion == content)
+        {
+            return cached;
+        }
+        var entities = EntityDefinitionFactory.StaticEntities(world);
+        var ids = new int[entities.Count];
+        var packs = new List<EntityDefinitionPack>();
+        var batch = new EntityDefinitionBatch();
+        for (int i = 0; i < entities.Count; i++)
+        {
+            var e = entities[i];
+            ids[i] = e.Id;
+            batch.Definitions.Add(CreateDefinition(world, e));
+            if (batch.Definitions.Count < EntityDefinitionBatch.Size) continue;
+            packs.Add(EntityDefinitionPack.Pack(batch));
+            batch = new EntityDefinitionBatch();
+        }
+        if (batch.Definitions.Count > 0) packs.Add(EntityDefinitionPack.Pack(batch));
+        cached = new StaticMapCache
+        {
+            GeometryVersion = geometry,
+            DefinitionVersion = _definitionVersion,
+            ContentVersion = content,
+            EntityIds = ids,
+            Packs = packs,
+        };
+        _staticMapCaches[mapId] = cached;
+        return cached;
     }
 
     /// <summary>The map's roads, junctions, level crossings and drivable tracks, for a driver's cues.</summary>
