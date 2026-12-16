@@ -210,6 +210,7 @@ OpenFPS.Client.Core/GroundAhead.cs	game
 OpenFPS.Client.Core/HumanWalk.cs	game	
 OpenFPS.Client.Core/Input/InputCommandMapper.cs	game	
 OpenFPS.Client.Core/Input/InputStateBuffer.cs	game	
+OpenFPS.Client.Core/Input/MouseLook.cs	game	
 OpenFPS.Client.Core/LocalPlayerController.cs	game	
 OpenFPS.Client.Core/LocalPlayerState.cs	game	
 OpenFPS.Client.Core/MeshAssetFetcher.cs	game	
