@@ -96,6 +96,9 @@ public sealed partial class ClientGameSession : IDisposable
     /// <summary>Keyboard state for the in-game window. Each head's key map writes into this.</summary>
     public InputStateBuffer Input { get; } = new();
 
+    /// <summary>The mouse look state: each head feeds motion and buttons, the session takes them once a tick.</summary>
+    public MouseLook MouseLook { get; } = new();
+
     /// <summary>-1 before spawn.</summary>
     public int OwnEntityId => _ownEntityId;
 
@@ -192,6 +195,9 @@ public sealed partial class ClientGameSession : IDisposable
         // Each kind of chat has its own sound, heard before the words: ChatCues says which,
         // and that somebody coming or going has its own, which a setting can turn off.
         _chat.Incoming += m => ChatCues.Play(Ui, m);
+        // The capture changes once per click, Escape, menu or focus loss: the short notice the sighted
+        // friend and the blind player who brushed the mouse both hear.
+        MouseLook.Changed += captured => Say(captured ? "Mouse look on. Escape releases." : "Mouse look off.");
 
         _sounds.Initialize();
         // Your own feet ride with your head (see ClientAudioSystem.OnOwnFootstep); everybody
@@ -415,13 +421,13 @@ public sealed partial class ClientGameSession : IDisposable
         _bindings.Bind(GameKey.BracketRight, () => CycleChat(1));
 
         // Shell.
-        _bindings.Bind(GameKey.Slash, _shell.OpenCommandConsole);
+        _bindings.Bind(GameKey.Slash, () => { MouseLook.Release(); _shell.OpenCommandConsole(); });
         // Numpad slash is the console's second key, and the scope's trigger while the scope is up:
         // the one hand on the keypad fires without leaving it.
         _bindings.Bind(GameKey.NumpadDivide, () =>
         {
             if (_scope.Raised && _shell.IsGameInputActive && EnterFires(_state)) Fire();
-            else _shell.OpenCommandConsole();
+            else { MouseLook.Release(); _shell.OpenCommandConsole(); }
         });
         _bindings.Bind(GameKey.Escape, ShowGameMenu);
 
@@ -432,7 +438,7 @@ public sealed partial class ClientGameSession : IDisposable
         RegisterCameraBindings();
     }
 
-    private void ShowSettingsInGame() => _shell.ShowSettings();
+    private void ShowSettingsInGame() { MouseLook.Release(); _shell.ShowSettings(); }
 
     /// <summary>
     /// Keys nothing in gameplay may be bound to. Control silences every screen reader and Alt is the
@@ -481,9 +487,9 @@ public sealed partial class ClientGameSession : IDisposable
     /// selector and fires at the gun's rate meanwhile).</summary>
     private bool _triggerDown;
 
-    private void ReleaseTrigger(HashSet<GameKey> held)
+    private void ReleaseTrigger(HashSet<GameKey> held, bool mouseHeld = false)
     {
-        if (!_triggerDown || held.Contains(GameKey.Enter)) return;
+        if (!_triggerDown || held.Contains(GameKey.Enter) || mouseHeld) return;
         _triggerDown = false;
         _network.Send(new TextCommand { Command = "cease" });
     }
@@ -663,11 +669,15 @@ public sealed partial class ClientGameSession : IDisposable
     /// <summary>One fixed-timestep step: gather input, run the bindings, predict, reconcile, send.</summary>
     public void SimStep(float dt)
     {
-        if (!IsInGame) { if (_camera.Up) LowerCamera(null); return; }
+        if (!IsInGame) { MouseLook.Release(); if (_camera.Up) LowerCamera(null); return; }
+        MouseLook.ReleaseIfInactive();
+        if (!_shell.IsGameInputActive || _menus.IsOpen || _listening.IsOpen) MouseLook.Release();
 
         var (held, justPressed) = Input.GetSnapshot();
         _shiftHeldThisStep = InputStateBuffer.HasShift(held);
         var modifiers = InputStateBuffer.ModifiersIn(held);
+        // Escape always lets the mouse go, before the camera or the menu sees the key.
+        if (justPressed.Contains(GameKey.Escape)) MouseLook.Release();
 
         // With the console open gameplay bindings must not fire; the global ones (chat, quit) still do.
         bool gameplayActive = _shell.IsGameInputActive;
@@ -688,13 +698,21 @@ public sealed partial class ClientGameSession : IDisposable
             _bindings.Execute(context, key, modifiers);
         }
         _listening.Tick(_simTime);
-        if (calibrating) menuOpen = true;   // stand still while listening
-        ReleaseTrigger(held);
+        if (calibrating) menuOpen = true;
+        // The mouse is taken once a tick, after any release the keys caused: its left button is Enter's
+        // action (fire a gun, else interact) and its right button is NumpadMultiply's (the scope).
+        var mouse = MouseLook.Take();
+        if (gameplayActive && !menuOpen && !calibrating)
+        {
+            if (mouse.LeftPressed) { if (EnterFires(_state)) Fire(); else Interact(); }
+            if (mouse.RightPressed) ToggleScope();
+        }
+        ReleaseTrigger(held, mouse.LeftHeld);
         if (menuOpen) gameplayActive = false;   // stand still while choosing
 
         _simTime += dt;
         UpdateScope(held, dt, gameplayActive);
-        var input = GatherInput(held, justPressed, dt);
+        var input = GatherInput(held, justPressed, dt, mouse.Motion);
         // The camera has the movement and turn keys while it is up: the body stands still and the turn goes to the camera.
         _cameraLook = Vector2.Zero;
         if (_camera.Up)
@@ -924,12 +942,14 @@ public sealed partial class ClientGameSession : IDisposable
     /// A key that turned while down could not be aimed (a tenth of a second was twenty-six degrees;
     /// "sometimes I overshoot"). The step is in one tick's units, so prediction and the server agree.
     /// </summary>
-    private Vector2 GatherLook(HashSet<GameKey> held, IReadOnlyCollection<GameKey> justPressed, bool fine, float dt)
+    private Vector2 GatherLook(HashSet<GameKey> held, IReadOnlyCollection<GameKey> justPressed, bool fine, float dt,
+                               Vector2 mouseMotion)
     {
         // Riding, the head faces where the vehicle points: every driving cue is placed relative to it.
         if (_state.IsRiding) { _turnDownAt.Clear(); return Vector2.Zero; }
         // Through a scope every look key is a fine one, scaled by the power.
-        if (_scope.Raised) return GatherScopeLook(held, justPressed, dt);
+        if (_scope.Raised)
+            return GatherScopeLook(held, justPressed, dt) + MouseLook.ToLookDelta(mouseMotion, _scope.Magnification, dt);
         Vector2 look = Vector2.Zero;
         float perTick = PhysicsConstants.RotationSpeed * MathF.Max(dt, 1e-4f);
 
@@ -956,10 +976,12 @@ public sealed partial class ClientGameSession : IDisposable
             look.X += ax * mag;
             look.Y += ay * mag;
         }
-        return look;
+        // The mouse never snaps to the compass grid: that rule is for the coarse key taps.
+        return look + MouseLook.ToLookDelta(mouseMotion, 1f, dt);
     }
 
-    private ClientInputUpdate GatherInput(HashSet<GameKey> held, IReadOnlyCollection<GameKey> justPressed, float dt)
+    private ClientInputUpdate GatherInput(HashSet<GameKey> held, IReadOnlyCollection<GameKey> justPressed, float dt,
+                                          Vector2 mouseMotion)
     {
         var input = new ClientInputUpdate { SequenceId = ++_sequenceId, DeltaTime = dt };
 
@@ -1001,7 +1023,7 @@ public sealed partial class ClientGameSession : IDisposable
         // A claim about a key, not a speed: the server applies it, and prediction reads the same flag.
         input.Sprint = fine && move != Vector3.Zero;
 
-        input.LookDelta = GatherLook(held, justPressed, fine, dt);
+        input.LookDelta = GatherLook(held, justPressed, fine, dt, mouseMotion);
         // Both hands on a cart's handle: A and D steer it as a car's do, so J and L turn nothing, and nobody
         // jumps holding a cart (Cody, 2026-12-04).
         if (_state.IsPushing)
@@ -2062,7 +2084,11 @@ public sealed partial class ClientGameSession : IDisposable
     /// </summary>
     private ListMenu PersonMenu(string name, bool isFriend)
     {
-        var items = new List<MenuItem> { new("Private message", () => _shell.OpenCommandConsole($"/pm {name} ")) };
+        var items = new List<MenuItem> { new("Private message", () =>
+        {
+            MouseLook.Release();
+            _shell.OpenCommandConsole($"/pm {name} ");
+        }) };
         if (_role is UserRole.Owner or UserRole.Admin or UserRole.Moderator) items.Add(new("Where is", () => Command("where", name)));
         items.Add(new("View profile", () => Command("profile", name)));
         items.Add(isFriend ? new("Remove friend", () => Command("friend", "remove", name))

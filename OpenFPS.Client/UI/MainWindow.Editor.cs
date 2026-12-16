@@ -23,6 +23,7 @@ public sealed partial class MainWindow
         _modalOpen = true;
         // The F12 that opened it is still down, and its release goes to the dialog.
         _input.Clear();
+        _mouse.Release();
 
         using var dialog = new Form
         {

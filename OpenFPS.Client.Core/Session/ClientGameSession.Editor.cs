@@ -41,6 +41,7 @@ public partial class ClientGameSession
             case "dialog":
                 if (OpenEditor == null && OpenBuild == null)
                 {
+                    MouseLook.Release();
                     _editor = new EditorDialog(menu, _editorMemory, _buildMemory, SendTyped);
                     _shell.ShowEditorDialog(_editor);
                 }
@@ -63,8 +64,8 @@ public partial class ClientGameSession
         var list = ToList(menu);
         if (menu.Refresh) { _menus.Replace(list); return; }
         bool editorOpen = _menus.Current?.Tag.StartsWith(EditorTagPrefix, StringComparison.Ordinal) == true;
-        if (menu.Path == "root" || !editorOpen) _menus.Show(list);
-        else _menus.Open(list);
+        if (menu.Path == "root" || !editorOpen) { MouseLook.Release(); _menus.Show(list); }
+        else { MouseLook.Release(); _menus.Open(list); }
     }
 
     private ListMenu ToList(EditorMenu menu)
@@ -82,14 +83,18 @@ public partial class ClientGameSession
     }
 
     /// <summary>Asks for an Input item's value, checks it, and sends its command; a refusal keeps the dialog open.</summary>
-    internal void AskForValue(EditorValuePrompt prompt) => _shell.AskForValue(prompt, typed =>
+    internal void AskForValue(EditorValuePrompt prompt)
     {
-        // Sending the same value again would still make an undo step, and a new version of a model.
-        if (prompt.IsUnchanged(typed)) { Say("Unchanged."); return null; }
-        if (!prompt.TryCommand(typed, out var command, out var error)) return error;
-        SendTyped(command);
-        return null;
-    });
+        MouseLook.Release();
+        _shell.AskForValue(prompt, typed =>
+        {
+            // Sending the same value again would still make an undo step, and a new version of a model.
+            if (prompt.IsUnchanged(typed)) { Say("Unchanged."); return null; }
+            if (!prompt.TryCommand(typed, out var command, out var error)) return error;
+            SendTyped(command);
+            return null;
+        });
+    }
 
     private readonly BuildMemory _buildMemory = new();
     private BuildDialog? _build;
@@ -109,6 +114,7 @@ public partial class ClientGameSession
     private void ShowBuildDialog(EditorMenu form)
     {
         if (OpenBuild != null) return;
+        MouseLook.Release();
         _build = new BuildDialog(new BuildForm(BuildCatalog.From(form), _buildMemory), SendTyped);
         _shell.ShowBuildDialog(_build);
     }

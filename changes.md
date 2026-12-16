@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-16
+- **Mouse look and mouse buttons with the pictures on (2026-12-16, both clients).** With the pictures drawing, a
+  left click in the game window captures and hides the pointer; relative mouse motion turns and looks as J, L, O
+  and K do (no 45-degree snap, riding ignored, divided by the scope's power when raised, the camera when it is up),
+  and the left and right buttons do Enter's and Numpad `*`'s actions. Escape, the console, a menu or dialog, focus
+  loss, pictures off and leaving the game release it, said once each; nothing happens without a click, with the
+  pictures off, or on Wayland. Settings adds sensitivity (0.07 degrees per count) and invert Y, saved in
+  `client.json`. GTK grabs the pointer on GTK's X display (same X client as its motion and button events, warped
+  back to the centre); Windows uses Raw Input and `Cursor.Clip`. No wire, stream or render change.
 - **The late field stays live (2026-12-16, audio, docs/BAKE_AND_SCHEDULE.md "Stage 3, step 2").** Baking its ratio
   per room holds 78 % of 201 room pairs within 1 dB, but its direction comes from the same trace, and every direction
   that skips the trace is about twice as far off as two live traces are from each other (45 degrees median against

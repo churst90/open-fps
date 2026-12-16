@@ -19,6 +19,7 @@ public sealed partial class MainWindow
         _modalOpen = true;
         // The B of Control+B is still down, and its release goes to the dialog.
         _input.Clear();
+        _mouse.Release();
         var form = build.Form;
 
         using var dialog = new Form

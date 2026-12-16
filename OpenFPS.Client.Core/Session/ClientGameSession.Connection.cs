@@ -614,7 +614,7 @@ public sealed partial class ClientGameSession
 
     // ── The game menu ─────────────────────────────────────────────────────────────────────────
 
-    private void ShowGameMenu() => _shell.ShowGameMenu(choice => _queued.Enqueue(() => OnGameMenuChoice(choice)));
+    private void ShowGameMenu() { MouseLook.Release(); _shell.ShowGameMenu(choice => _queued.Enqueue(() => OnGameMenuChoice(choice))); }
 
     private void OnGameMenuChoice(GameMenuChoice choice)
     {
@@ -660,6 +660,7 @@ public sealed partial class ClientGameSession
     /// </summary>
     private void LeaveWorld()
     {
+        MouseLook.Release();
         _menus.Close();
         if (_microphone.IsCapturing) _microphone.Stop();
         _audioSystem.LeaveWorld(_world.GetSnapshot().Entities.Keys.ToList());
