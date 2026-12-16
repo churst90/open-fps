@@ -2072,6 +2072,7 @@ public class GameServer
     private readonly List<(Entity Entity, bool Dynamic, bool Dirty)> _broadcastCandidates = new();
     private readonly List<(Entity Entity, bool Dynamic, bool Dirty)> _broadcastSelected = new();
     private readonly Dictionary<string, PerceptionGrid> _perceptionGrids = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<int, EntityDefinition> _broadcastDefinitions = new();
     private readonly HashSet<(string? MapId, int Id)> _dirtyAudioBuffer = new();
     /// <summary>Whether this broadcast sends an entity's definition again: asked for on its own map, or on none.</summary>
     private bool Resent(string mapId, int id) => _dirtyAudioBuffer.Contains((mapId, id)) || _dirtyAudioBuffer.Contains((null, id));
@@ -2172,6 +2173,7 @@ public class GameServer
             // A map streamed in tiles: each client is sent the tiles near it, and only what stands in them.
             _maps.TryGetTiles(mapEntry.Key, out var tiles);
             bool anyResent = _dirtyAudioBuffer.Count > 0;
+            _broadcastDefinitions.Clear();
 
             foreach (var session in sessionsInMap)
             {
@@ -2283,10 +2285,15 @@ public class GameServer
                             defined = true;
                         if (defined)
                         {
+                            if (!_broadcastDefinitions.TryGetValue(e.Id, out var definition))
+                            {
+                                using (PerfProbe.Measure("server.broadcast.definitions"))
+                                    definition = CreateDefinition(world, e);
+                                _broadcastDefinitions[e.Id] = definition;
+                                definitionsCreated++;
+                            }
                             newDefinitions ??= new List<EntityDefinition>();
-                            using (PerfProbe.Measure("server.broadcast.definitions"))
-                                newDefinitions.Add(CreateDefinition(world, e));
-                            definitionsCreated++;
+                            newDefinitions.Add(definition);
                             if (newDefinitions.Count >= EntityDefinitionBatch.Size) FlushDefinitions();
                         }
 
