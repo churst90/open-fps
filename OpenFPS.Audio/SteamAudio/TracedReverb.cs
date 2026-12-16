@@ -245,7 +245,7 @@ internal sealed class TracedReverb : IDisposable
 
     /// <summary>The remainder's energy at each direction, shares summing to one (see above), from the
     /// channel covariances <paramref name="cov"/>.</summary>
-    private void FillLateShares(double[] cov, float[] into)
+    internal void FillLateShares(double[] cov, float[] into)
     {
         int k = into.Length;
         if (_dirGains == null || _chanPower == null || cov[0] <= 0) { for (int d = 0; d < k; d++) into[d] = 1f / k; return; }
@@ -263,6 +263,12 @@ internal sealed class TracedReverb : IDisposable
     /// <summary>What reading it back cost, last time; and of that, measuring, averaging and building
     /// the smoothed tail (SmoothTail).</summary>
     public double LastExtractMs, LastSmoothMs;
+    /// <summary>Lab only: time each part of the last read-back and build into the Last*Ms fields.</summary>
+    public bool ProfileParts;
+    public double LastReadBackMs, LastReadSpectrumMs, LastAdoptMs, LastEarlyCopiesMs, LastSmoothAddMs,
+        LastBuildDirectionalMs, LastFillLateSharesMs, LastBuildDiffuseLateMs, LastBuildLateMs;
+    private static double ProfileMs(long from)
+        => (System.Diagnostics.Stopwatch.GetTimestamp() - from) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
     /// <summary>The reader the extraction uses, never a mixer stage's.</summary>
     public const int ExtractReader = MaxReaders - 1;
     /// <summary>Most partitions a late part may have: the whole trace in blocks of the traced frame.</summary>
@@ -369,7 +375,12 @@ internal sealed class TracedReverb : IDisposable
             LastRunMs = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             Runs++;
             var w = ReadBack();
-            if (w != null && SmoothInLab)
+            if (w != null && PublishInLab)
+            {
+                _pool.Reclaim();
+                PublishTrace(w, at, _place);
+            }
+            else if (w != null && SmoothInLab)
             {
                 // The game's averaging of the energy, as the loop adds each trace (none of the playable builds).
                 System.Numerics.Vector3[]? dirs = null;
@@ -387,6 +398,8 @@ internal sealed class TracedReverb : IDisposable
     }
     /// <summary>Lab only, with <see cref="TraceAt"/>: also add each trace to the smoothed tail (<see cref="Smooth"/>).</summary>
     public bool SmoothInLab;
+    /// <summary>Lab only, with <see cref="TraceAt"/>: also run the game's whole build step (<see cref="PublishTrace"/>).</summary>
+    public bool PublishInLab;
     /// <summary>Lab only: the first-order channels' axes in the game's world, as the tail reads them.</summary>
     internal (System.Numerics.Vector3 C1, System.Numerics.Vector3 C2, System.Numerics.Vector3 C3) LabAxes => (_ax1, _ax2, _ax3);
 
@@ -726,17 +739,27 @@ internal sealed class TracedReverb : IDisposable
             // The tail as energy, averaged, through fixed noise (SmoothTail), from the first reflection on,
             // less what the placed copies carry (EarlyCopies).
             long s0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            long prof = ProfileParts ? s0 : 0;
+            if (ProfileParts)
+                LastEarlyCopiesMs = LastSmoothAddMs = LastBuildDirectionalMs = LastFillLateSharesMs =
+                    LastBuildDiffuseLateMs = LastBuildLateMs = 0;
             _smooth ??= new SmoothTail(SampleRate, IrSize, DiffuseBranch.Count);
             _smooth.FromFiftyMs = Lab.TailFromFiftyMs;
             var copies = _solids.Count > 0 ? EarlyCopies.From(_solids, at, SampleRate, Atmosphere.SpeedOfSound) : null;
+            if (ProfileParts) { LastEarlyCopiesMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
             _smooth.Add(w, _c1, _c2, _c3, _ax1, _ax2, _ax3, dirs, _lateCov, at, place, sceneChanged, copies);
+            if (ProfileParts) { LastSmoothAddMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
             if (dirs != null)
             {
                 var sdm = _smooth.BuildDirectional(FrameSize, _pool);
+                if (ProfileParts) { LastBuildDirectionalMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
                 FillLateShares(_smooth.Cov, sdm.LateShare);
+                if (ProfileParts) { LastFillLateSharesMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
                 var field = Lab.OneChannelLate ? null
                     : _smooth.BuildDiffuseLate(DiffuseLateNoise.Shared(SampleRate, DiffuseLateNoise.LengthFor(SampleRate), DiffuseBranch.Count), _pool);
+                if (ProfileParts) { LastBuildDiffuseLateMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
                 var late = _smooth.BuildLate(FrameSize, MaxLatePartitions, afterDirectional: true, _pool);
+                if (ProfileParts) { LastBuildLateMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
                 PublishLateSdm(sdm);
                 PublishDiffuseLate(field);
                 PublishLate(late);
@@ -744,6 +767,7 @@ internal sealed class TracedReverb : IDisposable
             else
             {
                 var late = _smooth.BuildLate(FrameSize, MaxLatePartitions, afterDirectional: false, _pool);
+                if (ProfileParts) { LastBuildLateMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
                 PublishLateSdm(null);
                 PublishDiffuseLate(null);
                 PublishLate(late);
@@ -790,8 +814,22 @@ internal sealed class TracedReverb : IDisposable
     /// </summary>
     private float[]? ReadBack()
     {
+        if (!ProfileParts)
+        {
+            ReadBackForTests?.Invoke();
+            if (!TryGetParams(ExtractReader, out var p)) return null;
+            return ReadBackCore(ref p);
+        }
+        long t = System.Diagnostics.Stopwatch.GetTimestamp();
         ReadBackForTests?.Invoke();
-        if (!TryGetParams(ExtractReader, out var prm)) return null;
+        if (!TryGetParams(ExtractReader, out var prm)) { LastReadBackMs = ProfileMs(t); return null; }
+        var r = ReadBackCore(ref prm);
+        LastReadBackMs = ProfileMs(t);
+        return r;
+    }
+
+    private float[]? ReadBackCore(ref Phonon.IPLReflectionEffectParams prm)
+    {
         EnsureAxes();
         int need = IrSize / FrameSize * FrameSize;
         if (_readBack == null || _readBack.Length != need) _readBack = new float[need];
@@ -801,7 +839,16 @@ internal sealed class TracedReverb : IDisposable
         // The first trace of the process, and every one in the lab's comparison, reads the one handle both ways.
         if (LabCheckBoth && CaptureChannels != null || IrSpectrum.ClaimFirstCheck(ref _firstCheckTaken))
             return ReadChecked(ref prm, need);
-        if (ReadSpectrum(prm.ir, need)) { Adopt(ref prm); return _readBack; }
+        long ts = ProfileParts ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+        bool got = ReadSpectrum(prm.ir, need);
+        if (ProfileParts) LastReadSpectrumMs = ProfileMs(ts);
+        if (got)
+        {
+            long ta = ProfileParts ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+            Adopt(ref prm);
+            if (ProfileParts) LastAdoptMs = ProfileMs(ta);
+            return _readBack;
+        }
         return ReadConvolved(ref prm, need);
     }
 
