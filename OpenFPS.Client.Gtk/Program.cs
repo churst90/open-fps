@@ -129,6 +129,8 @@ internal static partial class GtkClientProgram
         // The work pool first, before anything asks it for a job; stopped after the session has stopped the mixer.
         OpenFPS.Native.Platform.WorkPool.Start(OpenFPS.Native.Platform.WorkPool.DefaultCores());
         var audioEngine = new AudioEngineFacade(OpenFPS.Client.Core.ClientAudioPaths.ForPlayer());
+        // Stage 2's budgets are on in the game (Cody heard them, 2026-12-15); the lab and the tests keep them off.
+        audioEngine.SetStageBudgets(true);
         _shell = new GtkClientShell(_speech, onQuit: QuitApp, onCue: cue => _session?.Ui.Play(cue));
         _session = new ClientGameSession(_network, _speech, _shell, audioEngine,
             // FMOD's own recording, on the microphone chosen in Settings (Windows uses NAudio).
