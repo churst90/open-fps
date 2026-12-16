@@ -2178,7 +2178,7 @@ public sealed partial class ClientGameSession : IDisposable
                 Say("Your own settings: /levels, how much of the real loudness differences you hear, or /levels default. "
                   + "/beacons, which beacons you hear. /reverb, how the traced reverberation is doing. /echoes on or off. "
                   + "/bakedtail on or off, the tail read from baked cells instead of traced (on only with OPENFPS_TAIL_BAKE naming their folder). "
-                  + "/budgets on or off, stage 2's tracing and engine budgets, off by default. "
+                  + "/budgets on or off, stage 2's tracing and engine budgets, on by default. "
                   + "/tail and /copies, the reflections' level in decibels, zero is physical. /cabin, the inside of a vehicle. "
                   + "/narrate on or off, saying what is ahead as you turn and move and what passes in front, also N. /bumps on or off, the knock and name when you walk into something. "
                   + "/edges on or off, walking toward a drop says how far it is. "

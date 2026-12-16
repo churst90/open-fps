@@ -1,6 +1,9 @@
 # Changes
 
 ## 2026-12-15
+- **Stage 2's budgets are on in the game (2026-12-15).** Cody heard `/budgets on` and found nothing lost, so both game
+  heads turn the budgets on at start; `/budgets off` turns them off for the session. The lab and the tests keep them off
+  (docs/BAKE_AND_SCHEDULE.md, "Stage 2, on in the game").
 - **Rain drops take their light by Garg and Nayar's law; the night streaks near lamps are what it gives (2026-12-15,
   graphics).** Cody's hour-0 F9 captures showed
   long pale tan strokes across the navy sky far from lamps. Round 1 stopped the lit diffuser taking the clear-sky cube's

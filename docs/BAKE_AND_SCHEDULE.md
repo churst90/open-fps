@@ -312,6 +312,11 @@ between a baked and a live answer is a number this plan measures and a guard hol
   engine tables (0 ready), so tabled engines ran reduced detail/cycle cache there; in game the kept tables are
   ready. `/budgets on|off` switches the lot live, off by default. Wire hash d66ff904e3cb and door fingerprint
   90de782fe5a3 do not move.
+  *Stage 2, on in the game (2026-12-15).* Cody played with `/budgets on` and heard nothing lost ("sound good from what
+  I can tell"), noting that the busy street is where it is hardest to judge, since what it sheds there is far cars
+  under the near ones. Both game heads now turn it on when they build the audio facade (`ClientRunner` and the GTK
+  client's `Program`); `/budgets off` turns it off for the session. The lab (`budgets=on`) and the tests keep it off,
+  so every stored stream and render is as before.
 - **Stage 3, the bake.** The tail first (the listener only, smallest, easiest to check), then the routes, then the
   pairs if stage 0 allows. Each behind a lab switch and a game command (like `/enginedetail`) so Cody can hear
   baked and live side by side before it becomes the default. This is the one stage that changes what is heard: by
