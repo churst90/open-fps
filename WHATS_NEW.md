@@ -73,6 +73,7 @@ This covers changes since 0.9.0 (released 2026-12-12) and is updated as work mer
 - The seeded admin/admin123 login is refused from anywhere but the server machine itself, until the password is changed there.
 - The text gateway listens on the machine itself unless `OPENFPS_MUD_BIND` names an address, and closes a connection idle for 30 minutes.
 - The log rolls at 10 MB and keeps seven files, and a health line every minute gives players online, tick time, drops, faults and awake maps.
+- Many players cost the server less: each player is sent only what they can perceive, a player's voice goes only to listeners in earshot, send buffers are pooled, entity definitions are built once a map pass, and map data streams on its own channel. With 50 bots on the city the broadcast fell from about 19 to 15 ms, the mean tick from 23 to 17 ms, loop drops from 33 to 20 (all at startup), memory churn from 75 to 33 MB a second and traffic from 186 to 141 KiB a second (not yet felt).
 
 ## People and the world
 
