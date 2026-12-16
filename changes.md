@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-16
+- **The late field stays live (2026-12-16, audio, docs/BAKE_AND_SCHEDULE.md "Stage 3, step 2").** Baking its ratio
+  per room holds 78 % of 201 room pairs within 1 dB, but its direction comes from the same trace, and every direction
+  that skips the trace is about twice as far off as two live traces are from each other (45 degrees median against
+  23). The trace costs 26 ms for one source and 129 ms for sixteen, four times a second, only indoors. Cody chose to
+  keep it live. The measurement is the lab's `--bake-field mode=direction`; nothing in the game changed.
+
 ## 2026-12-15
 - **The traced reverb's read-back and tail build cost less (2026-12-15, audio).** The read-back and SmoothTail step
   falls from 21.885 to 14.004 ms in paired 60-run `--reverb-build reps=60 rays=8192` lab runs at the same simulation

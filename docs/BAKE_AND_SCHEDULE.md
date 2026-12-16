@@ -435,7 +435,8 @@ in the tallest tower.
    half an hour on 12 cores, 13 MB as figures with early bins or about 190 MB as the energy field. Cells of 64 m
    keyed by the geometry within 100 m. The same-place blend. The game's 8192 rays.
 2. The late field's ratio per room: 4 m listener grid, 8 m source grid, never a zero blended with a non-zero,
-   direction live; corridors, stairwells and unbaked cells live.
+   direction live; corridors, stairwells and unbaked cells live. Not built: the ratio and direction come from one
+   trace, and no direction short of tracing met the bar (Cody 2026-12-16, "Stage 3, step 2: the late field, measured").
 3. Not built: the routes (live is already cheap), barriers and the direct answer (the bake is right only where live
    is cheap), early reflections (they stay live, paced by significance in stage 2).
 
@@ -565,6 +566,10 @@ live-live spread, the directional energy vector error is 0.05 median against liv
 in a room with several wanted sources rarely skips the trace. Lowering the threshold to trace 3 % of
 pairs leaves heard pairs wrong by more than 100 degrees. The task stops here and asks Cody rather
 than building the bake.
+
+Cody chose on 2026-12-16 to keep the late field live and close this step: the whole trace costs at most about a third
+of a core, only indoors with several sources in the room, and every cheap direction is heard wrong somewhere. The
+`--bake-field mode=direction` lab command stays as the instrument behind these numbers; nothing in the game changed.
 
 ## The library and Sean
 
