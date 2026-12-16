@@ -646,6 +646,55 @@ public sealed class Scene : IDisposable
         => F.ofg_rain_motion(_handle, seconds, integration, Axes.Array(Axes.ToFilament(drift)), wind.X, wind.Y, pupil);
 
     /// <summary>
+    /// How many lamps rain.mat takes as uniforms: the nearest to the eye from the scene's drawn lamps. Eight, because
+    /// the field's boxes stop at 3 f D and a street lamp's landed reach is at most about 33 m; lamps farther than the
+    /// eighth drawn one are past its reach for the drops in sight. Each lamp is a spot: where it is and its candela,
+    /// the way it faces and its reach, its inner and outer cone cosines, and its linear colour. <paramref name="toLight"/>
+    /// is the direction towards the sun or moon (any direction when <paramref name="lightColourLux"/> is zero), and
+    /// <paramref name="lightColourLux"/> its colour times its direct normal illuminance in lux.
+    /// </summary>
+    public const int MaxRainLamps = 8;
+
+    /// <summary>
+    /// Hands rain.mat the lights inside drops' 165-degree view: up to <see cref="MaxRainLamps"/> lamps nearest
+    /// <paramref name="eye"/> (or none when <paramref name="lamps"/> is null) and the lighting body's direction and
+    /// light. False if the graphics library is older than this call.
+    /// </summary>
+    public bool RainLights(IReadOnlyList<Lamp>? lamps, Vector3 eye, Vector3 toLight, Vector3 lightColourLux, out string error)
+    {
+        error = "";
+        int count = lamps == null ? 0 : Math.Min(MaxRainLamps, lamps.Count);
+        if (count > 0 && lamps!.Count > count)
+        {
+            var nearest = new List<Lamp>(lamps.Count);
+            nearest.AddRange(lamps);
+            nearest.Sort((a, b) => Vector3.DistanceSquared(a.At, eye).CompareTo(Vector3.DistanceSquared(b.At, eye)));
+            lamps = nearest;
+        }
+        var packed = new float[16 * count];
+        for (int i = 0; i < count; i++)
+        {
+            var lamp = lamps![i];
+            Vector3 at = Axes.ToFilament(lamp.At);
+            Vector3 axis = lamp.Axis.LengthSquared() > 0f ? Vector3.Normalize(Axes.ToFilament(lamp.Axis)) : Vector3.Zero;
+            Vector3 colour = ColourTemperature.Linear(lamp.Fitting.Kelvin);
+            int k = 16 * i;
+            packed[k] = at.X; packed[k + 1] = at.Y; packed[k + 2] = at.Z; packed[k + 3] = (float)lamp.Fitting.Candela;
+            packed[k + 4] = axis.X; packed[k + 5] = axis.Y; packed[k + 6] = axis.Z; packed[k + 7] = (float)lamp.FalloffMetres;
+            packed[k + 8] = (float)Math.Cos(lamp.Fitting.InnerDegrees * Math.PI / 180.0);
+            packed[k + 9] = (float)Math.Cos(lamp.Fitting.OuterDegrees * Math.PI / 180.0);
+            packed[k + 12] = colour.X; packed[k + 13] = colour.Y; packed[k + 14] = colour.Z;
+        }
+        Vector3 direction = toLight.LengthSquared() > 1e-12f ? Axes.ToFilament(Vector3.Normalize(toLight)) : Axes.ToFilament(Vector3.UnitY);
+        try
+        {
+            F.ofg_rain_lights(_handle, packed, (uint)count, Axes.Array(direction), Axes.Array(lightColourLux));
+            return true;
+        }
+        catch (EntryPointNotFoundException) { error = "the graphics library is older than the rain lights"; return false; }
+    }
+
+    /// <summary>
     /// Makes room for <paramref name="capacity"/> tyre-mark quads in place of any drawn, all empty, in rubber of
     /// <paramref name="rubber"/> (linear) and <paramref name="roughness"/>; none when the capacity is 0. False if
     /// refused, with <paramref name="error"/> saying why.

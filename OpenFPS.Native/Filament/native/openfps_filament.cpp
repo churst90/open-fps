@@ -175,6 +175,23 @@ struct Graphics {
     // What is falling (rain.mat): one mesh at a time, among the meshes so it reads the wet map, 0 when none.
     Material* rain = nullptr;
     int32_t rainMesh = 0;
+    // What rain.mat lights sky-facing drops with: the sky cube's upper hemisphere's irradiance SH (ground bounce left
+    // out) and the full cube's, both already multiplied by Filament's radiance-to-irradiance coefficients. With no sky
+    // cube the shader uses rainSkyColour (ofg_sky's linear colour).
+    float3 rainSkyIrr[9] = {};
+    float3 rainAmbIrr[9] = {};
+    float3 rainSkyColour = {0.25f, 0.45f, 0.9f};
+    // What rain.mat adds to drops' 165-degree view from lights inside it (ofg_rain_lights): the nearest lamps as
+    // (position, candela), (axis, reach), (inner cosine, outer cosine), linear colour, and the lighting body's
+    // direction and colour times lux.
+    static constexpr uint32_t rainLampSlots = 8;
+    float4 rainLampPos[rainLampSlots] = {};
+    float4 rainLampAxis[rainLampSlots] = {};
+    float4 rainLampCone[rainLampSlots] = {};
+    float4 rainLampColor[rainLampSlots] = {};
+    float rainLampCount = 0.0f;
+    float3 rainToLight = {0.0f, 1.0f, 0.0f};
+    float3 rainLightColourLux = {};
     // Tyre marks (marks.mat): one ring of quads, kept apart from the meshes because it reads no wet map.
     Material* marks = nullptr;
     Mesh marksMesh;
@@ -286,6 +303,76 @@ void freeArray(void* buffer, size_t, void*) { delete[] static_cast<T*>(buffer); 
 TextureSampler wetSampler() {
     return TextureSampler(TextureSampler::MinFilter::LINEAR, TextureSampler::MagFilter::LINEAR,
                           TextureSampler::WrapMode::CLAMP_TO_EDGE);
+}
+
+// Gives a rain instance the sky's irradiance SH (rainSkyIrr, ambIrr) or its fallback colour.
+void bindRainSky(Graphics* g, MaterialInstance* instance, bool hasSky) {
+    instance->setParameter("skyFallback", g->rainSkyColour);
+    instance->setParameter("hasSky", hasSky ? 1.0f : 0.0f);
+    instance->setParameter("skyIrr", g->rainSkyIrr, 9);
+    instance->setParameter("ambIrr", g->rainAmbIrr, 9);
+    instance->setParameter("lampPos", g->rainLampPos, Graphics::rainLampSlots);
+    instance->setParameter("lampAxis", g->rainLampAxis, Graphics::rainLampSlots);
+    instance->setParameter("lampCone", g->rainLampCone, Graphics::rainLampSlots);
+    instance->setParameter("lampColor", g->rainLampColor, Graphics::rainLampSlots);
+    instance->setParameter("lampCount", g->rainLampCount);
+    instance->setParameter("toLight", g->rainToLight);
+    instance->setParameter("lightColourLux", g->rainLightColourLux);
+}
+
+void bindRainSky(Graphics* g, bool hasSky) {
+    auto it = g->meshes.find(g->rainMesh);
+    if (it != g->meshes.end()) bindRainSky(g, it->second.instance, hasSky);
+}
+
+// Filament's radiance-to-irradiance factors (IndirectLightDetails, band 3): the drop shader evaluates the same sum.
+constexpr double IrrA[9] = {
+    0.282095, -0.325735, 0.325735, -0.325735, 0.273137, -0.273137, 0.078848, -0.273137, 0.136569
+};
+
+// Makes the rain's two irradiance SH sets: the upper hemisphere of the cube alone (y >= 0 in Filament's frame; the
+// town's ground bounce is its lower hemisphere) and the whole cube's radiance harmonics as passed in.
+void rainIrrFromCube(Graphics* g, const float* faces, uint32_t size, const float* sh) {
+    double upper[27] = {};
+    double texel = 4.0 / (double(size) * size);
+    for (uint32_t face = 0; face < 6; face++) {
+        for (uint32_t row = 0; row < size; row++) {
+            double cy = 1.0 - 2.0 * (row + 0.5) / size;
+            for (uint32_t col = 0; col < size; col++) {
+                double cx = 2.0 * (col + 0.5) / size - 1.0;
+                double x, y, z;
+                switch (face) {
+                    case 0: x = 1.0; y = cy; z = -cx; break;
+                    case 1: x = -1.0; y = cy; z = cx; break;
+                    case 2: x = cx; y = 1.0; z = -cy; break;
+                    case 3: x = cx; y = -1.0; z = cy; break;
+                    case 4: x = cx; y = cy; z = 1.0; break;
+                    default: x = -cx; y = cy; z = -1.0; break;
+                }
+                double inv = 1.0 / std::sqrt(x * x + y * y + z * z);
+                x *= inv; y *= inv; z *= inv;
+                if (y < 0.0) continue;
+                size_t at = ((size_t(face) * size + row) * size + col) * 4;
+                double w = texel / std::pow(1.0 + cx * cx + cy * cy, 1.5);
+                double b[9] = {
+                    0.282095, -0.488603 * y, 0.488603 * z, -0.488603 * x,
+                    1.092548 * x * y, -1.092548 * y * z, 0.315392 * (3.0 * z * z - 1.0),
+                    -1.092548 * x * z, 0.546274 * (x * x - y * y)
+                };
+                for (int i = 0; i < 9; i++) {
+                    double k = w * b[i];
+                    upper[3 * i] += faces[at] * k;
+                    upper[3 * i + 1] += faces[at + 1] * k;
+                    upper[3 * i + 2] += faces[at + 2] * k;
+                }
+            }
+        }
+    }
+    for (int i = 0; i < 9; i++) {
+        double a = IrrA[i];
+        g->rainSkyIrr[i] = float3(float(upper[3 * i] * a), float(upper[3 * i + 1] * a), float(upper[3 * i + 2] * a));
+        g->rainAmbIrr[i] = float3(sh[3 * i] * float(a), sh[3 * i + 1] * float(a), sh[3 * i + 2] * float(a));
+    }
 }
 
 // Whether a mesh's instance reads the wet map: a surface or a textured one, and a body of water for its rain rings.
@@ -1141,6 +1228,8 @@ OFG_API void ofg_ambient_occlusion(Graphics* g, int32_t enabled, float radiusMet
 OFG_API void ofg_sky(Graphics* g, const float* color, float ambientLux) {
     g_error.clear();
     clearSky(g);
+    g->rainSkyColour = {color[0], color[1], color[2]};
+    bindRainSky(g, false);
     setAureole(g, nullptr);
     g->skybox = Skybox::Builder().color({color[0], color[1], color[2], 1.0f}).build(*g->engine);
     g->scene->setSkybox(g->skybox);
@@ -1241,6 +1330,8 @@ OFG_API int32_t ofg_sky_cube(Graphics* g, const float* faces, uint32_t size, con
         .intensity(1.0f)
         .build(*g->engine);
     g->scene->setIndirectLight(g->ambient);
+    rainIrrFromCube(g, faces, size, sh);
+    bindRainSky(g, true);
     return 1;
     )
 }
@@ -1781,6 +1872,7 @@ OFG_API int32_t ofg_rain(Graphics* g, const float* starts, const float* drops, u
     m.instance->setParameter("motion", float4(0.0f, 0.025f, 0.0f, 0.0f));
     m.instance->setParameter("drift", float3(0.0f));
     m.instance->setParameter("wetMap", g->wetMap, wetSampler());
+    bindRainSky(g, m.instance, g->skyTexture != nullptr);
 
     // The shader puts it round the eye wherever the eye is, so it is never culled by where it was built.
     m.entity = EntityManager::get().create();
@@ -1811,6 +1903,34 @@ OFG_API void ofg_rain_motion(Graphics* g, float seconds, float integration, cons
     it->second.instance->setParameter("motion", float4(seconds, integration, windEast, windNorth));
     it->second.instance->setParameter("drift", float3(drift[0], drift[1], drift[2]));
     it->second.instance->setParameter("pupil", pupil);
+}
+
+// Sets the lights rain.mat uses for drops (ofg_rain*): up to eight nearest lamps packed sixteen floats each,
+// (position, candela), (axis, reach), (inner cosine, outer cosine, 0, 0), (linear colour, 0), the direction towards
+// the lighting body, and its colour times lux. Drops take only those inside their 165-degree view, at illuminance
+// over the view's solid angle, outside Filament's lit pass.
+OFG_API void ofg_rain_lights(Graphics* g, const float* lamps, uint32_t count, const float* toLight,
+                             const float* lightColourLux) {
+    count = count < Graphics::rainLampSlots ? count : Graphics::rainLampSlots;
+    for (uint32_t i = 0; i < Graphics::rainLampSlots; i++) {
+        if (i < count) {
+            const float* p = lamps + size_t(i) * 16;
+            g->rainLampPos[i] = float4(p[0], p[1], p[2], p[3]);
+            g->rainLampAxis[i] = float4(p[4], p[5], p[6], p[7]);
+            g->rainLampCone[i] = float4(p[8], p[9], 0.0f, 0.0f);
+            g->rainLampColor[i] = float4(p[12], p[13], p[14], 0.0f);
+        } else {
+            g->rainLampPos[i] = float4(0.0f);
+            g->rainLampAxis[i] = float4(0.0f);
+            g->rainLampCone[i] = float4(0.0f);
+            g->rainLampColor[i] = float4(0.0f);
+        }
+    }
+    g->rainLampCount = float(count);
+    g->rainToLight = float3(toLight[0], toLight[1], toLight[2]);
+    g->rainLightColourLux = float3(lightColourLux[0], lightColourLux[1], lightColourLux[2]);
+    auto it = g->meshes.find(g->rainMesh);
+    if (it != g->meshes.end()) bindRainSky(g, it->second.instance, g->skyTexture != nullptr);
 }
 
 // Takes away the tyre marks, if any are drawn.

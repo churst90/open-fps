@@ -287,6 +287,7 @@ public static class PictureSpike
             bool windowed = Arg(args, "window") != null;
             Action<Scene> build = scene =>
             {
+                var rainWind = RainFall.WindAtHeight(wind, eye.Y - feet.Y);
                 scene.RenderScale(scale);
                 float ev = ClientGraphicsSystem.Build(scene, sky, snap.Geometry, eye, walk > 0 ? null : lamps, hour,
                                                       land: !args.Contains("unlanded"), forward: pose.Forward, dry: false,
@@ -303,7 +304,7 @@ public static class PictureSpike
                 if (fall.Count > 0)
                 {
                     if (scene.Rain(fall.Starts, fall.Drops, fall.Count, fall.Brightness, fall.Refracts, out string why))
-                        ClientGraphicsSystem.Move(scene, FallSeconds, ev, new Vector3(wind.East, 0f, wind.North) * FallSeconds, wind);
+                        ClientGraphicsSystem.Move(scene, FallSeconds, ev, new Vector3(rainWind.East, 0f, rainWind.North) * FallSeconds, rainWind);
                     else Console.WriteLine($"  the rain was refused: {why}");
                 }
                 // sweep=N turns the eye a degree a frame for N frames, each saved, to catch what changes between frames.
@@ -327,6 +328,7 @@ public static class PictureSpike
                         var at = eye + flat * (i * walkStep);
                         var chosen = lamps.Choose(at, ClientGraphicsSystem.AmbientLux(sky), hour < 12f, snap.Geometry, !args.Contains("unlanded"));
                         ClientGraphicsSystem.Light(scene, chosen.Lamps, spots, chosen.Faint);
+                        ClientGraphicsSystem.RainLights(scene, chosen.Lamps, sky, at);
                         ClientGraphicsSystem.Look(scene, new ClientGraphicsSystem.Pose(at, pose.Forward));
                         if (scene.Read(out _) is { } walked)
                             Png.Save(Path.ChangeExtension(output, null) + $"-h{headingDeg:F0}-w{i:D3}.png", walked, (int)size[0], (int)size[1]);
@@ -363,7 +365,7 @@ public static class PictureSpike
                                                  new Vector3(1f, 0.55f, 0.25f));
                         if (fall.Count > 0)
                             ClientGraphicsSystem.Move(scene, FallSeconds + runClock.Elapsed.TotalSeconds, ev,
-                                                      new Vector3(wind.East, 0f, wind.North) * FallSeconds, wind);
+                                                      new Vector3(rainWind.East, 0f, rainWind.North) * FallSeconds, rainWind);
                         if (scene.RenderCapture(1000 + k)) k++;
                         else Thread.Sleep(2);
                         for (int j = 0; j < k; j++)
