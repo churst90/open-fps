@@ -1,6 +1,21 @@
 # Changes
 
 ## 2026-12-15
+- **Batch 3 follow-up: the 50-bot broadcast cost (2026-12-15, server, SERVER_PLAN.md "Batch 3 follow-up").** The
+  first perception build cut bytes per player but its broadcast took 29.4 ms, and the minute health line dropped
+  292 loop ticks. Follow-up changes: settled static entities are skipped before component reads in the perception
+  grid; the resend set is checked once per pass; state updates are packed straight into split pieces with reused
+  exact-length slice buffers; resting wheel arrays are reused; non-streamed map data is cached by map version;
+  entity definitions are built once per map pass; and body worlds and parking places are prepared before the tick
+  loop. Against `27ea8d58`, in the last steady 30 s window of the 50-bot city run: `server.broadcast`
+  fell from 18.88 to 14.83 ms; health tick mean from 23.05 to 17.13 ms; worst from 773.95 to 745.07 ms; minute
+  drops from 33 to 20 (startup tick only, zero at join or steady state); allocation from 75.0 to 33.0 MB/s (GC
+  pauses 833 to 407 ms per 30 s); bot receive bytes from 186.10 to 141.48 KiB/s. State bytes per broadcast per
+  bot stayed about the same (5.79 to 5.83 KB): the per-second bytes are higher than the overloaded first build's
+  96.28 KiB/s because the server now sends broadcasts 23 times a second instead of 15, and closer to before's 30.
+  Wire hash `6fa68cb63056` and door fingerprint `90de782fe5a3` did not move; no stored stream or render changed.
+  Commits `5c401e7f`, `72c9e227`, `519d2b74`, `07484896`, `63c56c8e`, `590dcd9a`, `6d7a3d79`, `9b7def78`, `b6816aa7`.
+  Tests: all five builds 0 warnings; targeted 149; guards 196; replays 36 with `DOTNET_PROCESSOR_COUNT=4`.
 - **A pushed cart is held through the whole packet (2026-12-15, push-pieces).** Cody took hold of the flat-bed
   trolley in the garage's cart shelter and heard only his own steps. His client logged "Pushing entity 8874" and "No
   longer pushing" 817 times in under three minutes. The city's update is split into packets every tick, and
