@@ -16,6 +16,7 @@ using OpenFPS.Server.Repositories;
 using OpenFPS.Server.Systems;
 using OpenFPS.Server.Services;
 using OpenFPS.Geometry;
+using OpenFPS.Acoustics;
 using OpenFPS.Sound;
 using OpenFPS.Environment;
 using OpenFPS.Models;
@@ -302,15 +303,19 @@ public class GameServer
     /// teardown runs on the loop thread, so nothing is disposed under a simulation step.</summary>
     public void Stop() => _isRunning = false;
 
+    private long _definitionVersion;
+
     /// <summary>Sends an entity's definition again at the next broadcast, on whichever map has that id.</summary>
     public void SyncAudioComponent(int entityId)
     {
+        _definitionVersion++;
         _dirtyAudioEntities.Enqueue((null, entityId));
     }
 
     /// <summary>Sends an entity's definition again at the next broadcast, to the players on its map only.</summary>
     public void SyncAudioComponent(string mapId, int entityId)
     {
+        _definitionVersion++;
         _dirtyAudioEntities.Enqueue((mapId, entityId));
     }
 
@@ -340,10 +345,21 @@ public class GameServer
         SyncAudioComponent(session.Entity.Id);
     }
 
+    private readonly List<LiteNetLib.NetPeer> _voicePeers = new();
+
+    /// <summary>The map's hearing graph, made lazily for a test rig and by Start for the server.</summary>
+    internal OpenFPS.Acoustics.Hearing? HearingFor(string mapId)
+    {
+        if (_hearing == null && _maps != null) _hearing = new Core.ServerHearing(_maps);
+        return _hearing?.For(mapId);
+    }
+
     /// <summary>
-    /// Tells everyone in earshot that something just happened: the one channel for every short sound.
+    /// Tells everyone who can hear it that something just happened: the one channel for every short sound.
     /// Sent reliably, because nothing resends a one-off event (a dropped door is a door that opened in
-    /// silence). Earshot is the map's broadcast radius, sized from its loudest source.
+    /// silence). Reach comes from each sound's own level and the library's spreading law, cut by the walls
+    /// in <see cref="ServerHearing"/>; a source the listener does not know yet is defined before its event
+    /// so the entity is complete before it is heard.
     /// </summary>
     public void EmitWorldAudio(string mapId, int sourceEntityId, string label,
                                IReadOnlyList<TransientSound> sounds)
@@ -353,13 +369,13 @@ public class GameServer
         // People in the street hear it too, and some of them say so.
         _speech.Heard(mapId, sourceEntityId, label, sounds, _sleep.Now(mapId, Clock.Now));
 
-        // Where it happened, for the earshot test: the loudest of its own sounds.
+        // Where it happened, for the text player's words and the log: the loudest of its own sounds.
         Vector3 at = sounds[0].Position;
         float loudest = float.MinValue;
         foreach (var sound in sounds)
             if (sound.LevelDb > loudest) { loudest = sound.LevelDb; at = sound.Position; }
 
-        float earshot = _maps.GetEarshotRange(mapId);
+        var hearing = HearingFor(mapId);
         var message = new WorldAudioEvent
         {
             SourceEntityId = sourceEntityId,
@@ -371,13 +387,36 @@ public class GameServer
         foreach (var session in _sessions.GetSessionsInMap(mapId))
         {
             if (session.Entity == Entity.Null || !world.IsAlive(session.Entity)) continue;
-            float apart = Vector3.Distance(world.Get<Transform>(session.Entity).Position, at);
-            if (apart > earshot) continue;
+            ref var body = ref world.Get<Transform>(session.Entity);
+            Vector3 ear = body.Position + new Vector3(0f, PedestrianSpeech.EarHeight, 0f);
+            bool audible = false;
+            foreach (var sound in sounds)
+            {
+                float level = Perception.LevelOf(sound);
+                if (Perception.Audible(hearing, sourceEntityId, sound.Position, level, ear,
+                                       Vector3.Distance(ear, sound.Position)))
+                { audible = true; break; }
+            }
+            if (!audible) continue;
+            float apart = Vector3.Distance(body.Position, at);
             // A text player is told the words, so only the words they could make out.
             if (session.IsTextClient && label.StartsWith("speech: ", StringComparison.Ordinal)
                 && apart > Speech.MadeOutMetres) continue;
+            DefineSourceBeforeHeard(session, world, lookup, sourceEntityId);
             SendToSession(session, message);
         }
+    }
+
+    /// <summary>Sends the definition of a sound's source to a listener who does not know it yet, so the
+    /// entity arrives whole before the event that places a sound on it.</summary>
+    private void DefineSourceBeforeHeard(UserSession session, World world, Dictionary<int, Entity> lookup, int sourceEntityId)
+    {
+        if (sourceEntityId < 0 || !lookup.TryGetValue(sourceEntityId, out var source) || !world.IsAlive(source)) return;
+        if (!session.KnownEntities.Add(sourceEntityId)) return;
+        SendToSession(session, new EntityDefinitionBatch
+        {
+            Definitions = new List<EntityDefinition> { CreateDefinition(world, source) },
+        });
     }
 
     // The sessions told of a slide last tick, by connection: the one each is told once that its last slide stopped.
@@ -616,6 +655,12 @@ public class GameServer
             return true;
         };
         _network.OnDisconnected = HandlePeerDisconnected;
+        foreach (var entry in _maps.GetAllMaps())
+        {
+            if (_maps.TryGetGeometry(entry.Key, out var bodyGeometry))
+                BodyWorldSystem.Prepare(entry.Key, entry.Value.world, bodyGeometry);
+            _vehicles.PrepareParking(entry.Key, entry.Value.world);
+        }
         _network.Start(port);
         // The players are stored whatever ended the loop; a throw still reaches Main, which exits 1.
         try { RunLoop(); }
@@ -773,11 +818,12 @@ public class GameServer
     public static void WriteMotd(string text) => File.WriteAllText(MotdPath, text.Trim() + System.Environment.NewLine);
 
     /// <summary>Sends to a session over whichever transport it has: a MUD session has no UDP peer.</summary>
-    public void SendToSession(UserSession session, IMessage message, DeliveryMethod delivery = DeliveryMethod.ReliableOrdered)
+    public void SendToSession(UserSession session, IMessage message, DeliveryMethod delivery = DeliveryMethod.ReliableOrdered,
+                              byte channel = 0)
     {
         Sent?.Invoke(session, message);
         var peer = _network.GetPeer(session.ConnectionId);
-        if (peer != null) { _network.SendMessage(peer, message, delivery); return; }
+        if (peer != null) { _network.SendMessage(peer, message, delivery, channel); return; }
         _mudGateway?.TrySend(session.ConnectionId, message);
     }
 
@@ -934,20 +980,35 @@ public class GameServer
             if (senderSession.Entity == Entity.Null || req.OpusData.Length > MaxVoiceBytes) return;
             req.SenderId = senderSession.Entity.Id;
             Touch(id);
-            // Relayed to everyone else on the same map, at once; each listener places it at the sender.
+            // Relayed to everyone else on the same map who can hear a normal voice, at once; each listener
+            // places it at the sender. The frame is written once for all of them and one flush sends the pass.
             int relayed = 0;
-            foreach (var s in _sessions.GetAllSessions())
+            if (_maps.TryGetMap(senderSession.CurrentMapId, out var world, out _, out _, out _)
+                && world.IsAlive(senderSession.Entity))
             {
-                if (s.ConnectionId == id) continue;
-                if (s.CurrentMapId != senderSession.CurrentMapId) continue;
-                var peer = _network.GetPeer(s.ConnectionId);
-                if (peer != null)
+                Vector3 sourceEar = world.Get<Transform>(senderSession.Entity).Position
+                                  + new Vector3(0f, PedestrianSpeech.EarHeight, 0f);
+                var hearing = HearingFor(senderSession.CurrentMapId);
+                _voicePeers.Clear();
+                foreach (var s in _sessions.GetAllSessions())
                 {
-                    _network.SendMessage(peer, req, LiteNetLib.DeliveryMethod.Unreliable);
-                    relayed++;
+                    if (s.ConnectionId == id) continue;
+                    if (s.CurrentMapId != senderSession.CurrentMapId) continue;
+                    if (s.Entity == Entity.Null || !world.IsAlive(s.Entity)) continue;
+                    var peer = _network.GetPeer(s.ConnectionId);
+                    if (peer == null) continue;
+                    Vector3 listenerEar = world.Get<Transform>(s.Entity).Position
+                                        + new Vector3(0f, PedestrianSpeech.EarHeight, 0f);
+                    if (!Perception.VoiceAudible(hearing, senderSession.Entity.Id, sourceEar, listenerEar)) continue;
+                    _voicePeers.Add(peer);
+                }
+                if (_voicePeers.Count > 0)
+                {
+                    _network.SendMessageToPeers(req, _voicePeers, LiteNetLib.DeliveryMethod.Unreliable);
+                    _network.Flush();
+                    relayed = _voicePeers.Count;
                 }
             }
-            _network.Flush();
             NoteVoice(senderSession, req.OpusData.Length, relayed);
         });
     }
@@ -1718,56 +1779,100 @@ public class GameServer
         session.Tiles.Reset();
         session.Tiles.Radii = keepRadii;
 
-        List<Entity> staticEntities;
+        long bytes = 0;
         bool streamed = _maps.TryGetTiles(session.CurrentMapId, out var tiles);
-        if (streamed)
+        if (!streamed)
         {
-            if (request.FullDetailMetres > 0f || request.FarMetres > 0f)
-                session.Tiles.Radii = StreamRadii.Clamp(request.FullDetailMetres, request.FarMetres);
-            var ids = TileStreamer.Begin(session.Tiles, tiles, ArrivalPoint(session, session.CurrentMapId));
-            staticEntities = new List<Entity>(ids.Count);
-            foreach (int id in ids)
-                if ((lookup.TryGetValue(id, out var e) || tiles.TryGetGlobal(id, out e)) && world.IsAlive(e)) staticEntities.Add(e);
+            var cache = StaticMapCacheFor(session.CurrentMapId, world);
+            Log.Information("Streaming {Count} entities to {User}...", cache.EntityIds.Length, session.Username);
+            foreach (int id in cache.EntityIds) session.KnownEntities.Add(id);
+            foreach (var pack in cache.Packs)
+                bytes += SendCounted(session, pack, NetworkService.MapStreamChannel);
+            Log.Information("Join of {Map} for {User}: {Count} entities, {KB:F0} KB, {Ms} ms.",
+                             session.CurrentMapId, session.Username, cache.EntityIds.Length, bytes / 1024.0, started.ElapsedMilliseconds);
+            bytes += SendCounted(session, RoadsFor(session.CurrentMapId), NetworkService.MapStreamChannel);
+            SendToSession(session, new MapLoadComplete(), channel: NetworkService.MapStreamChannel);
+            return;
         }
-        else
-        {
-            staticEntities = new List<Entity>();
-            world.Query(new QueryDescription().WithAll<Transform>(), (Entity e, ref Transform t) => {
-                if (!world.Has<PlayerComponent>(e) && !world.Has<Velocity>(e)) staticEntities.Add(e);
-            });
-        }
+
+        if (request.FullDetailMetres > 0f || request.FarMetres > 0f)
+            session.Tiles.Radii = StreamRadii.Clamp(request.FullDetailMetres, request.FarMetres);
+        var ids = TileStreamer.Begin(session.Tiles, tiles, ArrivalPoint(session, session.CurrentMapId));
+        var staticEntities = new List<Entity>(ids.Count);
+        foreach (int id in ids)
+            if ((lookup.TryGetValue(id, out var e) || tiles.TryGetGlobal(id, out e)) && world.IsAlive(e)) staticEntities.Add(e);
 
         Log.Information("Streaming {Count} entities to {User}...", staticEntities.Count, session.Username);
 
         // In batches: one reliable message per definition made the load wait on round trips.
-        long bytes = 0;
         var batch = new EntityDefinitionBatch();
         foreach (var e in staticEntities)
         {
-            batch.Definitions.Add(streamed ? TileStreamer.Definition(world, e, tiles, session.Tiles) : CreateDefinition(world, e));
+            batch.Definitions.Add(TileStreamer.Definition(world, e, tiles, session.Tiles));
             session.KnownEntities.Add(e.Id);
             if (batch.Definitions.Count < EntityDefinitionBatch.Size) continue;
-            bytes += SendCounted(session, EntityDefinitionPack.Pack(batch));
+            bytes += SendCounted(session, EntityDefinitionPack.Pack(batch), NetworkService.MapStreamChannel);
             batch = new EntityDefinitionBatch();
         }
-        if (batch.Definitions.Count > 0) bytes += SendCounted(session, EntityDefinitionPack.Pack(batch));
+        if (batch.Definitions.Count > 0) bytes += SendCounted(session, EntityDefinitionPack.Pack(batch), NetworkService.MapStreamChannel);
 
-        if (streamed)
+        bytes += SendCounted(session, TileStreamer.Snapshot(session.Tiles, tiles, staticEntities.Count), NetworkService.MapStreamChannel);
+        session.Tiles.DefinitionsSent = staticEntities.Count;
+        session.Tiles.BytesSent = bytes;
+        int full = session.Tiles.Levels.Count(kv => kv.Value == TileDetail.Full);
+        Log.Information("Join of {Map} for {User}: {Full} full and {Coarse} coarse tile(s) of {All} ({FullM:F0} m and {FarM:F0} m), "
+                      + "{Count} of {Total} entities, {KB:F0} KB, {Ms} ms.",
+                        session.CurrentMapId, session.Username, full, session.Tiles.Levels.Count - full, tiles.Tiles.Count(),
+                        session.Tiles.Radii.FullMetres, session.Tiles.Radii.FarMetres,
+                        staticEntities.Count, tiles.TiledCount + tiles.Global.Count, bytes / 1024.0, started.ElapsedMilliseconds);
+        bytes += SendCounted(session, RoadsFor(session.CurrentMapId), NetworkService.MapStreamChannel);
+        SendToSession(session, new MapLoadComplete(), channel: NetworkService.MapStreamChannel);
+    }
+
+    private sealed class StaticMapCache
+    {
+        public long GeometryVersion, DefinitionVersion, ContentVersion;
+        public int[] EntityIds = Array.Empty<int>();
+        public List<EntityDefinitionPack> Packs = new();
+    }
+
+    private readonly Dictionary<string, StaticMapCache> _staticMapCaches = new(StringComparer.OrdinalIgnoreCase);
+
+    private StaticMapCache StaticMapCacheFor(string mapId, World world)
+    {
+        long geometry = _maps.SoundGeometryVersion(mapId);
+        long content = _maps.ContentVersion(mapId);
+        if (_staticMapCaches.TryGetValue(mapId, out var cached)
+            && cached.GeometryVersion == geometry
+            && cached.DefinitionVersion == _definitionVersion
+            && cached.ContentVersion == content)
         {
-            bytes += SendCounted(session, TileStreamer.Snapshot(session.Tiles, tiles, staticEntities.Count));
-            session.Tiles.DefinitionsSent = staticEntities.Count;
-            session.Tiles.BytesSent = bytes;
-            int full = session.Tiles.Levels.Count(kv => kv.Value == TileDetail.Full);
-            Log.Information("Join of {Map} for {User}: {Full} full and {Coarse} coarse tile(s) of {All} ({FullM:F0} m and {FarM:F0} m), "
-                          + "{Count} of {Total} entities, {KB:F0} KB, {Ms} ms.",
-                            session.CurrentMapId, session.Username, full, session.Tiles.Levels.Count - full, tiles.Tiles.Count(),
-                            session.Tiles.Radii.FullMetres, session.Tiles.Radii.FarMetres,
-                            staticEntities.Count, tiles.TiledCount + tiles.Global.Count, bytes / 1024.0, started.ElapsedMilliseconds);
+            return cached;
         }
-        else Log.Information("Join of {Map} for {User}: {Count} entities, {KB:F0} KB, {Ms} ms.",
-                             session.CurrentMapId, session.Username, staticEntities.Count, bytes / 1024.0, started.ElapsedMilliseconds);
-        bytes += SendCounted(session, RoadsFor(session.CurrentMapId));
-        SendToSession(session, new MapLoadComplete());
+        var entities = EntityDefinitionFactory.StaticEntities(world);
+        var ids = new int[entities.Count];
+        var packs = new List<EntityDefinitionPack>();
+        var batch = new EntityDefinitionBatch();
+        for (int i = 0; i < entities.Count; i++)
+        {
+            var e = entities[i];
+            ids[i] = e.Id;
+            batch.Definitions.Add(CreateDefinition(world, e));
+            if (batch.Definitions.Count < EntityDefinitionBatch.Size) continue;
+            packs.Add(EntityDefinitionPack.Pack(batch));
+            batch = new EntityDefinitionBatch();
+        }
+        if (batch.Definitions.Count > 0) packs.Add(EntityDefinitionPack.Pack(batch));
+        cached = new StaticMapCache
+        {
+            GeometryVersion = geometry,
+            DefinitionVersion = _definitionVersion,
+            ContentVersion = content,
+            EntityIds = ids,
+            Packs = packs,
+        };
+        _staticMapCaches[mapId] = cached;
+        return cached;
     }
 
     /// <summary>The map's roads, junctions, level crossings and drivable tracks, for a driver's cues.</summary>
@@ -1793,11 +1898,15 @@ public class GameServer
 
     /// <summary>A message to a session as <see cref="SendToSession"/> sends it, and its size on the wire
     /// (0 with no socket).</summary>
-    private int SendCounted(UserSession session, IMessage message)
+    private int SendCounted(UserSession session, IMessage message, byte channel = 0)
     {
         Sent?.Invoke(session, message);
         var peer = _network.GetPeer(session.ConnectionId);
-        if (peer != null) return _network.SendMessage(peer, message, DeliveryMethod.ReliableOrdered);
+        if (peer != null)
+        {
+            using (PerfProbe.Measure(channel == NetworkService.MapStreamChannel ? "server.broadcast.stream-send" : "server.broadcast.message-send"))
+                return _network.SendMessage(peer, message, DeliveryMethod.ReliableOrdered, channel);
+        }
         _mudGateway?.TrySend(session.ConnectionId, message);
         return 0;
     }
@@ -1966,10 +2075,12 @@ public class GameServer
     private readonly HashSet<int> _visibleDynamicBuffer = new();
     /// <summary>What a tick's broadcast chooses from, gathered once for the map rather than once for
     /// every player: each collidable entity, whether it moves, and whether it moved this tick.</summary>
-    private readonly List<(Entity Entity, bool Dynamic, bool Dirty)> _broadcastCandidates = new();
-    /// <summary>The spatial grid's cell (MapManager makes it 10 m): things up to a cell beyond earshot are
-    /// sent, as when the broadcast asked the grid.</summary>
+    /// <summary>The old broadcast's cell margin, still used by the physics replay's own client world.</summary>
     internal const float BroadcastCellMetres = 10f;
+    private readonly List<(Entity Entity, bool Dynamic, bool Dirty)> _broadcastCandidates = new();
+    private readonly List<(Entity Entity, bool Dynamic, bool Dirty)> _broadcastSelected = new();
+    private readonly Dictionary<string, PerceptionGrid> _perceptionGrids = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<int, EntityDefinition> _broadcastDefinitions = new();
     private readonly HashSet<(string? MapId, int Id)> _dirtyAudioBuffer = new();
     /// <summary>Whether this broadcast sends an entity's definition again: asked for on its own map, or on none.</summary>
     private bool Resent(string mapId, int id) => _dirtyAudioBuffer.Contains((mapId, id)) || _dirtyAudioBuffer.Contains((null, id));
@@ -1983,7 +2094,9 @@ public class GameServer
         TileStreamer.Update(session, tiles, world, lookup, at, message =>
         {
             Broadcasted?.Invoke(session, message);
-            int bytes = peer != null ? _network.SendMessage(peer, message, DeliveryMethod.ReliableOrdered) : 0;
+            int bytes;
+            using (PerfProbe.Measure("server.broadcast.stream-send"))
+                bytes = peer != null ? _network.SendMessage(peer, message, DeliveryMethod.ReliableOrdered, NetworkService.MapStreamChannel) : 0;
             session.Tiles.BytesSent += bytes;
             session.Tiles.BytesSinceUpdate += bytes;
             if (message is not TileStreamUpdate update) return;
@@ -2054,13 +2167,21 @@ public class GameServer
             var sessionsInMap = _sessions.GetSessionsInMap(mapEntry.Key).ToList();
             if (sessionsInMap.Count == 0) goto ClearDirty;
 
-            // One pass over the world for the map, then each player filters it. A grid query per player
-            // overran the VPS tick with two players on the city: docs/WORLD_STREAMING.md, "What the
+            // One pass over the world for the map, then a cell index carrying each cell's widest reach:
+            // each player asks only the cells that can reach them. docs/WORLD_STREAMING.md, "What the
             // broadcast chooses from".
             using (PerfProbe.Measure("server.broadcast.gather"))
                 GatherBroadcastCandidates(world, _broadcastCandidates);
+            if (!_perceptionGrids.TryGetValue(mapEntry.Key, out var perception))
+                _perceptionGrids[mapEntry.Key] = perception = new PerceptionGrid();
+            using (PerfProbe.Measure("server.broadcast.grid"))
+                perception.Fill(world, _broadcastCandidates);
+            PerfProbe.Count("server.broadcast.grid-cells", perception.Used.Count);
+            var hearing = HearingFor(mapEntry.Key);
             // A map streamed in tiles: each client is sent the tiles near it, and only what stands in them.
             _maps.TryGetTiles(mapEntry.Key, out var tiles);
+            bool anyResent = _dirtyAudioBuffer.Count > 0;
+            _broadcastDefinitions.Clear();
 
             foreach (var session in sessionsInMap)
             {
@@ -2070,7 +2191,7 @@ public class GameServer
                     if (!world.IsAlive(session.Entity)) continue;
                     using var _sessionPerf = PerfProbe.Measure("server.broadcast.session");
                     var pPos = world.Get<Transform>(session.Entity).Position;
-                    float earshot = _maps.GetEarshotRange(mapEntry.Key);
+                    Vector3 ear = pPos + new Vector3(0f, PedestrianSpeech.EarHeight, 0f);
                     var peer = _network.GetPeer(session.ConnectionId);
                     if (peer == null && Broadcasted == null) continue;
 
@@ -2096,34 +2217,74 @@ public class GameServer
                     _reliableBroadcast.PushingEntityId = pushing;
                     _reliableBroadcast.States.Clear();
                     _visibleDynamicBuffer.Clear();
-                    float reach = earshot + BroadcastCellMetres;
 
                     if (tiles != null)
                         using (PerfProbe.Measure("server.broadcast.tiles"))
                             StreamTiles(peer, session, tiles, world, mapEntry.Value.lookup, pPos);
 
-                    var scan = PerfProbe.Measure("server.broadcast.scan");
-                    foreach (var (e, isDynamic, isDirty) in _broadcastCandidates)
+                    List<EntityDefinition>? newDefinitions = null;
+                    void FlushDefinitions()
                     {
-                        // Unmoved geometry this client already has: most of the city, settled by one lookup.
-                        bool known = session.KnownEntities.Contains(e.Id);
-                        if (!isDynamic && !isDirty && known && !Resent(mapEntry.Key, e.Id)) continue;
-                        // On a streamed map the map's own geometry is the tile streamer's to send.
-                        if (!isDynamic && !known && tiles != null && tiles.IsTiled(e.Id)) continue;
-                        // Removed earlier this tick: asking a dead entity anything throws and would skip
-                        // this player's whole update.
-                        if (!world.IsAlive(e)) continue;
-                        ref var t = ref world.Get<Transform>(e);
-                        if (MathF.Abs(t.Position.X - pPos.X) > reach || MathF.Abs(t.Position.Z - pPos.Z) > reach) continue;
-                        // ...and everything else only while it stands in a tile this client has.
-                        if (tiles != null && e != session.Entity && !tiles.IsTiled(e.Id) && !tiles.IsGlobal(e.Id)
-                            && !tiles.Holds(t.Position, session.Tiles.Levels)) continue;
+                        if (newDefinitions == null) return;
+                        using (PerfProbe.Measure("server.broadcast.definition-send"))
+                            Deliver(peer, session, new EntityDefinitionBatch { Definitions = newDefinitions }, DeliveryMethod.ReliableOrdered);
+                        newDefinitions = null;
+                    }
 
+                    var scan = PerfProbe.Measure("server.broadcast.scan");
+                    _broadcastSelected.Clear();
+                    long cellsChecked = 0, itemsChecked = 0, wallsChecked = 0, definitionsCreated = 0;
+                    using (PerfProbe.Measure("server.broadcast.reach"))
+                    foreach (var cell in perception.Used)
+                    {
+                        cellsChecked++;
+                        // A cell whose widest reach does not cover the player is skipped whole.
+                        if (PerceptionGrid.DistanceToCell(cell, pPos) > cell.MaxReach) continue;
+                        foreach (var item in cell.Items)
+                        {
+                            itemsChecked++;
+                            var e = item.Entity;
+                            bool isDynamic = item.Dynamic;
+                            // Unmoved geometry this client already has: most of the city, settled by one lookup.
+                            bool known = session.KnownEntities.Contains(e.Id);
+                            if (!isDynamic && !item.Dirty && known && (!anyResent || !Resent(mapEntry.Key, e.Id))) continue;
+                            // On a streamed map the map's own geometry is the tile streamer's to send.
+                            if (!isDynamic && !known && tiles != null && tiles.IsTiled(e.Id)) continue;
+                            // Removed earlier this tick: asking a dead entity anything throws and would skip
+                            // this player's whole update.
+                            if (!world.IsAlive(e)) continue;
+                            float apart = Vector3.Distance(item.Position, pPos);
+                            float reach = MathF.Max(Sight.RangeMetres, item.SoundReach);
+                            if (apart > reach) continue;
+                            if (apart > Sight.RangeMetres)
+                            {
+                                wallsChecked++;
+                                long wallStart = PerfProbe.Enabled ? Stopwatch.GetTimestamp() : 0;
+                                bool audible = Perception.EmitterAudible(hearing, e.Id, item.Position,
+                                    item.SoundReach, ear, apart);
+                                if (PerfProbe.Enabled) PerfProbe.Record("server.broadcast.walls", Stopwatch.GetTimestamp() - wallStart);
+                                if (!audible) continue;
+                            }
+                            // ...and everything else only while it stands in a tile this client has.
+                            if (tiles != null && e != session.Entity && !tiles.IsTiled(e.Id) && !tiles.IsGlobal(e.Id)
+                                && !tiles.Holds(item.Position, session.Tiles.Levels)) continue;
+                            _broadcastSelected.Add((e, isDynamic, item.Dirty));
+                        }
+                    }
+                    PerfProbe.Count("server.broadcast.cells", cellsChecked);
+                    PerfProbe.Count("server.broadcast.items", itemsChecked);
+                    PerfProbe.Count("server.broadcast.wall-checks", wallsChecked);
+                    PerfProbe.Count("server.broadcast.selected", _broadcastSelected.Count);
+
+                    using (PerfProbe.Measure("server.broadcast.build"))
+                    foreach (var (e, isDynamic, isDirty) in _broadcastSelected)
+                    {
+                        ref var t = ref world.Get<Transform>(e);
                         if (isDynamic) _visibleDynamicBuffer.Add(e.Id);
 
                         // The definition before the first state, once: KnownEntities keeps it to once.
                         bool isNew = session.KnownEntities.Add(e.Id);
-                        bool defined = isNew || Resent(mapEntry.Key, e.Id);
+                        bool defined = isNew || (anyResent && Resent(mapEntry.Key, e.Id));
                         // Into or out of a seat: the definition says which (EntityDefinition.RidingEntityId),
                         // or a body moving at a car's speed sounds as if it is running. Noticed here
                         // rather than at each of the many ways in and out of a seat.
@@ -2131,7 +2292,18 @@ public class GameServer
                         if (isDynamic && !defined && session.SentStates.TryGetValue(e.Id, out var told) && told.Riding != seatedIn)
                             defined = true;
                         if (defined)
-                            Deliver(peer, session, CreateDefinition(world, e), DeliveryMethod.ReliableOrdered);
+                        {
+                            if (!_broadcastDefinitions.TryGetValue(e.Id, out var definition))
+                            {
+                                using (PerfProbe.Measure("server.broadcast.definitions"))
+                                    definition = CreateDefinition(world, e);
+                                _broadcastDefinitions[e.Id] = definition;
+                                definitionsCreated++;
+                            }
+                            newDefinitions ??= new List<EntityDefinition>();
+                            newDefinitions.Add(definition);
+                            if (newDefinitions.Count >= EntityDefinitionBatch.Size) FlushDefinitions();
+                        }
 
                         if (!isDynamic && !t.IsDirty && !isNew) continue;
 
@@ -2171,7 +2343,7 @@ public class GameServer
                             state.Lever = StatePacking.EncodeLever(lever);
 
                         // A dynamic entity is corrected by the next tick, so unreliable; a moved static is
-                        // never resent, so reliable, or a dropped packet leaves a wall where none is. A
+                        // never resent, so reliable, or a dropped packet leaves a wall where none was. A
                         // dynamic entity at rest goes only as a few repeats and a keep-alive a second
                         // (RestingStates): two thirds of the city.
                         if (isDynamic)
@@ -2187,8 +2359,10 @@ public class GameServer
                         }
                         else _reliableBroadcast.States.Add(state);
                     }
+                    PerfProbe.Count("server.broadcast.definitions-created", definitionsCreated);
 
                     scan.Dispose();
+                    FlushDefinitions();
                     PerfProbe.Count("server.broadcast.states", _reusableBroadcast.States.Count);
                     PerfProbe.Count("server.broadcast.reliable-states", _reliableBroadcast.States.Count);
                     var send = PerfProbe.Measure("server.broadcast.send");

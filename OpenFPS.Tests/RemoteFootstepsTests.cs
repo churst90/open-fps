@@ -112,6 +112,9 @@ public class RemoteFootstepsTests
             switch (message)
             {
                 case EntityDefinition def: r.Client.RegisterDefinition(def); break;
+                case EntityDefinitionBatch batch:
+                    foreach (var def in batch.Definitions) r.Client.RegisterDefinition(def);
+                    break;
                 case EntityRemoved gone: r.Client.RemoveEntities(gone.EntityIds); break;
                 case ServerStateUpdate update when update.States.Count > 0:
                     double sent = update.Tick * PhysicsConstants.FixedDeltaTime;

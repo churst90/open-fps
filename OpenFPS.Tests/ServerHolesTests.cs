@@ -9,8 +9,13 @@ using OpenFPS.Common.Networking;
 using OpenFPS.Server;
 using OpenFPS.Server.Core;
 using OpenFPS.Server.Repositories;
+using OpenFPS.Server.Systems;
 using OpenFPS.Geometry;
 using OpenFPS.Sound;
+using OpenFPS.Acoustics;
+using OpenFPS.Models;
+using OpenFPS.Materials;
+using Xunit.Abstractions;
 
 namespace OpenFPS.Tests;
 
@@ -22,6 +27,10 @@ namespace OpenFPS.Tests;
 /// </summary>
 public class ServerHolesTests
 {
+    private readonly ITestOutputHelper _o;
+
+    public ServerHolesTests(ITestOutputHelper o) => _o = o;
+
     // ── The despawn protocol ────────────────────────────────────────────────────────────────────
 
     [Fact]
@@ -434,6 +443,217 @@ public class ServerHolesTests
         Assert.Equal(1f, seen!.MoveDirection.Length(), 4);
         Assert.Equal(look, seen.LookDelta);
         Assert.Equal(0.033f, seen.DeltaTime);
+    }
+
+    // ── Perception: what a player is sent is what they can hear or see ───────────────────────────
+
+    [Fact]
+    public void AVoicesReachIsTensOfMetresAndAJetsIsKilometres()
+    {
+        Assert.InRange(Perception.ReachOf(Speech.NormalDb), 35f, 45f);
+        Assert.Equal(3000f, Perception.ReachOf(160f));
+        Assert.Equal(Perception.ReachOf(160f), Perception.ReachOf(180f));
+        Assert.InRange(Perception.AudibleDb, 29f, 32f);
+    }
+
+    [Fact]
+    public void AWallCutsAVoiceOnTheFarSide()
+    {
+        AcousticRegistry.EnsureInitialized();
+        var open = new WorldSnapshot();
+        var wall = new WorldSnapshot();
+        var transform = new Transform { Position = new Vector3(5f, 1.5f, 0f), Rotation = Quaternion.Identity };
+        wall.Entities[1] = new EntitySnapshot
+        {
+            Id = 1,
+            Transform = transform,
+            Definition = new EntityDefinition
+            {
+                EntityId = 1,
+                Type = EntityType.StaticObject,
+                Transform = transform,
+                Collider = new ColliderComponent { Shape = ColliderShape.Box, Size = new Vector3(0.6f, 3f, 20f), IsSolid = true },
+                Material = new MaterialComponent { Material = "Concrete" },
+            },
+        };
+        var source = new Vector3(0f, 1.6f, 0f);
+        var ear = new Vector3(10f, 1.6f, 0f);
+        float level = Speech.NormalDb, distance = Vector3.Distance(source, ear);
+
+        Assert.True(Perception.Audible(new Hearing(open), -1, source, level, ear, distance));
+        var h = new Hearing(wall).At(-1, source, new SourceLevel(level, level, level), ear);
+        Assert.False(Perception.Audible(new Hearing(wall), -1, source, level, ear, distance),
+                    $"blocked levels {h.LowDb:F1}/{h.MidDb:F1}/{h.HighDb:F1}, threshold {Perception.AudibleDb:F1}");
+    }
+
+    [Fact]
+    public void VoiceChatReachesNeighbouringEarsAndAWallCutsIt()
+    {
+        AcousticRegistry.EnsureInitialized();
+        var open = new WorldSnapshot();
+        var wall = new WorldSnapshot();
+        var transform = new Transform { Position = new Vector3(5f, 1.5f, 0f), Rotation = Quaternion.Identity };
+        wall.Entities[1] = new EntitySnapshot
+        {
+            Id = 1,
+            Transform = transform,
+            Definition = new EntityDefinition
+            {
+                EntityId = 1,
+                Type = EntityType.StaticObject,
+                Transform = transform,
+                Collider = new ColliderComponent { Shape = ColliderShape.Box, Size = new Vector3(0.6f, 3f, 20f), IsSolid = true },
+                Material = new MaterialComponent { Material = "Concrete" },
+            },
+        };
+        var sourceEar = new Vector3(0f, 1.6f, 0f);
+        Assert.True(Perception.VoiceAudible(new Hearing(open), -1, sourceEar, new Vector3(20f, 1.6f, 0f)));
+        Assert.False(Perception.VoiceAudible(new Hearing(open), -1, sourceEar, new Vector3(45f, 1.6f, 0f)));
+        Assert.False(Perception.VoiceAudible(new Hearing(wall), -1, sourceEar, new Vector3(10f, 1.6f, 0f)));
+    }
+
+    [Fact]
+    public void AJetAcrossTheCityIsStillSent()
+    {
+        var maps = LoadShippedMaps();
+        Assert.True(maps.TryGetMap("city", out var world, out _, out _, out _));
+        var sessions = new SessionManager();
+        var server = new GameServer(new StubUserRepository());
+        server.Attach(maps, sessions);
+        var spawn = maps.GetSpawnPoint("city").Position;
+        var body = world.Create(
+            new Transform { Position = spawn, Rotation = Quaternion.Identity },
+            new Velocity(),
+            new PlayerComponent { ConnectionId = 1, Username = "alice" }, EntityType.Player);
+        maps.IndexEntity("city", body);
+        var alice = new UserSession { ConnectionId = 1, Username = "alice", Entity = body, CurrentMapId = "city", Welcomed = true };
+        sessions.AddSession(1, alice);
+
+        var jet = world.Create(
+            new Transform { Position = spawn + new Vector3(0f, 300f, 1200f), Rotation = Quaternion.Identity },
+            new Velocity(),
+            new ColliderComponent { Shape = ColliderShape.Box, Size = new Vector3(20f, 4f, 20f), IsSolid = false },
+            new SoundEmitterComponent { IsSynth = true, SoundId = "aircraft:airliner", Mode = PlaybackMode.LoopOne, Range = 3000f, SynthRunning = true });
+        maps.IndexEntity("city", jet);
+
+        var got = new List<IMessage>();
+        server.Broadcasted = (to, message) => { if (to == alice) got.Add(message); };
+        server.BroadcastForTest(1);
+        Assert.Contains(got.OfType<EntityDefinitionBatch>().SelectMany(b => b.Definitions), d => d.EntityId == jet.Id);
+        Assert.Contains(got, m => m is ServerStateUpdate u && u.States.Any(s => s.EntityId == jet.Id));
+    }
+
+    [Fact]
+    public void AFarVoiceIsNotSentAndAFirstWordComesAfterTheTalkersDefinition()
+    {
+        var maps = LoadShippedMaps();
+        Assert.True(maps.TryGetMap("default", out var world, out _, out _, out _));
+        var sessions = new SessionManager();
+        var server = new GameServer(new StubUserRepository());
+        server.Attach(maps, sessions);
+        var listener = world.Create(
+            new Transform { Position = new Vector3(0f, 1f, 0f), Rotation = Quaternion.Identity },
+            new Velocity(),
+            new PlayerComponent { ConnectionId = 1, Username = "alice" }, EntityType.Player);
+        maps.IndexEntity("default", listener);
+        var alice = new UserSession { ConnectionId = 1, Username = "alice", Entity = listener, CurrentMapId = "default", Welcomed = true };
+        sessions.AddSession(1, alice);
+        var talker = world.Create(
+            new Transform { Position = new Vector3(0f, 1f, 0f), Rotation = Quaternion.Identity },
+            new Velocity(),
+            new ColliderComponent { Shape = ColliderShape.Cylinder, Size = new Vector3(0.6f, 1.8f, 0.6f), IsSolid = true },
+            new PlayerComponent { ConnectionId = 2, Username = "talker" }, EntityType.Player);
+        maps.IndexEntity("default", talker);
+
+        var sent = new List<IMessage>();
+        server.Sent = (to, message) => { if (to == alice) sent.Add(message); };
+        var worldAt = world.Get<Transform>(talker).Position;
+        TransientSound Word() => new()
+        {
+            Character = SoundCharacter.Hiss, Position = worldAt + new Vector3(0f, 1.6f, 0f),
+            LevelDb = Speech.LevelDb(Speech.NormalDb), SynthKey = Speech.Key("maria", "greet_hi"),
+            DecaySeconds = 1f, Noisiness = 0.5f,
+        };
+
+        // 45 m away, within the old map earshot but beyond a normal voice's reach: not sent.
+        world.Get<Transform>(listener).Position = worldAt + new Vector3(45f, 0f, 0f);
+        server.EmitWorldAudio("default", talker.Id, "speech: hello", new[] { Word() });
+        Assert.DoesNotContain(sent, m => m is WorldAudioEvent);
+
+        // Walk up to 20 m: the first word is sent, and the talker's definition is delivered before it.
+        world.Get<Transform>(listener).Position = worldAt + new Vector3(20f, 0f, 0f);
+        server.EmitWorldAudio("default", talker.Id, "speech: hello", new[] { Word() });
+        int defAt = sent.FindIndex(m => m is EntityDefinitionBatch b && b.Definitions.Any(d => d.EntityId == talker.Id));
+        int eventAt = sent.FindIndex(m => m is WorldAudioEvent);
+        Assert.True(defAt >= 0 && eventAt > defAt, "the talker must arrive whole before the first word");
+    }
+
+    [Fact]
+    public void NewEntitiesAreSentInOneBatch()
+    {
+        var maps = LoadShippedMaps();
+        Assert.True(maps.TryGetMap("default", out var world, out _, out _, out _));
+        var sessions = new SessionManager();
+        var server = new GameServer(new StubUserRepository());
+        server.Attach(maps, sessions);
+        var listener = world.Create(
+            new Transform { Position = new Vector3(0f, 1f, 0f), Rotation = Quaternion.Identity },
+            new Velocity(),
+            new PlayerComponent { ConnectionId = 1, Username = "alice" }, EntityType.Player);
+        maps.IndexEntity("default", listener);
+        var alice = new UserSession { ConnectionId = 1, Username = "alice", Entity = listener, CurrentMapId = "default", Welcomed = true };
+        sessions.AddSession(1, alice);
+        var a = world.Create(
+            new Transform { Position = new Vector3(5f, 1f, 0f), Rotation = Quaternion.Identity },
+            new Velocity(),
+            new ColliderComponent { Shape = ColliderShape.Box, Size = Vector3.One, IsSolid = true }, EntityType.StaticObject);
+        var b = world.Create(
+            new Transform { Position = new Vector3(7f, 1f, 0f), Rotation = Quaternion.Identity },
+            new Velocity(),
+            new ColliderComponent { Shape = ColliderShape.Box, Size = Vector3.One, IsSolid = true }, EntityType.StaticObject);
+        maps.IndexEntity("default", a);
+        maps.IndexEntity("default", b);
+
+        var got = new List<IMessage>();
+        server.Broadcasted = (to, message) => { if (to == alice) got.Add(message); };
+        server.BroadcastForTest(1);
+        Assert.DoesNotContain(got, m => m is EntityDefinition);
+        var batch = Assert.Single(got.OfType<EntityDefinitionBatch>());
+        Assert.False(batch.DeferredAcoustics);
+        Assert.Contains(batch.Definitions, d => d.EntityId == a.Id);
+        Assert.Contains(batch.Definitions, d => d.EntityId == b.Id);
+    }
+
+    [Fact]
+    public void SendFramesAreWrittenIntoAReusedPooledBuffer()
+    {
+        var message = new ServerStateUpdate { Tick = 7, Packed = new byte[900] };
+        const int frames = 1000;
+        _ = MemoryPackSerializer.Serialize<IMessage>(message);
+        var writer = new PooledBufferWriter();
+        NetworkService.SerializeFrame(message, writer);
+        writer.Reset();
+        long oldBefore = GC.GetAllocatedBytesForCurrentThread();
+        int oldSize = 0;
+        for (int i = 0; i < frames; i++) oldSize = MemoryPackSerializer.Serialize<IMessage>(message).Length;
+        long oldAllocated = GC.GetAllocatedBytesForCurrentThread() - oldBefore;
+
+        NetworkService.SerializeFrame(message, writer);
+        writer.Reset();
+        long newBefore = GC.GetAllocatedBytesForCurrentThread();
+        int newSize = 0;
+        for (int i = 0; i < frames; i++)
+        {
+            writer.Reset();
+            NetworkService.SerializeFrame(message, writer);
+            newSize = writer.WrittenSpan.Length;
+        }
+        long newAllocated = GC.GetAllocatedBytesForCurrentThread() - newBefore;
+        _o.WriteLine($"send frame {oldSize} bytes: old {oldAllocated} bytes allocated over {frames}, pooled {newAllocated} bytes");
+        Assert.Equal(oldSize, newSize);
+        Assert.True(oldAllocated >= frames * 900L, $"old path allocated only {oldAllocated}");
+        Assert.True(newAllocated <= 512, $"pooled path allocated {newAllocated} bytes over {frames} frames");
+        writer.Dispose();
     }
 
     // ── Fixtures ────────────────────────────────────────────────────────────────────────────────

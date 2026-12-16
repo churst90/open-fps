@@ -74,6 +74,8 @@ public class DroppedItemBeaconTests
         {
             if (to != cody) return;
             if (message is EntityDefinition def) { client.RegisterDefinition(def); definitionsSent.Add(def.EntityId); }
+            else if (message is EntityDefinitionBatch batch)
+                foreach (var batched in batch.Definitions) { client.RegisterDefinition(batched); definitionsSent.Add(batched.EntityId); }
             else if (message is EntityRemoved gone) client.RemoveEntities(gone.EntityIds);
         };
         long tick = 1;

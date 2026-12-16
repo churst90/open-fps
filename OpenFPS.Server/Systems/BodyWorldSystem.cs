@@ -151,6 +151,13 @@ public static class BodyWorldSystem
         return t.Position + Vector3.Transform(new Vector3(0f, build.HeightMetres / 2f, build.Body.HandleAlong), rotation);
     }
 
+    /// <summary>Builds a map's body world before the tick loop starts, so the first tick does not pay for it.</summary>
+    public static void Prepare(string mapId, World world, ServerGeometry? geometry)
+    {
+        if (geometry == null) return;
+        _states.GetValue(world, w => new MapBodies(mapId, w, geometry.Builder.TileMetres));
+    }
+
     /// <summary>
     /// One tick of a map's bodies, after the geometry has been synchronised and before the contact stream closes:
     /// the world follows the tiles and leaves, takes a few queued bodies, steps its four steps with the pushed things'

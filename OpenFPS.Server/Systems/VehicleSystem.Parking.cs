@@ -82,6 +82,9 @@ public sealed partial class VehicleSystem
     /// clear walk between. Done once, a couple of seconds in: a building's door has no world position
     /// until its parts are placed.
     /// </summary>
+    /// <summary>Finds the parking places before the tick loop starts, so the first minutes do not pay for it.</summary>
+    public void PrepareParking(string mapId, World world) => FindSpots(mapId, world);
+
     private void FindSpots(string mapId, World world)
     {
         if (!_spotsFound.Add(mapId)) return;

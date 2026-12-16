@@ -1,4 +1,5 @@
 using OpenFPS.Geometry;
+using System.Buffers;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
@@ -26,6 +27,9 @@ public class NetworkService : INetEventListener
     public const int MaxPeersPerAddress = 4;
     /// <summary>Connections at once, all addresses together.</summary>
     public const int MaxPeers = 200;
+    /// <summary>Map data and tile streaming travel on their own reliable channel so a lost map packet
+    /// cannot hold up chat, moves or new entities on the default channel.</summary>
+    public const byte MapStreamChannel = 1;
 
     private readonly ConcurrentDictionary<int, DateTime> _connectedAt = new();
     private readonly FragmentGuard _fragments = new();
@@ -52,7 +56,7 @@ public class NetworkService : INetEventListener
     public void Start(int port)
     {
         // The guard sees every datagram before LiteNetLib holds any fragment of it (FragmentGuard).
-        _netManager = new NetManager(this, _fragments) { AutoRecycle = true };
+        _netManager = new NetManager(this, _fragments) { AutoRecycle = true, ChannelsCount = 2 };
         _netManager.Start(port);
         Log.Information("NetworkService started on port {Port}", port);
     }
@@ -81,18 +85,68 @@ public class NetworkService : INetEventListener
     /// </summary>
     public void Flush() => _netManager.TriggerUpdate();
 
+    [ThreadStatic] private static PooledBufferWriter? _sendWriter;
+    private static PooledBufferWriter SendWriter => _sendWriter ??= new PooledBufferWriter();
+
+    /// <summary>Writes a message into a reusable pooled frame buffer, the one path every send uses.</summary>
+    internal static void SerializeFrame(IMessage message, IBufferWriter<byte> writer)
+    {
+        using var _ = PerfProbe.Measure("server.broadcast.pool");
+        MemoryPackSerializer.Serialize<IMessage, IBufferWriter<byte>>(writer, message);
+    }
+
     /// <summary>Sends one message; returns its size in bytes (0 if it could not be sent).</summary>
-    public int SendMessage(NetPeer peer, IMessage message, DeliveryMethod deliveryMethod)
+    public int SendMessage(NetPeer peer, IMessage message, DeliveryMethod deliveryMethod, byte channel = 0)
     {
         try
         {
-            byte[] data = MemoryPackSerializer.Serialize<IMessage>(message);
-            peer.Send(data, deliveryMethod);
-            return data.Length;
+            var writer = SendWriter;
+            writer.Reset();
+            SerializeFrame(message, writer);
+            int length = writer.WrittenSpan.Length;
+            peer.Send(writer.WrittenSpan, channel, deliveryMethod);
+            return length;
         }
         catch (Exception ex)
         {
             Log.Error(ex, "FAILED to serialize/send message of type {Type} to peer {Id}", message.GetType().Name, peer.Id);
+            return 0;
+        }
+    }
+
+    /// <summary>Writes one frame once into the reusable buffer and sends it to every peer in
+    /// <paramref name="peers"/>; returns the frame's size in bytes.</summary>
+    public int SendMessageToPeers(IMessage message, IReadOnlyList<NetPeer> peers, DeliveryMethod deliveryMethod, byte channel = 0)
+    {
+        if (peers.Count == 0) return 0;
+        try
+        {
+            var writer = SendWriter;
+            writer.Reset();
+            SerializeFrame(message, writer);
+            var span = writer.WrittenSpan;
+            foreach (var peer in peers) peer.Send(span, channel, deliveryMethod);
+            return span.Length;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "FAILED to serialize/send message of type {Type} to {Count} peer(s)", message.GetType().Name, peers.Count);
+            return 0;
+        }
+    }
+
+    /// <summary>Sends an already written message frame to one peer; a voice frame pays serialization once
+    /// however many listeners it reaches.</summary>
+    public int SendSerialized(NetPeer peer, byte[] data, DeliveryMethod deliveryMethod, byte channel = 0)
+    {
+        try
+        {
+            peer.Send(data, channel, deliveryMethod);
+            return data.Length;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "FAILED to send a {Bytes}-byte message to peer {Id}", data.Length, peer.Id);
             return 0;
         }
     }
@@ -103,23 +157,118 @@ public class NetworkService : INetEventListener
     /// and the whole tick is lost for that client (docs/AUDIO_LOAD_DROPOUTS.md, section 2). The states go
     /// packed (<see cref="StatePacking"/>), cut at state boundaries into packets filled as far as allowed.
     /// </summary>
+    [ThreadStatic] private static byte[]? _statePackBuffer;
+    [ThreadStatic] private static int[]? _stateOffsets;
+    [ThreadStatic] private static ServerStateUpdate? _statePiece;
+    [ThreadStatic] private static Dictionary<int, byte[]>? _stateSlices;
+    private const int MaxCachedStateSlices = 1024;
+
     public void SendStateUpdate(NetPeer peer, ServerStateUpdate update, DeliveryMethod deliveryMethod)
     {
         try
         {
             int max = peer.GetMaxSinglePacketSize(deliveryMethod);
-            foreach (var piece in Pieces(update, max))
+            var writer = SendWriter;
+            var piece = _statePiece ??= new ServerStateUpdate();
+            FillPiece(piece, update, Array.Empty<byte>());
+            writer.Reset();
+            MemoryPackSerializer.Serialize<IMessage, IBufferWriter<byte>>(writer, piece);
+            // What a piece costs besides its states: the message's own fields, and room for the length of
+            // the packed array to grow by a few bytes.
+            int budget = max - writer.WrittenSpan.Length - 8;
+            int count = update.States.Count;
+            int[] offsets = EnsureOffsets(count + 1);
+            byte[] packed = EnsurePackBuffer(PackBound(update.States));
+            int at = 0;
+            for (int i = 0; i < count; i++)
             {
-                byte[] data = MemoryPackSerializer.Serialize<IMessage>(piece);
-                PerfProbe.Count("net.state-bytes", data.Length);
-                PerfProbe.Count("net.state-packets");
-                peer.Send(data, deliveryMethod);
+                offsets[i] = at;
+                at += StatePacking.Write(packed.AsSpan(at), update.States[i]);
+            }
+            offsets[count] = at;
+            int first = 0;
+            while (first < count)
+            {
+                int last = first + 1;
+                while (last < count && offsets[last + 1] - offsets[first] <= budget) last++;
+                if (offsets[last] - offsets[first] > budget)
+                {
+                    Log.Warning("A single entity state is larger than the packet limit ({Max} bytes); dropped.", max);
+                    first = last;
+                    continue;
+                }
+                int length = offsets[last] - offsets[first];
+                var slice = SliceBuffer(length);
+                Buffer.BlockCopy(packed, offsets[first], slice, 0, length);
+                FillPiece(piece, update, slice);
+                SendStatePiece(peer, piece, writer, deliveryMethod);
+                first = last;
+            }
+            if (count == 0)
+            {
+                FillPiece(piece, update, Array.Empty<byte>());
+                SendStatePiece(peer, piece, writer, deliveryMethod);
             }
         }
         catch (Exception ex)
         {
             Log.Error(ex, "FAILED to send a world state update of {Count} entities to peer {Id}", update.States.Count, peer.Id);
         }
+    }
+
+    private static byte[] SliceBuffer(int length)
+    {
+        if (length == 0) return Array.Empty<byte>();
+        var cache = _stateSlices ??= new Dictionary<int, byte[]>();
+        if (cache.TryGetValue(length, out var buffer)) return buffer;
+        buffer = new byte[length];
+        if (cache.Count < MaxCachedStateSlices) cache[length] = buffer;
+        return buffer;
+    }
+
+    private static void SendStatePiece(NetPeer peer, ServerStateUpdate piece, PooledBufferWriter writer, DeliveryMethod deliveryMethod)
+    {
+        writer.Reset();
+        SerializeFrame(piece, writer);
+        int length = writer.WrittenSpan.Length;
+        PerfProbe.Count("net.state-bytes", length);
+        PerfProbe.Count("net.state-packets");
+        peer.Send(writer.WrittenSpan, deliveryMethod);
+    }
+
+    private static int PackBound(List<EntityState> states)
+    {
+        int wheelBytes = System.Runtime.CompilerServices.Unsafe.SizeOf<OpenFPS.Physics.WheelState>();
+        long bound = (long)states.Count * 64;
+        for (int i = 0; i < states.Count; i++)
+            bound += (long)(states[i].Wheels?.Length ?? 0) * wheelBytes;
+        return (int)Math.Min(int.MaxValue, bound);
+    }
+
+    private static byte[] EnsurePackBuffer(int bound)
+    {
+        if (_statePackBuffer == null || _statePackBuffer.Length < bound)
+            _statePackBuffer = new byte[Math.Max(bound, 4096)];
+        return _statePackBuffer;
+    }
+
+    private static int[] EnsureOffsets(int length)
+    {
+        if (_stateOffsets == null || _stateOffsets.Length < length)
+            _stateOffsets = new int[Math.Max(length, 1024)];
+        return _stateOffsets;
+    }
+
+    private static void FillPiece(ServerStateUpdate piece, ServerStateUpdate update, byte[] packed)
+    {
+        piece.Tick = update.Tick;
+        piece.LastProcessedSequenceId = update.LastProcessedSequenceId;
+        piece.States = NoStates;
+        piece.RidingEntityId = update.RidingEntityId;
+        piece.RidingControls = update.RidingControls;
+        piece.Packed = packed;
+        piece.Held = update.Held;
+        piece.PushingEntityId = update.PushingEntityId;
     }
 
     private static readonly List<EntityState> NoStates = new();
@@ -302,5 +451,54 @@ public class NetworkService : INetEventListener
         if (connectedNow >= MaxPeers) return $"the server has {MaxPeers} connections";
         if (fromThisAddress >= MaxPeersPerAddress) return $"{MaxPeersPerAddress} connections are already open from there";
         return null;
+    }
+}
+
+/// <summary>A growable byte buffer used for one outgoing frame at a time; its array is rented once and
+/// reused for later messages, returning the old one to the pool when it grows.</summary>
+internal sealed class PooledBufferWriter : IBufferWriter<byte>, IDisposable
+{
+    private byte[] _buffer = Array.Empty<byte>();
+    private int _written;
+
+    public ReadOnlySpan<byte> WrittenSpan => _buffer.AsSpan(0, _written);
+
+    public void Reset() => _written = 0;
+
+    public void Advance(int count)
+    {
+        if (count < 0 || _written + count > _buffer.Length)
+            throw new ArgumentOutOfRangeException(nameof(count));
+        _written += count;
+    }
+
+    public Memory<byte> GetMemory(int sizeHint = 0)
+    {
+        Ensure(sizeHint < 1 ? 1 : sizeHint);
+        return _buffer.AsMemory(_written, _buffer.Length - _written);
+    }
+
+    public Span<byte> GetSpan(int sizeHint = 0)
+    {
+        Ensure(sizeHint < 1 ? 1 : sizeHint);
+        return _buffer.AsSpan(_written, _buffer.Length - _written);
+    }
+
+    private void Ensure(int sizeHint)
+    {
+        if (_written + sizeHint <= _buffer.Length) return;
+        int wanted = Math.Max(Math.Max(sizeHint, 4096), _written + sizeHint);
+        if (_buffer.Length > 0) wanted = Math.Max(wanted, _buffer.Length * 2);
+        byte[] next = ArrayPool<byte>.Shared.Rent(wanted);
+        if (_written > 0) Buffer.BlockCopy(_buffer, 0, next, 0, _written);
+        if (_buffer.Length > 0) ArrayPool<byte>.Shared.Return(_buffer);
+        _buffer = next;
+    }
+
+    public void Dispose()
+    {
+        if (_buffer.Length > 0) ArrayPool<byte>.Shared.Return(_buffer);
+        _buffer = Array.Empty<byte>();
+        _written = 0;
     }
 }

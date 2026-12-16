@@ -40,6 +40,21 @@
   size spectrum and perspective. By day the eye-visible 1-2 mm drops are drawn under one display level (0.1 to 2.0 levels),
   left for a display rule; the open-air picture test's limit is now 0.01 % (the card measures 0.02 %; roofed and dry
   0.00 %). Wire hash d66ff904e3cb and door fingerprint unchanged; no stream, render or replay regenerated.
+- **Batch 3 follow-up: the 50-bot broadcast cost (2026-12-15, server, SERVER_PLAN.md "Batch 3 follow-up").** The
+  first perception build cut bytes per player but its broadcast took 29.4 ms, and the minute health line dropped
+  292 loop ticks. Follow-up changes: settled static entities are skipped before component reads in the perception
+  grid; the resend set is checked once per pass; state updates are packed straight into split pieces with reused
+  exact-length slice buffers; resting wheel arrays are reused; non-streamed map data is cached by map version;
+  entity definitions are built once per map pass; and body worlds and parking places are prepared before the tick
+  loop. Against `27ea8d58`, in the last steady 30 s window of the 50-bot city run: `server.broadcast`
+  fell from 18.88 to 14.83 ms; health tick mean from 23.05 to 17.13 ms; worst from 773.95 to 745.07 ms; minute
+  drops from 33 to 20 (startup tick only, zero at join or steady state); allocation from 75.0 to 33.0 MB/s (GC
+  pauses 833 to 407 ms per 30 s); bot receive bytes from 186.10 to 141.48 KiB/s. State bytes per broadcast per
+  bot stayed about the same (5.79 to 5.83 KB): the per-second bytes are higher than the overloaded first build's
+  96.28 KiB/s because the server now sends broadcasts 23 times a second instead of 15, and closer to before's 30.
+  Wire hash `6fa68cb63056` and door fingerprint `90de782fe5a3` did not move; no stored stream or render changed.
+  Commits `5c401e7f`, `72c9e227`, `519d2b74`, `07484896`, `63c56c8e`, `590dcd9a`, `6d7a3d79`, `9b7def78`, `b6816aa7`.
+  Tests: all five builds 0 warnings; targeted 149; guards 196; replays 36 with `DOTNET_PROCESSOR_COUNT=4`.
 - **A pushed cart is held through the whole packet (2026-12-15, push-pieces).** Cody took hold of the flat-bed
   trolley in the garage's cart shelter and heard only his own steps. His client logged "Pushing entity 8874" and "No
   longer pushing" 817 times in under three minutes. The city's update is split into packets every tick, and
@@ -64,6 +79,55 @@
   `OPENFPS_NIGHT_COLOUR=off` and lab `nightcolour=off` turn it off. Tests: NightColour 6, picture test added (skips
   here), guards unchanged. Wire hash d66ff904e3cb and door fingerprint unchanged; no stored stream or render
   regenerated.
+- **Batch 3 measured with 50 bots on the city (2026-12-15, server, SERVER_PLAN.md "Batch 3").** A Release server
+  on its own port (`OPENFPS_PROFILE=1`, city, user names on loopback aliases) ran against the bot in
+  `~/.cache/openfps-build/server-b3-bot` (not committed): 50 bots logged in, walked, chatted and sent 10 voice
+  frames a second for 75 s after spawn. Comparing `27ea8d58` (before) with `4b2056ec` (after), in the last full
+  30 s window: received bytes per player fell from 186.10 to 96.28 KiB/s (server `net.state-bytes` 153.6 to
+  85.2 KiB/s per player); server allocation fell from 75.0 to 54.0 MB/s (collections 280/42/2 to 199/54/2 per
+  30 s, paused 833 to 813 ms; resident 2,581 to 2,601 MB, managed heap 2,017 to 2,049 MB); `server.tick` averaged
+  22.13 ms over 900 ticks vs 20.30 ms over 807 ticks (worst 53.35 vs 108.74 ms); `server.broadcast` averaged
+  18.88 ms vs 29.43 ms; the minute health line logged 50 players, tick mean 23.05 vs 26.54 ms, worst 773.95 vs
+  1,300.32 ms, drops 33 vs 292 loop ticks and 0 input drops both. The after server sent fewer states and
+  allocated less, while its broadcast average was 29.4 ms against 18.9 ms and the loop dropped more ticks at 50
+  players; recorded for follow-up rather than changed here.
+- **New entities batch, and map streaming uses its own LiteNetLib channel (2026-12-15, server/clients,
+  SERVER_PLAN.md "Batch 3").** The per-tick broadcast collects all new or re-sent entity definitions for a
+  session into one `EntityDefinitionBatch` delivered before its states, instead of a separate reliable
+  `EntityDefinition` per entity; a sound source defined before its event uses a batch of one too. Map data
+  packs, tile streamer packs, `TileStreamUpdate`, removals, `MapRoads` and `MapLoadComplete` travel on channel 1
+  (`NetworkService.MapStreamChannel`), leaving chat, moves and new entities on channel 0 so a lost map packet
+  cannot hold them up. `EntityDefinitionBatch` gained an appended `DeferredAcoustics` flag: tile-streamer
+  batches after the first load still defer rooms and doorways to the tile's `TileStreamUpdate`, while broadcast
+  batches are registered at once. This moves the wire hash from `d66ff904e3cb` to `6fa68cb63056`; the door
+  fingerprint stays `90de782fe5a3`. Both GTK and Windows clients build with the same Common sources.
+  Tests: ServerHolesTests 35, WorldStreamingTests 19, DroppedItemBeaconTests 2, WorldPlacesTests 2,
+  RemoteFootstepsTests 7, ConnectionLifecycleTests 9, ServerHardeningTests 93, SpokenLinesReplayTests 7.
+- **Server send frames reuse a pooled buffer (2026-12-15, server, SERVER_PLAN.md "Batch 3").**
+  `NetworkService.SendMessage`, `SendStateUpdate` and voice relay write each frame into a reused
+  `PooledBufferWriter` backed by `ArrayPool<byte>.Shared` instead of allocating a new byte array per message;
+  voice frames are written once and sent to all earshot peers from that one span. Measured in
+  `SendFramesAreWrittenIntoAReusedPooledBuffer`: 1,000 936-byte state frames allocated 960,000 bytes before and 0
+  bytes after warm-up. Tests: ServerHolesTests 34, ServerHardeningTests 93, NetworkTrimTests 11, StateSplitTests 3,
+  ConnectionLifecycleTests 9, ConnectRetryTests 20, AnnouncementAndLoginTests 19, RemoteFootstepsTests 7. Wire
+  hash d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
+- **Voice chat is relayed only to listeners in earshot, one frame written and flushed once (2026-12-15,
+  server, SERVER_PLAN.md "Batch 3").** A voice frame reaches same-map listeners whose ears are within the normal
+  voice's 40 m reach and through walls as `ServerHearing` allows; the sender's own client still plays locally. The
+  `VoiceData` frame is serialized once for all listeners (`NetworkService.SendSerialized`) and `NetworkService.Flush`
+  runs once for the pass, skipping the flush when nobody could hear it. Tests in ServerHolesTests cover open-air
+  voice reach and a wall cutting it. Wire hash d66ff904e3cb and door fingerprint 90de782fe5a3 do not move.
+- **What a player is sent is what they can see or hear (2026-12-15, server, SERVER_PLAN.md "Batch 3").**
+  Each transient's reach comes from its physical level (`TransientSound.LevelDb`, recorded speech after its
+  buffer headroom) and `Loudness`'s spreading law down to the walkers' speech threshold (`Speech.NormalDb` at
+  `PedestrianSpeech.HeardMetres`, about 30 dB SPL): a normal voice carries 40 m, a shot or a jet is capped at
+  3,000 m. Walls cut both transients and long-range emitters through `ServerHearing`'s graph. A sounding emitter
+  uses its own `Range`; a silent thing, or anything within sight distance (1,000 m), is sent by sight. The
+  broadcast files candidates into 50 m cells per map with each cell's widest reach and skips cells that cannot
+  reach the player; when a sound's source is not yet known to a listener its definition is sent before the event.
+  Tests in ServerHolesTests cover a jet 1.2 km across the city, a wall cutting a voice, a 45 m voice not sent,
+  and the talker's definition preceding the first word at 20 m. Wire hash d66ff904e3cb and door fingerprint
+  90de782fe5a3 do not move.
 - **The server log is capped and a health line is logged every minute (2026-12-15, server, docs/SERVER_PLAN.md "Alongside").**
   Serilog's file sink now rolls by size at 10 MB and keeps at most 7 files (about 70 MB), still daily-rolled; the
   console and background writer are unchanged. Every minute the server logs one `Health: ...` line with players online,

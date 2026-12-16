@@ -245,7 +245,7 @@ public static class TileStreamer
         var interest = session.Tiles;
         if (interest.Pending.Count == 0) return;
         int budget = DefinitionsPerTick;
-        var batch = new EntityDefinitionBatch();
+        var batch = new EntityDefinitionBatch { DeferredAcoustics = true };
         bool finished = false;
         while (budget > 0 && interest.Pending.Count > 0)
         {
@@ -263,7 +263,7 @@ public static class TileStreamer
                 if (batch.Definitions.Count >= EntityDefinitionBatch.Size)
                 {
                     send(EntityDefinitionPack.Pack(batch));
-                    batch = new EntityDefinitionBatch();
+                    batch = new EntityDefinitionBatch { DeferredAcoustics = true };
                 }
             }
             if (job.Next < members.Count) break;

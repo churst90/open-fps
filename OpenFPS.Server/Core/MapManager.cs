@@ -31,12 +31,19 @@ public partial class MapManager
     /// <summary>Counts changes to what a map's sound paths cross: fixed things filed again, tiles arriving,
     /// and every door leaf's swing. The perception query rebuilds its hearing on a new one.</summary>
     private readonly Dictionary<string, long> _soundGeometryVersions = new();
+    private readonly Dictionary<string, long> _contentVersions = new();
 
     /// <summary>A map's sound geometry changes so far (see <see cref="_soundGeometryVersions"/>).</summary>
     public long SoundGeometryVersion(string mapId) => _soundGeometryVersions.GetValueOrDefault(mapId);
 
     private void SoundGeometryChanged(string mapId)
         => _soundGeometryVersions[mapId] = _soundGeometryVersions.GetValueOrDefault(mapId) + 1;
+
+    /// <summary>Counts fixed things added or removed (including ones with no collider), for map-data reuse.</summary>
+    public long ContentVersion(string mapId) => _contentVersions.GetValueOrDefault(mapId);
+
+    private void ContentChanged(string mapId)
+        => _contentVersions[mapId] = _contentVersions.GetValueOrDefault(mapId) + 1;
 
     /// <summary>Whether the server builds triangle worlds (OPENFPS_TRIANGLES=0 off, read here as the host).</summary>
     public bool Triangles { get; set; } = System.Environment.GetEnvironmentVariable("OPENFPS_TRIANGLES") != "0";
@@ -1038,6 +1045,7 @@ public partial class MapManager
 
         // Only static geometry needs a durable grid entry: the dynamic half is rebuilt every tick.
         bool isDynamic = world.Has<Velocity>(entity) || world.Has<PlayerComponent>(entity);
+        if (!isDynamic) ContentChanged(mapId);
         if (!isDynamic && world.Has<ColliderComponent>(entity))
         {
             data.grid.AddOverlapping(t.Position, world.Get<ColliderComponent>(entity).Size, t.Rotation, entity, isStatic: true);
@@ -1065,8 +1073,9 @@ public partial class MapManager
             return;
         }
 
-        bool wasStatic = !data.world.Has<Velocity>(entity) && !data.world.Has<PlayerComponent>(entity)
-                         && data.world.Has<ColliderComponent>(entity);
+        bool isStatic = !data.world.Has<Velocity>(entity) && !data.world.Has<PlayerComponent>(entity);
+        if (isStatic) ContentChanged(mapId);
+        bool wasStatic = isStatic && data.world.Has<ColliderComponent>(entity);
 
         data.lookup.Remove(entity.Id);
         data.world.Destroy(entity);

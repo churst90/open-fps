@@ -119,7 +119,9 @@ public static class RestingStates
         }
         if (state.Wheels != null && (last.Wheels == null || !SameWheels(last.Wheels, state.Wheels)))
         {
-            last.Wheels = (WheelState[])state.Wheels.Clone();
+            if (last.Wheels == null || last.Wheels.Length != state.Wheels.Length)
+                last.Wheels = new WheelState[state.Wheels.Length];
+            state.Wheels.CopyTo(last.Wheels, 0);
             last.WheelsChangedAt = tick;
         }
 
@@ -198,7 +200,12 @@ public static class RestingStates
         last.ToldSignals = state.Signals;
         last.ToldLever = state.Lever;
         last.ToldGrounding = state.Grounding;
-        if (state.Wheels != null) last.ToldWheels = (WheelState[])state.Wheels.Clone();
+        if (state.Wheels != null)
+        {
+            if (last.ToldWheels == null || last.ToldWheels.Length != state.Wheels.Length)
+                last.ToldWheels = new WheelState[state.Wheels.Length];
+            state.Wheels.CopyTo(last.ToldWheels, 0);
+        }
     }
 
     /// <summary>Field by field: the struct's own Equals boxes, five hundred times a tick a player.</summary>
