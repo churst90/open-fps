@@ -231,6 +231,7 @@ public sealed class ClientGraphicsSystem
     private SkyLight? _rainLight;
     private Vector3 _rainEye;
     private LightParts _rainWithout;
+    private LabOmit _rainOmit;
     private bool _rainLightsSet;
     private volatile bool _fallWorking;
     private Precipitation _fallOf;
@@ -669,6 +670,11 @@ public sealed class ClientGraphicsSystem
         foreach (var s in snapshot.Entities.Values)
         {
             if (s.Definition is not { } def || !Lamps.IsLamp(def.Identity.PrefabId)) continue;
+            if (Lamps.InstallationOf(def.Identity.PrefabId) is { } installation)
+            {
+                if ((Omit & LabOmit.GarageLamps) != 0 && installation.PrefabId == "lights_parking") continue;
+                if ((Omit & LabOmit.BuildingLamps) != 0 && installation.PrefabId != "lights_parking") continue;
+            }
             fixtures.Add(new LampField.Fixture(s.Id, def.Identity.PrefabId, s.Transform.Position, s.Transform.Rotation,
                                                def.Collider.Size));
         }
@@ -1250,14 +1256,15 @@ public sealed class ClientGraphicsSystem
             Interlocked.Add(ref _spotsRemoved, removed);
         }
         if (!_rainLightsSet || !ReferenceEquals(lit, _rainLit) || !ReferenceEquals(light, _rainLight)
-            || Vector3.DistanceSquared(scene.Eye, _rainEye) > 0.25f || without != _rainWithout)
+            || Vector3.DistanceSquared(scene.Eye, _rainEye) > 0.25f || without != _rainWithout || Omit != _rainOmit)
         {
-            RainLights(scene, (without & LightParts.Lamps) != 0 ? null : lit.Lamps,
+            RainLights(scene, (without & LightParts.Lamps) != 0 || (Omit & LabOmit.RainLights) != 0 ? null : lit.Lamps,
                        (without & LightParts.Moon) != 0 ? null : light, scene.Eye);
             _rainLit = lit;
             _rainLight = light;
             _rainEye = scene.Eye;
             _rainWithout = without;
+            _rainOmit = Omit;
             _rainLightsSet = true;
         }
         Wetten(scene);
@@ -1480,7 +1487,7 @@ public sealed class ClientGraphicsSystem
 
     /// <summary>What the lab leaves out of the picture one at a time to cost it (docs/GRAPHICS.md stage 9); none in the game.</summary>
     [Flags]
-    public enum LabOmit { None = 0, People = 1, Vehicles = 2, BeamShadows = 4, Bones = 8 }
+    public enum LabOmit { None = 0, People = 1, Vehicles = 2, BeamShadows = 4, Bones = 8, GarageLamps = 16, BuildingLamps = 32, RainLights = 64 }
 
     /// <summary>What <see cref="LabOmit"/> leaves out; set only by AudioLab.</summary>
     public static LabOmit Omit { get; set; }

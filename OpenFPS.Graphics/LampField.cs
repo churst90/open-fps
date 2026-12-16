@@ -181,6 +181,24 @@ public sealed class LampField
         return lamp with { LandingMetres = landing[index], AxisMetres = axis[index], PoolNormal = _normal[index], PoolAlbedo = _albedo[index] };
     }
 
+    // Equal lux is common where stacked panels share one pool: sort by the lamp's own place so an unstable sort's
+    // permutation cannot make the chosen set flip as the eye moves.
+    private int Rank((int Index, double Lux) a, (int Index, double Lux) b)
+    {
+        int c = b.Lux.CompareTo(a.Lux);
+        if (c != 0) return c;
+        var p = All[a.Index];
+        var q = All[b.Index];
+        c = p.Id.CompareTo(q.Id);
+        if (c != 0) return c;
+        c = p.At.X.CompareTo(q.At.X);
+        if (c != 0) return c;
+        c = p.At.Y.CompareTo(q.At.Y);
+        if (c != 0) return c;
+        c = p.At.Z.CompareTo(q.At.Z);
+        return c != 0 ? c : a.Index.CompareTo(b.Index);
+    }
+
     /// <summary>The lamps the fixtures carry; anything not a lamp is passed over.</summary>
     public static LampField From(IEnumerable<Fixture> fixtures)
     {
@@ -249,8 +267,8 @@ public sealed class LampField
             if (lux > Lamp.FadeLux) facing.Add((i, lux));
         }
         if (near.Count == 0 && facing.Count == 0) return None;
-        facing.Sort((a, b) => b.Lux.CompareTo(a.Lux));
-        near.Sort((a, b) => b.Lux.CompareTo(a.Lux));
+        facing.Sort(Rank);
+        near.Sort(Rank);
         var pools = new List<(int Index, double Lux)>();
         for (int k = 0; k < near.Count && k < Landing; k++)
         {
@@ -258,7 +276,7 @@ public sealed class LampField
             double pool = lamp.PoolFacing(eye);
             if (pool > Lamp.FadeLux) pools.Add((near[k].Index, pool));
         }
-        pools.Sort((a, b) => b.Lux.CompareTo(a.Lux));
+        pools.Sort(Rank);
 
         // The light the eye stands in is what the fittings in sight of the floor under it put there: what its exposure
         // is set by, as the daylight's is.

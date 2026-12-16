@@ -197,6 +197,7 @@ public static class BusyStreetSpike
                 if (Arg(args, "size") is { } sz && sz.Split('x') is [var sw, var sh]) { pictureWidth = uint.Parse(sw); pictureHeight = uint.Parse(sh); }
                 OpenFPS.Graphics.Scene.FastGpu = args.Contains("fastgpu");
                 Pictures.ScalePercent = int.Parse(Arg(args, "scale") ?? "75", CultureInfo.InvariantCulture);
+                Pictures.Quality = Pictures.ParseQuality(Arg(args, "quality") ?? "high") ?? PictureQuality.High;
                 (display, topWindow, ulong win) = PictureSpike.OpenWindow(pictureWidth, pictureHeight);
                 renderer = new OpenFPS.Graphics.Renderer { FrameCap = int.Parse(Arg(args, "cap") ?? "60", CultureInfo.InvariantCulture), Intervals = new List<float>() };
                 meshCensus = new OpenFPS.Graphics.MeshCensus();
@@ -579,7 +580,8 @@ public static class BusyStreetSpike
 
     // without=a,b,c names what window mode leaves out (docs/GRAPHICS.md stage 9); each name is one feature of the picture.
     private static readonly string[] Switches =
-        { "people", "bones", "hiding", "cars", "carlights", "carshadow", "beamshadows", "lampshadows", "lamps", "fire", "sunshadows", "ao", "glare", "sky", "moon", "still", "adapt", "cover" };
+        { "people", "bones", "hiding", "cars", "carlights", "carshadow", "beamshadows", "lampshadows", "lamps", "fire", "sunshadows", "ao", "glare", "sky", "moon", "still", "adapt", "cover",
+          "nightcolour", "bounce", "whitebalance", "garagelamps", "buildinglamps", "saloon", "rainlights" };
 
     private static bool Omitted(string[] args, string name)
         => (Arg(args, "without") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Contains(name, StringComparer.OrdinalIgnoreCase);
@@ -607,6 +609,13 @@ public static class BusyStreetSpike
                 case "moon": parts |= LightParts.Moon; break;
                 case "adapt": parts |= LightParts.Adapt; break;
                 case "cover": parts |= LightParts.Cover; break;
+                case "nightcolour": OpenFPS.Graphics.NightColour.Enabled = false; break;
+                case "bounce": OpenFPS.Graphics.ClearSky.LabNoGroundBounce = true; break;
+                case "whitebalance": OpenFPS.Graphics.WhiteBalance.Enabled = false; break;
+                case "garagelamps": omit |= ClientGraphicsSystem.LabOmit.GarageLamps; break;
+                case "buildinglamps": omit |= ClientGraphicsSystem.LabOmit.BuildingLamps; break;
+                case "saloon": OpenFPS.Graphics.CarLights.LabNoSaloon = true; break;
+                case "rainlights": omit |= ClientGraphicsSystem.LabOmit.RainLights; break;
                 case "sunshadows": case "ao": case "still": break; // done where they act
                 default: throw new ArgumentException($"without={name}: not one of {string.Join(", ", Switches)}");
             }

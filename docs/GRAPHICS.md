@@ -3738,3 +3738,43 @@ the right 60 percent of the frame are identical. The garage from far off is stil
 street: a lit open structure is bright against a dark night, but it is no longer clipped. The lamp posts are not
 changed: Metal (iron, roughness 0.5) in LightCards is in the wire hash's source list, and the posts read dark grey in
 the stills. Only the lamp layout changed: wire hash and door fingerprint do not move. The native lib is unchanged.
+
+### Stage 9, a night frame after the night picture work, how to measure (2026-12-15)
+
+The night picture has gained night colour, ground bounce, white balance, the garage's lamps, the bus saloon, lit rain
+drops and the latest sun and exposure changes. The lab's `without=` names now also take `nightcolour` (night grading
+off), `bounce` (the lamps' ground bounce in `ClearSky.GlowOf` zeroed; the town's sky glow stays), `whitebalance` (the
+per-tick adaptation rows stop changing; the identity per-pixel multiply stays), `garagelamps` and `buildinglamps`
+(those installations are removed before the lamp field is chosen), `saloon` (the bus saloon panels are not added) and
+`rainlights` (no nearest-lamp rain uniforms; use it with `rain=10`, since rain is off by default in the window). The
+default run is unchanged. A `quality=low|medium|high` argument sets the picture preset (default High).
+
+The tie-break in `LampField.Choose` orders equal-lux entries by lamp id and place. In the lab's city walk it cuts chosen
+lamp set changes over the first 14 m at the 0.35 m fetch cadence from 28 (32 spots made and 32 removed) to 5 (5 and 5),
+and at 50 mm steps from 121 to 5; it changes which of several stacked building panels over one pool is picked at a still
+eye, from an unstable-sort member to the deterministic one (same count, all still 16 shadowed and all eight visible
+street lamps unchanged).
+
+Run each line three times on the RTX 5070 under the GPU lock, alternating each switch with the base it is compared with
+(base, switch, base, switch, base, switch), and report the mean. For `rainlights` the pair is the `rain=10` line. These
+are 20 s after a 15 s warm-up at 2,132 facing north at 23:00, 2560x1600 at scale 75, quiet, with the default walk. The
+run list is one command per line, Vulkan first and OpenGL (`fastgpu`) second:
+
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-base window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-nightcolour window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23 without=nightcolour
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-bounce window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23 without=bounce
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-whitebalance window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23 without=whitebalance
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-garagelamps window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23 without=garagelamps
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-buildinglamps window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23 without=buildinglamps
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-saloon window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23 without=saloon
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-rain window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23 rain=10
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/vk-rainlights window quiet vulkan at=2,132 yaw=0 sec=20 warm=15 hour=23 rain=10 without=rainlights
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-base window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-nightcolour window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 without=nightcolour
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-bounce window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 without=bounce
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-whitebalance window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 without=whitebalance
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-garagelamps window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 without=garagelamps
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-buildinglamps window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 without=buildinglamps
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-saloon window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 without=saloon
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-rain window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 rain=10
+    dotnet OpenFPS.AudioLab.dll --busy-street out=DIR/gl-rainlights window quiet fastgpu at=2,132 yaw=0 sec=20 warm=15 hour=23 rain=10 without=rainlights
