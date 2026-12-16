@@ -125,6 +125,9 @@ public static class CarLights
     /// </summary>
     public const float SaloonLux = 130f, SaloonUtilisation = 0.45f;
 
+    /// <summary>Set only by AudioLab to leave out the bus saloon's panels (without=saloon); false in the game.</summary>
+    public static bool LabNoSaloon { get; set; }
+
     /// <summary>A saloon's geometry, m: the strips' width and thickness and how far they stand inboard of the side
     /// liner; the roof's thickness above the liner; the liner's distance inside the glass. ESTIMATES.</summary>
     public const float StripWidth = 0.12f, StripThickness = 0.02f, StripOffset = 0.14f, CeilingThickness = 0.08f, LinerInset = 0.08f;
@@ -196,7 +199,7 @@ public static class CarLights
             into.Add(new Part(key + i, PartKind.Lamp, size, lamp.At, Quaternion.Identity, lens, LensRoughness, glow,
                               Luminance(candela, lamp.Width * lamp.Height), CastsShadow: false));
         }
-        if (fit.Saloon is { } saloon)
+        if (!LabNoSaloon && fit.Saloon is { } saloon)
         {
             // The liner is there by day too (the street no longer shows through the windows); with the lamps on it
             // shines, and the strips with it.

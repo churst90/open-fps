@@ -365,4 +365,79 @@ public class LampsTests
             return MathF.Abs(d.X * u.Y - d.Y * u.X);
         }
     }
+
+    [Fact]
+    public void StackedLampsOverOnePoolKeepTheSameChoiceWhileTheEyeIsStillAndWalks()
+    {
+        var defs = CityDefinitions.Value;
+        var snapshot = new WorldSnapshot();
+        var statics = new List<SolidSpec>();
+        foreach (var d in defs)
+        {
+            snapshot.Entities[d.EntityId] = new EntitySnapshot { Id = d.EntityId, Definition = d, Transform = d.Transform };
+            var role = EntityGeometry.RoleOf(d);
+            if (role is GeometryRole.Static or GeometryRole.SightOnly) statics.Add(EntityGeometry.SpecOf(d, d.Transform, role));
+        }
+        var world = new TriangleWorldBuilder(250f).Build(statics, Array.Empty<SolidSpec>());
+        var field = ClientGraphicsSystem.LampsOf(snapshot);
+        var light = ClientGraphicsSystem.LightAt(23f, 172);
+        double ambient = ClientGraphicsSystem.AmbientLux(light);
+        var accept = new AcceptAll();
+        float floor = world.FloorAt(2f, 132f, 100f, GeometryLayers.Physical, ref accept, out _);
+        var eye = new Vector3(2f, floor + 1.7f, 132f);
+        var start = field.Choose(eye, ambient, false, world);
+        var ids = start.Lamps.Select(l => (l.Id, l.At, (float)l.FalloffMetres)).ToHashSet();
+        var shadowed = ClientGraphicsSystem.ShadowedLamps(start.Lamps, start.Faint, LampField.Drawn);
+        Assert.Equal(16, ids.Count);
+        Assert.Equal(16, shadowed.Count);
+        // A still eye gets the same lamps and order every time.
+        for (int i = 0; i < 10; i++)
+        {
+            var again = field.Choose(eye, ambient, false, world);
+            Assert.Equal(start.Lamps.Select(l => l.Id), again.Lamps.Select(l => l.Id));
+            Assert.Equal(shadowed, ClientGraphicsSystem.ShadowedLamps(again.Lamps, again.Faint, LampField.Drawn));
+        }
+        // Walking the fetch cadence (0.35 m at 1.4 m/s) crosses no tied lamp swap before 6 m; before the tie-break it
+        // swapped stacked building panels every 0.35 m as the sort reordered equal-lux entries.
+        for (int step = 1; step <= 17; step++)
+        {
+            var walked = field.Choose(new Vector3(eye.X, eye.Y, eye.Z + step * 0.35f), ambient, false, world);
+            Assert.Equal(ids, walked.Lamps.Select(l => (l.Id, l.At, (float)l.FalloffMetres)).ToHashSet());
+            Assert.Equal(shadowed, ClientGraphicsSystem.ShadowedLamps(walked.Lamps, walked.Faint, LampField.Drawn));
+        }
+    }
+
+    [Fact]
+    public void LampOmissionsLeaveStreetLightsAndTheOtherInstallations()
+    {
+        var all = CityLamps(out var defs);
+        var prefab = defs.ToDictionary(d => d.EntityId, d => d.Identity.PrefabId);
+        string KindOf(Lamp l)
+        {
+            var id = prefab[l.Id];
+            if (Lamps.StreetLightOf(id) != null) return "street";
+            return Lamps.InstallationOf(id)?.PrefabId == "lights_parking" ? "garage" : "building";
+        }
+        Assert.Contains(all.All, l => KindOf(l) == "street");
+        Assert.Contains(all.All, l => KindOf(l) == "garage");
+        Assert.Contains(all.All, l => KindOf(l) == "building");
+        var old = ClientGraphicsSystem.Omit;
+        try
+        {
+            ClientGraphicsSystem.Omit = ClientGraphicsSystem.LabOmit.GarageLamps;
+            var noGarage = CityLamps(out _);
+            Assert.Contains(noGarage.All, l => KindOf(l) == "street");
+            Assert.Contains(noGarage.All, l => KindOf(l) == "building");
+            Assert.DoesNotContain(noGarage.All, l => KindOf(l) == "garage");
+            Assert.True(noGarage.All.Count < all.All.Count);
+
+            ClientGraphicsSystem.Omit = ClientGraphicsSystem.LabOmit.BuildingLamps;
+            var noBuilding = CityLamps(out _);
+            Assert.Contains(noBuilding.All, l => KindOf(l) == "street");
+            Assert.Contains(noBuilding.All, l => KindOf(l) == "garage");
+            Assert.DoesNotContain(noBuilding.All, l => KindOf(l) == "building");
+            Assert.True(noBuilding.All.Count < all.All.Count);
+        }
+        finally { ClientGraphicsSystem.Omit = old; }
+    }
 }

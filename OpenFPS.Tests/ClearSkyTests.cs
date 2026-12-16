@@ -318,6 +318,23 @@ public class ClearSkyTests
         Assert.True(nearReach < 1e-8, $"no step at the reach: {nearReach} left a thousandth short of it");
     }
 
+    [Fact]
+    public void Leaving_out_the_ground_bounce_keeps_the_towns_sky_glow()
+    {
+        var eye = new Vector3(0f, 1.7f, 0f);
+        var lamp = new Lamp(1, new Vector3(0f, 9f, 0f), -Vector3.UnitY, new Luminaire(14_500, 4000.0, 60.0, 75.0), true);
+        var all = ClearSky.GlowOf(new List<Lamp> { lamp }, eye);
+        var old = ClearSky.LabNoGroundBounce;
+        try
+        {
+            ClearSky.LabNoGroundBounce = true;
+            var noBounce = ClearSky.GlowOf(new List<Lamp> { lamp }, eye);
+            Assert.Equal(Vector3.Zero, noBounce.Ground);
+            Assert.Equal(all.Zenith, noBounce.Zenith);
+        }
+        finally { ClearSky.LabNoGroundBounce = old; }
+    }
+
     private static float Luma(Vector3 c) => 0.2126f * c.X + 0.7152f * c.Y + 0.0722f * c.Z;
     private static float BlueShare(Vector3 c) => c.Z / MathF.Max(1e-6f, c.X + c.Y + c.Z);
 }

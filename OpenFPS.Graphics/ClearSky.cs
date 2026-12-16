@@ -29,6 +29,9 @@ public static class ClearSky
     /// open face's sky (<see cref="TownLight"/>) are both lit by it.</summary>
     public const double GroundReflectance = 0.15;
 
+    /// <summary>Set only by AudioLab to leave out the night ground bounce (without=bounce); off in the game.</summary>
+    public static bool LabNoGroundBounce { get; set; }
+
     /// <summary>The scale heights of the air's molecules and its haze, metres: Garstang's 1/c and 1/a (0.104 and 0.657
     /// per km, PASP 98, 1986).</summary>
     public const double MoleculeScaleMetres = 1000.0 / 0.104, HazeScaleMetres = 1000.0 / 0.657;
@@ -293,7 +296,7 @@ public static class ClearSky
         foreach (var lamp in lit)
             if (lamp.Photocell)
                 groundLux += ColourTemperature.Linear(lamp.Fitting.Kelvin) * (float)lamp.Illuminance(eye, Vector3.UnitY);
-        var groundLight = groundLux * (float)(GroundReflectance / Math.PI);
+        var groundLight = LabNoGroundBounce ? Vector3.Zero : groundLux * (float)(GroundReflectance / Math.PI);
         double tauHaze = (Sunlight.ClearSkyTurbidity - 1.0) * Sunlight.RayleighOpticalDepth(0.550);
         Span<double> molecules = stackalloc double[3], haze = stackalloc double[3];
         for (int c = 0; c < 3; c++)
