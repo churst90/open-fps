@@ -1,4 +1,6 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Threading;
 
 namespace OpenFPS.Audio.SteamAudio;
@@ -93,17 +95,19 @@ internal sealed class LateTailIr
     /// <summary>An IR already windowed as it is to be played, cut 70 dB down, into partitions; past
     /// <paramref name="longBlock"/> samples (a multiple of the block; 0: never) into partitions of that.</summary>
     public static LateTailIr FromWindowed(float[] x, int block, int maxPartitions, int longBlock = 0)
-        => Cut(x, block, maxPartitions, longBlock, null);
+        => Cut(x, block, maxPartitions, longBlock, null, -1);
 
-    /// <summary>As above, rebuilt in a pooled response when one is free. Tracer thread.</summary>
-    internal static LateTailIr FromWindowed(float[] x, int block, int maxPartitions, int longBlock, ResponsePool pool)
-        => Cut(x, block, maxPartitions, longBlock, pool);
+    /// <summary>As above, rebuilt in a pooled response when one is free. Tracer thread.
+    /// <paramref name="knownTotal"/>: the caller's sum of squares in x, when it already has it.</summary>
+    internal static LateTailIr FromWindowed(float[] x, int block, int maxPartitions, int longBlock, ResponsePool? pool,
+                                           double knownTotal = -1)
+        => Cut(x, block, maxPartitions, longBlock, pool, knownTotal);
 
-    private static LateTailIr Cut(float[] x, int block, int maxPartitions, int longBlock, ResponsePool? pool)
+    private static LateTailIr Cut(float[] x, int block, int maxPartitions, int longBlock, ResponsePool? pool, double knownTotal)
     {
         int n = x.Length;
-        double total = 0;
-        for (int i = 0; i < n; i++) total += x[i] * (double)x[i];
+        double total = knownTotal >= 0 ? knownTotal : 0;
+        if (knownTotal < 0) for (int i = 0; i < n; i++) total += x[i] * (double)x[i];
         // Where the rest is 70 dB down: no partition past it is worth its cost.
         int end = 0;   // silence is one empty partition, not the longest
         double rest = 0;
@@ -164,8 +168,14 @@ internal sealed class LateTailIr
         var re = _scratchRe!; var im = _scratchIm!;
         for (int p = 0; p < count; p++)
         {
+            int start = from + p * block, len = Math.Min(block, length - start);
+            if (len <= 0 || x.AsSpan(start, len).IndexOfAnyExcept(0f) < 0)
+            {
+                Array.Clear(outRe, p * bins, bins); Array.Clear(outIm, p * bins, bins);
+                continue;
+            }
             Array.Clear(re, 0, n); Array.Clear(im, 0, n);
-            for (int k = 0; k < block; k++) { int i = from + p * block + k; if (i < length) re[k] = x[i]; }
+            Array.Copy(x, start, re, 0, len);
             fft.Forward(re, im);
             Array.Copy(re, 0, outRe, p * bins, bins);
             Array.Copy(im, 0, outIm, p * bins, bins);
@@ -308,7 +318,8 @@ internal sealed class LateTailConvolver
 internal sealed class Fft
 {
     private readonly int _n;
-    private readonly int[] _rev;
+    private readonly int[] _revFrom, _revTo;
+    private readonly int _revCount;
     // Stage s (butterflies 2^(s+1) wide, half = 2^s) has its twiddles at [half - 1, 2 * half - 1).
     private readonly float[] _twRe, _twIm;
 
@@ -329,12 +340,12 @@ internal sealed class Fft
     {
         if (n < 2 || (n & (n - 1)) != 0) throw new ArgumentException("FFT size must be a power of two.", nameof(n));
         _n = n;
-        _rev = new int[n];
+        _revFrom = new int[n / 2]; _revTo = new int[n / 2];
         int bits = 0; while ((1 << bits) < n) bits++;
         for (int i = 0; i < n; i++)
         {
             int r = 0; for (int b = 0; b < bits; b++) if ((i & (1 << b)) != 0) r |= 1 << (bits - 1 - b);
-            _rev[i] = r;
+            if (r > i) { _revFrom[_revCount] = i; _revTo[_revCount] = r; _revCount++; }
         }
         _twRe = new float[n]; _twIm = new float[n];
         for (int half = 1; half < n; half <<= 1)
@@ -362,44 +373,62 @@ internal sealed class Fft
         for (; i < _n; i++) { re[i] *= s; im[i] *= s; }
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static Vector<float> Load(ref float p, int off)
+        => Unsafe.ReadUnaligned<Vector<float>>(ref Unsafe.As<float, byte>(ref Unsafe.Add(ref p, off)));
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Store(ref float p, int off, Vector<float> v)
+        => Unsafe.WriteUnaligned(ref Unsafe.As<float, byte>(ref Unsafe.Add(ref p, off)), v);
+
     private void Run(float[] re, float[] im, bool inverse)
     {
-        for (int i = 0; i < _n; i++)
+        ref float rr = ref MemoryMarshal.GetArrayDataReference(re);
+        ref float ri = ref MemoryMarshal.GetArrayDataReference(im);
+        for (int p = 0; p < _revCount; p++)
         {
-            int j = _rev[i];
-            if (j > i) { (re[i], re[j]) = (re[j], re[i]); (im[i], im[j]) = (im[j], im[i]); }
+            int i = _revFrom[p], j = _revTo[p];
+            float t = Unsafe.Add(ref rr, i); Unsafe.Add(ref rr, i) = Unsafe.Add(ref rr, j); Unsafe.Add(ref rr, j) = t;
+            t = Unsafe.Add(ref ri, i); Unsafe.Add(ref ri, i) = Unsafe.Add(ref ri, j); Unsafe.Add(ref ri, j) = t;
         }
         float sign = inverse ? -1f : 1f;
         int vec = Vector<float>.Count;
         var vsign = new Vector<float>(sign);
+        ref float twr = ref MemoryMarshal.GetArrayDataReference(_twRe);
+        ref float twi = ref MemoryMarshal.GetArrayDataReference(_twIm);
         for (int half = 1; half < _n; half <<= 1)
         {
             int size = half << 1, t0 = half - 1;
             if (half >= vec)
             {
                 for (int start = 0; start < _n; start += size)
+                {
                     for (int k = 0; k < half; k += vec)
                     {
                         int a = start + k, b = a + half;
-                        var wr = new Vector<float>(_twRe, t0 + k); var wi = new Vector<float>(_twIm, t0 + k) * vsign;
-                        var br = new Vector<float>(re, b); var bi = new Vector<float>(im, b);
+                        var wr = Load(ref twr, t0 + k); var wi = Load(ref twi, t0 + k) * vsign;
+                        var br = Load(ref rr, b); var bi = Load(ref ri, b);
                         var tr = br * wr - bi * wi; var ti = br * wi + bi * wr;
-                        var ar = new Vector<float>(re, a); var ai = new Vector<float>(im, a);
-                        (ar - tr).CopyTo(re, b); (ai - ti).CopyTo(im, b);
-                        (ar + tr).CopyTo(re, a); (ai + ti).CopyTo(im, a);
+                        var ar = Load(ref rr, a); var ai = Load(ref ri, a);
+                        Store(ref rr, b, ar - tr); Store(ref ri, b, ai - ti);
+                        Store(ref rr, a, ar + tr); Store(ref ri, a, ai + ti);
                     }
+                }
             }
             else
             {
                 for (int start = 0; start < _n; start += size)
+                {
                     for (int k = 0; k < half; k++)
                     {
-                        float wr = _twRe[t0 + k], wi = _twIm[t0 + k] * sign;
                         int a = start + k, b = a + half;
-                        float tr = re[b] * wr - im[b] * wi, ti = re[b] * wi + im[b] * wr;
-                        re[b] = re[a] - tr; im[b] = im[a] - ti;
-                        re[a] += tr; im[a] += ti;
+                        float wr = Unsafe.Add(ref twr, t0 + k), wi = Unsafe.Add(ref twi, t0 + k) * sign;
+                        float rb = Unsafe.Add(ref rr, b), ib = Unsafe.Add(ref ri, b);
+                        float tr = rb * wr - ib * wi, ti = rb * wi + ib * wr;
+                        Unsafe.Add(ref rr, b) = Unsafe.Add(ref rr, a) - tr; Unsafe.Add(ref ri, b) = Unsafe.Add(ref ri, a) - ti;
+                        Unsafe.Add(ref rr, a) += tr; Unsafe.Add(ref ri, a) += ti;
                     }
+                }
             }
         }
     }
@@ -528,9 +557,7 @@ internal sealed class SdmTailIr
         {
             sdm.Share[d] = total > 0 ? (float)(energy[d] / total) : 0f;
             if (energy[d] > total * 1e-6)
-                sdm.PerDirection[d] = pool != null
-                    ? LateTailIr.FromWindowed(parts[d], block, maxPartitions, longBlock, pool)
-                    : LateTailIr.FromWindowed(parts[d], block, maxPartitions, longBlock);
+                sdm.PerDirection[d] = LateTailIr.FromWindowed(parts[d], block, maxPartitions, longBlock, pool, energy[d]);
         }
         return sdm;
     }

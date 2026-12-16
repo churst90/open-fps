@@ -26,19 +26,29 @@ internal sealed class EarlyCopies
     public const float ReachSeconds = 0.03f;
 
     /// <summary>The sample the first reflection arrives at (the nearest surface, there and back).</summary>
-    public readonly int FirstArrival;
+    public int FirstArrival { get; private set; }
     /// <summary>Each copy: when it arrives (sample) and its energy in each of SmoothTail's bands, in
     /// the trace's units (a direct sound at 1 m has energy 1).</summary>
     public readonly List<(int Sample, double[] Band)> Copies = new();
 
     private EarlyCopies(int first) { FirstArrival = first; }
 
+    /// <summary>A reusable empty holder for the tracer's own thread.</summary>
+    internal static EarlyCopies Create() => new(0);
+
     /// <summary>The copies' energy summed, per band.</summary>
     public double[] Total()
     {
         var t = new double[SmoothTail.Bands];
-        foreach (var (_, band) in Copies) for (int b = 0; b < t.Length; b++) t[b] += band[b];
+        TotalInto(t);
         return t;
+    }
+
+    /// <summary>As <see cref="Total"/>, into a kept array.</summary>
+    internal void TotalInto(double[] t)
+    {
+        Array.Clear(t);
+        foreach (var (_, band) in Copies) for (int b = 0; b < t.Length; b++) t[b] += band[b];
     }
 
     /// <summary>
@@ -49,20 +59,38 @@ internal sealed class EarlyCopies
     public static EarlyCopies? From(IReadOnlyList<EarlyReflections.Solid> solids, Vector3 listener, int sampleRate, float speedOfSound)
     {
         if (solids.Count == 0) return null;
+        return FillInto(new EarlyCopies(0), solids, listener, sampleRate, speedOfSound,
+                        new List<EarlyReflections.Arrival>(), new List<RoomEcho>());
+    }
+
+    /// <summary>As <see cref="From"/>, filling <paramref name="copies"/> and its lists for another trace
+    /// on the same thread. Null if nothing answers, leaving the holder for the next call.</summary>
+    internal static EarlyCopies? FillInto(EarlyCopies copies, IReadOnlyList<EarlyReflections.Solid> solids, Vector3 listener,
+                                          int sampleRate, float speedOfSound,
+                                          List<EarlyReflections.Arrival> found, List<RoomEcho> plan)
+    {
+        if (solids.Count == 0) return null;
         float c = speedOfSound;
         // A sound at the listener: the search wants the two a little apart.
         var src = listener + new Vector3(0f, 0f, 0.01f);
         float direct = Vector3.Distance(src, listener);
-        var found = new List<EarlyReflections.Arrival>();
         EarlyReflections.Find(src, listener, solids, found, c, maxOrder: 2, keep: RoomEchoes.MaxEchoes * 2,
                               maxExtraPathMetres: RoomEchoes.WindowSeconds * c);
         if (found.Count == 0) return null;
         float nearest = float.MaxValue;
         foreach (var a in found) if (a.Order == 1) nearest = MathF.Min(nearest, a.PathLength);
-        var plan = new List<RoomEcho>();
         RoomEchoes.Plan(found, src, listener, direct, 1f, 1f, audible: false, plan);
-        var copies = new EarlyCopies(nearest < float.MaxValue ? (int)(nearest / c * sampleRate) : 0);
-        foreach (var e in plan) copies.Copies.Add(((int)(e.Arrival.PathLength / c * sampleRate), Energy(e, direct, sampleRate)));
+        copies.FirstArrival = nearest < float.MaxValue ? (int)(nearest / c * sampleRate) : 0;
+        int n = 0;
+        foreach (var e in plan)
+        {
+            var band = n < copies.Copies.Count ? copies.Copies[n].Band : new double[SmoothTail.Bands];
+            Energy(e, direct, sampleRate, band);
+            var item = ((int)(e.Arrival.PathLength / c * sampleRate), band);
+            if (n < copies.Copies.Count) copies.Copies[n] = item; else copies.Copies.Add(item);
+            n++;
+        }
+        if (n < copies.Copies.Count) copies.Copies.RemoveRange(n, copies.Copies.Count - n);
         copies.Copies.Sort(static (x, y) => x.Sample.CompareTo(y.Sample));
         return copies;
     }
@@ -72,6 +100,13 @@ internal sealed class EarlyCopies
     /// order's wash.</summary>
     internal static double[] Energy(in RoomEcho e, float direct, int sampleRate)
     {
+        var band = new double[SmoothTail.Bands];
+        Energy(e, direct, sampleRate, band);
+        return band;
+    }
+
+    private static void Energy(in RoomEcho e, float direct, int sampleRate, double[] band)
+    {
         var shareOf = BandShareAt(sampleRate);
         var a = e.Arrival;
         // The arrival's gains are the surfaces' keep times direct / path: back to the keep.
@@ -80,7 +115,6 @@ internal sealed class EarlyCopies
         float s = e.Scattering;
         var loss = ImageSource.SpecularBandLossDb(s, a.Order);
         double l2 = a.PathLength * (double)a.PathLength;
-        var band = new double[SmoothTail.Bands];
         for (int b = 0; b < band.Length; b++)
         {
             float hz = BandCentre(b);
@@ -95,7 +129,6 @@ internal sealed class EarlyCopies
             }
             band[b] = shareOf[b] * keep * keep * share / l2;
         }
-        return band;
     }
 
     /// <summary>Each of SmoothTail's bands' share of a flat spectrum's energy at <paramref name="rate"/> (they

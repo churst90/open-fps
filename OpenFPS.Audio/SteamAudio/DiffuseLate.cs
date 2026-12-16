@@ -181,18 +181,26 @@ internal sealed class DiffuseLateIr
             Array.Copy(c1, b * stride, C1, b * Partitions, Partitions);
         }
         var shape = Noise.BandShape;
+        Span<double> xx0 = stackalloc double[nb], xx1 = stackalloc double[nb];
         for (int p = 0; p < Partitions; p++)
+        {
+            for (int b = 0; b < nb; b++)
+            {
+                double x0 = C0[b * Partitions + p], x1 = C1[b * Partitions + p];
+                xx0[b] = x0 * x0; xx1[b] = x1 * x1;
+            }
+            int ao = p * bins;
             for (int k = 0; k < bins; k++)
             {
                 double s0 = 0, s1 = 0;
                 for (int b = 0; b < nb; b++)
                 {
                     double sh = shape[b * bins + k];
-                    double x0 = C0[b * Partitions + p], x1 = C1[b * Partitions + p];
-                    s0 += x0 * x0 * sh; s1 += x1 * x1 * sh;
+                    s0 += xx0[b] * sh; s1 += xx1[b] * sh;
                 }
-                A0[p * bins + k] = (float)Math.Sqrt(s0); A1[p * bins + k] = (float)Math.Sqrt(s1);
+                A0[ao + k] = (float)Math.Sqrt(s0); A1[ao + k] = (float)Math.Sqrt(s1);
             }
+        }
     }
 
     /// <summary>Direction <paramref name="dir"/>'s response in time, from the response's time zero:

@@ -264,6 +264,7 @@ string[] usage =
     "                                                stage 0 of the bake: would a grid of traced tails stand for the live trace",
     "  --tail-cost [t60=2] [seconds=20] [ears=two] [others=1]",
     "                                                the late tail's cost per mixer piece (DOTNET_TieredCompilation=0)",
+    "  --reverb-build [reps=60] [rays=8192]          each part of the traced reverb and late field read-back and build, and bytes per trace",
     "  --early-tail [room=flat|stair|corridor] [hrtf]",
     "                                                the trace's first 120 ms against the room's image sources",
     "  --sim-reverbfield                             the simulator's reverb against enclosure across places",
@@ -1249,6 +1250,10 @@ if (args.Contains("--bake-tail"))
 if (args.Contains("--tail-cost"))
 {
     Environment.Exit(OpenFPS.AudioLab.Spikes.TailCostSpike.Run(args));
+}
+if (args.Contains("--reverb-build"))
+{
+    Environment.Exit(OpenFPS.AudioLab.Spikes.ReverbBuildCostSpike.Run(args));
 }
 if (args.Contains("--tail-iacc"))
 {

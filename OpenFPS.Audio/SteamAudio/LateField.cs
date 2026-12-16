@@ -75,6 +75,12 @@ internal sealed class LateField : IDisposable
 
     public int Runs;
     public double LastRunMs;
+    /// <summary>Lab only: time the last PublishAnswers and, inside it, the ReadBack calls.</summary>
+    public bool ProfileParts;
+    public double LastReadBackMs, LastPublishAnswersMs;
+    private long _profileReadBackTicks;
+    private static double ProfileMs(long from)
+        => (System.Diagnostics.Stopwatch.GetTimestamp() - from) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
     private long _jobBusyTicks;
     private static long _statRuns, _statBusyTicks;
     /// <summary>Traces and the wall time they held a thread so far (StageBudgets' measurement).</summary>
@@ -302,6 +308,16 @@ internal sealed class LateField : IDisposable
         PublishAnswers(listener, place, ids, at, count);
     }
 
+    /// <summary>Lab only: one trace and its read-back answers on the caller's thread, under the simulator lock.</summary>
+    internal void TraceInLab(Vector3 listener, int place, int[] ids, Vector3[] at, int count)
+    {
+        lock (_simGate)
+        {
+            RunTrace(listener, place, ids, at, count);
+            PublishAnswers(listener, place, ids, at, count);
+        }
+    }
+
     /// <summary>The simulator's run and its inputs, under <c>_simGate</c>.</summary>
     private void RunTrace(Vector3 listener, int place, int[] ids, Vector3[] at, int count)
     {
@@ -329,6 +345,16 @@ internal sealed class LateField : IDisposable
 
     /// <summary>The read-back of every source's late energy and direction, under <c>_simGate</c>.</summary>
     private void PublishAnswers(Vector3 listener, int place, int[] ids, Vector3[] at, int count)
+    {
+        if (!ProfileParts) { PublishAnswersCore(listener, place, ids, at, count); return; }
+        long t = System.Diagnostics.Stopwatch.GetTimestamp();
+        _profileReadBackTicks = 0;
+        PublishAnswersCore(listener, place, ids, at, count);
+        LastReadBackMs = _profileReadBackTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+        LastPublishAnswersMs = ProfileMs(t);
+    }
+
+    private void PublishAnswersCore(Vector3 listener, int place, int[] ids, Vector3[] at, int count)
     {
         ReadBackForTests?.Invoke();
         if (!Measure(0, out float eRef, out _, out _) || eRef <= 1e-12f) return;
@@ -359,7 +385,10 @@ internal sealed class LateField : IDisposable
         var prm = outs.reflections;
         if (prm.ir == IntPtr.Zero) return false;
         prm.type = Phonon.IPL_REFLECTIONEFFECTTYPE_CONVOLUTION; prm.numChannels = Channels; prm.irSize = IrSize;
-        if (!ReadBack(prm)) return false;
+        long rb = ProfileParts ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+        bool read = ReadBack(prm);
+        if (ProfileParts) _profileReadBackTicks += System.Diagnostics.Stopwatch.GetTimestamp() - rb;
+        if (!read) return false;
 
         int a = (int)(LateTailIr.FadeInStartSeconds * SampleRate), b = (int)(LateTailIr.FadeInEndSeconds * SampleRate);
         double e = 0, iy = 0, iz = 0, ix = 0;

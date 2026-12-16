@@ -1,6 +1,13 @@
 # Changes
 
 ## 2026-12-15
+- **The traced reverb's read-back and tail build cost less (2026-12-15, audio).** The read-back and SmoothTail step
+  falls from 21.885 to 14.004 ms in paired 60-run `--reverb-build reps=60 rays=8192` lab runs at the same simulation
+  speed, with ReadBack (all) 5.029 to 2.678 ms, BuildDirectional 5.628 to 2.871 ms, BuildDiffuseLate 5.111 to 3.351 ms
+  and BuildLate 0.886 to 0.430 ms; LateField ReadBack 4.251 to 3.119 ms and PublishAnswers 4.818 to 3.682 ms. A trace's
+  build garbage falls from 7,328 to 120 bytes. The outputs stay bit-identical (ReverbBuildHashTests unchanged, replay
+  hashes unchanged); the read-back and builds reuse kept buffers and transform through reference loads with the same
+  arithmetic, skipping zero partitions and unused channels. Branch `reverb-readback`; docs/BAKE_AND_SCHEDULE.md.
 - **Stage 2's budgets are on in the game (2026-12-15).** Cody heard `/budgets on` and found nothing lost, so both game
   heads turn the budgets on at start; `/budgets off` turns them off for the session. The lab and the tests keep them off
   (docs/BAKE_AND_SCHEDULE.md, "Stage 2, on in the game").

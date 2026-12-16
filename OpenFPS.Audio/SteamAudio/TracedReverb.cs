@@ -139,6 +139,16 @@ internal sealed class TracedReverb : IDisposable
     public OpenFPS.Sound.Core.Atmosphere Atmosphere { get; init; } = new();
     /// <summary>The scene's boxes, for the placed copies' share of the early energy (EarlyCopies).</summary>
     private IReadOnlyList<EarlyReflections.Solid> _solids = Array.Empty<EarlyReflections.Solid>();
+    private EarlyCopies? _copyScratch;
+    private readonly List<EarlyReflections.Arrival> _copyFound = new();
+    private readonly List<RoomEcho> _copyPlan = new();
+
+    private EarlyCopies? CopiesAt(Vector3 at)
+    {
+        if (_solids.Count == 0) return null;
+        _copyScratch ??= EarlyCopies.Create();
+        return EarlyCopies.FillInto(_copyScratch, _solids, at, SampleRate, Atmosphere.SpeedOfSound, _copyFound, _copyPlan);
+    }
 
     private void PublishProbe(float seconds)
     {
@@ -245,12 +255,12 @@ internal sealed class TracedReverb : IDisposable
 
     /// <summary>The remainder's energy at each direction, shares summing to one (see above), from the
     /// channel covariances <paramref name="cov"/>.</summary>
-    private void FillLateShares(double[] cov, float[] into)
+    internal void FillLateShares(double[] cov, float[] into)
     {
         int k = into.Length;
         if (_dirGains == null || _chanPower == null || cov[0] <= 0) { for (int d = 0; d < k; d++) into[d] = 1f / k; return; }
         double sum = 0;
-        var f = new double[k];
+        Span<double> f = k <= 64 ? stackalloc double[k] : new double[k];
         for (int d = 0; d < k; d++)
         {
             double v = 1.0;
@@ -263,6 +273,12 @@ internal sealed class TracedReverb : IDisposable
     /// <summary>What reading it back cost, last time; and of that, measuring, averaging and building
     /// the smoothed tail (SmoothTail).</summary>
     public double LastExtractMs, LastSmoothMs;
+    /// <summary>Lab only: time each part of the last read-back and build into the Last*Ms fields.</summary>
+    public bool ProfileParts;
+    public double LastReadBackMs, LastReadSpectrumMs, LastAdoptMs, LastEarlyCopiesMs, LastSmoothAddMs,
+        LastBuildDirectionalMs, LastFillLateSharesMs, LastBuildDiffuseLateMs, LastBuildLateMs;
+    private static double ProfileMs(long from)
+        => (System.Diagnostics.Stopwatch.GetTimestamp() - from) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
     /// <summary>The reader the extraction uses, never a mixer stage's.</summary>
     public const int ExtractReader = MaxReaders - 1;
     /// <summary>Most partitions a late part may have: the whole trace in blocks of the traced frame.</summary>
@@ -369,7 +385,12 @@ internal sealed class TracedReverb : IDisposable
             LastRunMs = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             Runs++;
             var w = ReadBack();
-            if (w != null && SmoothInLab)
+            if (w != null && PublishInLab)
+            {
+                _pool.Reclaim();
+                PublishTrace(w, at, _place);
+            }
+            else if (w != null && SmoothInLab)
             {
                 // The game's averaging of the energy, as the loop adds each trace (none of the playable builds).
                 System.Numerics.Vector3[]? dirs = null;
@@ -379,7 +400,7 @@ internal sealed class TracedReverb : IDisposable
                     dirs = _directions;
                 }
                 _smooth ??= new SmoothTail(SampleRate, IrSize, DiffuseBranch.Count);
-                var copies = _solids.Count > 0 ? EarlyCopies.From(_solids, at, SampleRate, Atmosphere.SpeedOfSound) : null;
+                var copies = CopiesAt(at);
                 _smooth.Add(w, _c1, _c2, _c3, _ax1, _ax2, _ax3, dirs, _lateCov, at, _place, false, copies);
             }
             return w;
@@ -387,6 +408,8 @@ internal sealed class TracedReverb : IDisposable
     }
     /// <summary>Lab only, with <see cref="TraceAt"/>: also add each trace to the smoothed tail (<see cref="Smooth"/>).</summary>
     public bool SmoothInLab;
+    /// <summary>Lab only, with <see cref="TraceAt"/>: also run the game's whole build step (<see cref="PublishTrace"/>).</summary>
+    public bool PublishInLab;
     /// <summary>Lab only: the first-order channels' axes in the game's world, as the tail reads them.</summary>
     internal (System.Numerics.Vector3 C1, System.Numerics.Vector3 C2, System.Numerics.Vector3 C3) LabAxes => (_ax1, _ax2, _ax3);
 
@@ -726,17 +749,28 @@ internal sealed class TracedReverb : IDisposable
             // The tail as energy, averaged, through fixed noise (SmoothTail), from the first reflection on,
             // less what the placed copies carry (EarlyCopies).
             long s0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            long prof = ProfileParts ? s0 : 0;
+            if (ProfileParts)
+                LastEarlyCopiesMs = LastSmoothAddMs = LastBuildDirectionalMs = LastFillLateSharesMs =
+                    LastBuildDiffuseLateMs = LastBuildLateMs = 0;
             _smooth ??= new SmoothTail(SampleRate, IrSize, DiffuseBranch.Count);
             _smooth.FromFiftyMs = Lab.TailFromFiftyMs;
-            var copies = _solids.Count > 0 ? EarlyCopies.From(_solids, at, SampleRate, Atmosphere.SpeedOfSound) : null;
+            var copies = CopiesAt(at);
+            if (ProfileParts) { LastEarlyCopiesMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
             _smooth.Add(w, _c1, _c2, _c3, _ax1, _ax2, _ax3, dirs, _lateCov, at, place, sceneChanged, copies);
+            if (ProfileParts) { LastSmoothAddMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
             if (dirs != null)
             {
                 var sdm = _smooth.BuildDirectional(FrameSize, _pool);
+
+                if (ProfileParts) { LastBuildDirectionalMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
                 FillLateShares(_smooth.Cov, sdm.LateShare);
+                if (ProfileParts) { LastFillLateSharesMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
                 var field = Lab.OneChannelLate ? null
                     : _smooth.BuildDiffuseLate(DiffuseLateNoise.Shared(SampleRate, DiffuseLateNoise.LengthFor(SampleRate), DiffuseBranch.Count), _pool);
+                if (ProfileParts) { LastBuildDiffuseLateMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
                 var late = _smooth.BuildLate(FrameSize, MaxLatePartitions, afterDirectional: true, _pool);
+                if (ProfileParts) { LastBuildLateMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
                 PublishLateSdm(sdm);
                 PublishDiffuseLate(field);
                 PublishLate(late);
@@ -744,6 +778,7 @@ internal sealed class TracedReverb : IDisposable
             else
             {
                 var late = _smooth.BuildLate(FrameSize, MaxLatePartitions, afterDirectional: false, _pool);
+                if (ProfileParts) { LastBuildLateMs = ProfileMs(prof); prof = System.Diagnostics.Stopwatch.GetTimestamp(); }
                 PublishLateSdm(null);
                 PublishDiffuseLate(null);
                 PublishLate(late);
@@ -790,8 +825,22 @@ internal sealed class TracedReverb : IDisposable
     /// </summary>
     private float[]? ReadBack()
     {
+        if (!ProfileParts)
+        {
+            ReadBackForTests?.Invoke();
+            if (!TryGetParams(ExtractReader, out var p)) return null;
+            return ReadBackCore(ref p);
+        }
+        long t = System.Diagnostics.Stopwatch.GetTimestamp();
         ReadBackForTests?.Invoke();
-        if (!TryGetParams(ExtractReader, out var prm)) return null;
+        if (!TryGetParams(ExtractReader, out var prm)) { LastReadBackMs = ProfileMs(t); return null; }
+        var r = ReadBackCore(ref prm);
+        LastReadBackMs = ProfileMs(t);
+        return r;
+    }
+
+    private float[]? ReadBackCore(ref Phonon.IPLReflectionEffectParams prm)
+    {
         EnsureAxes();
         int need = IrSize / FrameSize * FrameSize;
         if (_readBack == null || _readBack.Length != need) _readBack = new float[need];
@@ -801,7 +850,16 @@ internal sealed class TracedReverb : IDisposable
         // The first trace of the process, and every one in the lab's comparison, reads the one handle both ways.
         if (LabCheckBoth && CaptureChannels != null || IrSpectrum.ClaimFirstCheck(ref _firstCheckTaken))
             return ReadChecked(ref prm, need);
-        if (ReadSpectrum(prm.ir, need)) { Adopt(ref prm); return _readBack; }
+        long ts = ProfileParts ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+        bool got = ReadSpectrum(prm.ir, need, entire: false);
+        if (ProfileParts) LastReadSpectrumMs = ProfileMs(ts);
+        if (got)
+        {
+            long ta = ProfileParts ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+            Adopt(ref prm);
+            if (ProfileParts) LastAdoptMs = ProfileMs(ta);
+            return _readBack;
+        }
         return ReadConvolved(ref prm, need);
     }
 
@@ -813,7 +871,7 @@ internal sealed class TracedReverb : IDisposable
     private float[]? ReadChecked(ref Phonon.IPLReflectionEffectParams prm, int need)
     {
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-        if (!ReadSpectrum(prm.ir, need)) { IrSpectrum.Disable("the buffer is not laid out as expected"); return ReadConvolved(ref prm, need); }
+        if (!ReadSpectrum(prm.ir, need, entire: true)) { IrSpectrum.Disable("the buffer is not laid out as expected"); return ReadConvolved(ref prm, need); }
         LabDirectMs = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         var d = new[] { (float[])_readBack!.Clone(), (float[])_c1.Clone(), (float[])_c2.Clone(), (float[])_c3.Clone() };
         var dCov = (double[])_lateCov.Clone();
@@ -854,7 +912,7 @@ internal sealed class TracedReverb : IDisposable
     /// <summary>The result's samples straight from the simulator's buffer (<see cref="IrSpectrum"/>), the covariance
     /// of every channel with the omni one over the late window taken as each channel arrives. False if the
     /// buffer is not laid out as expected, with nothing kept.</summary>
-    private bool ReadSpectrum(IntPtr ir, int need)
+    private bool ReadSpectrum(IntPtr ir, int need, bool entire)
     {
         int ch = Channels, frame = FrameSize;
         if (!IrSpectrum.TryOpen(ir, ch, frame, need, out var data, out int parts)) return false;
@@ -865,20 +923,69 @@ internal sealed class TracedReverb : IDisposable
             0 => _readBack!, 1 => _c1, 2 => _c2, 3 => _c3,
             _ => CaptureChannels?[c] ?? _spare[c],
         };
-        // Pairs of channels share a transform: (0,1), (2,3), ... and the ninth alone.
-        for (int c = 0; c < ch; c += 2)
-        {
-            int d = c + 1 < ch ? c + 1 : -1;
-            IrSpectrum.ReadPair(data, parts, need / frame, frame, c, d, 0, Dest(c), d >= 0 ? Dest(d) : null, _fre, _fim);
-        }
-        if (CaptureChannels != null) { Array.Copy(_readBack!, CaptureChannels[0], need); Array.Copy(_c1, CaptureChannels[1], need); Array.Copy(_c2, CaptureChannels[2], need); Array.Copy(_c3, CaptureChannels[3], need); }
+        int blocks = need / frame;
         int lateFrom = (int)(SdmTailIr.EndFadeStart * SampleRate);
+        int lateBlock = lateFrom / frame, lateRem = lateFrom - lateBlock * frame;
+        int dirEnd = (int)(SdmTailIr.EndFadeEnd * SampleRate) + 1 + SdmTailIr.DoaWindow / 2;
+        int dirBlocks = Math.Min(blocks, Math.Max((dirEnd + frame - 1) / frame, SdmTailIr.PartitionsFor(SampleRate, frame)));
         Array.Clear(_lateCov);
         var w = _readBack!;
+        if (CaptureChannels != null || entire)
+        {
+            // The lab and the first check want every sample of every channel: invert them all and dot in time.
+            for (int c = 0; c < ch; c += 2)
+            {
+                int d = c + 1 < ch ? c + 1 : -1;
+                IrSpectrum.ReadPair(data, parts, blocks, frame, c, d, 0, Dest(c), d >= 0 ? Dest(d) : null, _fre, _fim);
+            }
+            if (CaptureChannels != null)
+            {
+                Array.Copy(_readBack!, CaptureChannels[0], need); Array.Copy(_c1, CaptureChannels[1], need);
+                Array.Copy(_c2, CaptureChannels[2], need); Array.Copy(_c3, CaptureChannels[3], need);
+            }
+            for (int c = 0; c < ch; c++)
+            {
+                var x = Dest(c); double sum = 0;
+                for (int i = lateFrom; i < need; i++) sum += w[i] * (double)x[i];
+                _lateCov[c] = sum;
+            }
+            return true;
+        }
+        // The first-order channels only carry the directions up to the directional window; the rest
+        // of their energy and the higher channels' covariances come from the spectra directly.
+        IrSpectrum.ReadPair(data, parts, blocks, frame, 0, 1, 0, Dest(0), Dest(1), _fre, _fim);
+        if (dirBlocks > 0)
+            IrSpectrum.ReadPair(data, parts, dirBlocks, frame, 2, 3, 0, Dest(2), Dest(3), _fre, _fim);
+        // Past the directional window nothing reads them, but SmoothTail.Add checks them whole: no stale samples.
+        int dirSamples = Math.Min(need, dirBlocks * frame);
+        Array.Clear(_c2, dirSamples, need - dirSamples); Array.Clear(_c3, dirSamples, need - dirSamples);
+        int lateBlocks = lateRem > 0 ? Math.Min(blocks, lateBlock + 1) : lateBlock;
+        if (lateRem > 0 && lateBlock < blocks)
+        {
+            for (int c = 4; c < ch; c += 2)
+            {
+                int d = c + 1 < ch ? c + 1 : -1;
+                IrSpectrum.ReadPair(data, parts, lateBlock + 1, frame, c, d, lateBlock,
+                    Dest(c), d >= 0 ? Dest(d) : null, _fre, _fim);
+            }
+        }
         for (int c = 0; c < ch; c++)
         {
-            var x = Dest(c); double sum = 0;
-            for (int i = lateFrom; i < need; i++) sum += w[i] * (double)x[i];
+            double sum = 0;
+            if (c < 2)
+            {
+                var x = Dest(c);
+                for (int i = lateFrom; i < need; i++) sum += w[i] * (double)x[i];
+            }
+            else
+            {
+                int timeBlocks = c < 4 ? dirBlocks : lateBlocks;
+                int timeEnd = Math.Min(need, timeBlocks * frame);
+                var x = Dest(c);
+                for (int i = lateFrom; i < timeEnd; i++) sum += w[i] * (double)x[i];
+                if (timeBlocks < blocks)
+                    sum += IrSpectrum.SpectralDot(data, parts, frame, 0, c, timeBlocks, blocks);
+            }
             _lateCov[c] = sum;
         }
         return true;

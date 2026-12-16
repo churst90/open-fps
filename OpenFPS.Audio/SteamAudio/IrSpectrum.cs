@@ -121,4 +121,23 @@ internal static class IrSpectrum
             if (destB != null) Array.Copy(im, 0, destB, o, frame);
         }
     }
+
+    /// <summary>Sum over blocks <paramref name="fromBlock"/> to <paramref name="toBlock"/> exclusive of the
+    /// sample-wise product of channels <paramref name="a"/> and <paramref name="b"/>'s two blocks, by
+    /// Parseval on their spectra (the blocks are zero-padded to 2 * frame).</summary>
+    public static unsafe double SpectralDot(IntPtr data, int parts, int frame, int a, int b, int fromBlock, int toBlock)
+    {
+        int bins = frame + 1, n = frame * 2;
+        double sum = 0;
+        for (int pt = fromBlock; pt < toBlock; pt++)
+        {
+            var pa = (float*)data + ((long)a * parts + pt) * bins * 2;
+            var pb = (float*)data + ((long)b * parts + pt) * bins * 2;
+            double s = (double)pa[0] * pb[0] + (double)pa[2 * frame] * pb[2 * frame];
+            for (int k = 1; k < frame; k++)
+                s += 2.0 * ((double)pa[2 * k] * pb[2 * k] + (double)pa[2 * k + 1] * pb[2 * k + 1]);
+            sum += s;
+        }
+        return sum / n;
+    }
 }
