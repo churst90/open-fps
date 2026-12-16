@@ -140,6 +140,7 @@ internal static partial class GtkClientProgram
         // exists once the session (which needs the shell) is built.
         _shell.SetInput(_session.Input);
         _shell.SetGraphics(_session.Graphics);
+        _shell.SetMouseLook(_session.MouseLook);
         _shell.FocusReturning = () => _focusSpeechFollows = true;
         // The session speaks the outcome; the head only moves the form out of the way, or puts focus
         // back where the player can correct the mistake.

@@ -17,6 +17,7 @@ internal sealed partial class GtkClientShell
         _consoleOpen = true;
         // The B of Control+B is still down; its key-up goes to the dialog.
         _input.Clear();
+        _mouse.Release();
         var form = build.Form;
 
         var dialog = Window.New();

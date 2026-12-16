@@ -9,7 +9,7 @@ namespace OpenFPS.Client.Gtk.Game;
 /// It deliberately renders no game visuals — feedback is entirely audio + speech — so the window is
 /// just a focus target that exposes itself to Orca via AT-SPI.
 /// </summary>
-internal sealed class GameWindow
+internal sealed partial class GameWindow
 {
     private readonly InputStateBuffer _input;
     private readonly System.Action _onClose;
@@ -24,12 +24,13 @@ internal sealed class GameWindow
     public bool IsActive { get; private set; }
 
     public GameWindow(InputStateBuffer input, System.Action onClose, OpenFPS.Client.Core.ClientGraphicsSystem pictures,
-                      System.Action<string> say)
+                      MouseLook mouse, System.Action<string> say)
     {
         _input = input;
         _onClose = onClose;
         _pictures = pictures;
         _say = say;
+        HookMouse(mouse);
     }
 
     private volatile int _numLock = -1;   // -1 unknown, 0 off, 1 on
@@ -131,11 +132,12 @@ internal sealed class GameWindow
             _input.SetKey(GtkKeyMap.Map(e.Keyval, Unshifted(e.Keycode)), false);
         };
         _window.AddController(keys);
+        InstallMouseControllers();
 
         // Drop any held keys if focus leaves the window so movement doesn't "stick" down; re-grab the
         // focus target when the window regains focus (alt-tab back) so keys are routed again.
         var focus = EventControllerFocus.New();
-        focus.OnLeave += (_, _) => { IsActive = false; _input.Clear(); };
+        focus.OnLeave += (_, _) => { IsActive = false; _input.Clear(); _mouse.Release(); };
         focus.OnEnter += (_, _) => { IsActive = true; _input.Clear(); _focusTarget?.GrabFocus(); };
         _window.AddController(focus);
 
@@ -150,6 +152,7 @@ internal sealed class GameWindow
                 _input.Clear();
                 _focusTarget?.GrabFocus();
             }
+            else _mouse.Release();
         };
 
         // Closing it quits the app (the hidden menu window would keep the process alive), and says so in
@@ -157,6 +160,7 @@ internal sealed class GameWindow
         _window.OnCloseRequest += (_, _) =>
         {
             Serilog.Log.Information("Game window received a close request.");
+            _mouse.Release();
             StopGraphics();
             _onClose();
             return false;
@@ -208,6 +212,7 @@ internal sealed class GameWindow
             _say(fellBack);
         }
         _graphics = host;
+        _mouse.PicturesRunning = true;
         _pictures.Attach(host.Renderer);
         if (host.Renderer.Failure is { } early) GraphicsFailed(early);
     }
@@ -226,6 +231,8 @@ internal sealed class GameWindow
     /// </summary>
     public void StopGraphics()
     {
+        _mouse.Release();
+        _mouse.PicturesRunning = false;
         _pictures.Detach();
         _graphics?.Dispose();
         _graphics = null;
@@ -236,6 +243,7 @@ internal sealed class GameWindow
     {
         IsActive = false;
         _input.Clear();
+        _mouse.Release();
         // The pictures stop while the menu is up and start again with the window: kept running into a hidden
         // window, Filament rebuilt its swap chain every frame until the graphics memory ran out (12-07).
         StopGraphics();
