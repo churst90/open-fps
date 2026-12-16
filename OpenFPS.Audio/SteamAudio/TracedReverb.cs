@@ -956,6 +956,9 @@ internal sealed class TracedReverb : IDisposable
         IrSpectrum.ReadPair(data, parts, blocks, frame, 0, 1, 0, Dest(0), Dest(1), _fre, _fim);
         if (dirBlocks > 0)
             IrSpectrum.ReadPair(data, parts, dirBlocks, frame, 2, 3, 0, Dest(2), Dest(3), _fre, _fim);
+        // Past the directional window nothing reads them, but SmoothTail.Add checks them whole: no stale samples.
+        int dirSamples = Math.Min(need, dirBlocks * frame);
+        Array.Clear(_c2, dirSamples, need - dirSamples); Array.Clear(_c3, dirSamples, need - dirSamples);
         int lateBlocks = lateRem > 0 ? Math.Min(blocks, lateBlock + 1) : lateBlock;
         if (lateRem > 0 && lateBlock < blocks)
         {
