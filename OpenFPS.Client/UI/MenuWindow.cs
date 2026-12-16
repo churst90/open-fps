@@ -1,4 +1,5 @@
 using OpenFPS.Client.Core;
+using OpenFPS.Client.Core.Input;
 using OpenFPS.Client.Services;
 using OpenFPS.Common;
 
@@ -447,6 +448,18 @@ public sealed class MenuWindow : Form
         // The player's units, said and read only: /units in game (Cody, 2026-11-17).
         var units = Choice(layout, "Units", new List<string> { "US", "Metric" },
                            NavigationAids.Units == UnitSystem.US ? "US" : "Metric");
+        // The mouse when the pictures are on: how far a count turns, and which way down looks.
+        layout.Controls.Add(new Label { Text = "Mouse look sensitivity, degrees per count", AutoSize = true });
+        var lookSensitivity = new NumericUpDown
+        {
+            Minimum = (decimal)MouseLookSettings.MinSensitivity, Maximum = (decimal)MouseLookSettings.MaxSensitivity,
+            Increment = 0.01m, DecimalPlaces = 2, Width = 120,
+            Value = Math.Round((decimal)MouseLookSettings.Sensitivity, 2),
+            AccessibleName = "Mouse look sensitivity, degrees per count",
+        };
+        lookSensitivity.Enter += (_, _) => Cue(UiCue.MenuMove);
+        layout.Controls.Add(lookSensitivity);
+        var invertLook = Check(layout, "Invert mouse up and down", MouseLookSettings.InvertY);
         var uiSounds = Check(layout, "Interface sounds", _settings.UiSounds);
         // Apart from the interface sounds: somebody arriving or leaving is not a menu tick, and a busy
         // server can want one off and the other on. The notices are spoken either way.
@@ -513,6 +526,10 @@ public sealed class MenuWindow : Form
             _settings.OutputDevice = output.SelectedIndex <= 0 ? "" : outputs[output.SelectedIndex];
             _settings.InputDevice = input.SelectedIndex <= 0 ? "" : inputs[input.SelectedIndex];
             NavigationAids.Units = units.SelectedIndex == 1 ? UnitSystem.Metric : UnitSystem.US;
+            _settings.MouseLookSensitivity = (float)lookSensitivity.Value;
+            _settings.InvertMouseY = invertLook.Checked;
+            MouseLookSettings.Sensitivity = _settings.MouseLookSensitivity;
+            MouseLookSettings.InvertY = _settings.InvertMouseY;
             _settings.UiSounds = uiSounds.Checked;
             _settings.PresenceSounds = presenceSounds.Checked;
             _settings.UiVolume = (float)volume.Value / 100f;

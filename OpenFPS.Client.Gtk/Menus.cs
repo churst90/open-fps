@@ -1,5 +1,6 @@
 using Gtk;
 using OpenFPS.Client.Core;
+using OpenFPS.Client.Core.Input;
 using OpenFPS.Common;
 
 
@@ -406,6 +407,20 @@ internal static partial class GtkClientProgram
         var units = Choice(box, "Units", new List<string> { "US", "Metric" },
                            NavigationAids.Units == UnitSystem.US ? "US" : "Metric");
 
+        // The mouse when the pictures are on: how far a count turns, and which way down looks.
+        box.Append(Label.New("Mouse look sensitivity, degrees per count"));
+        var lookSensitivity = SpinButton.NewWithRange(MouseLookSettings.MinSensitivity, MouseLookSettings.MaxSensitivity, 0.01);
+        lookSensitivity.SetDigits(2);
+        lookSensitivity.SetValue(MouseLookSettings.Sensitivity);
+        SpeakOnFocus(lookSensitivity, () => $"Mouse look sensitivity, {lookSensitivity.GetValue():F2} degrees per count");
+        box.Append(lookSensitivity);
+
+        var invertLook = CheckButton.NewWithLabel("Invert mouse up and down");
+        invertLook.SetActive(MouseLookSettings.InvertY);
+        SpeakOnFocus(invertLook, () => $"Invert mouse up and down, {(invertLook.GetActive() ? "on" : "off")}");
+        invertLook.OnToggled += (_, _) => _speech.Speak(invertLook.GetActive() ? "On" : "Off", true);
+        box.Append(invertLook);
+
         var uiSounds = CheckButton.NewWithLabel("Interface sounds");
         uiSounds.SetActive(_settings.UiSounds);
         SpeakOnFocus(uiSounds, () => $"Interface sounds, {(uiSounds.GetActive() ? "on" : "off")}");
@@ -527,6 +542,10 @@ internal static partial class GtkClientProgram
             _settings.OutputDevice = output.GetSelected() == 0 ? "" : outputs[(int)output.GetSelected()];
             _settings.InputDevice = input.GetSelected() == 0 ? "" : inputs[(int)input.GetSelected()];
             NavigationAids.Units = units.GetSelected() == 1 ? UnitSystem.Metric : UnitSystem.US;
+            _settings.MouseLookSensitivity = (float)lookSensitivity.GetValue();
+            _settings.InvertMouseY = invertLook.GetActive();
+            MouseLookSettings.Sensitivity = _settings.MouseLookSensitivity;
+            MouseLookSettings.InvertY = _settings.InvertMouseY;
             _settings.UiSounds = uiSounds.GetActive();
             _settings.PresenceSounds = presenceSounds.GetActive();
             _settings.UiVolume = (float)(volume.GetValue() / 100.0);
