@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace OpenFPS.Audio.SteamAudio;
 
@@ -98,10 +99,30 @@ internal sealed class SmoothTail
     private readonly float[][] _dirCarrier;        // [d * Bands + b][i], i < _dirLength
 
     // Scratch for one trace's measurement, kept from trace to trace: the tracer is its only thread.
-    private readonly int[] _doa;
+    private readonly int[] _doa, _segOf;
     private readonly double[] _mOmni, _mShare;
     private Splitter? _splitter;
-    private double[]? _smoothed;
+    private double[][]? _bandSmoothed;
+    private int[]? _bandVersion;
+    private int _version;
+    private float[]? _dirWindow;
+    private int _dirWindowS0 = -1;
+    private bool _dirWindowFifty;
+    private double[]? _diffuseSin, _diffuseCenter;
+    private const int DiffuseBlock = DiffuseLateNoise.Block;
+    private static readonly double[] BlockU = BlockUs(), Block1U = Block1s();
+    private static double[] BlockUs()
+    {
+        var u = new double[DiffuseBlock];
+        for (int t = 0; t < u.Length; t++) u[t] = (t + 0.5) / DiffuseBlock;
+        return u;
+    }
+    private static double[] Block1s()
+    {
+        var u = new double[DiffuseBlock];
+        for (int t = 0; t < u.Length; t++) u[t] = 1 - (t + 0.5) / DiffuseBlock;
+        return u;
+    }
 
     /// <param name="sampleRate">The trace's rate.</param>
     /// <param name="length">Samples per trace (TracedReverb.IrSize).</param>
@@ -120,6 +141,8 @@ internal sealed class SmoothTail
         _mOmni = new double[_omni.Length];
         _mShare = new double[_share.Length];
         _doa = new int[_dirLength];
+        _segOf = new int[_dirLength];
+        for (int i = 0; i < _dirLength; i++) _segOf[i] = SegmentOf(i);
 
         var rng = new Random(seed);
         _omniCarrier = new float[nb][];
@@ -147,6 +170,7 @@ internal sealed class SmoothTail
             f._a1 = -2 * c / a0; f._a2 = (1 - al) / a0;
             return f;
         }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double Run(double x)
         {
             double y = _b0 * x + _b1 * _x1 + _b2 * _x2 - _a1 * _y1 - _a2 * _y2;
@@ -204,8 +228,10 @@ internal sealed class SmoothTail
         {
             for (int e = 0; e < EdgesHz.Length; e++)
             {
-                bands[e] = _lo[2 * e + 1].Run(_lo[2 * e].Run(x));
-                x = _hi[2 * e + 1].Run(_hi[2 * e].Run(x));
+                ref Biquad lo0 = ref _lo[2 * e], lo1 = ref _lo[2 * e + 1];
+                ref Biquad hi0 = ref _hi[2 * e], hi1 = ref _hi[2 * e + 1];
+                bands[e] = lo1.Run(lo0.Run(x));
+                x = hi1.Run(hi0.Run(x));
             }
             bands[EdgesHz.Length] = x;
         }
@@ -297,6 +323,7 @@ internal sealed class SmoothTail
         _where = weight >= 1.0 ? at : Vector3.Lerp(_where, at, (float)weight);
         _place = place;
         _empty = false;
+        _version++;
     }
 
     /// <summary>Traces left out because something in them was not finite.</summary>
@@ -379,14 +406,27 @@ internal sealed class SmoothTail
         var split = _splitter ??= new Splitter(SampleRate);
         split.Reset();
         Span<double> band = stackalloc double[nb];
+        Span<double> frame = stackalloc double[nb];
+        frame.Clear();
+        int f = 0, frameEnd = Math.Min(n, Frame);
+        int groupStride = Segments * DirCount;
         for (int i = 0; i < n; i++)
         {
             split.Run(w[i], band);
-            int f = i / Frame;
-            for (int b = 0; b < nb; b++) _mOmni[b * Frames + f] += band[b] * band[b];
-            if (i < s0 || i >= m) continue;
-            int o = SegmentOf(i) * DirCount + _doa[i];
-            for (int b = DirFromBand; b < nb; b++) _mShare[GroupOf(b) * Segments * DirCount + o] += band[b] * band[b];
+            for (int b = 0; b < nb; b++) { double v = band[b]; frame[b] += v * v; }
+            if (i >= s0 && i < m)
+            {
+                int o = _segOf[i] * DirCount + _doa[i];
+                for (int b = DirFromBand; b < DirHighBand; b++) { double v = band[b]; _mShare[o] += v * v; }
+                for (int b = DirHighBand; b < nb; b++) { double v = band[b]; _mShare[groupStride + o] += v * v; }
+            }
+            if (i + 1 == frameEnd)
+            {
+                for (int b = 0; b < nb; b++) _mOmni[b * Frames + f] = frame[b];
+                frame.Clear();
+                f++;
+                frameEnd = Math.Min(n, frameEnd + Frame);
+            }
         }
     }
 
@@ -436,7 +476,7 @@ internal sealed class SmoothTail
         int i1 = late ? (int)(SdmTailIr.EndFadeEnd * SampleRate) : early.In;
         Array.Clear(x);
         int f0 = _start / Frame;
-        for (int b = 0; b < Bands; b++) Shape(_omniCarrier[b], Smoothed(_omni, b * Frames, Frames, b), x, i0, f0);
+        for (int b = 0; b < Bands; b++) Shape(_omniCarrier[b], BandSmoothed(b), x, i0, f0);
         for (int i = i0; i < i1 && i < Length; i++)
         {
             float u = (i - i0) / (float)Math.Max(1, i1 - i0);
@@ -464,7 +504,7 @@ internal sealed class SmoothTail
         bool any = false;
         for (int b = 0; b < nb; b++)
         {
-            carry[b] = CarryOn(Smoothed(_omni, b * Frames, Frames, b), start);
+            carry[b] = CarryOn(BandSmoothed(b), start);
             any |= carry[b].On;
         }
         int maxP = any ? noise.Partitions : Math.Min(noise.Partitions, Math.Max(1, (Length - start + B - 1) / B));
@@ -478,9 +518,19 @@ internal sealed class SmoothTail
         var c0 = _diffuseC0; var c1 = _diffuseC1!;
         var energy = _diffuseEnergy!;
         Array.Clear(energy, 0, maxP);
+        var center = _diffuseCenter ??= new double[Frames];
+        var sinAt = _diffuseSin;
+        if (sinAt == null || sinAt.Length != Math.Max(0, i1 - start))
+        {
+            sinAt = new double[Math.Max(0, i1 - start)];
+            for (int i = start; i < i1; i++)
+                sinAt[i - start] = Math.Sin(0.5 * Math.PI * (i - start) / Math.Max(1, i1 - start));
+            _diffuseSin = sinAt;
+        }
         for (int b = 0; b < nb; b++)
         {
-            var e = Smoothed(_omni, b * Frames, Frames, b);
+            var e = BandSmoothed(b);
+            for (int f = 0; f < Frames; f++) center[f] = Math.Sqrt(Math.Max(0.0, e[f]) / Frame);
             var cy = carry[b];
             double step = cy.On ? Math.Exp(cy.Rate) : 1, cyCur = 0;
             for (int p = 0; p < maxP; p++)
@@ -498,10 +548,16 @@ internal sealed class SmoothTail
                         a = cyCur;
                     }
                     else if (i >= Length) break;
-                    else a = Amp(e, i);
-                    if (i < i1) a *= Math.Sin(0.5 * Math.PI * (i - start) / Math.Max(1, i1 - start));
-                    double u = (t + 0.5) / B;
-                    r0 += a * (1 - u); r1 += a * u; tot += a * a;
+                    else
+                    {
+                        int f = i < Frame / 2 ? -1 : (i - Frame / 2) / Frame;
+                        double tf = (i - (f * Frame + Frame / 2)) / (double)Frame;
+                        double ga = center[Math.Clamp(f, 0, Frames - 1)];
+                        double gb = center[Math.Clamp(f + 1, 0, Frames - 1)];
+                        a = ga + (gb - ga) * tf;
+                    }
+                    if (i < i1) a *= sinAt[i - start];
+                    r0 += a * Block1U[t]; r1 += a * BlockU[t]; tot += a * a;
                 }
                 double x0 = (g11 * r0 - g01 * r1) / det, x1 = (g00 * r1 - g01 * r0) / det;
                 if (x0 < 0) { x0 = 0; x1 = Math.Max(0, r1 / g11); }
@@ -664,7 +720,7 @@ internal sealed class SmoothTail
         var omni = _dirOmni!;
         for (int b = 0; b < nb; b++)
         {
-            var full = Smoothed(_omni, b * Frames, Frames, b);
+            var full = BandSmoothed(b);
             Array.Clear(omni[b]);
             Array.Copy(full, omni[b], Math.Min(DirFrames, full.Length));
         }
@@ -673,6 +729,19 @@ internal sealed class SmoothTail
             for (int s = 0; s < Segments; s++)
                 for (int d = 0; d < DirCount; d++) shares[(g * Segments + s) * DirCount + d] = Share(g, s, d);
         var env = _dirEnv!;
+        var window = _dirWindow;
+        if (window == null || window.Length != n || _dirWindowS0 != s0 || _dirWindowFifty != FromFiftyMs)
+        {
+            window = _dirWindow = new float[n];
+            _dirWindowS0 = s0;
+            _dirWindowFifty = FromFiftyMs;
+            for (int i = 0; i < n; i++)
+            {
+                // From the first reflection, at once: the room answers when its nearest surface does.
+                if (i < s0 || i >= e1) window[i] = 0f;
+                else window[i] = FadeIn(i, early) * (i >= e0 ? MathF.Cos(0.5f * MathF.PI * (i - e0) / Math.Max(1, e1 - e0)) : 1f);
+            }
+        }
         var parts = into ?? new float[DirCount][];
         for (int d = 0; d < DirCount; d++)
         {
@@ -689,14 +758,7 @@ internal sealed class SmoothTail
                 }
                 Shape(_dirCarrier[d * nb + b], env, x, s0, f0);
             }
-            for (int i = 0; i < n; i++)
-            {
-                // From the first reflection, at once: the room answers when its nearest surface does.
-                float win;
-                if (i < s0 || i >= e1) win = 0f;
-                else win = FadeIn(i, early) * (i >= e0 ? MathF.Cos(0.5f * MathF.PI * (i - e0) / Math.Max(1, e1 - e0)) : 1f);
-                x[i] *= win;
-            }
+            for (int i = 0; i < n; i++) x[i] *= window[i];
             parts[d] = x;
         }
         return parts;
@@ -728,18 +790,28 @@ internal sealed class SmoothTail
     /// so the total is kept; at the ends, the mean of what there is). Nothing before the first
     /// reflection's frame: the smoothing does not reach back past it, or a low band would answer
     /// before any surface could.</summary>
-    private double[] Smoothed(double[] energy, int offset, int frames, int band)
+    private double[] BandSmoothed(int band)
     {
+        var all = _bandSmoothed;
+        if (all == null)
+        {
+            all = _bandSmoothed = new double[Bands][];
+            _bandVersion = new int[Bands];
+            for (int b = 0; b < Bands; b++) { all[b] = new double[Frames]; _bandVersion[b] = -1; }
+        }
+        if (_bandVersion![band] == _version) return all[band];
         int k = SmoothFrames(band, SampleRate) / 2;
-        int first = Math.Min(frames - 1, _start / Frame);
-        var y = _smoothed ??= new double[Math.Max(Frames, DirFrames)];
-        Array.Clear(y, 0, frames);
-        for (int f = first; f < frames; f++)
+        int first = Math.Min(Frames - 1, _start / Frame);
+        var y = all[band];
+        Array.Clear(y, 0, Frames);
+        int offset = band * Frames;
+        for (int f = first; f < Frames; f++)
         {
             double s = 0; int c = 0;
-            for (int j = Math.Max(first, f - k); j <= Math.Min(frames - 1, f + k); j++) { s += energy[offset + j]; c++; }
+            for (int j = Math.Max(first, f - k); j <= Math.Min(Frames - 1, f + k); j++) { s += _omni[offset + j]; c++; }
             y[f] = s / c;
         }
+        _bandVersion[band] = _version;
         return y;
     }
 
@@ -747,12 +819,23 @@ internal sealed class SmoothTail
     /// lines between, into <paramref name="x"/> from sample <paramref name="from"/> on. Before the
     /// centre of frame <paramref name="first"/> (the first reflection's) it holds that frame's level:
     /// the response starts at once, not on a ramp up from the silence before it.</summary>
+    private static readonly float[] LaneFloats = BuildLanes();
+    private static float[] BuildLanes()
+    {
+        var a = new float[Vector<float>.Count];
+        for (int i = 0; i < a.Length; i++) a[i] = i;
+        return a;
+    }
+
     private static void Shape(float[] carrier, double[] energy, float[] x, int from, int first = 0)
     {
         int n = Math.Min(x.Length, carrier.Length), frames = energy.Length;
         const int half = Frame / 2;
         first = Math.Clamp(first, 0, frames - 1);
         float Amp(int f) => (float)Math.Sqrt(Math.Max(0.0, energy[Math.Clamp(f, first, frames - 1)]) / Frame);
+        int vec = Vector<float>.Count;
+        var lanes = new Vector<float>(LaneFloats);
+        float invFrame = 1f / Frame;
         for (int i = Math.Max(0, from); i < n;)
         {
             // Between the centres of frames f and f + 1. Before the first centre and after the last,
@@ -760,10 +843,18 @@ internal sealed class SmoothTail
             int f = i < half ? -1 : (i - half) / Frame;
             int start = f * Frame + half, end = Math.Min(n, start + Frame);
             float ga = Amp(f), gb = Amp(f + 1);
+            float span = gb - ga;
+            var vga = new Vector<float>(ga); var vspan = new Vector<float>(span);
+            for (; i + vec <= end; i += vec)
+            {
+                var t = (new Vector<float>((float)(i - start)) + lanes) * invFrame;
+                var v = new Vector<float>(x, i) + new Vector<float>(carrier, i) * (vga + vspan * t);
+                v.CopyTo(x, i);
+            }
             for (; i < end; i++)
             {
                 float t = (i - start) / (float)Frame;
-                x[i] += carrier[i] * (ga + (gb - ga) * t);
+                x[i] += carrier[i] * (ga + span * t);
             }
         }
     }

@@ -840,7 +840,7 @@ internal sealed class TracedReverb : IDisposable
         if (LabCheckBoth && CaptureChannels != null || IrSpectrum.ClaimFirstCheck(ref _firstCheckTaken))
             return ReadChecked(ref prm, need);
         long ts = ProfileParts ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
-        bool got = ReadSpectrum(prm.ir, need);
+        bool got = ReadSpectrum(prm.ir, need, entire: false);
         if (ProfileParts) LastReadSpectrumMs = ProfileMs(ts);
         if (got)
         {
@@ -860,7 +860,7 @@ internal sealed class TracedReverb : IDisposable
     private float[]? ReadChecked(ref Phonon.IPLReflectionEffectParams prm, int need)
     {
         long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-        if (!ReadSpectrum(prm.ir, need)) { IrSpectrum.Disable("the buffer is not laid out as expected"); return ReadConvolved(ref prm, need); }
+        if (!ReadSpectrum(prm.ir, need, entire: true)) { IrSpectrum.Disable("the buffer is not laid out as expected"); return ReadConvolved(ref prm, need); }
         LabDirectMs = (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         var d = new[] { (float[])_readBack!.Clone(), (float[])_c1.Clone(), (float[])_c2.Clone(), (float[])_c3.Clone() };
         var dCov = (double[])_lateCov.Clone();
@@ -901,7 +901,7 @@ internal sealed class TracedReverb : IDisposable
     /// <summary>The result's samples straight from the simulator's buffer (<see cref="IrSpectrum"/>), the covariance
     /// of every channel with the omni one over the late window taken as each channel arrives. False if the
     /// buffer is not laid out as expected, with nothing kept.</summary>
-    private bool ReadSpectrum(IntPtr ir, int need)
+    private bool ReadSpectrum(IntPtr ir, int need, bool entire)
     {
         int ch = Channels, frame = FrameSize;
         if (!IrSpectrum.TryOpen(ir, ch, frame, need, out var data, out int parts)) return false;
@@ -912,20 +912,66 @@ internal sealed class TracedReverb : IDisposable
             0 => _readBack!, 1 => _c1, 2 => _c2, 3 => _c3,
             _ => CaptureChannels?[c] ?? _spare[c],
         };
-        // Pairs of channels share a transform: (0,1), (2,3), ... and the ninth alone.
-        for (int c = 0; c < ch; c += 2)
-        {
-            int d = c + 1 < ch ? c + 1 : -1;
-            IrSpectrum.ReadPair(data, parts, need / frame, frame, c, d, 0, Dest(c), d >= 0 ? Dest(d) : null, _fre, _fim);
-        }
-        if (CaptureChannels != null) { Array.Copy(_readBack!, CaptureChannels[0], need); Array.Copy(_c1, CaptureChannels[1], need); Array.Copy(_c2, CaptureChannels[2], need); Array.Copy(_c3, CaptureChannels[3], need); }
+        int blocks = need / frame;
         int lateFrom = (int)(SdmTailIr.EndFadeStart * SampleRate);
+        int lateBlock = lateFrom / frame, lateRem = lateFrom - lateBlock * frame;
+        int dirEnd = (int)(SdmTailIr.EndFadeEnd * SampleRate) + 1 + SdmTailIr.DoaWindow / 2;
+        int dirBlocks = Math.Min(blocks, Math.Max((dirEnd + frame - 1) / frame, SdmTailIr.PartitionsFor(SampleRate, frame)));
         Array.Clear(_lateCov);
         var w = _readBack!;
+        if (CaptureChannels != null || entire)
+        {
+            // The lab and the first check want every sample of every channel: invert them all and dot in time.
+            for (int c = 0; c < ch; c += 2)
+            {
+                int d = c + 1 < ch ? c + 1 : -1;
+                IrSpectrum.ReadPair(data, parts, blocks, frame, c, d, 0, Dest(c), d >= 0 ? Dest(d) : null, _fre, _fim);
+            }
+            if (CaptureChannels != null)
+            {
+                Array.Copy(_readBack!, CaptureChannels[0], need); Array.Copy(_c1, CaptureChannels[1], need);
+                Array.Copy(_c2, CaptureChannels[2], need); Array.Copy(_c3, CaptureChannels[3], need);
+            }
+            for (int c = 0; c < ch; c++)
+            {
+                var x = Dest(c); double sum = 0;
+                for (int i = lateFrom; i < need; i++) sum += w[i] * (double)x[i];
+                _lateCov[c] = sum;
+            }
+            return true;
+        }
+        // The first-order channels only carry the directions up to the directional window; the rest
+        // of their energy and the higher channels' covariances come from the spectra directly.
+        IrSpectrum.ReadPair(data, parts, blocks, frame, 0, 1, 0, Dest(0), Dest(1), _fre, _fim);
+        if (dirBlocks > 0)
+            IrSpectrum.ReadPair(data, parts, dirBlocks, frame, 2, 3, 0, Dest(2), Dest(3), _fre, _fim);
+        int lateBlocks = lateRem > 0 ? Math.Min(blocks, lateBlock + 1) : lateBlock;
+        if (lateRem > 0 && lateBlock < blocks)
+        {
+            for (int c = 4; c < ch; c += 2)
+            {
+                int d = c + 1 < ch ? c + 1 : -1;
+                IrSpectrum.ReadPair(data, parts, lateBlock + 1, frame, c, d, lateBlock,
+                    Dest(c), d >= 0 ? Dest(d) : null, _fre, _fim);
+            }
+        }
         for (int c = 0; c < ch; c++)
         {
-            var x = Dest(c); double sum = 0;
-            for (int i = lateFrom; i < need; i++) sum += w[i] * (double)x[i];
+            double sum = 0;
+            if (c < 2)
+            {
+                var x = Dest(c);
+                for (int i = lateFrom; i < need; i++) sum += w[i] * (double)x[i];
+            }
+            else
+            {
+                int timeBlocks = c < 4 ? dirBlocks : lateBlocks;
+                int timeEnd = Math.Min(need, timeBlocks * frame);
+                var x = Dest(c);
+                for (int i = lateFrom; i < timeEnd; i++) sum += w[i] * (double)x[i];
+                if (timeBlocks < blocks)
+                    sum += IrSpectrum.SpectralDot(data, parts, frame, 0, c, timeBlocks, blocks);
+            }
             _lateCov[c] = sum;
         }
         return true;
