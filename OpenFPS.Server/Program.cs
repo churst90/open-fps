@@ -655,8 +655,11 @@ public class GameServer
         };
         _network.OnDisconnected = HandlePeerDisconnected;
         foreach (var entry in _maps.GetAllMaps())
+        {
             if (_maps.TryGetGeometry(entry.Key, out var bodyGeometry))
                 BodyWorldSystem.Prepare(entry.Key, entry.Value.world, bodyGeometry);
+            _vehicles.PrepareParking(entry.Key, entry.Value.world);
+        }
         _network.Start(port);
         // The players are stored whatever ended the loop; a throw still reaches Main, which exits 1.
         try { RunLoop(); }
