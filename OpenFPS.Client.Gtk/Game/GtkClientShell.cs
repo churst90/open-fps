@@ -22,6 +22,9 @@ internal sealed partial class GtkClientShell : IClientShell
     // dialogs, which cannot open before then.
     private InputStateBuffer _input = new();
 
+    // Set with the session's shared mouse-look state, which every modal or hidden window releases.
+    private MouseLook _mouse = new();
+
     private Application? _app;
     private SynchronizationContext? _ui;
     private Window? _menuWindow;
@@ -45,6 +48,9 @@ internal sealed partial class GtkClientShell : IClientShell
 
     /// <summary>Hands the shell the session's input buffer, immediately after the session is built.</summary>
     public void SetInput(InputStateBuffer input) => _input = input;
+
+    /// <summary>Hands the shell the session's mouse-look state, immediately after the session is built.</summary>
+    public void SetMouseLook(MouseLook mouse) => _mouse = mouse;
 
     /// <summary>Called from <c>OnActivate</c>, once GTK has a main loop and a synchronization context.</summary>
     public void AttachToApplication(Application app, SynchronizationContext? uiContext, Window menuWindow)
@@ -112,7 +118,7 @@ internal sealed partial class GtkClientShell : IClientShell
         // Hide, not close, the menu: closing it took keyboard focus from the game window. One game
         // window for the session: this is called on every spawn, every /tp included.
         if (_gameWindow == null)
-            _gameWindow = new GameWindow(_input, _onQuit, _pictures!, line => _speech.Speak(line, false));
+            _gameWindow = new GameWindow(_input, _onQuit, _pictures!, _mouse, line => _speech.Speak(line, false));
         _gameWindow.Present(_app);
 
         _loadingWindow?.SetVisible(false);
@@ -129,6 +135,7 @@ internal sealed partial class GtkClientShell : IClientShell
         // Clear held keys: the slash that opened this is still down, and its key-up will be delivered
         // to the dialog, not the game window.
         _input.Clear();
+        _mouse.Release();
 
         var dialog = Window.New();
         _modal = dialog;
@@ -200,6 +207,7 @@ internal sealed partial class GtkClientShell : IClientShell
         _consoleOpen = true;
         // The Enter that chose the item is still down; its key-up goes to the dialog.
         _input.Clear();
+        _mouse.Release();
 
         var dialog = Window.New();
         _modal = dialog;
@@ -289,6 +297,7 @@ internal sealed partial class GtkClientShell : IClientShell
         if (_consoleOpen) return;
         _consoleOpen = true; // the modal guard: gameplay keys pause while the menu is up
         _input.Clear();
+        _mouse.Release();
 
         var dialog = Window.New();
         _modal = dialog;
@@ -357,6 +366,7 @@ internal sealed partial class GtkClientShell : IClientShell
         if (_consoleOpen) return;
         _consoleOpen = true;
         _input.Clear();
+        _mouse.Release();
         Window? settings = null;
         settings = global::GtkClientProgram.ShowSettingsWindow(_gameWindow?.Toplevel, () =>
         {
@@ -373,6 +383,7 @@ internal sealed partial class GtkClientShell : IClientShell
         if (_consoleOpen) return;
         _consoleOpen = true;
         _input.Clear();
+        _mouse.Release();
         Window? dialog = null;
         dialog = global::GtkClientProgram.ShowInGameChangePassword(_gameWindow?.Toplevel, () =>
         {
@@ -386,6 +397,7 @@ internal sealed partial class GtkClientShell : IClientShell
 
     public void ReturnToMenu() => OnUi(() =>
     {
+        _mouse.Release();
         _modal?.Close();
         _modal = null;
         _consoleOpen = false;

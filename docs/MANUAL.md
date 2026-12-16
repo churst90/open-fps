@@ -140,6 +140,17 @@ A tap turns you to the next 45-degree mark (north, north-east, east and so on). 
 for more than a third of a second turns you smoothly at 180 degrees a second; with Shift held, 20
 degrees a second. You cannot turn while riding in a vehicle: you face the way it faces.
 
+With the pictures on, a left click in the game window captures the mouse: the pointer is hidden and
+held to the window, and moving it turns and looks as J, L, O and K do, without snapping to the
+45-degree marks. That click captures and does not also fire or interact; left clicks after it do
+what Enter does (fire a gun, or interact with empty hands), and the right button raises and lowers
+the scope as Numpad `*` does. Mouse look is ignored while riding, is divided by the scope's power
+while the scope is raised, and turns the camera while it is up (`=`). Escape releases the mouse
+(and opens the game menu); it also releases when the console, a menu or dialog opens, when the
+window loses focus, when the pictures are turned off, and when you leave the game. It does not
+capture again without a new click. "Mouse look sensitivity" (degrees per count, 0.07 by default) and
+"Invert mouse up and down" are in Settings; the wheel is not used.
+
 ### Finding out where you are
 
 | Key | Says |
@@ -1148,6 +1159,9 @@ returns focus to the game window.
 - **Units**: US or Metric, for everything the game says and reads. US is the default; `/units` changes
   it in game. It changes only what is said and read, and the server's own sentences and the world editor
   follow it; map coordinates stay metres.
+- **Mouse look sensitivity, degrees per count**: how far the mouse turns you with the pictures on;
+  0.07 by default.
+- **Invert mouse up and down**: move the mouse down to look up, off by default.
 - **Driving sounds**, and one switch each for **Driving: guide beep**, **line beeps and rumble**,
   **turn clicks**, **brake cue** and **speed limit warning**. Shift+K in the driver's seat switches
   them all; `/drivecues` switches one.

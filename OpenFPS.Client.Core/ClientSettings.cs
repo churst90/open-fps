@@ -1,6 +1,7 @@
 using System.Text.Json;
 using OpenFPS.Common;
 using OpenFPS.Graphics;
+using OpenFPS.Client.Core.Input;
 
 namespace OpenFPS.Client.Core;
 
@@ -125,6 +126,14 @@ public sealed class ClientSettings
     /// <see cref="Pictures.Quality"/>.</summary>
     public string GraphicsQuality { get; set; } = nameof(PictureQuality.High);
 
+    /// <summary>Degrees the player turns per mouse count with the pictures on; 0.07 by default, the
+    /// Settings spin box's range. See <see cref="MouseLookSettings.Sensitivity"/>.</summary>
+    public float MouseLookSensitivity { get; set; } = MouseLookSettings.DefaultSensitivity;
+
+    /// <summary>Whether moving the mouse down looks up (the Settings "Invert mouse up and down"
+    /// checkbox). See <see cref="MouseLookSettings.InvertY"/>.</summary>
+    public bool InvertMouseY { get; set; }
+
     /// <summary>Puts this file's navigation aids into play. Each head calls it once, after loading.</summary>
     public void ApplyNavigationAids()
     {
@@ -135,6 +144,8 @@ public sealed class ClientSettings
         NavigationAids.AimAssist = AimAssist;
         NavigationAids.Units = UnitWords.Parse(Units);
         NavigationAids.Track = MapTracker.Parse(TrackCategory) ?? Core.TrackCategory.Doors;
+        MouseLookSettings.Sensitivity = MouseLookSensitivity;
+        MouseLookSettings.InvertY = InvertMouseY;
         DrivingCues.Enabled = DriveCues;
         DrivingCues.Guide = DriveGuide;
         DrivingCues.LineSensors = DriveLineSensors;
@@ -289,6 +300,8 @@ public sealed class ClientSettings
         Glare = Pictures.Glare;
         GraphicsFastGpu = Pictures.FastGpu;
         GraphicsQuality = Pictures.Quality.ToString();
+        MouseLookSensitivity = MouseLookSettings.Sensitivity;
+        InvertMouseY = MouseLookSettings.InvertY;
         // The run's cap is not the player's choice when the environment chose it.
         if (!Pictures.FpsFromEnvironment) GraphicsFps = Pictures.Fps;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

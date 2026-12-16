@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 using OpenFPS.Common;
 using OpenFPS.Audio.Core;
+using OpenFPS.Client.Core.Input;
 using OpenFPS.Client.Core.Platform;
 using OpenFPS.Client.Core.Session;
 using OpenFPS.Client.Services;
@@ -90,7 +91,7 @@ public class ClientRunner
             loadingFactory: () => new LoadingWindow(_speech),
             gameFactory: () =>
             {
-                var game = new MainWindow(_session.Input, _speech, cue => _session.Ui.Play(cue));
+                var game = new MainWindow(_session.Input, _session.MouseLook, _speech, cue => _session.Ui.Play(cue));
                 game.SetGraphics(_session.Graphics);
                 return game;
             });

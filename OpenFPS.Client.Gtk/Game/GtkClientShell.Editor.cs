@@ -19,6 +19,7 @@ internal sealed partial class GtkClientShell
         _consoleOpen = true;
         // The F12 that opened it is still down; its key-up goes to the dialog.
         _input.Clear();
+        _mouse.Release();
 
         var dialog = Window.New();
         _modal = dialog;

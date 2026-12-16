@@ -10,10 +10,11 @@ namespace OpenFPS.Client.Gtk.Game;
 /// not know the child is there; it only covers what GTK would have drawn. On anything but X11 it says so and
 /// draws nothing.
 /// </summary>
-internal sealed class GraphicsHost : IDisposable
+internal sealed partial class GraphicsHost : IDisposable
 {
     private readonly Renderer _renderer = new() { FrameCapOf = () => OpenFPS.Client.Core.Pictures.Fps };
     private IntPtr _display;
+    private ulong _parentWindow;
     private ulong _child;
     private ulong _colormap;
     private int _width, _height;
@@ -51,8 +52,12 @@ internal sealed class GraphicsHost : IDisposable
             return false;
         }
         ulong parent = gdk_x11_surface_get_xid(surface);
-        _display = XOpenDisplay(IntPtr.Zero);
-        if (_display == IntPtr.Zero) { why = "Graphics could not open the X display."; return false; }
+        _parentWindow = parent;
+        // GTK's own X connection: the pointer grab mouse look makes then belongs to the same X
+        // client as GTK's motion and button events, so GTK keeps receiving them as usual.
+        IntPtr gdkDisplay = gdk_surface_get_display(surface);
+        _display = gdk_x11_display_get_xdisplay(gdkDisplay);
+        if (_display == IntPtr.Zero) { why = "Graphics could not read the X display."; return false; }
 
         (_width, _height) = PixelSize(window);
         _child = CreateChild(parent);
@@ -186,12 +191,14 @@ internal sealed class GraphicsHost : IDisposable
         if (_poll != 0) { GLib.Functions.SourceRemove(_poll); _poll = 0; }
         if (_child != 0) { XDestroyWindow(_display, _child); _child = 0; }
         if (_colormap != 0) { XFreeColormap(_display, _colormap); _colormap = 0; }
-        if (_display != IntPtr.Zero) { XCloseDisplay(_display); _display = IntPtr.Zero; }
+        // The display belongs to GTK; only forget it.
+        _display = IntPtr.Zero;
     }
 
     /// <summary>Stops drawing, then takes the child window away. Call on the UI thread.</summary>
     public void Dispose()
     {
+        ReleasePointer();
         _renderer.Dispose();
         Close();
     }
@@ -200,13 +207,12 @@ internal sealed class GraphicsHost : IDisposable
 
     [DllImport(Gtk)] private static extern IntPtr gtk_native_get_surface(IntPtr native);
     [DllImport(Gtk)] private static extern IntPtr gdk_surface_get_display(IntPtr surface);
+    [DllImport(Gtk)] private static extern IntPtr gdk_x11_display_get_xdisplay(IntPtr display);
     [DllImport(Gtk)] private static extern ulong gdk_x11_surface_get_xid(IntPtr surface);
     [DllImport(Gtk)] private static extern IntPtr gdk_x11_display_get_type();
     [DllImport("libgobject-2.0.so.0")] [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool g_type_check_instance_is_a(IntPtr instance, IntPtr type);
 
-    [DllImport(X11)] private static extern IntPtr XOpenDisplay(IntPtr name);
-    [DllImport(X11)] private static extern int XCloseDisplay(IntPtr display);
     [DllImport(X11)]
     private static extern ulong XCreateWindow(IntPtr display, ulong parent, int x, int y, uint width, uint height,
                                               uint borderWidth, int depth, uint windowClass, IntPtr visual,
