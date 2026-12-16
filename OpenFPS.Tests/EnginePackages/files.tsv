@@ -563,7 +563,9 @@ OpenFPS.Server/Repositories/SqliteUserRepository.cs	game
 OpenFPS.Server/Repositories/TeamRepository.cs	game	
 OpenFPS.Server/Repositories/UserRepository.cs	game	
 OpenFPS.Server/Server/GameServer.Broadcast.cs	game	
+OpenFPS.Server/Server/GameServer.Chat.cs	game	
 OpenFPS.Server/Server/GameServer.Connections.cs	game	
+OpenFPS.Server/Server/GameServer.Interact.cs	game	
 OpenFPS.Server/Server/GameServer.Loop.cs	game	
 OpenFPS.Server/Server/GameServer.Maps.cs	game	
 OpenFPS.Server/Server/GameServer.Sound.cs	game	
