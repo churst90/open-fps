@@ -232,9 +232,18 @@ including the Windows client.
    the in-window question of section 4 and the Windows build. A spike on its branch; small. Done on Linux
    2026-12-07: an X11 child window of the game window, 150 to 165 frames a second at 2560x1600 on Vulkan, Orca
    unaffected (Cody). The Windows build is a GitHub Actions job (section 3), first run on the push that carries it;
-   the dropout count is still to do. Vulkan is tried first, then OpenGL, for machines with no Vulkan driver.
+   the dropout count was taken 2026-12-16 (below). Vulkan is tried first, then OpenGL, for machines with no Vulkan driver.
    From 2026-12-10 OpenGL was the default and Vulkan a choice; since 2026-12-13 Vulkan is the default again (section 4,
    "The backend").
+   The dropout count, 2026-12-16: the lab's busy street at 22:00, budgets on, 40 s after 15 s of warming, the mixer's
+   blocks timed through a capture of the mix (`--busy-street blocks`; a block more than one and a half periods after
+   the last is a dropout). Three runs each, taken in turn: pictures off 0, 0 and 0 late of about 1876 blocks; drawn
+   offscreen on the card 17, 4 and 6 of about 1885; drawn in a 2560x1600 window (OpenGL, 30 to 35 frames a second) 5,
+   10 and 9. So the pictures cost about 8 dropouts in 40 s, half a percent of blocks; the longest gap stayed 42 to 56 ms
+   in every run, start-up included, so none was a long stall. With them on the mixer's share rose from 50 % to 60-68 %
+   on average and 53-60 % to 73-81 % at most, and the garbage from 19 MB/s to 42-54 MB/s with collections pausing
+   15 to 23 ms a second against 6. Which of the two (the CPU the pictures take or their collections) makes the late
+   blocks is not yet measured; the game draws on Vulkan, which the window runs did not.
 1. **The checkbox.** The two settings, F11, the spoken failure, `ClientGraphicsSystem`, the `OpenFPS.Graphics`
    project, its place in the surveys and the ratchet. A first-person camera at the player's eyes following their
    facing. Tested with Orca and NVDA. Nothing in the scene yet but the sky's colour. Done on Linux 2026-12-07 and

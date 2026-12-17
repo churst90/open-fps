@@ -1,6 +1,10 @@
 # Changes
 
 ## 2026-12-16
+- **The mixer's dropouts with the pictures on, counted (2026-12-16, AudioLab, docs/GRAPHICS.md stage 0).** The lab's
+  busy street takes `blocks`: the mixer's blocks after warming and how many came late, timed through a capture of the
+  mix. Pictures off 0 late in three runs; offscreen 17, 4 and 6; in a window 5, 10 and 9, of about 1880 blocks in
+  40 s. No game, wire, stream or render change.
 - **Mouse look and mouse buttons with the pictures on (2026-12-16, both clients).** With the pictures drawing, a
   left click in the game window captures and hides the pointer; relative mouse motion turns and looks as J, L, O
   and K do (no 45-degree snap, riding ignored, divided by the scope's power when raised, the camera when it is up),

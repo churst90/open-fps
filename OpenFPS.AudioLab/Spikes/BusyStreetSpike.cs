@@ -37,7 +37,8 @@ namespace OpenFPS.AudioLab.Spikes;
 /// pictures' CPU side with a renderer (needs a GPU); graphics=cpu: the same per-tick work with no renderer, each frame
 /// taken as drawn when published, on the game's old 5 ms loop; hour=12 or 22 sets the light. With OPENFPS_PROFILE=1
 /// the loop's parts are timed (PerfProbe's loop.* names). budgets=on turns stage 2's tracing and engine budgets on
-/// (off by default; docs/BAKE_AND_SCHEDULE.md), the same lever as the game's /budgets.
+/// (off by default; docs/BAKE_AND_SCHEDULE.md), the same lever as the game's /budgets. blocks: the mixer's blocks after
+/// warming and how many came late, a dropout each, timed through a capture of the mix (DIR/capture.wav).
 /// </summary>
 public static class BusyStreetSpike
 {
@@ -148,6 +149,9 @@ public static class BusyStreetSpike
 
         // The client, silent: FMOD's real-time file writer in place of the sound card.
         System.Environment.SetEnvironmentVariable("OPENFPS_FMOD_WAV", Path.Combine(outDir, "mix.wav"));
+        // blocks: the mixer's own blocks are timed through the master tap, which only a capture attaches.
+        bool countBlocks = args.Contains("blocks");
+        if (countBlocks) System.Environment.SetEnvironmentVariable("OPENFPS_AUDIO_CAPTURE", Path.Combine(outDir, "capture.wav"));
         // rule=old: the pool first come, first served, as before 2026-10-17.
         var provider = new FmodAudioProvider { Hearing = LabHearing, Lab = new LabLevers { FirstComeStages = Arg(args, "rule") == "old" } };
         string sounds = LabPaths.Sounds();
@@ -342,6 +346,7 @@ public static class BusyStreetSpike
         long refusedAtWarm = -1;
         Dictionary<string, double>? threadsAtWarm = null;
         double warmedAt = 0;
+        long blocksAtWarm = 0, lateBlocksAtWarm = 0;
         var graphicsCensus = new OpenFPS.Native.Platform.ThreadCensus();
         (int, int, int) gcAtWarm = default;
         long framesAtWarm = 0;
@@ -448,6 +453,7 @@ public static class BusyStreetSpike
                         OpenFPS.Audio.SteamAudio.TracedEchoes.ResetStats();
                         OpenFPS.Audio.Acoustics.AsyncAcousticWorker.ResetStats();
                         warmedAt = now;
+                        if (provider.MasterTapForLab is { } warmTap) (blocksAtWarm, lateBlocksAtWarm, _, _, _) = warmTap.LabCadence;
                         allocAtWarm = GC.GetTotalAllocatedBytes(precise: false);
                         gen0AtWarm = GC.CollectionCount(0); gen1AtWarm = GC.CollectionCount(1); gen2AtWarm = GC.CollectionCount(2);
                         pausedAtWarm = GC.GetTotalPauseDuration();
@@ -567,6 +573,12 @@ public static class BusyStreetSpike
             Say($"audio update: {audio.LabCommandsRun} command(s), waited {audio.LabCommandWaitMeanMs:F2} ms each "
               + $"({audio.LabCommandWaitLastMs:F2} ms last, {audio.LabCommandWaitWorstMs:F1} ms at most) between the "
               + "loop's call and the pass that applied it");
+            if (countBlocks && provider.MasterTapForLab is { } tap)
+            {
+                var cadence = tap.LabCadence;
+                Say($"mixer blocks after warming: {cadence.Blocks - blocksAtWarm}, {cadence.LateBlocks - lateBlocksAtWarm} late "
+                  + $"(more than one and a half blocks after the last); the longest gap over the whole run {cadence.WorstGapMs:F1} ms");
+            }
             Say($"tail bake: {facade.TailBakeStatus()}");
             Say($"reverb: {facade.TracedReverbStatus()}");
             audio.Dispose();
