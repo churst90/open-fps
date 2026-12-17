@@ -1,6 +1,6 @@
 # What's new in 0.10.0
 
-This covers changes since 0.9.0 (released 2026-12-12) and is updated as work merges until the release.
+Released 2026-12-17. This covers changes since 0.9.0 (released 2026-12-12).
 
 ## Highlights
 
@@ -8,7 +8,8 @@ This covers changes since 0.9.0 (released 2026-12-12) and is updated as work mer
 - Night pictures are darker and more accurate: the exposure is corrected, lamps no longer tint the night brown, the night sky is visible, lit ground bounces light back, the garage is not blown out, and a city bus has a lit interior behind its glass.
 - People are drawn with skin and cloth materials, skin tones varied across the crowd, clothes that change with the weather and show a weave, and a softer skin sheen.
 - Six more real car bodies and the AE86 body for the two sport fours replace stand-ins, with no maker badges.
-- Night frames run at 60 again and more smoothly: Vulkan is the default, lamp and shadow work is lighter, and distant people use fewer triangles.
+- Night frames run at 60 again and more smoothly: Vulkan draws on a discrete graphics card, lamp and shadow work is lighter, building lamps light only where you can see them, and distant people use fewer triangles.
+- Mouse look for sighted players with the pictures on: click in the game window to turn and look with the mouse, fire with the left button and use the secondary with the right. Keyboard play is unchanged.
 - The server keeps up under load and turning no longer lags behind the keys; empty maps sleep, gunfire no longer stalls the server, and players are saved every five minutes.
 - Closer doors shut again: all 51 of the city's closer doors now open fully and close behind you.
 - Change your password from Saved Servers or the Escape menu; an admin can give a player who forgot theirs a one-time password, which asks for a new one at login. Settings opens in game from the Escape menu or F2.
@@ -36,10 +37,12 @@ This covers changes since 0.9.0 (released 2026-12-12) and is updated as work mer
 - Bright lamps keep their colour when the night view lifts the shadows: a red tail lamp stays red instead of washing pink.
 - People have skin and cloth materials instead of flat colours: skin uses subsurface scattering, tones vary across a crowd from pale to deep brown by population tables, and skin takes a broad sheen under night lamps instead of small mirror spots (not yet seen).
 - People dress for the weather: clothes range from tees and shirts to jumpers, coats, shorts, trousers, jeans and a rain layer with temperature and rain, sleeves and legs are cut to match, and clothes show a cotton jersey or denim twill weave.
+- People wear fitted coats, skirts and hoods (CC0 MakeHuman garments) that follow the body as it walks, with cloth drawn on both sides.
 - The grey suit's border follows the surface weights in a clean line, hip skin stretches less when walking, and a recut garment leaves no ring of skin at the old cut.
 - Six more real car bodies (Saloon, Hatchback, Wagon, Pickup, Coupe, Sport) and the AE86 for the two sport fours replace stand-ins; imported cars show their own lamp lenses by day, and the AE86 has no maker badges or lettering.
 - New picture settings: `/graphics quality low|medium|high` and `/graphics fps 30|60|120|144|165|off` (60 by default), with controls in both Settings dialogs. Medium and Low are first guesses not yet measured on a card.
-- New installations draw with Vulkan by default, which was faster at night in the lab (49.7 frames a second against 32.9 on OpenGL); OpenGL is still available with `/graphics opengl`.
+- The pictures choose their backend from the graphics card: Auto, the new default, draws with Vulkan on a discrete card, which was faster at night in the lab (49.7 frames a second against 32.9 on OpenGL), and with OpenGL on an integrated chip. A saved OpenGL or Vulkan setting still wins, and `/graphics auto` goes back to the card's choice.
+- With the pictures on, a left click in the game window captures the mouse: moving it turns and looks up and down, the left button does Enter's action and the right Numpad star's. Escape, the console, a menu, losing focus or turning the pictures off release it, and each is spoken. Sensitivity and invert Y are in Settings; nothing changes without a click, with the pictures off, or on Wayland.
 - Lamps light 1.5 times their cone's landing instead of 2.1, so the outer part of lamp pools is 3 to 7 per cent darker and shadow work is lighter.
 - Night colour follows each pixel's own light: dark places shift towards blue and lose some colour as the eye does at night, while lamp-lit surfaces keep theirs (a quarter of the full rod share, Cody's pick; `OPENFPS_NIGHT_COLOUR=off` turns it off).
 
@@ -56,8 +59,10 @@ This covers changes since 0.9.0 (released 2026-12-12) and is updated as work mer
 - Surfaces placed together, cars and groups of door leaves cast their shadows through one joined mesh per group, and a car's lamp lenses cast no shadow; shadow drawing in a night frame fell from about 814 draws to 197.
 - People nothing shows are parked out of the scene and their bones are set only when seen, and people at a distance use reduced triangle levels; person triangles in the night view fell from about 1.33 million to 122 thousand and Vulkan GPU time fell from 8.7 to 8.2 ms, with at most 0.013 % of the picture differing at 25 m and 70 m.
 - Reverb traces are read directly from Steam Audio's result on Linux, cutting a trace's read from 111 ms to 7.5 ms and the reverb thread from 0.47 to 0.16 of a core; Windows keeps the old read and nothing audible moves.
+- The traced reverb's read-back and tail build cost less with the same result to the bit: the read-back and build take about 26-34 ms instead of 32-48, and the tail's smoothing about 20-25 ms instead of 24-35.
+- A building's lamp lights only when you are in its room or can see one of its openings (glass, an open doorway), so no lamp lights through a wall: at night the GPU time fell from about 5.9 to 3.3 ms under Vulkan and from 8.8 to 6.4 ms under OpenGL, and lamp shadows from 16 to 5. Lamps tied for a place are chosen the same way every frame.
 - Tyre and engine sound calculations use about 20 % and 18 % fewer operations in matched traces, with every sample unchanged.
-- When sound work runs short, the quietest sources give way first: each tracing system (paths, echoes, late field, reverb) has a share of a placement pass, and over it the least heard sources are refreshed less often and quiet engines read their tables. On a busy street it took the game from 7.4 to 6.9 cores and the path worker from 0.9 to 0.5 of a core at the same placement rate. It is off by default: `/budgets on` turns it on (not yet heard).
+- When sound work runs short, the quietest sources give way first: each tracing system (paths, echoes, late field, reverb) has a share of a placement pass, and over it the least heard sources are refreshed less often and quiet engines read their tables. On a busy street it took the game from 7.4 to 6.9 cores and the path worker from 0.9 to 0.5 of a core at the same placement rate. It is on in the game since Cody heard it and found nothing lost; `/budgets off` turns it off for the session.
 
 ## The server
 
@@ -90,6 +95,9 @@ This covers changes since 0.9.0 (released 2026-12-12) and is updated as work mer
 - A walled-in spot facing a lamp-lit wall no longer washes out to 48 % white: the exposure meter now counts the light lamp-lit ground in view sends to the eye, and the same spot draws 0 % white.
 - Joining at night no longer draws every open matt face white: a scene's first frame always sends the hidden light (bottom quarter mean grey fell from 253 to 175), a restarted scene sends it again, and the meter holds at the night sky's light instead of a 1e-9 lux floor.
 - Dry roads, pavements and plaster no longer show tight mirror specks from lamps and the sun; dry surfaces no longer keep a perfect clear coat, wet ones are unchanged, and car paint sets its own.
+- With the budgets on, a quiet place with no source for the late field broke every placement pass, so no sound there was placed, filtered or routed and no reverb was applied; it now keeps the loudest only when there is one.
+- A sliding door's sound no longer jumps 12 to 17 dB for about 170 ms partway through its run: a moving one-off asks for its answer at the speed it moves, so the leaf's sound is not dropped and asked again.
+- The first footsteps' echoes at login no longer cut each other off: a sound still waiting for the audio thread to start it keeps its id, so the next echo is not given the same one.
 - Thunder and shattering glass no longer split their work by the machine's core count, so they sound the same on machines with fewer cores (4 fixed thunder buffers and 6 glass workers, as a 24-core machine picked).
 
 ## For developers and Resonance
@@ -99,7 +107,7 @@ This covers changes since 0.9.0 (released 2026-12-12) and is updated as work mer
 - `WorkPool.DefaultCores` leaves a third of the CPUs out of the pool, at least 3 and at most 7, and `OPENFPS_POOL_CORES` overrides the count.
 - Build and load work, engine tables, engine voices as Mix jobs, traced echoes as Trace jobs and the acoustic worker as a Query job run on the pool; the reverb tail workers use `StartLanes`. Traced echo answers are about 3 ms older (13-16 ms of a 125 ms refresh) with one simulator thread; no stored or rendered change.
 - The acoustic worker starts no thread when the pool is started: it is one Query job running whole runs for up to 30 ms a step, with answers 34-36 ms old on the busy street against 22-30 before and 64 against 97 at 17 workers (not yet heard).
-- The traced reverb, the late field and the traced stage builder run as pool jobs too (no `TracedReverb` or `LateField` thread with a pool started). Stage 2 adds `AudioSource.Significance` (the level at the ear as the binaural pool ranks it) and per-system shares of a placement pass that shed the least significant sources first, behind `/budgets` and the lab's `budgets=on`, off by default.
+- The traced reverb, the late field and the traced stage builder run as pool jobs too (no `TracedReverb` or `LateField` thread with a pool started). Stage 2 adds `AudioSource.Significance` (the level at the ear as the binaural pool ranks it) and per-system shares of a placement pass that shed the least significant sources first, behind `/budgets`. Both game heads turn them on when they build the audio facade; the lab's `budgets=on` and every test keep them off, so no stored stream or render moves.
 - New messages `ChangePasswordRequest` (53) and `ChangePasswordResponse` (54), and two fields appended to the login messages for a one-time password; `IUserRepository.SetPassword` and `BackupIfDue` are new.
 - New settings: `OPENFPS_ENGINE_QUIET=0` (or `/enginedetail quiet off`) turns off quiet engines' reduced table reading; `OPENFPS_TAIL_BAKE=<folder>` names the baked tail folder (`/bakedtail on|off`, off by default; it says when it cannot turn on without a folder).
 - More settings: `OPENFPS_GRAPHICS_FPS` overrides the frame cap for one run; `OPENFPS_GRAPHICS_THREADS=plain` turns off raised render and backend thread priorities; `OPENFPS_TONEMAP=aces` gives the old day tone curve.
@@ -109,10 +117,14 @@ This covers changes since 0.9.0 (released 2026-12-12) and is updated as work mer
 - Graphics hosts: `ClientSettings` has `GraphicsFps` (60) and `GraphicsQuality` (High) with `/graphics fps` and `/graphics quality` commands; `Renderer.FrameCap` and `FrameCapOf` read the cap each frame.
 - A light's fitting stays out of shadow passes through a new `castsShadow` flag on `Scene.Mesh` and `Part` (through `ofg_mesh_add`), and people use `ofg_mesh_person`; a host that draws rebuilds the graphics library.
 - Cotton, Denim and Wool are new material rows, aliases of Fabric for sound, with their own light cards; because OpenFPS.Materials is wire source and AcousticRegistry is a door source, the wire hash and door fingerprint moved and the server and Windows client deploy together.
+- `ClientSettings.GraphicsBackend` gains Auto, the default: Linux reads `/sys/class/drm` and Windows DXGI's adapter list for a discrete card. Mouse look adds two settings, sensitivity (0.07 degrees per count) and invert Y.
+- The people's garments (Garments.bin.br, People.bin.br version 2) and double-sided cloth changed `openfps_filament.cpp` and `cloth.mat`: a host that draws rebuilds the graphics library, and the Windows DLL comes from GitHub Actions.
+- The server's `GameServer` is split into files by part, a move only; nothing it does changes.
+- New lab switches, none of them in the game: the busy street's `blocks` (late mixer blocks), `--bake-field`, `--room-echoes order=`, and the headroom switches (echo order, budget shares, engine echoes and voices, `people=off`, `speech=off`, extra cars).
 - The direct tail read-back is allowed only on Linux with the exact `libphonon.so` it was tested on, checked by the mapped file's SHA-256; anything else, Windows included, convolves as before and says so once in the log.
 
 ## Before you update
 
 The server and the Windows client must be updated together because the wire hash changed. Before an updated server is reached from outside, start it once on its own machine with `OPENFPS_ADMIN_PASSWORD` set, or log in there as admin and choose Change password: admin/admin123 is refused from any other address. The text gateway now listens on the machine itself; set `OPENFPS_MUD_BIND` to reach it from outside. Door and engine-table renders are made again on first run. The old engine table folder `engine-0b1eade9a3ab-v1` in the render cache can be deleted.
 
-Final hashes: filled in at release.
+Final hashes: wire 7a29cb65cacc (was 728751ba4533), door fingerprint 90de782fe5a3 (was 86b7d2f299bb), cart fingerprint e4432880b7d3 (was 65bbeb01e294), engine table fingerprint f0b25e2c973e.

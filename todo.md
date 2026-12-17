@@ -9,11 +9,11 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Where things stand
 
-- Released 2026-12-12: 0.9.0, the server and clients (Linux and Windows each) and library/v0.9.0, on one commit at
-  build 728751ba4533 (the wire hash). Door fingerprint 86b7d2f299bb, cart fingerprint 65bbeb01e294. Push, tag and
+- Released 2026-12-17: 0.10.0, the server and clients (Linux and Windows each) and library/v0.10.0, on one commit at
+  build 7a29cb65cacc (the wire hash). Door fingerprint 90de782fe5a3, cart fingerprint e4432880b7d3. Push, tag and
   deploy only when Cody says so, each time; the server and the Windows client deploy together.
-- The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.9 (0.9
-  on 2026-12-12, far engines from tables, the mixer on the fast cores, people walking, imported car bodies); engine packages (docs/ENGINE_PACKAGES.md) all
+- The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.10 (0.10
+  on 2026-12-17, one work pool, budgets on, each room's own tail, night colour, people in clothes, mouse look); engine packages (docs/ENGINE_PACKAGES.md) all
   stages but a few leftovers (backlog, "Left from the special-cases audit"); physics (docs/PHYSICS_BOUNDARY.md) stages
   0 to 3 and stage 4's steps 1 to 7 and step 8 in the lab; geometry (docs/GEOMETRY.md) stages 1 to 4 and the first
   half of 6, stage 5 held; a source heard from the whole of itself (docs/RUNNING_WATER.md 15) steps 0 to 5; sound
@@ -41,7 +41,8 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   significance per source, the per-system tracing shares and engines shedding to their tables, on in the game
   since Cody heard it (2026-12-15; /budgets off, and the lab's budgets=on); the busy street took 0.56 of a core less (7.43 to 6.87) with quieter paths, the
   city login held its steady pass and mixer, and the open over-share floors are logged. Stage 3 baked the tail
-  (`/bakedtail`, off, unheard); the late field stays live (Cody 2026-12-16: no cheap direction met the bar).
+  (`/bakedtail`, off, unheard); the late field stays live (Cody 2026-12-16: no cheap direction met the bar). Stage 4
+  priced the headroom (BAKE_AND_SCHEDULE.md, "Stage 4, the headroom, priced"): about 1.2 cores spare on 12, for Cody.
   Decay time and late direction are held to no worse than live against live (Cody, 2026-12-13).
 - Graphics (docs/GRAPHICS.md, Cody 2026-12-07: engine work, near the top, beside the rest): the world drawn in the
   same client by Filament used as a library, a settings checkbox, its own thread, in the window or full screen.
@@ -50,13 +51,14 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   the city). Stage 4, surfaces (7.2): all six steps are in (texture sets, glass, water, car paint); the textures
   wait for the VPS's domain to be hosted. Stage 6, vehicles (7.4): steps 1 to 3 are in (wheels, steering, the body
   on its springs), and stand-in bodies, paints and rims for every car, van and bus (2026-12-10). The OpenGL or
-  Vulkan setting is in, Vulkan by default (Cody, 2026-12-13). Stage 7, people (Cody, 2026-12-10: MakeHuman, NPCs first,
+  Vulkan setting is in, Auto by default: Vulkan on a discrete card, OpenGL on an integrated one (2026-12-16). Stage 7, people (Cody, 2026-12-10: MakeHuman, NPCs first,
   no one's likeness): steps 1 and 2 are in (standing bodies sized to the population, the nearest 48 drawn, walking
-  from the sound's gait; 0.9.0). Next: clothes and skin, then stages 8 to 10. Stage 9, speed: the shadow passes draw half
+  from the sound's gait; 0.9.0). Steps 3 to 6, skin, clothes, weave and fitted garments, are in (0.10.0). Next: stages 8 to 10. Stage 9, speed: the shadow passes draw half
   as much at night (814 to 418 draws, GRAPHICS.md "fewer draws in the shadow passes"); the settings are in. Stage 5, wear and weather (7.3): all six steps are in (wet surfaces, rain rings, rain falling,
   tyre marks, fire and smoke, dirt and worn paths). Graphics is pushed when its stages are done or before the next
   library release (Cody, 2026-12-08). The Windows graphics library is built by GitHub Actions on each push that changes the C face; it has not yet drawn on a Windows PC. The mixer's
-  dropout count with the pictures on is still to measure.
+  dropouts with the pictures on are counted (2026-12-16: 4 to 17 late blocks of about 1880 in 40 s); which part of the
+  pictures causes them is not measured.
 - The client's crackle (Cody, 2026-12-10; docs/RESOURCES.md section 5): measured on a quiet machine, the mixer
   thread runs at 81 to 103 % on the city. Three steps before Cody chooses between the two options again: the
   quiet measurement (done), the traced reverb and echoes convolved off the mixer with a head and tail split, and

@@ -4,7 +4,49 @@ What each tagged version of open-fps's sound library holds, and what a host usin
 library is a set of projects inside this repository; a host takes the repository as a git submodule pinned to a
 tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the projects it needs.
 
-## Unreleased
+## library/v0.10.0 (2026-12-17)
+
+Sound: one shared work pool for the library's threads, budgets that let the least heard sources give way first (on
+in the game), each room's own reverb tail played to its end, a direct read of Steam Audio's tail on Linux, near engines
+that hold their last cycle through a stall, and ids kept while a start waits for the audio thread. Pictures: night
+colour, white balance and exposure corrected, building lamps lit only where they are seen, people with skin, cloth,
+weave and fitted garments, and six more car bodies. 126 commits
+touched the library's projects since v0.9.0 (102 files, 12,765 lines in, 1,200 out). The wire hash is 7a29cb65cacc,
+the door fingerprint 90de782fe5a3, the cart fingerprint e4432880b7d3 and the engine table fingerprint f0b25e2c973e.
+
+What a host must act on:
+
+- The wire hash moves from 728751ba4533 to 7a29cb65cacc, so a server and its clients update together. Cotton, Denim
+  and Wool are new material rows (aliases of Fabric for sound, with their own light cards); the login messages gain
+  two appended fields for a one-time password, and `ChangePasswordRequest` (53) and `ChangePasswordResponse` (54) are
+  new.
+- The door fingerprint moves from 86b7d2f299bb to 90de782fe5a3 and the cart fingerprint from 65bbeb01e294 to
+  e4432880b7d3, so a host keeping door or cart renders makes them again. The engine tables are recorded again under
+  `engine-f0b25e2c973e-v1`; an older `engine-*` folder in the render cache can be deleted.
+- `OpenFPS.Native/Platform` has a shared work pool. A host starts it with `WorkPool.Start(cores)` before the audio
+  engine and stops it with `Stop(drain: false)` after the mixer stops; `WorkPool.DefaultCores` leaves a third of the
+  CPUs out (at least 3, at most 7) and `OPENFPS_POOL_CORES` overrides it. With a pool started, builds and loads,
+  engine tables, engine voices (Mix), traced echoes, the traced reverb and the late field (Trace) and the acoustic
+  worker (Query) run as its jobs, and the reverb tail workers take `StartLanes`. With no pool started the old threads
+  run and stored streams are unchanged.
+- `AudioEngineFacade.SetStageBudgets(true)` gives each tracing system (paths, echoes, late field, reverb) a share of a
+  placement pass and sheds the least significant sources first (`AudioSource.Significance`, the level at the ear).
+  The game turns it on; a bare facade, the lab and the tests have it off, so no render or stored stream moves.
+- `AudioEngineFacade.Holds` also answers for a start waiting in the queue for the audio thread (`Submit`, or
+  `PlayPhysicalSoundDirect` off that thread), so an id is not freed and given again before its voice exists.
+- The traced reverb reads Steam Audio's tail directly only on Linux with the exact `libphonon.so` it was tested on
+  (checked by SHA-256); anything else convolves as before and says so once in the log.
+- `ScoredCandidate` is a struct now, not a class. `EngineProfile.IdleRateDamping` is new (0 by default; stored
+  profiles omit it at 0). `Thunder.Buffers` = 4 and `GlassFracture.Workers` = 6 are fixed, so thunder and glass do not
+  depend on the machine's core count; `Thunder.Options.Threads` still overrides.
+- The native graphics library changed (`openfps_filament.cpp` and new materials), so a host that draws builds it
+  again (`tools/build-filament.sh`; the Windows DLL comes from GitHub Actions). New calls: `ofg_white_balance`,
+  `ofg_local_adaptation`, `ofg_night_adaptation`, `ofg_skinned_mesh_add_uv`, `ofg_mesh_shadow_only`, `ofg_mesh_casts`,
+  `ofg_mesh_person`, `ofg_mesh_weave`, `ofg_mesh_weave_uv` and `ofg_rain_lights`. `ofg_sky_cube` takes one more
+  argument, the sun's aureole; a native library built before this does not match this managed code. `Scene` wraps
+  the new calls and does nothing when the library is older than the call.
+
+Also in this version, off by default:
 
 - The listener's tail can be baked ahead with Steam Audio's own reflections: one file per 64 m cell (a header
   with the geometry key, then the serialized probe batch, Brotli), order 1, 2 m in rooms and at hard places, 8 m

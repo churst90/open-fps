@@ -1,8 +1,8 @@
 # OpenFPS
 
 OpenFPS is a multiplayer game engine played by ear. It is built for blind and visually impaired
-players first: there are no graphics to rely on, so everything the world does is heard, and the
-interface talks through your screen reader.
+players first: nothing depends on seeing, so everything the world does is heard, and the interface
+talks through your screen reader. Pictures of the world can be turned on for sighted players.
 
 The world is simulated on a server and heard on each player's client. Every sound is placed in 3D
 around your head (binaural), and every sound travels through the world the way real sound does: it
@@ -64,7 +64,12 @@ reverb that comes from the room's actual size and materials.
 - Maps of your own: any player can make a map, build on it with the world editor (F12, and Control+B
   to build quickly: floors, walls, roofs, doors, stairs, columns and other shapes), lay roads and
   railways, and invite people.
-- Saved servers and settings. When you log out, your place and what you carry are kept.
+- Saved servers and settings. When you log out, your place and what you carry are kept. Change
+  your password from Saved Servers or the Escape menu.
+- Pictures, off by default: the same world drawn in the window or full screen (Filament, Vulkan or
+  OpenGL), with sun, moon, night sky and lamps, wet streets and rain, car bodies, and people in
+  clothes that walk. With the pictures on, a click in the window gives mouse look. Settings or
+  `/graphics` turn them on.
 
 ### The sound engine
 - Binaural 3D sound (Steam Audio HRTF) mixed by FMOD.
@@ -88,8 +93,11 @@ reverb that comes from the room's actual size and materials.
   roles and single permissions; bans. On a map they own, every player can build.
 - An admin gun for the administrator: kill, vaporize, freeze or inspect what it hits.
 - A message of the day, and a text (MUD) interface for testing a server without a client.
-- The network sends only what changed: things at rest are not sent again. Clients must be built
-  from the same version as the server, and are told so at login if not.
+- The network sends only what changed: things at rest are not sent again, and each player is sent
+  only what they can perceive. Clients must be built from the same version as the server, and are
+  told so at login if not.
+- Maps nobody is on sleep, players are saved every five minutes, the accounts database keeps a daily
+  copy, and a health line each minute gives players online, tick time and faults.
 
 ## Platforms
 

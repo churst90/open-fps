@@ -1,6 +1,28 @@
 # Changes
 
+## 2026-12-17
+- Release 0.10.0: the server, both clients and library/v0.10.0 on one commit (`Directory.Build.props`).
+  docs/LIBRARY_CHANGES.md has the version's notes and WHATS_NEW.md the players'. In sound: one work pool for the
+  library's threads, budgets on in the game, each room's own tail played to its end, the direct tail read on Linux,
+  near engines holding their last cycle, and ids held while a start waits. In pictures: night exposure, colour and
+  white balance corrected, building lamps lit only where seen, people with skin, clothes and fitted garments, six
+  more car bodies, Auto backend and mouse look. On the server: input credit, autosave, sleeping maps, per-player
+  interest and the safety items. 126 commits touched the library's projects since v0.9.0 (102 files, 12,765 lines
+  in, 1,200 out). Wire hash 7a29cb65cacc, door fingerprint 90de782fe5a3, cart fingerprint e4432880b7d3 and engine
+  table fingerprint f0b25e2c973e.
+
 ## 2026-12-16
+- **A sliding door no longer jumps 12 to 17 dB partway through its run (2026-12-16, sound).** A one-off that moves as
+  it plays, as a sliding door's run carried by its handle, was placed as if it stood still, and an answer for a still
+  source holds only 1 m from where it was asked; 1.6 s into the run the handle passed it and the hand-rolled tracer
+  took over until the worker answered again, so at City Hall's entrance the four voices of a pair of leaves rose 12 to
+  17 dB for 170 ms. `OneOffSounds` now passes the one-off's own speed, as a car does (2.5 m more at 1 m/s), and a
+  one-off following a body passes the body's. `MovingOneOffAnswerTests`. No wire, stream or render change.
+- **A start waiting for the audio thread keeps its id (2026-12-16, sound).** At login the first step echoes waited in
+  the facade's queue behind a slow audio tick, their ids went free after 30 frames, and the next echoes started under
+  them ("replaced ... under one id" in the client log). `AudioEngineFacade.Holds` now counts an id handed to `Submit`
+  or `PlayPhysicalSoundDirect` until the audio tick has passed it on, and asks the queue before the mixer.
+  `VoiceRegistryTests`. No wire, stream or render change.
 - **A quiet place no longer breaks every placement pass with the budgets on (2026-12-16, sound).** With the
   budgets on (the game's default since 2026-12-15), a listener whose place had no source for the late field had one
   candidate read from an empty list: an exception in every placement pass, after which that pass placed, filtered and
