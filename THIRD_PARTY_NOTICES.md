@@ -35,6 +35,9 @@ Apache License 2.0: Serilog and its sinks. BSD 3-Clause: Concentus (a port of th
 - **MakeHuman** (MPFB2, makehumancommunity.org): the base body, the targets it is shaped by and the game-engine
   skeleton, CC0 (MPFB2's LICENSE.md, section C), in `OpenFPS.Graphics/People.bin.br`. None of MPFB2's program code
   (GPL) is used.
+- **MakeHuman community asset packs** (files.makehumancommunity.org/asset_packs): the coat (donitz_monk_robe,
+  suits02), the skirt (toigo_skirt_with_lace_ruffle, skirts01) and the hood (culturalibre_hero-heroine_hood_1,
+  masks01), CC0 as each item's own .mhclo says, fitted to the body in `OpenFPS.Graphics/Garments.bin.br`.
 - **NHANES 2015-2018** (CDC) and the **US Census Bureau**'s population estimates: public domain. Heights, weights,
   waists and arms by sex, age and BMI.
 - **ANSUR II** (US Army anthropometric survey, 2012): public domain. Girth laws; soldiers carry more muscle than the
@@ -48,7 +51,7 @@ not carried in the downloads. They are CC0 (public domain) scans from Poly Haven
 
 ## Car models
 
-Five car bodies in `OpenFPS.Graphics/Vehicles.bin.br` are reduced from Sketchfab models under CC BY 4.0
+Twelve car bodies in `OpenFPS.Graphics/Vehicles.bin.br` are reduced from Sketchfab models under CC BY 4.0
 (creativecommons.org/licenses/by/4.0/). Each is changed: badges, plates and textures removed, wheels replaced,
 reduced. The game draws its own wheels, paint and lamps.
 
