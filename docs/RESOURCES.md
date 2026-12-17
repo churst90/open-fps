@@ -275,7 +275,8 @@ late and the capture short, mostly in the first six seconds.
   1,819 and 1,567 passes and 12.2 and 17.0 ms). B and D are not put in: both cost steady state and D does not
   better the first ten seconds. C alone gives the arrival gain (no late blocks, starves or long pass in the
   first ten seconds; lower start CPU) at about 0.25 cores and 0.7 ms of placement mean in steady state;
-  nothing was put in and the choice is left to Cody.
+  nothing was put in. Cody chose on 2026-12-16 to leave C out too: its arrival gain lasts ten seconds, its
+  steady-state cost the whole session.
 - **What would cut the mixer's load, for Cody's ear:**
   - another room's reverb at order 1 instead of 2: four channels instead of nine, about half of its 14 %. The
     direction of that room's tail would be coarser;
