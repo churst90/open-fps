@@ -86,8 +86,9 @@ public sealed class StageBudgets
     /// <summary>Echo rigs kept at the current level: the quietest rig goes first.</summary>
     public int EchoesAllowed(int rigs) => !On ? rigs : Math.Max(0, rigs - EchoesLevel);
 
-    /// <summary>Late-field sources kept: the quietest two go at each step (the provider hands them loudest first).</summary>
-    public int LateCandidates(int count) => !On ? count : Math.Max(1, count - 2 * LateFieldLevel);
+    /// <summary>Late-field sources kept: the quietest two go at each step (the provider hands them loudest first).
+    /// The loudest is always kept, but never one more than were handed: a quiet place has none to keep.</summary>
+    public int LateCandidates(int count) => !On ? count : Math.Min(count, Math.Max(1, count - 2 * LateFieldLevel));
 
     /// <summary>How many times slower the traced reverb refreshes: one step doubles it.</summary>
     public int ReverbRefreshScale => !On ? 1 : 1 + ReverbLevel;

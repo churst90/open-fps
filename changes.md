@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-16
+- **A quiet place no longer breaks every placement pass with the budgets on (2026-12-16, sound).** With the
+  budgets on (the game's default since 2026-12-15), a listener whose place had no source for the late field had one
+  candidate read from an empty list: an exception in every placement pass, after which that pass placed, filtered and
+  routed no sound and applied no reverb. `StageBudgets.LateCandidates` now keeps the loudest only when there is one.
+  Found by DeepSeek's headroom runs on the dry busy street; there, before and after: 14317 sounds refused a stage
+  and 4 binaural slots free, against 0 and 39. No wire, stream or render change.
 - **The pictures' default backend follows the graphics card (2026-12-16, both clients).**
   `ClientSettings.GraphicsBackend` and `/graphics` gain Auto, now the default, beside OpenGL and Vulkan. At the
   pictures' start Auto chooses Vulkan when the machine has a discrete graphics card and OpenGL when it has only

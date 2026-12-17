@@ -26,6 +26,19 @@ public class StageBudgetTests
     }
 
     [Fact]
+    public void A_quiet_place_hands_the_late_field_no_sources_at_any_level()
+    {
+        // The provider reads that many candidates: one more than it handed was an exception in every placement pass.
+        var b = new StageBudgets { On = true };
+        Assert.Equal(0, b.LateCandidates(0));
+        Assert.Equal(1, b.LateCandidates(1));
+        for (int i = 0; i < 8; i++) b.Update(0.90, 0.08, 0.12, 0.20);
+        Assert.Equal(StageBudgets.LateFieldMaxLevel, b.LateFieldLevel);
+        Assert.Equal(0, b.LateCandidates(0));
+        Assert.Equal(1, b.LateCandidates(1));
+    }
+
+    [Fact]
     public void Quiet_sources_are_slowed_first_and_the_quietest_most()
     {
         var b = new StageBudgets { On = true };
@@ -63,6 +76,7 @@ public class StageBudgetTests
         Assert.Equal(StageBudgets.ReverbMaxLevel, b.ReverbLevel);
         Assert.Equal(2, b.EchoesAllowed(6));
         Assert.Equal(8, b.LateCandidates(16));
+        Assert.Equal(1, b.LateCandidates(3));
         Assert.Equal(4, b.ReverbRefreshScale);
 
         // Under the share by more than the band: one level back per report.
