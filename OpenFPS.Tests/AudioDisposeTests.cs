@@ -97,15 +97,26 @@ public class AudioDisposeTests
     [Fact]
     public void Background_work_is_waited_for_by_name()
     {
+        // A 4-CPU machine's pool has one worker for Build jobs, so the quick job runs first: queued behind the slow one,
+        // it would wait with it. The gate opens however the test ends, or the slow job holds that worker for every
+        // later test in the process.
         var work = new BackgroundWork();
         var gate = new ManualResetEventSlim();
-        BackgroundWork.Run(work, "slow", () => gate.Wait());
-        BackgroundWork.Run(work, "quick", () => { });
-        Assert.Equal(new[] { "slow" }, work.Wait(100));
-        Assert.Equal(1, work.Running);
-        gate.Set();
-        Assert.Empty(work.Wait(5000));
-        Assert.Equal(0, work.Running);
+        try
+        {
+            BackgroundWork.Run(work, "quick", () => { });
+            Assert.Empty(work.Wait(5000));
+            BackgroundWork.Run(work, "slow", () => gate.Wait());
+            Assert.Equal(new[] { "slow" }, work.Wait(100));
+            Assert.Equal(1, work.Running);
+            gate.Set();
+            Assert.Empty(work.Wait(5000));
+            Assert.Equal(0, work.Running);
+        }
+        finally
+        {
+            gate.Set();
+        }
     }
 
     /// <summary>
