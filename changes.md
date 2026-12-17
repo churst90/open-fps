@@ -1,6 +1,17 @@
 # Changes
 
 ## 2026-12-16
+- **The pictures' default backend follows the graphics card (2026-12-16, both clients).**
+  `ClientSettings.GraphicsBackend` and `/graphics` gain Auto, now the default, beside OpenGL and Vulkan. At the
+  pictures' start Auto chooses Vulkan when the machine has a discrete graphics card and OpenGL when it has only
+  an integrated one; an explicit saved or chosen OpenGL or Vulkan still wins, the existing fallback to the other
+  backend stays, and an unreadable or unknown machine resolves to Vulkan. Linux reads
+  `/sys/class/drm/card*/device/vendor`, `class` and the driver's memory file (`mem_info_vram_total` or
+  `lmem_total_bytes`); Windows reads DXGI's adapter list with its dedicated video memory and leaves out software
+  and remote adapters. `/graphics` with no word says the setting and what Auto resolved to, and both Settings
+  dialogs offer Auto first. Tests: `ClientGraphicsTests` 18 passed and 1 skipped (no Filament here), plus the
+  `ClientSettings` and `ClientGameSession` tests run before the commit. Wire hash `7a29cb65cacc` and door
+  fingerprint `90de782fe5a3` do not move; no stream or render regenerated; no native change or new package.
 - **The mixer's dropouts with the pictures on, counted (2026-12-16, AudioLab, docs/GRAPHICS.md stage 0).** The lab's
   busy street takes `blocks`: the mixer's blocks after warming and how many came late, timed through a capture of the
   mix. Pictures off 0 late in three runs; offscreen 17, 4 and 6; in a window 5, 10 and 9, of about 1880 blocks in

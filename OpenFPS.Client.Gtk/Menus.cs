@@ -490,8 +490,8 @@ internal static partial class GtkClientProgram
         fullScreen.OnToggled += (_, _) => _speech.Speak(fullScreen.GetActive() ? "On" : "Off", true);
         box.Append(fullScreen);
 
-        // What draws them, from the next time they start (/graphics opengl or vulkan).
-        var backends = new List<string> { Pictures.OpenGL, Pictures.Vulkan };
+        // What draws them, from the next time they start (/graphics auto, opengl or vulkan).
+        var backends = new List<string> { Pictures.Auto, Pictures.OpenGL, Pictures.Vulkan };
         var backend = Choice(box, "Graphics drawn with, from the next time they start", backends, Pictures.Backend);
 
         // OpenGL on the fast card of a machine with two (/graphics gpu fast or system).

@@ -105,9 +105,9 @@ public sealed class ClientSettings
     public bool Graphics { get; set; }
     /// <summary>The game window full screen (F11 in game).</summary>
     public bool FullScreen { get; set; }
-    /// <summary>What draws the pictures, "OpenGL" or "Vulkan" (/graphics opengl or vulkan), from the next time they
-    /// start. See <see cref="Pictures.Backend"/>.</summary>
-    public string GraphicsBackend { get; set; } = Pictures.Vulkan;
+    /// <summary>What draws the pictures, "Auto", "OpenGL" or "Vulkan" (/graphics auto, opengl or vulkan), from the
+    /// next time they start. See <see cref="Pictures.Backend"/>.</summary>
+    public string GraphicsBackend { get; set; } = Pictures.Auto;
     /// <summary>The share of the window's pixels the pictures draw each way, in percent (/graphics scale). See
     /// <see cref="Pictures.Scale"/>.</summary>
     public int GraphicsScale { get; set; } = Pictures.DefaultScalePercent;
@@ -155,7 +155,7 @@ public sealed class ClientSettings
         Core.WorldDetail.Level = OpenFPS.Common.StreamRadii.Named(WorldDetail) != null ? WorldDetail.Trim().ToLowerInvariant() : "medium";
         Pictures.On = Graphics;
         Pictures.FullScreen = FullScreen;
-        Pictures.Backend = Pictures.ParseBackend(GraphicsBackend) ?? Pictures.Vulkan;
+        Pictures.Backend = Pictures.ParseBackend(GraphicsBackend) ?? Pictures.Auto;
         Pictures.ScalePercent = GraphicsScale;
         Pictures.Exposure = Pictures.ParseExposure(Exposure) ?? ExposureMode.Gentle;
         Pictures.Glare = Glare;
@@ -170,8 +170,8 @@ public sealed class ClientSettings
             Pictures.Fps = fps;
             Pictures.FpsFromEnvironment = true;
         }
-        // OPENFPS_GRAPHICS_BACKEND=vulkan or opengl chooses for this run alone, to tell a fault of one driver from
-        // the scene's own.
+        // OPENFPS_GRAPHICS_BACKEND=auto, vulkan or opengl chooses for this run alone, to tell a fault of one driver
+        // from the scene's own.
         string? backend = Pictures.ParseBackend(System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_BACKEND"));
         Pictures.BackendFromEnvironment = backend != null;
         if (backend != null) Pictures.Backend = backend;
@@ -370,29 +370,78 @@ public static class Pictures
     /// <summary>Whether OPENFPS_GRAPHICS chose the switches for this run, so they are not saved.</summary>
     public static bool FromEnvironment { get; set; }
 
-    /// <summary>The two names <see cref="Backend"/> takes, as said and saved.</summary>
-    public const string OpenGL = "OpenGL", Vulkan = "Vulkan";
+    /// <summary>The three names <see cref="Backend"/> takes, as said and saved.</summary>
+    public const string Auto = "Auto", OpenGL = "OpenGL", Vulkan = "Vulkan";
 
     /// <summary>
-    /// What draws the pictures the next time they start: Vulkan by default (Cody, 2026-12-13), since its driver thread
-    /// keeps up at night where OpenGL's falls behind, and five night captures under it showed no flashing squares.
-    /// Whichever is chosen, the other is tried if it cannot start (<see cref="OpenFPS.Graphics.Renderer.FellBack"/>).
+    /// What draws the pictures the next time they start: Auto by default (Cody, 2026-12-16), which chooses Vulkan
+    /// on a machine with a discrete card and OpenGL on integrated graphics only (<see cref="GraphicsCards"/>).
+    /// Vulkan was the default from 2026-12-13 to then, since its driver thread keeps up at night where OpenGL's
+    /// falls behind; an explicit OpenGL or Vulkan still wins. Whichever is chosen, the other is tried if it cannot
+    /// start (<see cref="OpenFPS.Graphics.Renderer.FellBack"/>).
     /// </summary>
-    public static string Backend { get; set; } = Vulkan;
+    public static string Backend { get; set; } = Auto;
 
     /// <summary>Whether OPENFPS_GRAPHICS_BACKEND chose <see cref="Backend"/> for this run, so it is not saved.</summary>
     public static bool BackendFromEnvironment { get; set; }
 
-    /// <summary>"opengl" or "vulkan" in any case, as its name, or null.</summary>
+    /// <summary>"auto", "opengl" or "vulkan" in any case, as its name, or null.</summary>
     public static string? ParseBackend(string? word) => word?.Trim().ToLowerInvariant() switch
     {
+        "auto" => Auto,
         "opengl" => OpenGL,
         "vulkan" => Vulkan,
         _ => null,
     };
 
-    /// <summary>The renderer's number for <see cref="Backend"/>.</summary>
-    public static int RendererBackend => Backend == Vulkan ? OpenFPS.Graphics.Renderer.Vulkan : OpenFPS.Graphics.Renderer.OpenGL;
+    private static readonly object AutoLock = new();
+    private static string? _autoBackend, _autoReason;
+
+    /// <summary>The backend <see cref="Backend"/> resolves to: the setting itself when OpenGL or Vulkan, else Auto's
+    /// choice, found once per run at the pictures' start and kept.</summary>
+    public static string ResolvedBackend
+    {
+        get
+        {
+            if (Backend != Auto) return Backend == Vulkan ? Vulkan : OpenGL;
+            lock (AutoLock) return ResolveAutoLocked();
+        }
+    }
+
+    /// <summary>The setting and, for Auto, what it resolved to, in plain words: "Auto, Vulkan on the discrete card".</summary>
+    public static string BackendText
+    {
+        get
+        {
+            if (Backend != Auto) return Backend;
+            lock (AutoLock)
+            {
+                ResolveAutoLocked();
+                return $"Auto, {_autoReason}";
+            }
+        }
+    }
+
+    private static string ResolveAutoLocked()
+    {
+        if (_autoBackend is { } known) return known;
+        var cards = GraphicsCards.Read();
+        string backend = GraphicsCards.Decide(cards);
+        _autoReason = GraphicsCards.Explain(cards);
+        _autoBackend = backend;
+        Serilog.Log.Information("Graphics: Auto chooses {Backend} ({Why}); cards: {Cards}.", backend, _autoReason,
+            GraphicsCards.Summarize(cards));
+        return backend;
+    }
+
+    /// <summary>For tests: forget Auto's choice so a made-up machine's cards are read again.</summary>
+    internal static void ForgetAutoForTest()
+    {
+        lock (AutoLock) { _autoBackend = null; _autoReason = null; }
+    }
+
+    /// <summary>The renderer's number for the resolved backend: Auto gives Vulkan on a discrete card, else OpenGL.</summary>
+    public static int RendererBackend => ResolvedBackend == Vulkan ? OpenFPS.Graphics.Renderer.Vulkan : OpenFPS.Graphics.Renderer.OpenGL;
 
     /// <summary>
     /// The share of the window's pixels drawn each way, in percent, scaled up to fill the window. 75 by default: on

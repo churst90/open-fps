@@ -481,8 +481,8 @@ public sealed class MenuWindow : Form
         // The pictures (docs/GRAPHICS.md section 4): /graphics in game, and F11 for full screen.
         var graphics = Check(layout, "Graphics: draw the world in the game window", Pictures.On);
         var fullScreen = Check(layout, "Game window full screen", Pictures.FullScreen);
-        // What draws them, from the next time they start (/graphics opengl or vulkan).
-        var backends = new List<string> { Pictures.OpenGL, Pictures.Vulkan };
+        // What draws them, from the next time they start (/graphics auto, opengl or vulkan).
+        var backends = new List<string> { Pictures.Auto, Pictures.OpenGL, Pictures.Vulkan };
         var backend = Choice(layout, "Graphics drawn with, from the next time they start", backends, Pictures.Backend);
         // OpenGL on the fast card of a machine with two (/graphics gpu fast or system).
         var fastGpu = Check(layout, "OpenGL on the fast graphics card, from the next time they start", Pictures.FastGpu);
