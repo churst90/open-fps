@@ -597,8 +597,9 @@ oldest answer 48-58 ms; late field 0.08-0.09, traced echoes 0.08. On 8 cores: Wo
 0.453-0.460; AudioUpdate 0.348-0.357; TailWorker 0.238-0.242; AudioEngineThread 0.232-0.240; TP Worker 0.155-0.206;
 dotnet 0.097-0.098; Pictures 0.082-0.085; server 0.076-0.078; Tiered Comp 0.024-0.025; EngineRenderTick 0.005-0.006;
 Listener 0.002; Timer 0.000; acoustic worker 0.36-0.37 cores with oldest answer 880-1354 ms; late field 0.05-0.06;
-traced echoes 0.03. All 20 over-share lines on both machines were the engine share; echoes were over in 19 of 20
-on 12 cores (2 of 6 rigs) and 0 on 8 cores (5-6 rigs); paths 0-1, late field 0-1, reverb 0-3. On 12 cores budgets
+traced echoes 0.03. Engines were over their 40 % share in all 20 over-share lines per run on both machines; echoes
+were over in 19 of 20 on 12 cores (2 of 6 rigs) and 0 on 8 cores (5-6 rigs); paths 0-1, late field 0-1, reverb 0-3.
+On 12 cores budgets
 settled at paths level 4 (51-55 slowed sources, about 840 skipped per 2 s, 0.45/0.50), echoes level 4 (2/6 rigs,
 0.08/0.06), late field level 1 (14 sources, 0.08/0.10), reverb level 1 (refresh x2, 0.09/0.15), engines 47-48 % of
 40 % with 0-1 tabled. On 8 cores paths level 2 (40 slowed, about 570 skipped, 0.39/0.50), echoes level 0, late
@@ -631,8 +632,9 @@ median 277/555/862 us a block, 99th 372/912/1470 us). On the busy street (`echo-
 | order 2 | 7.668 (+0.187) | 5.923 (+0.138) | 0.15 vs 0.08 | 43/46 vs 42/45 | 6.565 (+0.048) | 4.843 (+0.008) | 0.06 vs 0.03 | 45/48 vs 44/46 |
 | order 3 | 7.831 (+0.378) | 5.972 (+0.196) | 0.23 vs 0.08 | 43/46 vs 43/47 | 6.609 (+0.075) | 4.864 (+0.022) | 0.10 vs 0.03 | 45/47 vs 44/47 |
 
-All four were clean (0 starves, 0 late Mix, acoustic max 51-74 ms 12, 956-958 ms 8; placements 7.9/24.0 and
-8.3/38.2 ms 12). Order 2 costs about +0.19 core (12) and +0.05 (8); order 3 +0.38 (12) and +0.08 (8); mixer
+All four had 0 late Mix; the two 12-core runs had 0 starves (acoustic max 51-74 ms; placements 8.32/38.2 and
+7.94/24.0 ms), the two 8-core runs shared the baseline starves (191 and 30) and reached acoustic max 956-958 ms.
+Order 2 costs about +0.19 core (12) and +0.05 (8); order 3 +0.38 (12) and +0.08 (8); mixer
 average rises ~1 point per order, within noise, while rig mix scales as the unit cost. On 8 cores baseline already
 traces 5-6 sources at order 1; on 12 cores 2.
 
@@ -646,8 +648,9 @@ turn (raising `EarlyReflections.MaxOrder` is a library change): the upper-level 
 strongest 8 mirrors per added order, so order 4 is up to 8x the order-3 chain search; at 0.3 events/s even 8 x
 30-50 ms is about 0.07-0.12 core on the worker, with later arrival of the copies. Sustained order 4 would need a
 finer ambisonic decode than order 3; from the 1.3 / 2.6 / 4.0 % rig curve it is about 5.7 % of one core per rig
-(25 channels), roughly +0.19 core per step at 2 rigs (12) and +0.04 (8), estimated; what would measure it is a
-lab order 4 run and a library channel allocation. **Changes what is heard: yes**, both one-off depth and sustained
+(25 channels), estimated, about +0.03-0.04 core more than order 3 at two rigs from the rig mix alone (the measured
+busy-street steps between orders 1 and 3 were larger: +0.19 per step on 12 cores and +0.04 on 8); what would measure
+it is a lab order 4 run and a library channel allocation. **Changes what is heard: yes**, both one-off depth and sustained
 order; Cody's ear needed.
 
 ### 2. More sources traced from where they are
@@ -703,8 +706,10 @@ loudest, max 6 rigs, capped by `StageBudgets`). In the baseline voice census: 32
 | 1 (own pairs) | 7.448 (-0.047) | 5.823 | 40/44 (-3) | 17.3 | 6.485 (-0.061) | 4.824 | 42/45 (-2) | 10.1 |
 | 0 | 6.810 (-0.766) | 5.332 (-0.516) | 32/36 (-10) | 0 | 6.459 (-0.075) | 4.832 | 39/41 (-5) | 0 |
 
-The 1-copy paired baselines were 7.495 (12 cores) and 6.546 (8 cores). The 0-copy run was clean on both machines (0 starves/late, placement 7.06/30.2 ms 12, 7.23/22.3 ms 8; acoustic
-45/45 ms 12, 879 ms 8); the 1-copy runs were clean too. Removing all 21.9 copies on 12 cores saved 0.59-0.77 cores
+The 1-copy paired baselines were 7.495 (12 cores) and 6.546 (8 cores). The 0-copy run had 0 late Mix; the 12-core
+run had 0 starves (placement 7.06/30.2 ms, acoustic 45 ms), the 8-core run shared the baseline starves (123 vs 183;
+placement 7.23/22.3 ms, acoustic 879 ms). The 1-copy runs had 0 late Mix (92 starves on 8 cores, shared). Removing
+all 21.9 copies on 12 cores saved 0.59-0.77 cores
 (paired, ~0.027-0.035 per copy; WorkPool 0.024, FMOD mixer 0.10 including engine echoes 1.86 to 0.30 % of mixer,
 binaural 13.49 to 9.82 %, fmodextra 15.19 to 11.61 %) and 10 mixer points (~0.46 point per copy); on 8 cores
 removing 14.1 copies saved only 0.075-0.09 total cores (the WorkPool stays saturated at ~4.83) and 5 mixer points
@@ -754,15 +759,15 @@ adding 1000 moving walkers is an estimated addition, and adding people changes w
 not call `PedestrianSpeech.Update` (nor `CrowdSystem`), so no spoken line exists in these runs. `speech=off` changed
 nothing measurable: 12 cores 7.259 vs paired 7.256 (+0.003), mixer 40/42 vs 41/45 (-1 avg, noise); 8 cores 6.527
 vs 6.561 (-0.034), mixer 45/46 vs 43/45 (+2, noise); all within drift, 0 speech events. **Estimated where nothing
-runs:** a spoken line is a `Hiss` non-impulse one-off with a recorded take (no flutter), so it costs one active
-binaural voice plus a background higher-order echo search. Using the measured engine-echo copy as one sustained
-voice: ~0.005 core of mixer (0.46 point) per simultaneous voice on 12 cores and ~0.004 core (0.35 point) on 8; the
-worker search is 30-50 ms per line (triangle world, stage 8), so one line a second costs ~0.005 core (voice) +
-0.03-0.05 core (worker) = ~0.04-0.06 core; 10 lines/s ~0.35-0.55 cores plus overlapping voices; 100 simultaneous
-voices ~0.5 core and ~46 mixer points (12) / ~0.4 core and ~35 points (8), already past the mixer peak edge. A
-crowd of 140 walkers each speaking once a minute (~2.3 lines/s) is ~0.08-0.13 core plus a handful of voices. What
-would measure it is the bench ticking `PedestrianSpeech.Update` or a lab-only line-emitter; Cody's ear for any
-spoken line.
+runs:** a spoken line is a `Hiss` non-impulse one-off with a recorded take; `OneOffSounds` takes no early echoes,
+reflections, higher-order echo search or ground reflection for speech, so it adds one active binaural voice and its
+path query, not a worker search; the recorded take's background render was not measured. Using the measured
+engine-echo copy as a stand-in for one more simultaneous voice's mixer work: ~0.005 core (0.46 point) on 12 cores
+and ~0.004 core (0.35 point) on 8; a line a second therefore costs roughly its share of an active voice, ~0.005
+core on 12, and 10 lines/s ~0.05 core plus overlapping voices; 100 simultaneous voices ~0.5 core and ~46 mixer
+points (12) / ~0.4 core and ~35 points (8), already past the mixer peak edge. A crowd of 140 walkers each speaking
+once a minute (~2.3 lines/s) is ~0.01 core plus a handful of voices. What would measure it is the bench ticking
+`PedestrianSpeech.Update` or a lab-only line-emitter; Cody's ear for any spoken line.
 
 **More traffic.** Baseline: 41 cars on the map, 32 synthesized, 9 borrowed, 0 out of budget, 2 reflections per
 engine; 24 machines voiced; 2 trains voiced. Adding 1 or 3 extra cars (`extra-cars=1`, `=3`) put them in the
@@ -781,16 +786,19 @@ more/less traffic.
 
 **Weather.** Baseline rain 10 mm/h: 16 rain voices, 1-2 raindrops staged, late field 14-16 sources (most of them rain)
 costing 0.08-0.09 cores on 12, 0.05-0.06 on 8. `rain=50`: 12 cores 7.158 vs paired 7.256 (-0.098, within drift),
-8 cores 6.557 vs 6.477 (+0.080), mixer 40/45 vs 41/45 (12) and 44/46 vs 44/45 (8), staged Rain still 16.0, RainDrop
-1.2-1.6, final late field 12 vs 14 on 12, 0 starves/late, acoustic 51 ms (12) and 1369 ms (8, shared); **measured:** heavy
-rain against ordinary rain costs nothing measurable in CPU because the same 16 patches and late sources do the
-work; it still changes level and sound (Cody's ear). Dry `rain=0` could not be measured cleanly: with budgets on,
-all five runs (`12-b3-rain0`, `12-b5-rain0`, `12-b6-rain0`, `8-b3-rain0`, `8-b5-rain0`) threw
-`ArgumentOutOfRangeException` from `FmodAudioProvider.UpdateLateField()` once per update after warming (5,500-10,000
-errors each; 7-27 late Mix jobs on 12, 222-225 on 8; `Cars` dropped from 2 reflections to 0), because
-`StageBudgets.LateCandidates(0)` returns `Math.Max(1, 0 - 2*level) = 1` for an empty list and line 2216 indexes
-`candidates[1]`. They are invalid and excluded. Budgets off avoided the exception (`dry-12-base` 8.005, late field
-0.10, 0 late Mix; `dry-12-rain0` 7.667, mixer 37/41 vs 42/47, late field 0.01, **191 late Mix**; `dry-8-base`
+8 cores 6.557 vs the clean baseline range 6.511-6.561 (+0.00-0.05; the b4 baselines carried 133-138 late Mix jobs
+and were discarded), mixer 40/45 vs 41/45 (12) and 44/46 vs 44/45 (8), staged Rain still 16.0, RainDrop 1.2-1.6,
+final late field 12 vs 14 on 12; 0 late Mix both, 12-core 0 starves (8-core 175 starves, shared with the baseline),
+acoustic 51 ms (12) and 1369 ms (8, shared); **measured:** heavy rain against ordinary rain costs nothing
+measurable in CPU because the same 16 patches and late sources do the work; it still changes level and sound
+(Cody's ear). Dry `rain=0` could not be measured cleanly: with budgets on, all five runs (`12-b3-rain0`,
+`12-b5-rain0`, `12-b6-rain0`, `8-b3-rain0`, `8-b5-rain0`) threw `ArgumentOutOfRangeException` from
+`FmodAudioProvider.UpdateLateField()` from the start of the run (10,001-10,004 errors after warming on 12 cores,
+5,568-5,578 on 8; 7-27 late Mix jobs on 12, 222-225 on 8; `Cars` dropped from 2 reflections to 0), because
+`StageBudgets.LateCandidates(0)` returns `Math.Max(1, 0 - 2*level) = 1` for an empty list and line 2216 reads
+`_lateCandidates[i]` for i = 0 on the empty list. They are invalid and excluded. Budgets off avoided the exception
+(`dry-12-base` 8.005, late field 0.10, 0 late Mix; `dry-12-rain0` 7.667, mixer 37/41 vs 42/47, late field 0.01,
+**191 late Mix**; `dry-8-base`
 6.632, 45/50, 0 late Mix; `dry-8-rain0` 6.459, 41/46, late field 0.01, **550 late Mix**), but both dry pairs fail
 the late-Mix rule, so they are observations only. **Estimated:** wet weather's rain voices plus 15 late-field
 sources add roughly 0.2-0.5 core and 4-5 mixer points on 12 cores, and 0.15-0.3 core and 4 mixer points on 8; what
