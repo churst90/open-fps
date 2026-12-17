@@ -104,10 +104,21 @@ The rejected options:
 - **The setting.** `ClientSettings.Graphics` is a checkbox, off by default, in both Settings dialogs.
   `ClientSettings.FullScreen` is a second checkbox, and F11 toggles it while playing. Both are real, labelled
   checkboxes that speak their state. Turning graphics on or off takes effect without a restart.
-- **The backend.** `ClientSettings.GraphicsBackend`, "OpenGL" or "Vulkan", is a drop-down in both Settings dialogs
-  and `/graphics opengl` or `/graphics vulkan` in game. Vulkan is the default since 2026-12-13 (Cody): at night on
-  the city its driver thread kept up where OpenGL's fell behind (stage 9's lab, 49.7 frames a second against 32.9),
-  and five night captures under it showed no flashing squares. From 2026-12-10 to then OpenGL was the default: under
+- **The backend.** `ClientSettings.GraphicsBackend`, "Auto", "OpenGL" or "Vulkan", is a drop-down in both Settings
+  dialogs and `/graphics auto`, `/graphics opengl` or `/graphics vulkan` in game. Auto is the default since
+  2026-12-16 (Cody): at the pictures' start it chooses Vulkan when the machine has a discrete graphics card and
+  OpenGL when it has only an integrated one, and logs what it found; an explicit OpenGL or Vulkan saved or chosen
+  still wins. On the RTX 5070 laptop Vulkan was 2.5 to 3 ms a frame cheaper than OpenGL on the discrete card (the
+  night lamp table of 2026-12-15). A machine whose cards cannot be read or are unknown resolves to Vulkan, the old
+  default, and `/graphics` alone says the setting and what Auto resolved to. The detection reads no graphics
+  library and starts no renderer: on Linux it reads `/sys/class/drm/card*/device/vendor`, `class` and the driver's
+  memory file (`mem_info_vram_total` for AMD, documented in the kernel's `Documentation/gpu/amdgpu/driver-misc.rst`,
+  or `lmem_total_bytes` for Intel), treating a display-controller class of 0x038000 as integrated, NVIDIA as
+  discrete, and AMD or Intel as discrete when the card has at least 1 GiB of its own memory; on Windows it
+  enumerates DXGI's adapters and their dedicated video memory, leaving out software and remote adapters. Vulkan
+  was the whole default from 2026-12-13 to 2026-12-16 (Cody): at night on the city its driver thread kept up where
+  OpenGL's fell behind (stage 9's lab, 49.7 frames a second against 32.9), and five night captures under it showed
+  no flashing squares. From 2026-12-10 to then OpenGL was the default: under
   Vulkan squares flashed in the picture, under OpenGL they did not (Cody, 2026-12-10). A night capture under OpenGL later showed the same squares
   for one frame. They fit a Filament 1.81.1 hazard (the light grid lives in the command buffer and can be overwritten
   before its upload), which the native library now keeps out of reach with an 8 MB hand-over point; whether Vulkan is
@@ -115,8 +126,8 @@ The rejected options:
   (graphics off and on, or a restart), so a running renderer is never torn down under the player. Whichever is
   chosen, if it cannot start the other is tried (`Renderer.FellBack`), and the client says so once: "Vulkan could
   not start, so the pictures are drawn with OpenGL", with the driver's own reason in the log. A fallback is not
-  saved, so a driver fixed tomorrow is used again. `OPENFPS_GRAPHICS_BACKEND=opengl` or `vulkan` chooses for one
-  run without touching the file, in both clients now.
+  saved, so a driver fixed tomorrow is used again. `OPENFPS_GRAPHICS_BACKEND=auto`, `opengl` or `vulkan` chooses
+  for one run without touching the file, in both clients now.
 - **The exposure.** `ClientSettings.Exposure`, "Gentle", "Steady" or "Eye", is a drop-down in both Settings dialogs
   and `/exposure gentle` (or steady, eye) in game, taken at the next tick. Eye is the eye's own adaptation (section
   3 step 4), quick and following the view: Cody found that brightening and darkening with every turn could drive
@@ -234,7 +245,7 @@ including the Windows client.
    unaffected (Cody). The Windows build is a GitHub Actions job (section 3), first run on the push that carries it;
    the dropout count was taken 2026-12-16 (below). Vulkan is tried first, then OpenGL, for machines with no Vulkan driver.
    From 2026-12-10 OpenGL was the default and Vulkan a choice; since 2026-12-13 Vulkan is the default again (section 4,
-   "The backend").
+   "The backend"), and since 2026-12-16 Auto chooses Vulkan on a discrete card and OpenGL on integrated graphics only.
    The dropout count, 2026-12-16: the lab's busy street at 22:00, budgets on, 40 s after 15 s of warming, the mixer's
    blocks timed through a capture of the mix (`--busy-street blocks`; a block more than one and a half periods after
    the last is a dropout). Three runs each, taken in turn: pictures off 0, 0 and 0 late of about 1876 blocks; drawn
@@ -3162,7 +3173,7 @@ the machine at a load of 5 to 9 from other work:
 | 23   | Vulkan, Radeon           | 34.8 (29)             | 7.8    | 22.8   |
 
 What limited it. The game was waiting for the GPU, not the CPU: the render thread's own work is 4 to 8 ms of a frame.
-And OpenGL, which is the default, was not drawing on the 5070 at all. With a Radeon and an NVIDIA card, the system's
+And OpenGL, which was the default then, was not drawing on the 5070 at all. With a Radeon and an NVIDIA card, the system's
 OpenGL uses the integrated Radeon unless the process asks for NVIDIA's render offload (`__NV_PRIME_RENDER_OFFLOAD=1`
 and `__GLX_VENDOR_LIBRARY_NAME=nvidia`); the log's "Graphics: N frames a second" line is that Radeon at 2560 by 1600.
 Vulkan picks the NVIDIA card first by itself ("Selected physical device 'NVIDIA GeForce RTX 5070 Laptop GPU' from 2

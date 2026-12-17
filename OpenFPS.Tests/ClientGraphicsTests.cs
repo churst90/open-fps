@@ -90,7 +90,7 @@ public class ClientGraphicsTests
 
             Assert.Equal("Graphics off.", ClientGameSession.GraphicsCommand(new[] { "off" }, () => saved++));
             Assert.False(Pictures.On);
-            Assert.Equal("Say /graphics on, off, opengl, vulkan, gpu fast or system, scale and a percent, fps and a rate, or quality low, medium or high.", ClientGameSession.GraphicsCommand(new[] { "maybe" }, () => saved++));
+            Assert.Equal("Say /graphics on, off, auto, opengl, vulkan, gpu fast or system, scale and a percent, fps and a rate, or quality low, medium or high.", ClientGameSession.GraphicsCommand(new[] { "maybe" }, () => saved++));
             Assert.Equal(3, saved);
         }
         finally { (Pictures.On, Pictures.Failed) = (on, failed); }
@@ -131,16 +131,19 @@ public class ClientGraphicsTests
     }
 
     [Fact]
-    public void Vulkan_draws_by_default_and_the_choice_is_saved_for_the_next_start()
+    public void Auto_draws_by_default_and_the_choice_is_saved_for_the_next_start()
     {
         var (on, backend, fromEnvironment) = (Pictures.On, Pictures.Backend, Pictures.BackendFromEnvironment);
+        string? wasVariable = System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_BACKEND");
         string dir = Path.Combine(Path.GetTempPath(), "openfps-backend-" + Guid.NewGuid().ToString("N"));
         string path = Path.Combine(dir, "client.json");
         try
         {
-            // Vulkan by default since 2026-12-13 (Cody); a file from before the setting has none.
-            Assert.Equal(Pictures.Vulkan, new ClientSettings().GraphicsBackend);
-            Assert.Equal(Pictures.Vulkan, System.Text.Json.JsonSerializer.Deserialize<ClientSettings>("{}")!.GraphicsBackend);
+            System.Environment.SetEnvironmentVariable("OPENFPS_GRAPHICS_BACKEND", null);
+            // Auto by default since 2026-12-16 (Cody); a file from before the setting has none.
+            Assert.Equal(Pictures.Auto, new ClientSettings().GraphicsBackend);
+            Assert.Equal(Pictures.Auto, System.Text.Json.JsonSerializer.Deserialize<ClientSettings>("{}")!.GraphicsBackend);
+            Assert.Equal(Pictures.Auto, Pictures.ParseBackend(" AUTO "));
             Assert.Equal(Pictures.Vulkan, Pictures.ParseBackend(" VULKAN "));
             Assert.Equal(Pictures.OpenGL, Pictures.ParseBackend("opengl"));
             Assert.Null(Pictures.ParseBackend("directx"));
@@ -165,15 +168,148 @@ public class ClientGraphicsTests
             loaded.ApplyNavigationAids();
             if (!Pictures.BackendFromEnvironment) Assert.Equal(Pictures.OpenGL, Pictures.Backend);
 
+            // An old file that says OpenGL or Vulkan keeps it; a new one says Auto.
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(path, "{\"GraphicsBackend\":\"OpenGL\"}");
+            var oldOpenGl = ClientSettings.Load(path);
+            Assert.Equal(Pictures.OpenGL, oldOpenGl.GraphicsBackend);
+            oldOpenGl.ApplyNavigationAids();
+            Assert.Equal(Pictures.OpenGL, Pictures.Backend);
+            File.WriteAllText(path, "{\"GraphicsBackend\":\"Vulkan\"}");
+            var oldVulkan = ClientSettings.Load(path);
+            Assert.Equal(Pictures.Vulkan, oldVulkan.GraphicsBackend);
+            oldVulkan.ApplyNavigationAids();
+            Assert.Equal(Pictures.Vulkan, Pictures.Backend);
+            Pictures.Backend = Pictures.Auto;
+            new ClientSettings().Save(path);
+            Assert.Equal(Pictures.Auto, ClientSettings.Load(path).GraphicsBackend);
+
             // A word the game does not know falls back to the default rather than failing to start.
             loaded.GraphicsBackend = "directx";
             loaded.ApplyNavigationAids();
-            if (!Pictures.BackendFromEnvironment) Assert.Equal(Pictures.Vulkan, Pictures.Backend);
+            Assert.Equal(Pictures.Auto, Pictures.Backend);
+
+            // OPENFPS_GRAPHICS_BACKEND=auto chooses Auto for this run without touching the saved setting.
+            System.Environment.SetEnvironmentVariable("OPENFPS_GRAPHICS_BACKEND", "auto");
+            loaded.GraphicsBackend = "OpenGL";
+            loaded.ApplyNavigationAids();
+            Assert.Equal(Pictures.Auto, Pictures.Backend);
+            Assert.True(Pictures.BackendFromEnvironment);
+            loaded.Save(path);
+            Assert.Equal(Pictures.OpenGL, ClientSettings.Load(path).GraphicsBackend);
         }
         finally
         {
+            System.Environment.SetEnvironmentVariable("OPENFPS_GRAPHICS_BACKEND", wasVariable);
             (Pictures.On, Pictures.Backend, Pictures.BackendFromEnvironment) = (on, backend, fromEnvironment);
             if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+    }
+
+    [Fact]
+    public void Auto_chooses_Vulkan_on_a_discrete_card_and_OpenGL_on_integrated_only()
+    {
+        // Cody's laptop (2026-12-16): the integrated Radeon 890M enumerates as display controller 0x038000 with a
+        // 512 MiB carve-out; the discrete RTX 5070 reports vendor 0x10de and exposes no amdgpu VRAM file.
+        var amd890m = new GraphicsCard("card1", GraphicsCards.AmdVendor, 0x038000, 512UL << 20);
+        var rtx5070 = new GraphicsCard("card2", GraphicsCards.NvidiaVendor, 0x030000, 0);
+        Assert.Equal(Pictures.Vulkan, GraphicsCards.Decide(new[] { amd890m, rtx5070 }));
+        Assert.Equal("Vulkan on the discrete card", GraphicsCards.Explain(new[] { amd890m, rtx5070 }));
+
+        // Integrated Intel alone is OpenGL.
+        var intelIntegrated = new GraphicsCard("card0", GraphicsCards.IntelVendor, 0x030000, 0);
+        Assert.Equal(Pictures.OpenGL, GraphicsCards.Decide(new[] { intelIntegrated }));
+        Assert.Equal("OpenGL on the integrated graphics", GraphicsCards.Explain(new[] { intelIntegrated }));
+
+        // A desktop with one AMD discrete card is Vulkan.
+        var amdDiscrete = new GraphicsCard("card0", GraphicsCards.AmdVendor, 0x030000, 8UL << 30);
+        Assert.Equal(Pictures.Vulkan, GraphicsCards.Decide(new[] { amdDiscrete }));
+
+        // Nothing found is the unknown case: today's default, Vulkan.
+        Assert.Equal(Pictures.Vulkan, GraphicsCards.Decide(Array.Empty<GraphicsCard>()));
+
+        // A software adapter is left out, so alone it is the same unknown case as nothing found.
+        var software = new GraphicsCard("Microsoft Basic Render Driver", 0x1414, 0, 0, Software: true);
+        Assert.Equal(Pictures.Vulkan, GraphicsCards.Decide(new[] { software }));
+
+        // An AMD APU that reports VGA class with only a carve-out is integrated; so is Intel integrated beside AMD discrete.
+        var apuVga = new GraphicsCard("card0", GraphicsCards.AmdVendor, 0x030000, 512UL << 20);
+        Assert.Equal(Pictures.OpenGL, GraphicsCards.Decide(new[] { apuVga }));
+        Assert.Equal(Pictures.Vulkan, GraphicsCards.Decide(new[] { intelIntegrated, amdDiscrete }));
+
+        // An Intel discrete card with its own local memory is discrete.
+        var intelDiscrete = new GraphicsCard("card0", GraphicsCards.IntelVendor, 0x030000, 8UL << 30);
+        Assert.Equal(Pictures.Vulkan, GraphicsCards.Decide(new[] { intelDiscrete }));
+    }
+
+    [Fact]
+    public void Auto_resolves_from_the_cards_once_and_says_what_it_chose()
+    {
+        var (on, failed, backend, fromEnvironment) = (Pictures.On, Pictures.Failed, Pictures.Backend, Pictures.BackendFromEnvironment);
+        var wasRead = GraphicsCards.ReadOverride;
+        string? wasVariable = System.Environment.GetEnvironmentVariable("OPENFPS_GRAPHICS_BACKEND");
+        try
+        {
+            System.Environment.SetEnvironmentVariable("OPENFPS_GRAPHICS_BACKEND", null);
+            int reads = 0;
+            GraphicsCards.ReadOverride = () =>
+            {
+                reads++;
+                return new[]
+                {
+                    new GraphicsCard("card1", GraphicsCards.AmdVendor, 0x038000, 512UL << 20),
+                    new GraphicsCard("card2", GraphicsCards.NvidiaVendor, 0x030000, 0),
+                };
+            };
+            Pictures.ForgetAutoForTest();
+            Pictures.Backend = Pictures.Auto;
+            Assert.Equal(Pictures.Vulkan, Pictures.ResolvedBackend);
+            Assert.Equal(Renderer.Vulkan, Pictures.RendererBackend);
+            Assert.Equal("Auto, Vulkan on the discrete card", Pictures.BackendText);
+            Assert.Equal(Pictures.Auto, Pictures.Backend);
+            Assert.Equal(1, reads);
+
+            Pictures.On = true;
+            Pictures.Failed = null;
+            int saved = 0;
+            Assert.Equal("Graphics on, with Auto, Vulkan on the discrete card.",
+                         ClientGameSession.GraphicsCommand(Array.Empty<string>(), () => saved++));
+            Assert.Equal("Graphics will draw with Auto, Vulkan on the discrete card from the next time they start: turn them off and on, or restart.",
+                         ClientGameSession.GraphicsCommand(new[] { "AUTO" }, () => saved++));
+            Assert.Equal(1, saved);
+            Assert.Equal(1, reads);
+
+            // Integrated Intel alone resolves to OpenGL.
+            GraphicsCards.ReadOverride = () =>
+            {
+                reads++;
+                return new[] { new GraphicsCard("card0", GraphicsCards.IntelVendor, 0x030000, 0) };
+            };
+            Pictures.ForgetAutoForTest();
+            Assert.Equal(Pictures.OpenGL, Pictures.ResolvedBackend);
+            Assert.Equal(Renderer.OpenGL, Pictures.RendererBackend);
+            Assert.Equal("Auto, OpenGL on the integrated graphics", Pictures.BackendText);
+            Assert.Equal(2, reads);
+
+            // Nothing found is the unknown case, Vulkan.
+            GraphicsCards.ReadOverride = () => Array.Empty<GraphicsCard>();
+            Pictures.ForgetAutoForTest();
+            Assert.Equal(Renderer.Vulkan, Pictures.RendererBackend);
+            Assert.Equal("Auto, Vulkan, the default when no graphics card is found", Pictures.BackendText);
+
+            // An explicit choice never asks the cards.
+            GraphicsCards.ReadOverride = () => throw new Exception("the cards should not be read for an explicit choice");
+            Pictures.ForgetAutoForTest();
+            Pictures.Backend = Pictures.OpenGL;
+            Assert.Equal(Renderer.OpenGL, Pictures.RendererBackend);
+            Assert.Equal("OpenGL", Pictures.BackendText);
+        }
+        finally
+        {
+            System.Environment.SetEnvironmentVariable("OPENFPS_GRAPHICS_BACKEND", wasVariable);
+            GraphicsCards.ReadOverride = wasRead;
+            Pictures.ForgetAutoForTest();
+            (Pictures.On, Pictures.Failed, Pictures.Backend, Pictures.BackendFromEnvironment) = (on, failed, backend, fromEnvironment);
         }
     }
 

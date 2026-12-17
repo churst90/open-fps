@@ -206,6 +206,7 @@ OpenFPS.Client.Core/ClientWorldState.cs	game
 OpenFPS.Client.Core/DiagnosticSwitches.cs	game	
 OpenFPS.Client.Core/EdgeWarnings.cs	game	
 OpenFPS.Client.Core/FireFlames.cs	game	
+OpenFPS.Client.Core/GraphicsCards.cs	game	
 OpenFPS.Client.Core/GroundAhead.cs	game	
 OpenFPS.Client.Core/HumanWalk.cs	game	
 OpenFPS.Client.Core/Input/InputCommandMapper.cs	game	

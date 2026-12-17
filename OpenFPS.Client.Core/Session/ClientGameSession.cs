@@ -1641,24 +1641,26 @@ public sealed partial class ClientGameSession : IDisposable
 
     /// <summary>
     /// /graphics on|off: the world drawn in the game window, switched and saved. Turning it on tries again after a
-    /// failure; with no word it says whether it is on, and why not if it failed. /graphics opengl|vulkan chooses
-    /// what draws them from the next time they start, saved; /graphics scale PERCENT how many of the window's pixels they
-    /// draw each way, from the next frame, saved; /graphics gpu fast|system whether OpenGL uses the fast graphics card of a
-    /// machine with two, from the next start, saved; /graphics fps RATE the most frames a second they draw, from the next
-    /// frame, saved, and 0 or off for no cap (OPENFPS_GRAPHICS_FPS, when set, wins for the run); /graphics quality
-    /// low|medium|high how much of the picture is drawn, from the next frame, saved.
+    /// failure; with no word it says whether it is on, what drew it or would, and why not if it failed.
+    /// /graphics auto|opengl|vulkan chooses what draws them from the next time they start, saved (Auto picks Vulkan
+    /// on a discrete card and OpenGL on integrated graphics); /graphics scale PERCENT how many of the window's
+    /// pixels they draw each way, from the next frame, saved; /graphics gpu fast|system whether OpenGL uses the fast
+    /// graphics card of a machine with two, from the next start, saved; /graphics fps RATE the most frames a second
+    /// they draw, from the next frame, saved, and 0 or off for no cap (OPENFPS_GRAPHICS_FPS, when set, wins for the
+    /// run); /graphics quality low|medium|high how much of the picture is drawn, from the next frame, saved.
     /// </summary>
     internal static string GraphicsCommand(string[] args, Action? save = null)
     {
         if (args.Length == 0)
             return Pictures.Failed is { } why ? $"Graphics are on but not drawing: {why}"
-                 : Pictures.On ? $"Graphics on, with {Pictures.Backend}." : "Graphics off.";
+                 : Pictures.On ? $"Graphics on, with {Pictures.BackendText}."
+                 : $"Graphics off. Backend: {Pictures.BackendText}.";
         if (Pictures.ParseBackend(args[0]) is { } backend)
         {
             Pictures.Backend = backend;
             Pictures.BackendFromEnvironment = false;
             (save ?? SaveSettings)();
-            return $"Graphics will draw with {backend} from the next time they start: turn them off and on, or restart.";
+            return $"Graphics will draw with {Pictures.BackendText} from the next time they start: turn them off and on, or restart.";
         }
         string a = args[0].ToLowerInvariant();
         if (a == "gpu")
@@ -1707,7 +1709,7 @@ public sealed partial class ClientGameSession : IDisposable
             return $"Graphics quality {Pictures.Describe(Pictures.Quality)}.";
         }
         if (a is not ("on" or "off"))
-            return "Say /graphics on, off, opengl, vulkan, gpu fast or system, scale and a percent, fps and a rate, or quality low, medium or high.";
+            return "Say /graphics on, off, auto, opengl, vulkan, gpu fast or system, scale and a percent, fps and a rate, or quality low, medium or high.";
         Pictures.On = a == "on";
         Pictures.Failed = null;
         (save ?? SaveSettings)();

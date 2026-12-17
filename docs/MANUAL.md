@@ -583,11 +583,14 @@ A team holds up to 16 players. Your team's player beacons sound on a different i
   doors, woods and trees, fences and hedges) out to 500, 800 or 1,200 m. Tiles load and drop as you
   move.
   Medium is the default. Saved. Other maps are always loaded whole.
-- `/graphics on|off|opengl|vulkan|gpu fast|gpu system|scale PERCENT`: the world drawn in the game window, what
-  draws it, which graphics card OpenGL uses, and how many of the window's pixels it draws. Saved. On a laptop with
-  an NVIDIA card and an integrated chip, `gpu fast` (the default) has OpenGL draw on the NVIDIA card, from the next
-  time graphics start; `gpu system` leaves the choice to the system, which usually picks the integrated chip.
-  Vulkan already uses the NVIDIA card first.
+- `/graphics on|off|auto|opengl|vulkan|gpu fast|gpu system|scale PERCENT`: the world drawn in the game window, what
+  draws it, which graphics card OpenGL uses, and how many of the window's pixels it draws. Saved. Auto is the
+  default: at the next start of the pictures it chooses Vulkan when the machine has a discrete graphics card and
+  OpenGL when it has only an integrated one, and an unknown machine falls back to Vulkan. With no word, `/graphics`
+  says whether the pictures are on, what the setting is, and what it resolved to. On a laptop with an NVIDIA card
+  and an integrated chip, `gpu fast` (the default) has OpenGL draw on the NVIDIA card, from the next time graphics
+  start; `gpu system` leaves the choice to the system, which usually picks the integrated chip. Vulkan already
+  uses the NVIDIA card first.
 - `/exposure gentle|steady|eye`: how the picture brightens and darkens with the light. Gentle (the default)
   follows it slowly, and only half as far when you look out of a door; Steady is set by the time of day and the
   place alone, never by where you look; Eye adapts quickly, as an eye does. Saved.
