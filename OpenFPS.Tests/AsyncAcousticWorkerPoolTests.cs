@@ -53,12 +53,22 @@ public class AsyncAcousticWorkerPoolTests
         Assert.Fail("the worker never " + what);
     }
 
-    private static void AssertNoOwnThread()
+    // The process's acoustic worker threads. An earlier test's worker may still be winding down, so a test compares
+    // the count across its own worker's life instead of asking for none.
+    private static int OwnThreads()
     {
-        if (!OperatingSystem.IsLinux()) return;
+        if (!OperatingSystem.IsLinux()) return 0;
+        int n = 0;
         foreach (var task in Directory.EnumerateDirectories("/proc/self/task"))
-            Assert.NotEqual("AcousticWorkerT", File.ReadAllText(Path.Combine(task, "comm")).Trim());   // comm keeps 15 characters
+        {
+            try { if (File.ReadAllText(Path.Combine(task, "comm")).Trim() == "AcousticWorkerT") n++; }   // comm keeps 15 characters
+            catch (IOException) { }   // the thread ended while it was read
+        }
+        return n;
     }
+
+    private static void AssertNoOwnThread(int before)
+        => Assert.True(OwnThreads() <= before, "the pooled worker started a thread of its own");
 
     /// <summary>The hand-rolled tracer's worker: answered by Query jobs, asked again after it went idle, and stopped by Dispose.</summary>
     [Fact]
@@ -69,11 +79,12 @@ public class AsyncAcousticWorkerPoolTests
         try
         {
             var world = Walled();
+            int before = OwnThreads();
             using var worker = new AsyncAcousticWorker(new SpatialAcoustics()) { Lab = new LabLevers { WithoutSteamAudio = true } };
             worker.UpdateWorld(world);
             worker.Start();
             Assert.True(worker.Pooled);
-            AssertNoOwnThread();
+            AssertNoOwnThread(before);
             long done0 = pool.Completed(JobClass.Query);
             worker.EnqueueRequest(Ask(1, Behind));
             Await(() => worker.TryGetResult(1, out _), "answered the first request");
@@ -83,7 +94,7 @@ public class AsyncAcousticWorkerPoolTests
             worker.EnqueueRequest(Ask(2, Behind + new Vector3(3f, 0f, 0f)));
             Await(() => worker.TryGetResult(2, out _), "answered a request after idling");
             Await(() => pool.Completed(JobClass.Query) > done1, "went idle again");
-            AssertNoOwnThread();
+            AssertNoOwnThread(before);
         }
         finally { WorkPool.ResetForTests(); }
     }
@@ -97,6 +108,7 @@ public class AsyncAcousticWorkerPoolTests
         try
         {
             var world = Walled();
+            int before = OwnThreads();
             using var worker = new AsyncAcousticWorker(new SpatialAcoustics());
             worker.UpdateWorld(world);
             worker.Start();
@@ -106,7 +118,7 @@ public class AsyncAcousticWorkerPoolTests
             Assert.True(worker.SteamAudioActive);
             Assert.True(worker.TryGetResult(100, out var paths));
             Assert.True(paths[0].Occlusion > 0.5f, "the brick wall should block the source behind it");
-            AssertNoOwnThread();
+            AssertNoOwnThread(before);
         }
         finally { WorkPool.ResetForTests(); }
     }

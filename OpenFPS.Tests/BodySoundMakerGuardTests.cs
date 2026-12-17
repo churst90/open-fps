@@ -33,7 +33,7 @@ public class BodySoundMakerGuardTests
     /// </summary>
     private static readonly Dictionary<string, string> AtAThing = new(StringComparer.Ordinal)
     {
-        ["OpenFPS.Server/Program.cs:Update"] =
+        ["OpenFPS.Server/Server/GameServer.Loop.cs:StepMaps"] =
             "the crowd's applause at the crowd's own place, spread by how far across the people are",
         ["OpenFPS.Server/Core/CommandHandler.Doors.cs:HandleKnock"] =
             "the knock is on the door's face where the knuckles met it",
