@@ -232,11 +232,12 @@ public sealed class OneOffSounds
         });
 
     /// <summary>The simulator's answer for a sounding entity, if it has one for about this point and this
-    /// ear, moved to it.</summary>
-    private bool TryAsked(int entityId, Vector3 at, Vector3 listener, out AcousticPathData path)
+    /// ear, moved to it. A source going at <paramref name="speed"/> m/s keeps the answer asked from where it
+    /// was while the next is on its way, as a car does (AcousticPathData.Answers).</summary>
+    private bool TryAsked(int entityId, Vector3 at, Vector3 listener, out AcousticPathData path, float speed = 0f)
     {
         path = default;
-        if (Worker == null || !Worker.TryGetDirectFor(SourceProbeId(entityId), at, 0f, listener, ListenerSpeed, out var p)) return false;
+        if (Worker == null || !Worker.TryGetDirectFor(SourceProbeId(entityId), at, speed, listener, ListenerSpeed, out var p)) return false;
         path = p with { ApparentPosition = p.ApparentPosition + (at - p.SourcePosition), SourcePosition = at };
         return true;
     }
@@ -1329,14 +1330,17 @@ public sealed class OneOffSounds
             }
             // The simulator's answer for the speaker, as for any other source; the hand-rolled tracer
             // only until it has one.
-            if (f.SourceEntityId >= 0) AskAbout(f.SourceEntityId, listenerPosition, at);
-            if (f.SourceEntityId < 0 || !TryAsked(f.SourceEntityId, at, listenerPosition, out var path))
-                path = _acoustics.CalculateAcousticPath(world, f.SourceEntityId, listenerPosition, at);
-            e.Position = at;
             e.Velocity = f.Sky ? Vector3.Zero
                 : f.Moving
                 ? (now - f.StartedAt < f.MoveSeconds ? (f.To - f.From) / MathF.Max(0.01f, f.MoveSeconds) : Vector3.Zero)
                 : velocity;
+            // Told how fast it goes: a sliding door's handle passed a metre from where it was asked about
+            // 1.6 s into its run and fell to the tracer until the next answer, 12-17 dB up for 170 ms
+            // (City Hall's entrance, 2026-12-16).
+            if (f.SourceEntityId >= 0) AskAbout(f.SourceEntityId, listenerPosition, at);
+            if (f.SourceEntityId < 0 || !TryAsked(f.SourceEntityId, at, listenerPosition, out var path, e.Velocity.Length()))
+                path = _acoustics.CalculateAcousticPath(world, f.SourceEntityId, listenerPosition, at);
+            e.Position = at;
             e.ApparentPosition = path.ApparentPosition;
             e.EffectiveDistance = path.EffectiveDistance;
             e.Occlusion = path.Occlusion;
