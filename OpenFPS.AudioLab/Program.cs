@@ -207,6 +207,7 @@ string[] usage =
     "  --clap-city [out=DIR] [at=x,y,z] [yaw=] [claps=]: your own clap in Selby House's lobby through the whole client path; the tail's two ears",
     "  --moving-echoes [door|pass] [sound=ring|patio] [before] [out=DIR]  a one-off that moves as it plays, its copies' bearings and clicks",
     "  --busy-street [out=DIR] [at=x,z] [yaw=] [sec=40] [warm=10] [rain=10] [every=1] [prerun=20] [rule=old] [all] [beacons=on] [budgets=on] [graphics[=cpu] [hour=12] [frames=N]]",
+    "                [echo-order=1] [paths-share=] [echoes-share=] [late-share=] [reverb-share=] [engines-share=] [engine-echoes=] [engine-voices=] [people=off] [speech=off] [extra-cars=0]",
     "      lab window: window [quiet] [without=people,cars,carlights,beamshadows,lampshadows,lamps,fire,sunshadows,ao,glare,sky,moon,still,adapt,cover] [walk=1.4] [size=2560x1600] [scale=75] [vulkan] [fastgpu] [cap=] [cascades=]; a real window at night, the eye walking a route, with the mesh census",
     "                                                the city's traffic, walkers and rain through the whole client; who holds the binaural pool",
     "  --picture [map=city] at=E,N,H [heading=] [pitch=] [size=WxH] [full] [opengl] out=FILE.png",

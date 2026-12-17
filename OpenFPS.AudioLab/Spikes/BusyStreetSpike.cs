@@ -58,6 +58,8 @@ public static class BusyStreetSpike
     }
 
     private static float F(string s) => float.Parse(s, CultureInfo.InvariantCulture);
+    private static double D(string s) => double.Parse(s, CultureInfo.InvariantCulture);
+    private static int I(string s) => int.Parse(s, CultureInfo.InvariantCulture);
 
     /// <summary>One kind's tally in a census.</summary>
     private sealed class Tally
@@ -121,6 +123,17 @@ public static class BusyStreetSpike
         server.Attach(maps, sessions, new OccupancyService(maps), new HandsService(maps));
         server.Vehicles.Spawn(maps, composites);
         server.Rail.Spawn(maps);
+        // extra-cars=N adds traffic on Main Street through the same route spawn the map's cars use.
+        int extraCars = Arg(args, "extra-cars") is { } extra ? I(extra) : 0;
+        for (int i = 0; i < extraCars; i++)
+        {
+            string preset = (i % 3) switch { 0 => "i4_midsize", 1 => "v6", _ => "i4_compact" };
+            server.Vehicles.SpawnOne(maps, composites, "city", new VehicleData
+            {
+                Name = $"Extra traffic {i + 1}", Preset = preset,
+                Route = new RouteData { StartRoad = "main_street", Direction = i % 2 == 0 ? 1 : -1, Seed = 9000 + i, WanderMetres = 900f },
+            });
+        }
         server.Vehicles.Heard = (map, id, label, sounds) => server.EmitWorldAudio(map, id, label, sounds);
         server.Rail.Heard = (map, id, label, sounds) => server.EmitWorldAudio(map, id, label, sounds);
         maps.RefreshEarshotRanges();
@@ -148,8 +161,34 @@ public static class BusyStreetSpike
 
         // The client, silent: FMOD's real-time file writer in place of the sound card.
         System.Environment.SetEnvironmentVariable("OPENFPS_FMOD_WAV", Path.Combine(outDir, "mix.wav"));
+        // Lab switches set the game's limits here; anything unset is the shipped value.
+        var baseOptions = AudioWorldOptions.FromEnvironment();
+        var budgets = baseOptions.Budgets;
+        if (Arg(args, "engine-echoes") is { } echoCount) budgets = budgets with { Echoes = I(echoCount) };
+        if (Arg(args, "engine-voices") is { } engineCount) budgets = budgets with { Engines = I(engineCount) };
+        var baseStages = baseOptions.StageBudgets;
+        var stages = new StageBudgets
+        {
+            PathsShare = Arg(args, "paths-share") is { } ps ? D(ps) : baseStages.PathsShare,
+            EchoesShare = Arg(args, "echoes-share") is { } es ? D(es) : baseStages.EchoesShare,
+            LateFieldShare = Arg(args, "late-share") is { } ls ? D(ls) : baseStages.LateFieldShare,
+            ReverbShare = Arg(args, "reverb-share") is { } rs ? D(rs) : baseStages.ReverbShare,
+            EnginesShare = Arg(args, "engines-share") is { } gs ? D(gs) : baseStages.EnginesShare,
+        };
+        var options = new AudioWorldOptions
+        {
+            WideSources = baseOptions.WideSources, TrianglesOn = baseOptions.TrianglesOn,
+            CabinPathsOn = baseOptions.CabinPathsOn, CabinOnePlace = baseOptions.CabinOnePlace,
+            Budgets = budgets, Trace = baseOptions.Trace, TailBakeFolder = baseOptions.TailBakeFolder,
+            TailBakeOn = baseOptions.TailBakeOn, StageBudgets = stages,
+        };
+        int echoOrder = Arg(args, "echo-order") is { } eo ? I(eo) : 1;
         // rule=old: the pool first come, first served, as before 2026-10-17.
-        var provider = new FmodAudioProvider { Hearing = LabHearing, Lab = new LabLevers { FirstComeStages = Arg(args, "rule") == "old" } };
+        var provider = new FmodAudioProvider
+        {
+            Hearing = LabHearing, Options = options,
+            Lab = new LabLevers { FirstComeStages = Arg(args, "rule") == "old", EchoOrder = echoOrder },
+        };
         string sounds = LabPaths.Sounds();
         // The pool the game starts first, so the census and the jobs see the same workers.
         OpenFPS.AudioLab.Spikes.LabPool.Start();
@@ -224,12 +263,20 @@ public static class BusyStreetSpike
                 graphics.Attach(renderer);
             }
         }
+        bool people = Arg(args, "people") != "off", speech = Arg(args, "speech") != "off";
         var others = new OtherBodies { Clock = facade.Clock };
-        audio.Bodies = others;
-        others.OnStepTriggered += audio.OnPlayerFootstep;
         long steps = 0;
-        others.OnStepTriggered += (_, _, _, _, _) => Interlocked.Increment(ref steps);
-        others.OnLandTriggered += audio.OnPlayerLand;
+        if (people)
+        {
+            audio.Bodies = others;
+            others.OnStepTriggered += audio.OnPlayerFootstep;
+            others.OnStepTriggered += (_, _, _, _, _) => Interlocked.Increment(ref steps);
+            others.OnLandTriggered += audio.OnPlayerLand;
+        }
+        long audioEvents = 0, speechEvents = 0, audioSounds = 0;
+        long audioEventsAtWarm = 0, speechEventsAtWarm = 0, audioSoundsAtWarm = 0;
+        long stepsAtWarm = 0;
+        int starvesAtWarm = 0;
 
         // What the broadcast sends this one player, handed over at once.
         // The server runs on a thread of its own, as on the server's machine; what it sends waits in a queue for the
@@ -253,7 +300,16 @@ public static class BusyStreetSpike
                     foreach (var def in batch.Definitions) world.RegisterDefinition(def);
                     break;
                 case EntityRemoved gone: world.RemoveEntities(gone.EntityIds); break;
-                case WorldAudioEvent heard: audio.ReceiveWorldAudio(heard); break;
+                case WorldAudioEvent heard:
+                    audioEvents++;
+                    audioSounds += heard.Sounds?.Count ?? 0;
+                    if (heard.Label.StartsWith("speech: ", StringComparison.Ordinal))
+                    {
+                        speechEvents++;
+                        if (!speech) break;
+                    }
+                    audio.ReceiveWorldAudio(heard);
+                    break;
             }
         }
         server.Broadcasted = Deliver;
@@ -395,6 +451,10 @@ public static class BusyStreetSpike
         // With the pictures the lab keeps the game's loop shape: its deadline (200 Hz), not the audio benches'
         // 2 ms sleep, so the pictures' per-iteration cost is measured at the rate the game ran them at.
         var pacer = graphics != null ? new GameLoopPacer() : null;
+        // Placement pass mean/worst and gap, sampled once per LabTickCount increment after warming.
+        int seenTicks = 0, passCount = 0; double passSum = 0, passWorst = 0, passGapWorst = 0;
+        var stagedSum = new Dictionary<string, long>(StringComparer.Ordinal);
+        var lateAtWarm = default((long Runs, double BusySeconds));
         try
         {
             while (clock.Elapsed.TotalSeconds < end)
@@ -421,8 +481,8 @@ public static class BusyStreetSpike
                 partMs[2] = Part(ref partAt);
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.others"))
                 {
-                    // Quiet, the audio update never runs, so it cannot keep them.
-                    if (!audio.OwnsOtherBodies || quiet) others.Update(snapshot, self);
+                    // Quiet, the audio update never runs, so it cannot keep them; people=off leaves no other feet.
+                    if (people && (!audio.OwnsOtherBodies || quiet)) others.Update(snapshot, self);
                 }
                 partMs[3] = Part(ref partAt);
                 using (OpenFPS.Geometry.PerfProbe.Measure("loop.audio"))
@@ -437,6 +497,18 @@ public static class BusyStreetSpike
                     using (OpenFPS.Geometry.PerfProbe.Measure("loop.pump"))
                         facade.StepByHand();
                 partMs[6] = Part(ref partAt);
+                if (audio.World.LabTickCount != seenTicks)
+                {
+                    seenTicks = audio.World.LabTickCount;
+                    if (refusedAtWarm >= 0)
+                    {
+                        double tickMs = audio.World.LabLastTickMs;
+                        passCount++;
+                        passSum += tickMs;
+                        if (tickMs > passWorst) passWorst = tickMs;
+                        if (audio.World.LabLastGapMs > passGapWorst) passGapWorst = audio.World.LabLastGapMs;
+                    }
+                }
 
                 if (now >= nextCensus)
                 {
@@ -447,6 +519,12 @@ public static class BusyStreetSpike
                         threadsAtWarm = ThreadCpu.Read();
                         OpenFPS.Audio.SteamAudio.TracedEchoes.ResetStats();
                         OpenFPS.Audio.Acoustics.AsyncAcousticWorker.ResetStats();
+                        lateAtWarm = OpenFPS.Audio.SteamAudio.LateField.Stats();
+                        audioEventsAtWarm = audioEvents; speechEventsAtWarm = speechEvents; audioSoundsAtWarm = audioSounds;
+                        stepsAtWarm = Interlocked.Read(ref steps);
+                        starvesAtWarm = OpenFPS.Audio.Fmod.EngineVoiceState.GlobalStarves + OpenFPS.Audio.Fmod.PhysicalVoiceState.GlobalStarves;
+                        Serilog.Log.Information("Busy street: measurement begins at {At:F2} s", now);
+                        seenTicks = audio.World.LabTickCount; passCount = 0; passSum = passWorst = passGapWorst = 0;
                         warmedAt = now;
                         allocAtWarm = GC.GetTotalAllocatedBytes(precise: false);
                         gen0AtWarm = GC.CollectionCount(0); gen1AtWarm = GC.CollectionCount(1); gen2AtWarm = GC.CollectionCount(2);
@@ -473,7 +551,7 @@ public static class BusyStreetSpike
                     nextCensus += every;
                     censuses++;
                     censused = true;
-                    var census = Census(provider, KindOf, refused, out int free, out float load, out string headline, out int audibleRefused);
+                    var census = Census(provider, KindOf, refused, out int free, out float load, out string headline, out int audibleRefused, stagedSum);
                     worstFree = Math.Min(worstFree, free);
                     loadSum += load; loadMax = Math.Max(loadMax, load);
                     refusedAudible += audibleRefused;
@@ -533,6 +611,17 @@ public static class BusyStreetSpike
                 var acoustic = OpenFPS.Audio.Acoustics.AsyncAcousticWorker.Stats();
                 Say($"acoustic worker: {acoustic.Runs} runs in {echoWindow:F0} s, {acoustic.BusySeconds / echoWindow:F2} cores of run time, "
                   + $"answer age {acoustic.MeanAgeMs:F0} ms on average, {acoustic.MaxAgeMs:F0} ms at most (oldest request of a run to its answers stored)");
+                var late = OpenFPS.Audio.SteamAudio.LateField.Stats();
+                double lateRuns = late.Runs - lateAtWarm.Runs, lateBusy = late.BusySeconds - lateAtWarm.BusySeconds;
+                Say($"late field: {lateRuns} traces in {echoWindow:F0} s, {lateBusy / echoWindow:F2} cores of thread time, mean {1000 * lateBusy / Math.Max(1, lateRuns):F1} ms a trace");
+                long stepsSince = Interlocked.Read(ref steps) - stepsAtWarm;
+                int starvesNow = OpenFPS.Audio.Fmod.EngineVoiceState.GlobalStarves + OpenFPS.Audio.Fmod.PhysicalVoiceState.GlobalStarves;
+                Say($"placement: {passCount} passes, mean {passSum / Math.Max(1, passCount):F2} ms, worst {passWorst:F1} ms, worst gap {passGapWorst:F1} ms; "
+                  + $"other-body step events {stepsSince} ({stepsSince / echoWindow:F1} a second)");
+                Say($"starves: {starvesNow - starvesAtWarm} after warming ({1000.0 * (starvesNow - starvesAtWarm) / (echoWindow * 1000.0):F2} a second)");
+                Say($"audio events: {(audioEvents - audioEventsAtWarm) / echoWindow:F1} a second, {(speechEvents - speechEventsAtWarm) / echoWindow:F2} speech; "
+                  + $"one-off sounds {(audioSounds - audioSoundsAtWarm) / echoWindow:F1} a second, staged mean by kind: "
+                  + string.Join(", ", stagedSum.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => $"{k.Key} {k.Value / (double)Math.Max(1, censuses):F1}")));
                 var alive = ThreadCpu.Alive();
                 Say($"threads alive: {alive.Total} ({alive.ByName})");
                 var pool = OpenFPS.Native.Platform.WorkPool.Current;
@@ -552,11 +641,14 @@ public static class BusyStreetSpike
             }
             foreach (var line in OpenFPS.Geometry.PerfProbe.Drain()) Say("[perf] " + line);
             // What the render pool holds now: engines and machines, at which detail, how far off.
-            var ranks = provider.Ranks().Voices.Where(v => v.Detail != null).ToList();
+            var allRanks = provider.Ranks().Voices;
+            var ranks = allRanks.Where(v => v.Detail != null).ToList();
             int reduced = ranks.Count(v => v.Detail == OpenFPS.Sound.Core.Engine.EngineDetail.Reduced);
             Say("engine tables: " + OpenFPS.Sound.Core.Engine.EngineTables.Status());
             Say($"render pool: {ranks.Count} engine(s) and machine(s), {reduced} at reduced detail; "
               + $"{ranks.Count(v => v.Distance < 50f)} within 50 m, {ranks.Count(v => v.Distance >= 150f)} past 150 m");
+            Say($"voices at the end: {allRanks.Count}, late field {allRanks.Count(v => v.LateField)}, traced echoes {allRanks.Count(v => v.Echoes)}; "
+              + $"sound kinds: {string.Join(", ", allRanks.GroupBy(v => v.Sound.Split(':', 2)[0]).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => $"{g.Key} {g.Count()}"))}");
             if (windowed && renderer != null && measuring != null) ReportWindow(Say, renderer, meshCensus, measuring.Elapsed.TotalSeconds, Interlocked.Read(ref renderer.Frames) - framesAtWarm,
                 gcAtWarm, graphicsCensus, player, pictureWidth, pictureHeight);
             if (renderer != null) Say($"pictures: {Interlocked.Read(ref renderer.Frames)} frames drawn");
@@ -809,7 +901,8 @@ public static class BusyStreetSpike
 
     /// <summary>Who holds a binaural stage now and who was refused one since the last census, by kind.</summary>
     private static string Census(FmodAudioProvider provider, Func<int, string> kindOf, Dictionary<string, Tally> refused,
-                                 out int free, out float load, out string headline, out int audibleRefused)
+                                 out int free, out float load, out string headline, out int audibleRefused,
+                                 Dictionary<string, long>? stagedSum = null)
     {
         var holders = provider.StagesForLab();
         free = provider.SpatialVoicesFree;
@@ -844,6 +937,9 @@ public static class BusyStreetSpike
             int n = t.Staged + t.Panned;
             sb.AppendLine($"    {k,-22} {t.Staged,6} {t.Panned,7} {t.Refused,6} {t.Unheard,7} {t.Outranked,9} | {Db(t.Loudest, loudest),7} {Db(t.Quietest, loudest),8} {Db(t.RefusedLoudest, loudest),13} | {(n > 0 ? t.Distance / n : 0),6:F0}");
         }
+        if (stagedSum != null)
+            foreach (var (k, t) in kinds)
+                if (t.Staged > 0) stagedSum[k] = stagedSum.GetValueOrDefault(k) + t.Staged;
         int refusedNow = 0, unheard = 0, outranked = 0;
         foreach (var r in refused.Values) { refusedNow += r.Refused; unheard += r.Unheard; outranked += r.Outranked; }
         headline = $"{holders.Count} playing, {staged} with a stage, {panned} without, {refusedNow} refused short ({audibleRefused} within 30 dB of the loudest), {unheard} unheard, {outranked} outranked; "
