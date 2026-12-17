@@ -39,6 +39,17 @@ public static class RoomEchoesSpike
         sw.Restart();
         for (int i = 0; i < 20; i++) EarlyReflections.Find(src, ear, solids, into, AudioPhysics.SpeedOfSound, maxOrder: 1, keep: 48);
         Console.WriteLine($"  search: {sw.Elapsed.TotalMilliseconds / 20:F1} ms per sound, first order only");
+        // order=n[,m...] times one-off searches at chosen depths, as OneOffSounds asks them (separate events first, flutter for impulses).
+        if (args.FirstOrDefault(a => a.StartsWith("order=")) is { } orders)
+            foreach (string part in orders[6..].Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                int order = int.Parse(part, CultureInfo.InvariantCulture);
+                bool flutter = args.Contains("flutter");
+                sw.Restart();
+                for (int i = 0; i < 20; i++) EarlyReflections.Find(src, ear, solids, into, AudioPhysics.SpeedOfSound,
+                    maxOrder: order, separateFirst: true, flutter: flutter, keep: 48);
+                Console.WriteLine($"  search: {sw.Elapsed.TotalMilliseconds / 20:F1} ms per sound, order {order}{(flutter ? " with flutter" : "")} ({into.Count} arrivals)");
+            }
         into.Sort((a, b) => a.ExtraDelaySeconds.CompareTo(b.ExtraDelaySeconds));
         float direct = MathF.Max(1f, Vector3.Distance(src, ear));
         foreach (var a in into)

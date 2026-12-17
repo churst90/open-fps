@@ -321,7 +321,7 @@ between a baked and a live answer is a number this plan measures and a guard hol
   pairs if stage 0 allows. Each behind a lab switch and a game command (like `/enginedetail`) so Cody can hear
   baked and live side by side before it becomes the default. This is the one stage that changes what is heard: by
   how much, at which `/tp` spots, is part of each step's report.
-- **Stage 4, the headroom.** Part 5's list, priced, for Cody.
+- **Stage 4, the headroom.** Part 5's list, priced, for Cody (see "Stage 4, the headroom, priced (2026-12-16)" below).
   The city login's steady worst pass read 5 ms higher on the branch than on main. Measured with the one-offs
   breakdown in `--city-load` (three interleaved runs each): it is the same first AR-15 shot on both sides (reflections
   6-10 ms, path 2-3 ms, 11-24 ms in all), and registering finished renders is 9 renders in under 1 ms, so nothing on
@@ -570,6 +570,259 @@ than building the bake.
 Cody chose on 2026-12-16 to keep the late field live and close this step: the whole trace costs at most about a third
 of a core, only indoors with several sources in the room, and every cheap direction is heard wrong somewhere. The
 `--bake-field mode=direction` lab command stays as the instrument behind these numbers; nothing in the game changed.
+
+## Stage 4, the headroom, priced (2026-12-16)
+
+On branch `headroom` from main `3a750459a`, Release lab on cores 12-23 (12-core) and cores 16-23 (8-core), both
+test locks held: `--busy-street sec=40 warm=15 graphics=cpu hour=12 info`, budgets on as in the game unless stated.
+Runs alternated baseline and one change; a run with a starve, a late Mix job or an acoustic answer over 1 s that
+its pair did not share was discarded (12-b4-base1: 915 starves, 9 late Mix, acoustic 5.4 s, placement 303 ms; many
+8-core runs with unshared late Mix jobs; the dry weather runs below). Alternating 12-core baselines still ranged
+7.03-7.59 cores, so deltas below are paired and anything smaller than that drift is called bounded, not precise.
+
+### The baseline and the edge
+
+Three fresh baseline runs each (12-core / 8-core ranges):
+
+| cores | process | WorkPool | mixer % avg/peak | placement mean/worst ms | starves | late Mix | garbage MB/s | over-share lines |
+|---|---|---|---|---|---|---|---|---|
+| 12 | 7.385-7.474 | 5.749-5.802 | 41-42 / 44-46 | 7.53-7.79 / 23.0-26.8 | 0 | 0 | 34.2-39.1 | 20 |
+| 8 | 6.559-6.625 | 4.810-4.832 | 45-46 / 47-49 | 8.06-8.16 / 25.6-41.1 | 185-277 | 0 | 46.8-47.9 | 20 |
+
+Thread groups on 12 cores (cores, range of three): WorkPool 5.749-5.802; FMOD mixer 0.413-0.422; AudioUpdate
+0.357-0.363; AudioEngineThread 0.250-0.254; .NET TP Worker 0.164-0.209; TailWorker 0.145-0.151; dotnet 0.100-0.102;
+Pictures 0.092-0.095; server 0.069-0.073; .NET Tiered Comp 0.018-0.019; EngineRenderTick 0.011-0.012;
+EngineRenderListener 0.002-0.003; .NET Timer 0.000. The acoustic worker (a WorkPool job) was 0.44-0.46 cores, its
+oldest answer 48-58 ms; late field 0.08-0.09, traced echoes 0.08. On 8 cores: WorkPool 4.810-4.832; mixer
+0.453-0.460; AudioUpdate 0.348-0.357; TailWorker 0.238-0.242; AudioEngineThread 0.232-0.240; TP Worker 0.155-0.206;
+dotnet 0.097-0.098; Pictures 0.082-0.085; server 0.076-0.078; Tiered Comp 0.024-0.025; EngineRenderTick 0.005-0.006;
+Listener 0.002; Timer 0.000; acoustic worker 0.36-0.37 cores with oldest answer 880-1354 ms; late field 0.05-0.06;
+traced echoes 0.03. Engines were over their 40 % share in all 20 over-share lines per run on both machines; echoes
+were over in 19 of 20 on 12 cores (2 of 6 rigs) and 0 on 8 cores (5-6 rigs); paths 0-1, late field 0-1, reverb 0-3.
+On 12 cores budgets
+settled at paths level 4 (51-55 slowed sources, about 840 skipped per 2 s, 0.45/0.50), echoes level 4 (2/6 rigs,
+0.08/0.06), late field level 1 (14 sources, 0.08/0.10), reverb level 1 (refresh x2, 0.09/0.15), engines 47-48 % of
+40 % with 0-1 tabled. On 8 cores paths level 2 (40 slowed, about 570 skipped, 0.39/0.50), echoes level 0, late
+field level 0 (16 sources), reverb level 0, engines 75-79 % of 40 % with 0-1 tabled.
+
+The placement target is one 60 Hz period, 17 ms. No kept run after warming had a placement stall warning; the
+worst passes were brief outliers over the mean, and the edge was found by starves, not placement. On 12 cores the
+edge was probed by synthesising more cars: `extra-cars=10 engine-voices=45` (51 cars: 45 synthesized, 6 borrowed)
+gave 8.687 cores, WorkPool 6.919, mixer 47/58 %, placement 9.24/32.1 ms, 0 late Mix, acoustic 481 ms, and 28
+starves (0.70/s); `engine-voices=60` (51 synthesized) gave 9.224 cores, WorkPool 7.334, mixer 46/49 %, placement
+9.31/32.8 ms, 0 late Mix, acoustic 501 ms, 10 starves (0.25/s). The headroom is about 1.2 cores over the baseline
+(WorkPool about +1.1 of its 8 workers; the pool reaches 6.9-7.3 of 8 at the edge), with mixer average 4-5 points
+higher and peak 49-58 %. On 8 cores the baseline is already past the edge: WorkPool 4.81-4.83 of 5 workers busy,
+185-277 starves in 40 s (4.6-6.9/s), and acoustic answers up to 1.35 s; headroom is 0.
+
+### 1. Higher orders of reflection
+
+**What changes.** One-off sounds search two or more bounces on a worker up to `EarlyReflections.MaxOrder` (3), with
+first-order copies planned separately by `RoomEchoes`; impulses (`Knock`, decay at most 1 s) also follow flutter
+up to order 16 and 24 arrivals. Sustained sources use `TracedEchoes` at ambisonic order 1 (4 channels), up to six
+sources, refreshed every 125 ms; higher orders add channels and finer direction, not more rays. (An earlier
+order-2 echo lab on Main Street judged higher-order sustained echoes inaudible; the measurement below is CPU.)
+
+**Cost and scaling (measured for orders 1-3).** Headless `--traced-echoes`, six sources: order 1/2/3 traces took
+16/29/33 ms first, 19/35/29 ms mean over ten; one rig's mix was 1.3 / 2.6 / 4.0 % of one core (4/9/16 channels;
+median 277/555/862 us a block, 99th 372/912/1470 us). On the busy street (`echo-order=2` and `=3`):
+
+| setting | 12 cores total | WorkPool | echo thread | mixer avg/peak | 8 cores total | WorkPool | echo thread | mixer avg/peak |
+|---|---|---|---|---|---|---|---|---|
+| order 2 | 7.668 (+0.187) | 5.923 (+0.138) | 0.15 vs 0.08 | 43/46 vs 42/45 | 6.565 (+0.048) | 4.843 (+0.008) | 0.06 vs 0.03 | 45/48 vs 44/46 |
+| order 3 | 7.831 (+0.378) | 5.972 (+0.196) | 0.23 vs 0.08 | 43/46 vs 43/47 | 6.609 (+0.075) | 4.864 (+0.022) | 0.10 vs 0.03 | 45/47 vs 44/47 |
+
+All four had 0 late Mix; the two 12-core runs had 0 starves (acoustic max 51-74 ms; placements 8.32/38.2 and
+7.94/24.0 ms), the two 8-core runs shared the baseline starves (191 and 30) and reached acoustic max 956-958 ms.
+Order 2 costs about +0.19 core (12) and +0.05 (8); order 3 +0.38 (12) and +0.08 (8); mixer
+average rises ~1 point per order, within noise, while rig mix scales as the unit cost. On 8 cores baseline already
+traces 5-6 sources at order 1; on 12 cores 2.
+
+One-offs, measured on the box list at the busy-street ear (`--room-echoes ear=7,1.8,121 src=7,1.8,113`, 6753
+solids): order 1 / 2 / 3 took 1.2 / 1.5 / 1.5 ms per sound, with flutter at order 3 4.6 ms (one arrival at that
+spot); the game's triangle-world search in `OneOffSounds` is the 30-50 ms worker search recorded in
+`docs/EFFICIENCY.md` stage 8. One-off rate on the busy street is 0.3/s (mostly horns, `Ring`, not impulses;
+gunfire is `Knock` and already takes flutter), so 30-50 ms per event is ~0.01-0.02 core on average and
+`--room-echoes` shows the box-list search at 1.2-1.5 ms. **Estimated:** orders 4 and up have no existing limit to
+turn (raising `EarlyReflections.MaxOrder` is a library change): the upper-level search forms chains from the
+strongest 8 mirrors per added order, so order 4 is up to 8x the order-3 chain search; at 0.3 events/s even 8 x
+30-50 ms is about 0.07-0.12 core on the worker, with later arrival of the copies. Sustained order 4 would need a
+finer ambisonic decode than order 3; from the 1.3 / 2.6 / 4.0 % rig curve it is about 5.7 % of one core per rig
+(25 channels), estimated, about +0.03-0.04 core more than order 3 at two rigs from the rig mix alone (the measured
+busy-street steps between orders 1 and 3 were larger: +0.19 per step on 12 cores and +0.04 on 8); what would measure
+it is a lab order 4 run and a library channel allocation. **Changes what is heard: yes**, both one-off depth and sustained
+order; Cody's ear needed.
+
+### 2. More sources traced from where they are
+
+**Late field.** `LateField` traces up to 16 sources from their places every 400 ms (4096 rays, 48 bounces,
+order 1) for the per-source late ratio and direction; the provider drops the quietest candidates by significance
+beyond that. Baseline had 14 sources on 12 cores and already 16 on 8. `late-share=1.0` raised 12 cores from 14 to
+16: 7.528 cores (-0.059 paired, noise), WorkPool 5.830 (-0.030), mixer 42/48 vs 43/47 (-1), late field thread
+0.10 vs 0.08, mean trace 45.1 vs 36.8 ms, 0 starves/late, placement 7.85/31.5 ms. On 8 cores it was already 16 and
+moving the share changed nothing (6.521 vs 6.517, +0.004; mixer 44/45, late 0.06 vs 0.06). **Measured:** two extra
+sources cost about 0.01 core (8 ms more trace time spread over 2.5 traces/s); per source about 0.006-0.01 core;
+the 16-source trace costs 0.08-0.10 cores (12) / 0.05-0.06 (8). **Estimated:** raising the cap past 16 (a library
+constant and array change in `LateField`) adds ~0.006-0.01 core per source (8 more: +0.05-0.08 cores 12,
++0.03-0.05 8); halving the 400 ms refresh (library `RefreshMs` and crossfade change) doubles the thread, roughly
++0.08-0.10 cores (12) / +0.05 (8) and halves answer age. Listener movement does not add work: the trace timer
+and source count set the rate, rays from the listener are shared by all source slots, and movement changes the
+answers, not the workload. **Changes what is heard: yes**, more or fresher late-field sources; Cody's ear.
+
+**Direct-path survey.** Each playing source, engine, machine, horn and voiced-car owner asks the acoustic worker
+for its path at a base rate of every frame within 15 m, every second frame from 15-50 m and every tenth frame past
+50 m; the budget slows quiet sources by up to 16x and skips their requests. Baseline paths were 0.45/0.50 of a
+pass at 51 slowed sources (x2 3, x4 5, x8 8, x16 35; 840 skipped per 2 s; refresh mean 414 ms, max 3.2 s) on 12
+cores, and 0.39/0.50 at 40 slowed (x2 9, x4 31; 570 skipped; refresh mean 277 ms, max 5.8 s) on 8.
+`paths-share=1.0` restored base rate for every source: 12 cores 7.859 (+0.287 paired; +0.46 against the fresh
+median), WorkPool 6.146 (+0.309), mixer 43 unchanged, acoustic worker 0.45 to 0.88 cores (max answer 137 ms),
+placement 7.93/55.1 ms, zero slowed, 0 starves/late; 8 cores 6.517 (-0.017 paired, within noise), WorkPool 4.840
+(-0.002), mixer 43 vs 44 (-1), acoustic worker 0.35 to 0.53 cores (max 873 ms), placement 7.44/49.1 ms, zero
+slowed, 0 late. **Measured:** allowing every slowed source and skipped request costs +0.47 acoustic-core over 51
+slowed sources on 12 cores (about 0.006-0.01 core per slowed source), and +0.18 over 40 on 8 cores (about 0.004
+each; the total was hidden by the saturated pool). **Estimated:** asking each source at twice the base rate is
+not a switch (the loop's distance tiers and `paths-share` cap at 1.0); the worker cost is linear in path requests,
+so twice base would be about 1.8 cores of paths on 12 (+0.8-0.9 over the full base rate) and 0.96 on 8 (+0.43-0.48),
+before the 12-core pool runs out; what would measure it is a base-rate lever in the path loop (library/AudioWorld).
+Listener movement does not change the base request rate (it is set by frame modulo and source distance), only
+which geometry each request finds. **Changes what is heard: yes**, fewer stale or skipped paths; Cody's ear.
+
+### 3. Echoes voiced for sustained sources where they are now not
+
+**What changes.** Engines get up to two mirror-image echo copies each through `EngineReflections`
+(`MaxEchoesPerEngine=2`), staged mean 21.6 on 12 cores and 14.1 on 8. Synthesized sources have no file to copy
+(`PlaysCopies` is false for `IsSynth` and vehicles), so machines, trains, rain and siren get no copies; only the
+loudest few sustained sources get a traced `TracedEchoes` rig (baseline 2 on 12 cores: an engine and the siren;
+5-6 on 8 cores: engines and the siren; `ChooseEchoSources` keeps engines/machines/siren within a few dB of the
+loudest, max 6 rigs, capped by `StageBudgets`). In the baseline voice census: 32 engines, 9 engine-distant
+(borrowed), 1 engine intake, 20 machines, 5 rail voices, 16 rain, 1 siren; the non-engine sustained voices
+(machine 20, rail 5, rain 16) have no mirror echoes and were not among the traced rigs.
+
+**Cost and scaling (measured).** `engine-echoes=1` and `=0`:
+
+| setting | 12 cores total | WorkPool | mixer avg/peak | staged copies | 8 cores total | WorkPool | mixer avg/peak | staged copies |
+|---|---|---|---|---|---|---|---|---|
+| 2 (0-copy pair) | 7.576 | 5.848 | 42/50 | 21.9 | 6.534 | 4.842 | 44/47 | 14.1 |
+| 1 (own pairs) | 7.448 (-0.047) | 5.823 | 40/44 (-3) | 17.3 | 6.485 (-0.061) | 4.824 | 42/45 (-2) | 10.1 |
+| 0 | 6.810 (-0.766) | 5.332 (-0.516) | 32/36 (-10) | 0 | 6.459 (-0.075) | 4.832 | 39/41 (-5) | 0 |
+
+The 1-copy paired baselines were 7.495 (12 cores) and 6.546 (8 cores). The 0-copy run had 0 late Mix; the 12-core
+run had 0 starves (placement 7.06/30.2 ms, acoustic 45 ms), the 8-core run shared the baseline starves (123 vs 183;
+placement 7.23/22.3 ms, acoustic 879 ms). The 1-copy runs had 0 late Mix (92 starves on 8 cores, shared). Removing
+all 21.9 copies on 12 cores saved 0.59-0.77 cores
+(paired, ~0.027-0.035 per copy; WorkPool 0.024, FMOD mixer 0.10 including engine echoes 1.86 to 0.30 % of mixer,
+binaural 13.49 to 9.82 %, fmodextra 15.19 to 11.61 %) and 10 mixer points (~0.46 point per copy); on 8 cores
+removing 14.1 copies saved only 0.075-0.09 total cores (the WorkPool stays saturated at ~4.83) and 5 mixer points
+(~0.35 point per copy). One copy costs ~0.03 core and ~0.5 mixer point on 12 cores, ~0.005-0.006 core total and
+~0.35 mixer point on 8. **Estimated for sources now without them:** one mirror echo per machine (20), rail voice
+(5) and rain (16) = 41 copies would cost 41 x 0.03 = ~1.1-1.4 cores and ~19 mixer points on 12 cores (mixer from
+~42 to ~61 % average, peak above the 58 % edge), and ~0.20-0.25 cores total but ~14 mixer points on 8 cores (mixer
+from ~46 to ~60 %, already starved); per 10 copies ~0.3 core and ~4.6 mixer points (12), ~0.06 core and ~3.5
+mixer points (8). A cheaper alternative already in code is more traced echo rigs, covered above (`echoes-share=1.0`
+took 12 cores from 2 to 5-6 rigs for +0.128 cores paired, echoes thread unchanged at 0.08, mixer unchanged; 8
+cores already had 5-6 and changed by -0.04). Voicing synth sources needs provider/library work beyond the lab
+(synth sources are not recorded files, and the engine echo slot path/mixer cap would need extending); what would
+measure it is a lab switch on `EngineReflections`/provider covering `MachineState` voices. **Changes what is
+heard: yes**; Cody's ear.
+
+### 4. The budgets' own floors
+
+With budgets off the street stops shedding: paths return to base rate, all 6 echo rigs trace, late field keeps 16
+sources, reverb refresh stays x1, and no engine is tabled. On 12 cores `budgets=off` gave 7.838 cores, WorkPool
+6.096, mixer 41/47 % (avg same, peak +4), placement 7.72/26.8 ms, acoustic worker 0.88 cores (max 162 ms), late field
+0.10, traced echoes 0.08, 6 rigs/16 late sources, 0 starves/late, no `Stage budgets` lines; paired baseline was
+7.238 (+0.600), fresh median 7.468 (+0.37), and the loss was almost all WorkPool (+0.444) and acoustic paths. On 8
+cores the clean run `8-b2-budgetsoff2` (the same disturbance as clean baseline `8-b5-base2`: 121 vs 120 starves,
+acoustic 1134 vs 1018 ms, 0 late Mix both) gave 6.664 cores vs 6.549 (+0.115), WorkPool 4.843 vs 4.854 (-0.011),
+mixer 46/49 vs 44/47 (+2 avg/+2 peak), placement 8.35/37.5 vs 7.54/34.7 ms, acoustic worker 0.55 vs 0.35 cores,
+late field 0.06, 0 late Mix, no over-share lines; even with budgets off the 8-core pool is still saturated and
+starved. The ceiling of restoring every system's full rate is therefore about +0.45-0.60 cores (12 cores) and
+about +0.1 core (8 cores, with +2 mixer points). **Changes what is heard: yes** (stale paths, suppressed echoes,
+late sources and reverb return, tabled engines return to synthesis); this is the ceiling of what all items can
+reach together, not a proposal for a default.
+
+### 5. The environment work
+
+**Crowds and footsteps.** Measured with `people=off`: the client normally listens to 358 bodies (420 NPCs, 140
+moving, 130 within 200 m), producing 9907 other-body step events in 40 s (247.6/s; 2599 steps in the 15 s warm-up)
+and staged mean Footsteps 3.0 (plus 0.5-0.7 copies). Turning them off cut 12-core cores from 7.273 to 6.993
+(-0.280 paired; -0.48 against fresh median), WorkPool 5.741 to 5.663 (-0.078), AudioUpdate 0.349 to 0.292 (-0.057),
+FMOD mixer 0.402 to 0.393 (-0.009), mixer average 41 to 40 % (-1 point), placement mean unchanged 7.43 ms; steps
+went to 0; 0 starves/late. On 8 cores: 6.551 to 6.289 (-0.262), WorkPool 4.854 to 4.872 (+0.018), mixer 44 to 43 %
+(-1), AudioUpdate 0.338 to 0.285 (-0.053), starves 122 to 71, steps 0. **Measured unit:** all 140 moving walkers
+cost ~0.28-0.48 cores on 12 cores and ~0.26 on 8, or ~0.002-0.003 core per moving walker (about 1.8 steps/s each),
+with ~0.007 mixer point per walker; per 1000 moving walkers estimated ~2.0-3.4 cores on 12 and ~1.9 on 8, about 7
+mixer points; 500 walkers ~1.0-1.7 cores (12) / ~1.0 (8). The measured cost is already present in the baseline;
+adding 1000 moving walkers is an estimated addition, and adding people changes what is heard (Cody's ear).
+
+**Voices and speech.** The busy street delivered 0.3 audio events/s, **0.00 speech/s**; the lab's server tick does
+not call `PedestrianSpeech.Update` (nor `CrowdSystem`), so no spoken line exists in these runs. `speech=off` changed
+nothing measurable: 12 cores 7.259 vs paired 7.256 (+0.003), mixer 40/42 vs 41/45 (-1 avg, noise); 8 cores 6.527
+vs 6.561 (-0.034), mixer 45/46 vs 43/45 (+2, noise); all within drift, 0 speech events. **Estimated where nothing
+runs:** a spoken line is a `Hiss` non-impulse one-off with a recorded take; `OneOffSounds` takes no early echoes,
+reflections, higher-order echo search or ground reflection for speech, so it adds one active binaural voice and its
+path query, not a worker search; the recorded take's background render was not measured. Using the measured
+engine-echo copy as a stand-in for one more simultaneous voice's mixer work: ~0.005 core (0.46 point) on 12 cores
+and ~0.004 core (0.35 point) on 8; a line a second therefore costs roughly its share of an active voice, ~0.005
+core on 12, and 10 lines/s ~0.05 core plus overlapping voices; 100 simultaneous voices ~0.5 core and ~46 mixer
+points (12) / ~0.4 core and ~35 points (8), already past the mixer peak edge. A crowd of 140 walkers each speaking
+once a minute (~2.3 lines/s) is ~0.01 core plus a handful of voices. What would measure it is the bench ticking
+`PedestrianSpeech.Update` or a lab-only line-emitter; Cody's ear for any spoken line.
+
+**More traffic.** Baseline: 41 cars on the map, 32 synthesized, 9 borrowed, 0 out of budget, 2 reflections per
+engine; 24 machines voiced; 2 trains voiced. Adding 1 or 3 extra cars (`extra-cars=1`, `=3`) put them in the
+borrowed pool (9 -> 10 -> 12 borrowed; still 32 synthesized, 0 out, 2 reflections/engine): 12 cores extra 1:
+7.365 vs paired 7.329 (+0.036), mixer 41/44 vs 41/45 (avg same); extra 3: 7.410 vs 7.225 (+0.185), WorkPool 5.757
+(+0.135), mixer 42/48 vs 41/43 (+1 avg); 8 cores extra 1: 6.581 vs 6.561 (+0.020), mixer 46/48 vs 43/45 (+3, noise);
+extra 3: 6.583 vs 6.512 (+0.071), WorkPool 4.825, mixer 46/50 vs 44/47 (+2). All clean (0 late; starves shared with
+the 8-core baseline; acoustic max 956-1392 ms 8, 44-50 ms 12). **Measured:** a borrowed car costs ~0.02-0.07 core
+total (roughly 0.04) and 0-1 mixer point, so 3 extra cars ~0.1-0.18 cores (12) and ~0.07 cores (8); the borrowed
+pool has room for only 3 more (cap 12 at baseline 9). **Estimated for a full synthesised car** (from the edge
+probe, 13 more synthesized cars 32 -> 45, +1.22 cores and +5 mixer average points, 28 starves): ~0.09-0.10 core
+and ~0.2-0.4 mixer point per car including its 2 echo copies, so 10 synthesized cars ~0.9-1.0 core (12) and
+would consume the whole 12-core headroom; on 8 cores they add to an already starved pool. What would measure a
+synthesized count is `engine-voices` raised past the borrowed cap (already used for the edge); Cody's ear for
+more/less traffic.
+
+**Weather.** Baseline rain 10 mm/h: 16 rain voices, 1-2 raindrops staged, late field 14-16 sources (most of them rain)
+costing 0.08-0.09 cores on 12, 0.05-0.06 on 8. `rain=50`: 12 cores 7.158 vs paired 7.256 (-0.098, within drift),
+8 cores 6.557 vs the clean baseline range 6.511-6.561 (+0.00-0.05; the b4 baselines carried 133-138 late Mix jobs
+and were discarded), mixer 40/45 vs 41/45 (12) and 44/46 vs 44/45 (8), staged Rain still 16.0, RainDrop 1.2-1.6,
+final late field 12 vs 14 on 12; 0 late Mix both, 12-core 0 starves (8-core 175 starves, shared with the baseline),
+acoustic 51 ms (12) and 1369 ms (8, shared); **measured:** heavy rain against ordinary rain costs nothing
+measurable in CPU because the same 16 patches and late sources do the work; it still changes level and sound
+(Cody's ear). Dry `rain=0` could not be measured cleanly: with budgets on, all five runs (`12-b3-rain0`,
+`12-b5-rain0`, `12-b6-rain0`, `8-b3-rain0`, `8-b5-rain0`) threw `ArgumentOutOfRangeException` from
+`FmodAudioProvider.UpdateLateField()` from the start of the run (10,001-10,004 errors after warming on 12 cores,
+5,568-5,578 on 8; 7-27 late Mix jobs on 12, 222-225 on 8; `Cars` dropped from 2 reflections to 0), because
+`StageBudgets.LateCandidates(0)` returns `Math.Max(1, 0 - 2*level) = 1` for an empty list and line 2216 reads
+`_lateCandidates[i]` for i = 0 on the empty list. They are invalid and excluded. Budgets off avoided the exception
+(`dry-12-base` 8.005, late field 0.10, 0 late Mix; `dry-12-rain0` 7.667, mixer 37/41 vs 42/47, late field 0.01,
+**191 late Mix**; `dry-8-base`
+6.632, 45/50, 0 late Mix; `dry-8-rain0` 6.459, 41/46, late field 0.01, **550 late Mix**), but both dry pairs fail
+the late-Mix rule, so they are observations only. **Estimated:** wet weather's rain voices plus 15 late-field
+sources add roughly 0.2-0.5 core and 4-5 mixer points on 12 cores, and 0.15-0.3 core and 4 mixer points on 8; what
+would measure it cleanly is a one-line guard in `StageBudgets.LateCandidates` for count 0 (outside the lab) and a
+clean dry run; other weather (lightning, wind) is not ticked by the busy-street bench and is not estimated here.
+Cody's ear for dry/heavy rain.
+The guard was made the same day (53aaf98fa, `LateCandidates` never returns more than it was handed); the game had
+the same fault in any quiet place with the budgets on, so the clean dry run is now possible and not yet taken.
+
+### What fits
+
+On 12 cores the headroom is about 1.2 cores to the first starve (WorkPool about 1.1; mixer average +4-5 points,
+peak to 58 %, placement mean 9.3 ms still under 17 ms). The budgets-off ceiling alone consumes +0.45-0.60 cores,
+leaving about 0.6-0.75 cores. That fits one large setting: traced echo order 3 (+0.38) or the full direct-path
+survey (+0.29-0.46), not both, with near-zero items (two late-field sources +0.01, extra traced rigs within noise,
+one-off order 3 negligible) and no room for a full sustained-echo set (+1.1-1.4 cores, +19 mixer points) or 1000
+more moving walkers (+2.0-3.4 cores) or a full synthesised traffic increase (+0.9-1.0 core for 10 cars). So of
+the five items, two fit together (budgets-off ceiling + one of orders/direct paths or the modest settings of
+environment work), a third only at a cheaper setting (order 2 +0.19 fits beside the budget ceiling and echo rigs
+in ~1.1 cores); the whole list does not fit in 12-core headroom. On 8 cores **none** fit: the baseline already
+exhausts the pool (4.81-4.83 of 5 workers, 185-277 starves, acoustic answers up to 1.35 s), budgets off does not
+free a core, and every measured addition either leaves total flat only because the pool is already saturated or
+worsens the starves; only removing load (people off -0.26, engine echoes off -0.08, dry weather estimated) moves
+the 8-core numbers downward.
 
 ## The library and Sean
 
