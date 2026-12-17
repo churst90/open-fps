@@ -276,6 +276,39 @@ public class VoiceRegistryTests
         Assert.Equal(new Vector3(1f, 2f, 3f), copy.Mount);
     }
 
+    /// <summary>A one-off queued to the audio thread holds its id however long that thread takes to come to it. Asked
+    /// only of the mixer, a step's echoes queued behind a slow audio tick at login let their ids go after
+    /// EventStartFrames, and the next step's echoes started under them, "replaced under one id" (2026-12-16).</summary>
+    [Fact]
+    public void A_one_off_waiting_for_the_audio_thread_keeps_its_id()
+    {
+        var mixer = new RecordingMixer();
+        var facade = new AudioEngineFacade(mixer);
+        facade.InitializeSteppedByHand();
+        var reg = new VoiceRegistry { Frame = 1 };
+        int first = reg.IdFor(VoiceKind.StepEcho, VoiceRegistry.NoEntity, 0);
+        reg.DeclareEvent(first, 9, VoiceKind.StepEcho, Vector3.Zero, 68f);
+        facade.Submit(new SpatialEmitter
+        {
+            EntityId = first, SoundId = "FOOTSTEPS/step", Position = new Vector3(3f, 0f, 0f), Volume = 1f, Range = 50f, IsEvent = true,
+        });
+
+        // No audio tick for twice the time a one-off has to start.
+        for (int f = 2; f <= 2 * VoiceRegistry.EventStartFrames; f++)
+        {
+            reg.Frame = f;
+            reg.Sweep(f, facade.Holds);
+        }
+        Assert.True(reg.IsRegistered(first));
+        Assert.NotEqual(first, reg.IdFor(VoiceKind.StepEcho, VoiceRegistry.NoEntity, 1));
+
+        // Handed on, the mixer answers for it: by hand, the budget's start is queued again and made the next frame.
+        facade.StepByHand();
+        Assert.True(facade.Holds(first));
+        facade.StepByHand();
+        Assert.Equal(mixer.Live.Contains(first), facade.Holds(first));
+    }
+
     [Fact]
     public void An_entry_lasts_while_it_is_declared_and_never_into_the_next_world()
     {

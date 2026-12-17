@@ -35,6 +35,9 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
     private readonly ConcurrentQueue<(long Seq, SpatialEmitter E)> _refreshQueue = new();
     private readonly ConcurrentQueue<(long Seq, SpatialEmitter E)> _soundQueue = new();
     private readonly ConcurrentQueue<(long Seq, SpatialEmitter E)> _sustainQueue = new();
+    // Ids asked to start and not yet handed on by the audio thread, with how many times (Holds).
+    private readonly Dictionary<int, int> _queuedStarts = new();
+    private readonly List<int> _handedOn = new();
     private long _seq;
     private long Next() => Interlocked.Increment(ref _seq);
     /// <summary>The last stop asked for each id this tick, by number: anything asked of that voice before it
@@ -322,6 +325,7 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
 
         while (_submissionQueue.TryDequeue(out var s))
         {
+            _handedOn.Add(s.E.EntityId);
             if (StoppedAfter(s.E.EntityId, s.Seq)) continue;
             _voiceManager?.Submit(s.E);
         }
@@ -341,6 +345,7 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
 
         while (_directPlayQueue.TryDequeue(out var d))
         {
+            _handedOn.Add(d.E.EntityId);
             if (StoppedAfter(d.E.EntityId, d.Seq)) continue;
             _provider.PlaySpatialSound(d.E);
         }
@@ -367,6 +372,18 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
             _voiceManager.MaxVoices = BudgetForLab ?? Math.Clamp(
                 _voiceManager.PlayingCount + _provider.SpatialVoicesFree, MinBudgetVoices, MaxBudgetVoices);
         _voiceManager?.Process(lPos);
+
+        // Started, waiting on a decode, or dropped by the budget: the provider answers for them now.
+        if (_handedOn.Count > 0)
+        {
+            lock (_queuedStarts)
+                foreach (int id in _handedOn)
+                {
+                    if (_queuedStarts.TryGetValue(id, out int n) && n > 1) _queuedStarts[id] = n - 1;
+                    else _queuedStarts.Remove(id);
+                }
+            _handedOn.Clear();
+        }
 
         _provider.Update();
     }
@@ -580,7 +597,17 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
             emitter.DelayMs += dist / Atmosphere.SpeedOfSound * 1000.0f;
         }
 
+        Queued(emitter.EntityId);
         _submissionQueue.Enqueue((Next(), emitter));
+    }
+
+    private void Queued(int entityId)
+    {
+        lock (_queuedStarts)
+        {
+            _queuedStarts.TryGetValue(entityId, out int n);
+            _queuedStarts[entityId] = n + 1;
+        }
     }
 
     /// <summary>
@@ -620,6 +647,7 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
         }
         else
         {
+            Queued(emitter.EntityId);
             _directPlayQueue.Enqueue((Next(), emitter));
         }
     }
@@ -702,8 +730,17 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
 
     public bool IsPlaying(int entityId) => _isInitialized && _provider.IsPlaying(entityId);
 
-    /// <summary>Whether a voice plays or waits to start under an id (IAudioProvider.Holds).</summary>
-    public bool Holds(int entityId) => _isInitialized && _provider.Holds(entityId);
+    /// <summary>Whether a voice plays or waits to start under an id (IAudioProvider.Holds), counting one still in
+    /// the queues to the audio thread. Asked only of the provider, a step's echoes queued behind a slow audio tick at
+    /// login let their ids go and the next step's echoes started under them (2026-12-16). The queue is asked first:
+    /// a start handed on between the two answers is then the provider's.</summary>
+    public bool Holds(int entityId)
+    {
+        if (!_isInitialized) return false;
+        lock (_queuedStarts)
+            if (_queuedStarts.ContainsKey(entityId)) return true;
+        return _provider.Holds(entityId);
+    }
 
     /// <summary>Submissions the budget is holding: a number that climbs and stays is one-shots kept
     /// after their moment (VoiceManager.Process).</summary>
