@@ -53,7 +53,7 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   on its springs), and stand-in bodies, paints and rims for every car, van and bus (2026-12-10). The OpenGL or
   Vulkan setting is in, Auto by default: Vulkan on a discrete card, OpenGL on an integrated one (2026-12-16). Stage 7, people (Cody, 2026-12-10: MakeHuman, NPCs first,
   no one's likeness): steps 1 and 2 are in (standing bodies sized to the population, the nearest 48 drawn, walking
-  from the sound's gait; 0.9.0). Steps 3 to 6, skin, clothes, weave and fitted garments, are in (0.10.0). Next: stages 8 to 10. Stage 9, speed: the shadow passes draw half
+  from the sound's gait; 0.9.0). Steps 3 to 6, skin, clothes, weave and fitted garments, are in (0.10.0). Next: the fleet (docs/VEHICLE_FLEET.md, Cody 2026-12-19: 1980s and 1990s traffic, photo-realistic, makes of our own), then stages 8 to 10. Stage 9, speed: the shadow passes draw half
   as much at night (814 to 418 draws, GRAPHICS.md "fewer draws in the shadow passes"); the settings are in. Stage 5, wear and weather (7.3): all six steps are in (wet surfaces, rain rings, rain falling,
   tyre marks, fire and smoke, dirt and worn paths). Graphics is pushed when its stages are done or before the next
   library release (Cody, 2026-12-08). The Windows graphics library is built by GitHub Actions on each push that changes the C face; it has not yet drawn on a Windows PC. The mixer's
