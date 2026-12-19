@@ -28,6 +28,12 @@ different makes on the same chassis still look different. Names are Cody's to ch
 against real car and truck makers, past and present, before it goes in. The group's own name, "Open Motors" in
 Cody's first idea, appears only where a parent company's would: the glass's etching, the credits.
 
+The makes, Cody's choice on 2026-12-19 ("I like all of the names"), every one kept, each still to be checked against
+real makers before its badge is made: Open Motors, the group; everyday saloons, hatchbacks, estates and minivans
+Hartwell, Larkspur and Brightwater; muscle and performance Ironhawk, Vandal and Stormcrow; luxury Ashcombe, Kingsmere
+and Whitlock; trucks, SUVs and vans Anvil, Bulwark and Ridgeback; a Japanese-feeling import make Kazeno, Hoshida
+and Aozora; a European-feeling one Lindholm and Valtora. "Calder" was left out: the city has a Calder Avenue.
+
 Badges are drawn as geometry (a raised chrome or enamel shape on a base), not textures, so they catch light as a
 real badge does; each make has one emblem and one wordmark style, and a model name on the boot lid where the era
 put one.
@@ -97,7 +103,7 @@ One generator for every made body, an extension of `MeasuredBody`, not a new sys
 
 Each step ends with stills from the lab (`--picture park=`), seen by Claude and described to Cody in words, the
 guards and a note in changes.md. A sighted look (Sean) is welcome at any step.
-0. Sources (running 2026-12-19, DeepSeek): docs/VEHICLE_SOURCES.md, the real vehicles we can import and the era
+0. Sources (done 2026-12-19, DeepSeek): docs/VEHICLE_SOURCES.md, the real vehicles we can import and the era
    references for mirrors, handles and trim.
 1. Parts on the bodies we have: mirrors, handles, window chrome, plates and wipers on the built bodies, by era; the
    imported bodies keep their own mirrors. The new slots and coats.
@@ -127,6 +133,6 @@ physics and sound and is said so there.
 
 ## 9. Decisions for Cody
 
-1. The makes' names (section 2), from the list offered 2026-12-19 or his own.
-2. The era shares and type mix of section 3.
+1. The makes' names: answered 2026-12-19, all of them (section 2).
+2. The era shares and type mix of section 3: answered 2026-12-19, as written ("continue with the plan as you outlined").
 3. Which real vehicles to import first, once docs/VEHICLE_SOURCES.md is in.
