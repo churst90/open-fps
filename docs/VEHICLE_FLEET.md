@@ -1,0 +1,132 @@
+# The fleet: 1980s and 1990s vehicles, photo-realistic
+
+The plan for graphics stage 6's bodies after 2026-12-19. Cody's request that day: traffic that looks like the 1980s
+and 1990s with the occasional muscle car or antique; photo-realistic, with mirrors, door handles, chrome trim,
+recesses and curves right for each era; good imported models kept and improved; real vehicles imported where the
+licence allows; and makes of our own, so a street looks like many brands without copying any one.
+
+## 1. What the bodies have today
+
+Measured on main at 0a0f858a3 (docs/GRAPHICS.md 7.4 and its "as built" sections).
+- Built bodies (`MeasuredBody`, `MeasuredBodies.json` "bodies"): the 1969-style coupe, the police saloon, and nine
+  stand-ins (saloon, hatchback, estate, coupe, supercar, pickup, van, school bus, city bus). One lofted shell of 20
+  points a ring; slots Panel, Door, Glass, Roof, Floor, Bumper, Grille, HeadLamp, TailLamp, Stripe, Interior,
+  Indicator. Bumpers, grille and lamps are boxes on the ends. Door outlines are cut and swing open.
+- Imported bodies (`ImportedBodies`, `tools/vehicles/bake.py`): twelve CC BY models (Charger LD widebody, Cadillac
+  DeVille 1977-84, Caravan 1984-88, Corvette C7, Civic, the six of Comrade1280's pack, AE86). The bake drops
+  badges, plates, mirrors, textures and wheels; doors are part of the panels and do not open.
+- Missing on every vehicle: mirrors, door handles, chrome other than bumpers (window surrounds, drip rails, belt and
+  rocker mouldings, grille surrounds), rub strips, number plates, wipers, aerials, exhaust tips, badges, panel gaps,
+  and a cabin (seats, dashboard, wheel).
+- Which body a vehicle wears is chosen by its preset, so every `i4_compact` on the street is the same car.
+
+## 2. Makes of our own
+
+Cody, 2026-12-19: brands of our own, different-looking, copying none. A group with several makes, as the real
+carmakers had divisions, each with its own badge and its own design habits (grille, lamps, trim), so two saloons of
+different makes on the same chassis still look different. Names are Cody's to choose (section 9); each is checked
+against real car and truck makers, past and present, before it goes in. The group's own name, "Open Motors" in
+Cody's first idea, appears only where a parent company's would: the glass's etching, the credits.
+
+Badges are drawn as geometry (a raised chrome or enamel shape on a base), not textures, so they catch light as a
+real badge does; each make has one emblem and one wordmark style, and a model name on the boot lid where the era
+put one.
+
+## 3. The fleet mix
+
+The city's traffic chooses a vehicle's body from the bodies that fit its preset's size class, by the vehicle's id,
+the way the paint is chosen now (`Paints`): picture only, no wire change. A preset keeps its engine and its sound;
+what changes is which of several bodies of its class it wears. Era shares for the city, Cody's request, not a
+measured figure: 1980s about 45 %, 1990s about 40 %, 1960s-70s muscle cars and classics about 7 %, older antiques
+about 2 %, newer (the kept imports) about 6 %.
+
+Body types and their share of the city's cars and light trucks, estimates from the period's US sales mix, to be
+replaced by a sourced registration figure when one is found:
+
+| type | share | 1980s | 1990s |
+|---|---|---|---|
+| mid-size and full-size saloon | 30 % | boxy, rectangular sealed beams, chrome or 5-mph bumpers, optional vinyl landau roof | aero, flush composite lamps, body-colour fascias |
+| compact and subcompact (hatch and saloon) | 18 % | small boxy hatch, black bumpers | rounded compact |
+| pickup | 14 % | square body, chrome bumper and grille | rounded full-size and compact |
+| estate | 6 % | woodgrain side panels, roof rack | aero estate |
+| minivan | 8 % | first-generation box | jellybean |
+| SUV | 7 % | two-door square SUV | four-door mid-size |
+| sports coupe | 6 % | wedge with pop-up lamps | rounded coupe |
+| luxury saloon | 5 % | long formal roof, opera windows, wire wheel covers | |
+| taxi, police, delivery van | 6 % | 80s police saloon, taxi saloon | step van |
+
+## 4. What makes a body look real
+
+The checklist each body is built and checked against. Figures come from docs/VEHICLE_SOURCES.md (the research of
+2026-12-19) with their sources; nothing here is taken from a single photograph of one car.
+- Shape: feature lines (the shoulder crease, the beltline's edge) as sharp creases, not smoothed away; wheel-arch
+  lips; tumblehome; the bonnet's and boot's crown; recesses where a lamp, handle or plate sits in the panel.
+- Panel gaps: shut lines 3 to 5 mm wide and a few mm deep round doors, bonnet, boot and fuel flap, so a panel reads
+  as a panel.
+- Glass: set into a rubber or chrome surround of its era, with the black ceramic frit band on flush-glazed 1990s
+  cars; a tint; the cabin seen through it.
+- Mirrors by era: chrome on a stalk or base on the door skin (1960s-70s), black plastic on the sail panel at the
+  window's front corner (1980s), body-colour aero housings (1990s); the glass a real mirror, reflecting the scene.
+- Door handles by era: chrome push-button and bar, pull-up flaps (black or chrome), recessed body-colour pulls;
+  each in its recess, at its height above the sill.
+- Chrome and trim: window surrounds, drip rails, belt and rocker mouldings, rub strips with their inserts, bumper
+  blades or impact bumpers with rubber strips, grille surrounds, hood ornaments where the make has one.
+- Lamps: the era's sealed-beam sizes (7 in and 5 3/4 in round, 200 by 142 and 165 by 100 mm rectangular) behind a
+  chrome bezel, or flush composite lamps from the mid-1980s; a lens with its inner reflector, not a flat face.
+- The small things: number plates (US 12 by 6 in) in their recess with a lamp, wipers parked at the screen's foot,
+  an aerial, exhaust tips, mud flaps on trucks, the fuel flap, the badges.
+- Cabin: seats, a dashboard, a steering wheel and a rear-view mirror, enough to read through the glass, in the
+  era's materials (vinyl, velour, plastic).
+
+## 5. The builder
+
+One generator for every made body, an extension of `MeasuredBody`, not a new system.
+- Sections in data per body (`MeasuredBodies.json`): the outline curves as now, at a finer step and more points a
+  ring, plus named feature lines that the loft keeps as creases.
+- Parts as their own meshes on anchors the outline names (a mirror's base point, a handle's centre, a plate's
+  recess): each part kind is one parametric shape with its era's variants (`BodyParts`), shared by every body.
+- New slots for the parts' materials: Chrome, Rubber, MirrorGlass, Plate, Badge, Trim (black plastic), each with its
+  coat, so a livery can make a trim black or chrome.
+- The make's style in data: its grille pattern, lamp kind, trim colour, badge, so a body names its make and the rest
+  follows.
+- Imported bodies get the same parts where they lack them: the bake keeps a model's own mirrors as the Mirror slot
+  (they were dropped because they stand outside the physics width; the fit now measures without them), and adds
+  handles, plates and badges from anchors in the bake table where a model has none.
+
+## 6. Steps
+
+Each step ends with stills from the lab (`--picture park=`), seen by Claude and described to Cody in words, the
+guards and a note in changes.md. A sighted look (Sean) is welcome at any step.
+0. Sources (running 2026-12-19, DeepSeek): docs/VEHICLE_SOURCES.md, the real vehicles we can import and the era
+   references for mirrors, handles and trim.
+1. Parts on the bodies we have: mirrors, handles, window chrome, plates and wipers on the built bodies, by era; the
+   imported bodies keep their own mirrors. The new slots and coats.
+2. The builder's finer shape: creases, arch lips, panel gaps, recessed lamps, glass surrounds.
+3. The five 1980s bodies: the boxy saloon (with and without the landau roof), the small hatch, the woodgrain estate,
+   the square-body pickup, the 1980s police saloon. Body chosen per vehicle by class.
+4. The makes: names, badges, each make's grille and trim habits.
+5. The 1990s bodies: the aero saloon, the minivan, the compact, the sports coupe with pop-up lamps, the rounded
+   pickup.
+6. Cabins: seats, dashboard, wheel, rear-view mirror.
+7. Real vehicles from docs/VEHICLE_SOURCES.md, imported in the order Cody picks, the antiques first among them.
+8. The rest of the mix: SUVs, luxury saloon, taxi, the occasional muscle car, the semi rig.
+
+## 7. What does not change
+
+Bodies are drawn only: the wire hash and the door fingerprint do not move, and nothing heard changes. A new body
+type that needs its own chassis or engine (a minivan, an SUV) gets a preset in its own step, which does change the
+physics and sound and is said so there.
+
+## 8. Rules kept from before
+
+- No maker's badge, name or logo; a real shape used as a body style only (Cody, 2026-12-11).
+- Never trace or measure the NC, ND or ripped models (Cody, 2026-12-13); licences CC0, public domain or CC BY only,
+  credited in THIRD_PARTY_NOTICES.md.
+- Generated bodies are homages, not replicas: a period's shared vocabulary is free, each car's signature
+  combination is changed.
+
+## 9. Decisions for Cody
+
+1. The makes' names (section 2), from the list offered 2026-12-19 or his own.
+2. The era shares and type mix of section 3.
+3. Which real vehicles to import first, once docs/VEHICLE_SOURCES.md is in.
