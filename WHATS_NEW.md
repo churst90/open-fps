@@ -1,3 +1,13 @@
+# What's new in 0.10.1
+
+Released 2026-12-19. One fix since 0.10.0, for the Windows client.
+
+- On Windows, a car near you no longer stays silent for seconds after the game starts. The Windows download carried
+  FMOD 2.03.09, whose scheduled starts sometimes waited from zero instead of starting at once: a nearby car's
+  engine stayed silent for as long as the mixer had been running, 3 to 12 seconds in the tests. The
+  Windows client now carries FMOD 2.03.16, which fixes it; Linux already had a fixed FMOD and does not change.
+- The build is unchanged (7a29cb65cacc), so 0.10.0 and 0.10.1 clients and servers play together.
+
 # What's new in 0.10.0
 
 Released 2026-12-17. This covers changes since 0.9.0 (released 2026-12-12).

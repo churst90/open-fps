@@ -4,6 +4,19 @@ What each tagged version of open-fps's sound library holds, and what a host usin
 library is a set of projects inside this repository; a host takes the repository as a git submodule pinned to a
 tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the projects it needs.
 
+## library/v0.10.1 (2026-12-19)
+
+One fix: `lib/fmod.dll`, `fmodL.dll`, `fmodstudio.dll` and `fmodstudioL.dll` are FMOD 2.03.16 instead of 2.03.09.
+On 2.03.09 a voice started paused with a setDelay start, as every voice here is, sometimes waited that start
+counted from zero instead of starting at once, so the first nearby car after start-up stayed silent for as long as
+the mixer had run. Linux's FMOD was 2.03.14 and already fixed. The wire hash (7a29cb65cacc), the door, cart and
+engine table fingerprints and every render are unchanged.
+
+What a host must act on:
+
+- A host that ships its own Windows FMOD takes 2.03.11 or later. The wrapper (`OpenFPS.Native/FmodNative`) stays
+  2.03.09 and works against any 2.03 core.
+
 ## library/v0.10.0 (2026-12-17)
 
 Sound: one shared work pool for the library's threads, budgets that let the least heard sources give way first (on

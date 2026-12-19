@@ -1,5 +1,17 @@
 # Changes
 
+## 2026-12-19
+- **Windows FMOD 2.03.09 to 2.03.16: the first car no longer freezes (2026-12-19, sound).** Sean's first car after
+  FMOD started stood silent for seconds on Windows only (inbox/resonance-cutouts-2026-12-16): its own DSP clock
+  stayed at 0 and it began only after waiting its setDelay start counted from zero. The Windows DLLs in `lib/` were
+  2.03.09 and Linux runs 2.03.14. His probe built on Linux with only `libfmod.so` swapped froze the 40 m car in 4 of 6
+  runs on 2.03.09 and 0 of 7 on 2.03.14 (waited 133,483 samples against a start of 133,599). FMOD 2.03.11 fixed
+  "some calls to DSP::setDelay not respecting arguments if called quickly after playsound". The four Windows DLLs
+  are 2.03.16 now; the C# wrapper stays 2.03.09. No wire, stream or render change.
+- Release 0.10.1: the Windows FMOD fix, with the server, both clients and library/v0.10.1 on one commit. Wire hash
+  7a29cb65cacc, door fingerprint 90de782fe5a3, cart fingerprint e4432880b7d3 and engine table fingerprint
+  f0b25e2c973e, all unchanged from 0.10.0.
+
 ## 2026-12-17
 - Release 0.10.0: the server, both clients and library/v0.10.0 on one commit (`Directory.Build.props`).
   docs/LIBRARY_CHANGES.md has the version's notes and WHATS_NEW.md the players'. In sound: one work pool for the

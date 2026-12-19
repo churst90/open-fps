@@ -25,7 +25,7 @@ refused as well. Restart it.
 ```
 
 Builds `dist/OpenFPS-windows-<build>.zip`: Release, self-contained (no .NET install needed),
-with FMOD 2.03.09, Steam Audio 4.8.1 and NVDA's controller client from `lib/`. Send the zip.
+with FMOD 2.03.16, Steam Audio 4.8.1 and NVDA's controller client from `lib/`. Send the zip.
 `docs/WINDOWS_README.txt` goes in it as `README.txt`.
 
 What the Windows client has, against the GTK client:

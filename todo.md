@@ -9,8 +9,8 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Where things stand
 
-- Released 2026-12-17: 0.10.0, the server and clients (Linux and Windows each) and library/v0.10.0, on one commit at
-  build 7a29cb65cacc (the wire hash). Door fingerprint 90de782fe5a3, cart fingerprint e4432880b7d3. Push, tag and
+- Released 2026-12-19: 0.10.1 (Windows FMOD 2.03.16, the first car no longer freezes), the server and clients (Linux
+  and Windows each) and library/v0.10.1, on one commit at build 7a29cb65cacc (the wire hash), as 0.10.0. Door fingerprint 90de782fe5a3, cart fingerprint e4432880b7d3. Push, tag and
   deploy only when Cody says so, each time; the server and the Windows client deploy together.
 - The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.10 (0.10
   on 2026-12-17, one work pool, budgets on, each room's own tail, night colour, people in clothes, mouse look); engine packages (docs/ENGINE_PACKAGES.md) all
