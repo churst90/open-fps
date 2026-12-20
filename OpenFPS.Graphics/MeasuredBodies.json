@@ -573,6 +573,7 @@
         "Flush composite headlamps 480 x 140 mm at x=+/-0.36..0.84, y=0.67..0.81 (sheet y=0.68..0.82 lowered 10 mm so the box sits under the nose belt where fittings clip a lamp top at belt minus 10 mm), wide red tail lamps 440 x 140 mm at x=+/-0.42..0.86, y=0.74..0.88, amber indicators 120 x 80 mm at x=+/-0.74..0.86, y=0.58..0.66; body-colour bumpers are the Bumper slot painted with the vehicle's paint (part A section 6, A41 sizes, positions estimates P1-P4)"
       ],
       "year": 1995,
+      "painted": ["Bumper"],
       "wheelbase": 2.78, "rearTip": -1.26, "frontTip": 3.74, "width": 1.83, "height": 1.39,
       "top": [[-1.26,0.95],[-1.18,1.00],[-0.75,1.01],[-0.05,1.39],[1.45,1.39],[2.20,0.99],[2.8,0.95],[3.4,0.87],[3.74,0.82]],
       "belt": [[-1.26,0.93],[-1.18,0.98],[-0.75,0.99],[-0.30,0.97],[2.20,0.97],[2.8,0.94],[3.4,0.86],[3.74,0.82]],
@@ -607,6 +608,7 @@
         "Flush composite headlamps 450 x 130 mm at x=+/-0.395..0.845, y=0.80..0.93, amber indicators 100 x 100 mm at x=+/-0.78..0.88, y=0.68..0.78 and vertical red tail lamps 150 x 420 mm at x=+/-0.72..0.87, y=0.88..1.30 (sheet positions; the fittings clip a lamp top at the end belt minus 10 mm, so these tall tail lamps stop near the 1.05 m hatch sill). Body-colour bumpers are the Bumper slot painted with the vehicle's paint (part A section 7, A41 sizes, positions estimates P1-P3)"
       ],
       "year": 1995,
+      "painted": ["Bumper"],
       "wheelbase": 2.92, "rearTip": -0.98, "frontTip": 3.87, "width": 1.87, "height": 1.68,
       "top": [[-0.98,1.04],[-0.96,1.05],[-0.78,1.68],[1.50,1.68],[2.45,1.12],[3.0,1.05],[3.5,0.97],[3.87,0.94]],
       "belt": [[-0.98,1.03],[-0.90,1.05],[-0.78,1.06],[-0.45,1.08],[2.45,1.08],[3.0,1.01],[3.5,0.96],[3.87,0.94]],
@@ -642,6 +644,7 @@
         "Flush composite headlamps 300 x 120 mm at x=+/-0.40..0.70, y=0.66..0.78, wide red tail lamps 280 x 120 mm at x=+/-0.52..0.80, y=0.68..0.80 and amber indicators 140 x 80 mm at x=+/-0.68..0.82, y=0.52..0.60; body-colour bumpers are the Bumper slot painted with the vehicle's paint (part A section 8, A41 sizes, positions estimates P1-P4)"
       ],
       "year": 1995,
+      "painted": ["Bumper"],
       "wheelbase": 2.55, "rearTip": -0.96, "frontTip": 3.44, "width": 1.70, "height": 1.33,
       "top": [[-0.96,0.89],[-0.88,0.93],[-0.56,0.94],[-0.12,1.33],[1.40,1.33],[2.12,0.95],[2.7,0.89],[3.2,0.83],[3.44,0.80]],
       "belt": [[-0.96,0.87],[-0.88,0.92],[-0.56,0.93],[2.12,0.93],[2.7,0.88],[3.2,0.82],[3.44,0.80]],
@@ -676,6 +679,7 @@
         "Pop-up headlamps: closed covers are the body-colour bonnet surface, and the hidden HeadLamp fitting is a 165 x 100 mm box at x=+/-0.4375..0.6025, y=0.57..0.67 on the nose (the sheet's raised lamps are 165 x 100 mm at x=+/-0.52 and y=0.78..0.88, s=2.90..3.20 under covers at s=2.85..3.15; the existing fittings only place lamps on the body's ends, not on the bonnet, so the box sits at the nose for the night beam); amber front indicators 120 x 80 mm at x=+/-0.72..0.84, y=0.52..0.60 and red tail lamps 320 x 130 mm at x=+/-0.48..0.80, y=0.76..0.89; body-colour bumpers are the Bumper slot painted with the vehicle's paint (part A section 9, A41 sizes, positions estimates P1-P6)"
       ],
       "year": 1995,
+      "painted": ["Bumper"],
       "wheelbase": 2.43, "rearTip": -1.00, "frontTip": 3.35, "width": 1.76, "height": 1.22,
       "top": [[-1.00,0.91],[-0.92,0.90],[-0.85,0.90],[-0.15,1.22],[1.05,1.22],[1.83,0.92],[2.4,0.84],[3.0,0.73],[3.35,0.68]],
       "belt": [[-1.00,0.90],[-0.92,0.89],[-0.85,0.89],[-0.15,0.89],[1.83,0.89],[2.4,0.82],[3.0,0.70],[3.35,0.68]],
@@ -708,6 +712,7 @@
         "Flush composite headlamps 400 x 160 mm at x=+/-0.42..0.82, y=1.00..1.16, amber indicators 200 x 80 mm at x=+/-0.68..0.88, y=0.90..0.98 and vertical red tail lamps 150 x 350 mm at x=+/-0.80..0.95, y=0.90..1.25; long bed s=-1.22 to 1.22, floor 0.87 m, inner half-width 0.80 m; body-colour bumpers are the Bumper slot painted with the vehicle's paint (part A section 10, A41 sizes, positions estimates P1-P4)"
       ],
       "year": 1996,
+      "painted": ["Bumper"],
       "wheelbase": 3.45, "rearTip": -1.22, "frontTip": 4.33, "width": 1.98, "height": 1.85,
       "bed": {"from": -1.22, "to": 1.22, "floor": 0.87, "inside": 0.80},
       "top": [[-1.22,1.25],[-1.14,1.27],[1.22,1.27],[1.30,1.85],[2.45,1.85],[3.10,1.30],[3.7,1.24],[4.33,1.17]],

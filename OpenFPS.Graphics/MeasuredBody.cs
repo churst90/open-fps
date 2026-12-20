@@ -156,7 +156,7 @@ public static partial class MeasuredBody
     private static Built Outlined(Vehicle v, Outline body, Fit fit, string panel)
     {
         if (body.FitHeight && fit.Height > 0f) body = body.Scaled(fit.Height / body.Height);
-        var made = Coated(v, panel, body.Coats);
+        var made = Coated(v, panel, body.Coats, body.Painted);
         var fittings = FittingsOf(body, fit);
         var parts = BodyParts.Build(body, fit, fittings.Doors);
         return new Built(Build(body, fit), made.Materials, made.Coats, fittings with { Mounted = parts.Mounted }, made.Popular,
@@ -167,7 +167,7 @@ public static partial class MeasuredBody
     // Each slot's material by number, the livery's coats, and the slots that take the paint a vehicle's id picks. A
     // body's own coats come first, so a roof or side finish that belongs to the body wins over the preset's livery.
     private static (string[] Materials, List<Coat> Coats, uint Popular) Coated(Vehicle v, string panel,
-                                                                              IReadOnlyList<(Slot Slot, string Paint)>? own = null)
+        IReadOnlyList<(Slot Slot, string Paint)>? own = null, IReadOnlyList<Slot>? painted = null)
     {
         var materials = new string[Enum.GetValues<Slot>().Length];
         Array.Fill(materials, panel);
@@ -181,17 +181,22 @@ public static partial class MeasuredBody
         materials[(int)Slot.Plate] = "Plastic";
         materials[(int)Slot.Trim] = "Plastic";
         var coats = new List<Coat>();
-        uint owned = 0;
+        uint owned = 0, bodyPaint = 0;
         if (own != null)
             foreach (var (slot, paint) in own)
             {
                 coats.Add(new Coat(Data.Paints[paint], 1u << (int)slot));
                 owned |= 1u << (int)slot;
             }
+        if (painted != null)
+            foreach (var slot in painted) bodyPaint |= 1u << (int)slot;
         foreach (var (slot, paint) in v.Livery.Coats)
-            coats.Add(new Coat(Data.Paints[paint], 1u << (int)slot));
+            // A 1990s bumper or fascia takes the vehicle's own paint, not the livery's chrome or black plastic.
+            if ((bodyPaint & (1u << (int)slot)) == 0)
+                coats.Add(new Coat(Data.Paints[paint], 1u << (int)slot));
         uint popular = 0;
         foreach (var slot in v.Livery.Popular) popular |= 1u << (int)slot;
+        popular |= bodyPaint;
         // The id's paint would cover a vinyl roof or woodgrain side the body owns.
         return (materials, coats, popular & ~owned);
     }
@@ -602,7 +607,7 @@ public static partial class MeasuredBody
         float Camber, float Arch, Vector2 Windscreen, Vector2 BackWindow, Vector2 Roof,
         Vector2[][] SideWindows, Vector2[][] Doors, IReadOnlyList<Fitting> Fittings, Bed? Bed = null, bool FitHeight = false,
         int Year = 1995, PartOverrides? Parts = null, Vector2? SideStripe = null,
-        IReadOnlyList<(Slot Slot, string Paint)>? Coats = null)
+        IReadOnlyList<(Slot Slot, string Paint)>? Coats = null, IReadOnlyList<Slot>? Painted = null)
     {
         /// <summary>The outline <paramref name="k"/> times as tall: every height in it, its arches' clearance aside.</summary>
         public Outline Scaled(float k)
@@ -688,6 +693,9 @@ public static partial class MeasuredBody
             var ownCoats = e.TryGetProperty("coats", out var bodyCoats)
                 ? bodyCoats.EnumerateObject().Select(c => (Enum.Parse<Slot>(c.Name), c.Value.GetString()!)).ToList()
                 : null;
+            var painted = e.TryGetProperty("painted", out var bodyPainted)
+                ? bodyPainted.EnumerateArray().Select(p => Enum.Parse<Slot>(p.GetString()!)).ToList()
+                : null;
             bodies[b.Name] = new Outline(
                 F("wheelbase"), F("rearTip"), F("frontTip"), F("width"), F("height"),
                 Curve("top"), Curve("belt"), Curve("sill"), Curve("sideHalf"), Curve("beltHalf"), Curve("topHalf"),
@@ -702,7 +710,7 @@ public static partial class MeasuredBody
                 e.TryGetProperty("year", out var yr) ? yr.GetInt32() : 1995,
                 parts,
                 e.TryGetProperty("sideStripe", out var sideStripe) ? Pair(sideStripe) : null,
-                ownCoats);
+                ownCoats, painted);
         }
         var paints = new Dictionary<string, Paint>(StringComparer.Ordinal);
         foreach (var p in root.GetProperty("paints").EnumerateObject())

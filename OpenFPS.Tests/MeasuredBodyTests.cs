@@ -281,6 +281,38 @@ public class MeasuredBodyTests
     }
 
     [Theory]
+    [InlineData("aero1995", "v6")]
+    [InlineData("minivan1995", "v6")]
+    [InlineData("compact1995", "i4_economy")]
+    [InlineData("coupe1995", "v8_mild")]
+    [InlineData("pickup1995", "pickup_v8_flowmaster")]
+    public void A_1990s_body_paints_its_bumpers_in_the_vehicles_colour(string name, string preset)
+    {
+        var (body, _) = Build(preset, name);
+        uint bit = 1u << (int)MeasuredBody.Slot.Bumper;
+        Assert.Contains(MeasuredBody.Slot.Bumper, MeasuredBody.Bodies[name].Painted!);
+        Assert.NotEqual(0u, body.PopularSlots & bit);
+        Assert.DoesNotContain(body.Coats, c => (c.Surfaces & bit) != 0);
+        Assert.Contains(body.Mesh.TriangleSurface, s => s == (byte)MeasuredBody.Slot.Bumper);
+    }
+
+    [Theory]
+    [InlineData("v6", "saloon1984")]
+    [InlineData("v6", "landau1984")]
+    [InlineData("i4_economy", "hatch1983")]
+    [InlineData("boxer4", "estate1985")]
+    [InlineData("pickup_v8", "pickup1982")]
+    [InlineData("police_interceptor", "police1986")]
+    public void A_before_1990s_body_keeps_its_livery_bumper(string preset, string name)
+    {
+        var (body, _) = Build(preset, name);
+        uint bit = 1u << (int)MeasuredBody.Slot.Bumper;
+        Assert.Null(MeasuredBody.Bodies[name].Painted);
+        Assert.Equal(0u, body.PopularSlots & bit);
+        Assert.Contains(body.Coats, c => (c.Surfaces & bit) != 0);
+    }
+
+    [Theory]
     [InlineData("saloon1984", 2, 0.200f, 0.142f)]
     [InlineData("landau1984", 4, 0.165f, 0.100f)]
     [InlineData("hatch1983", 2, 0.165f, 0.100f)]
