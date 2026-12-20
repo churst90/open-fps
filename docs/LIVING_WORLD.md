@@ -191,7 +191,7 @@ and every prefab carries `ItemWorth` in cents. Nothing is bought or sold yet, an
   A card at a till takes from the account.
 - Prices are worth: a thing's price is its `ItemWorth`, a shop marks it up and a pawn shop pays a fraction.
 - Earned by jobs (section 10: a taxi fare in cash, a delivery into the account), by recycling at the recycling
-  centre (docs/NEXT_CITY_10KM.md), by selling, and by crime (cash only). Spent at shops, on fares, on fines, on
+  center (docs/NEXT_CITY_10KM.md), by selling, and by crime (cash only). Spent at shops, on fares, on fines, on
   coming back after death or arrest (decision 7) and on a tow (decision 10).
 
 ### What a new player carries (proposed 2026-12-20)
