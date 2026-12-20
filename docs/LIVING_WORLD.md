@@ -170,6 +170,58 @@ safe in the back room with a lock, stock on shelves, opening hours, a door that 
 a mechanism like the doors: a dial with detents, a bolt, a handle, a door of steel on hinges, heard by its parts
 so it can be opened by ear. Players earn by jobs and lose by being robbed, fined or killed.
 
+### Money (Cody, 2026-12-20)
+
+Money comes in two forms: cash you carry and an account you don't. Read 2026-12-20 on main cf4d9a87f: the notes
+($1 to $100) and coins (penny to quarter) are already prefabs, each a thing with its mass, size and material, and
+every prefab carries `ItemWorth` in cents. Nothing buys or sells yet, and no player has a balance.
+- Cash is things in the world, as section 8 says: a note dropped on a windy day blows away, coins stay put, and
+  what a dead or robbed person carried is anyone's who picks it up. A wallet is a small leather container (as
+  the backpack is a container) holding notes, coins and a card, so a pickpocket takes a wallet, not a number.
+- The account is a balance saved with the player, not a thing. It cannot be dropped or picked up; robbing it
+  takes making its owner use an ATM or a card. It is written when it changes, not only at shutdown, since a
+  server that dies loses what is carried until the next save (`PlayerStore`) and a balance must not go with it.
+- One currency for the whole server, dollars, as the notes are, so money goes with a player from map to map as
+  their inventory does (decision of 2026-12-04).
+- Between the two: an ATM (withdraw and deposit; its keypad, the note counter and the drawer are its sound), and
+  a card at a till, which takes from the account.
+- Prices are worth: a thing's price is its `ItemWorth`, a shop marks it up and a pawn shop pays a fraction.
+- Earned by jobs (section 10: a taxi fare in cash, recycling paid in cash, a delivery into the account), by
+  selling, and by crime (cash only). Spent at shops, on fares, on fines, on coming back after death or arrest
+  (decision 7) and on a tow (decision 10).
+
+### What a new player carries (proposed 2026-12-20)
+
+A new player arrives with nothing and can walk and look; carried things are only taken, slung and dropped,
+except guns and cooking. Cody asked whether a new player should start with something. The rule for the kit is
+that each thing in it does something when used; a thing with no use is only more to drop. No thing waits on its
+picture: a prefab is its material, mass, shape, size and worth, its sound comes from those, and it is drawn as a
+stand-in until a model batch makes it.
+
+The kit is data, not code: a list of prefabs and a sum of money that the server gives a player on first arrival,
+which a map may add to (decision 12). What it holds, in the order it can be built:
+- A watch (the prefab exists). Used, it speaks the time of the world's clock. Using it needs a use key for what
+  is in hand or worn, which the game does not have yet; it must not be a screen reader's key (Control, Insert,
+  Caps Lock).
+- A phone, a thing with a speaker: a spoken menu read by the screen reader. First it gives directions to a
+  named place and the time. Later each stage adds to it: the balance and paying another player with money
+  (stage 5), calling the police and a taxi (stage 6 and the taxi job), and mission calls (stage 7). It rings out
+  of its own speaker, so a ringing phone can give a hiding player away through the perception query, and it can
+  be dropped or stolen like anything else.
+- A wallet with cash and a bank card, and a balance in the account, once money exists (stage 5).
+- A transit card, once fares exist. Boarding is free today, so before fares a card adds nothing; what makes the
+  bus worth riding now is hearing its stops called from its own speaker, which is not a kit item.
+
+Left out, and why:
+- A gun. If everyone starts armed, carrying one says nothing; bought or found, carrying one is a choice that
+  witnesses perceive and answer.
+- A car key. A car from the start makes the bus and the walk pointless; a car is earned, borrowed or taken.
+- Hunger and thirst. The food in the prefabs can heal a little or give back stamina (stage 3) without a meter
+  that turns into a chore.
+
+Finding your way must not depend on a thing that can be stolen: where you are and which way you face stay the
+player's own keys, as C and F are now, and the phone adds directions and calls on top (decision 13).
+
 ## 10. Things to do
 
 Each listed by what it already has in the engine; none is a special case.
@@ -449,3 +501,18 @@ Open, proposed 2026-12-04:
 Stages after 2026-12-04: stage 2 builds the sight query beside the hearing query. Stage 3 adds running and
 stamina, walking any map's ground and swimming, and the dishonest drives (trying doors, taking a car). Places of a
 kind come before stage 5 (a shop is one) and stage 6 (a station is one).
+
+The new player's kit (section 9, 2026-12-20) comes in three parts. The first needs nothing from the stages and
+may come before them: the use key, the kit as data given on first arrival, the watch, and the phone with
+directions. The second is money with stage 5: cash, the wallet, the account, the card, the ATM, fares and the
+transit card. The third is the phone's calls with stages 6 and 7.
+
+Open, proposed 2026-12-20:
+11. What the kit holds. Recommended: the watch and the phone now; the wallet, the money and the transit card with
+    stage 5; no gun, no car key.
+12. One kit for every new player, or one a map adds to on first arrival there (a race car's key at the
+    speedway). Recommended: one kit, which a map may add to as data.
+13. After death: the kit given again, or lost with everything else carried. Recommended: lost (the body's things
+    are anyone's, the account stays), with a cheap phone sold at any shop; finding your way never depends on it.
+14. How much money a new player starts with. Recommended: 40 dollars in mixed notes and coins in the wallet and
+    200 in the account: a few fares and meals, not a car.
