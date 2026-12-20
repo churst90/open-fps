@@ -58,6 +58,133 @@ public class MeasuredBodyTests
         }
     }
 
+    // The 1990s bodies' class bounds: boot or bed length, back window length and rake (degrees from vertical),
+    // roof, bonnet, front door and rear door (single door where the car has one).
+    public static IEnumerable<object[]> Proportions => new[]
+    {
+        new object[] { "aero1995", 0.40f, 0.70f, 0.55f, 0.85f, 55f, 70f, 1.40f, 1.70f, 1.35f, 1.75f, 1.05f, 1.40f, 0.90f, 1.25f },
+    };
+
+    [Theory, MemberData(nameof(Proportions))]
+    public void A_1990s_body_has_its_class_proportions(string name, float bootLo, float bootHi, float backLo, float backHi,
+                                                       float rakeLo, float rakeHi, float roofLo, float roofHi,
+                                                       float bonnetLo, float bonnetHi, float frontLo, float frontHi,
+                                                       float rearLo, float rearHi)
+    {
+        var o = MeasuredBody.Bodies[name];
+        Assert.InRange(o.Year, 1990, 1999);
+        Assert.InRange(o.BackWindow.X - o.RearTip, bootLo, bootHi);
+        Assert.InRange(BackWindowLength(o), backLo, backHi);
+        Assert.InRange(BackWindowRake(o), rakeLo, rakeHi);
+        Assert.InRange(o.Roof.Y - o.Roof.X, roofLo, roofHi);
+        Assert.InRange(o.FrontTip - o.Windscreen.Y, bonnetLo, bonnetHi);
+        Assert.InRange(DoorLengthAtBelt(o, o.Doors[0]), frontLo, frontHi);
+        Assert.InRange(DoorLengthAtBelt(o, o.Doors[^1]), rearLo, rearHi);
+        AssertWindowsUnderTop(o);
+    }
+
+    private static float BackWindowLength(MeasuredBody.Outline o) => o.BackWindow.Y - o.BackWindow.X;
+
+    private static float BackWindowRake(MeasuredBody.Outline o)
+    {
+        float horizontal = o.BackWindow.Y - o.BackWindow.X;
+        float vertical = MeasuredBody.At(o.Top, o.BackWindow.Y) - MeasuredBody.At(o.Top, o.BackWindow.X);
+        return MathF.Atan2(horizontal, vertical) * 180f / MathF.PI;
+    }
+
+    // The door's width along the belt: where its outline crosses the belt curve at its middle.
+    private static float DoorLengthAtBelt(MeasuredBody.Outline o, Vector2[] door)
+    {
+        float mid = (door.Min(p => p.X) + door.Max(p => p.X)) * 0.5f;
+        float y = MeasuredBody.At(o.Belt, mid), lo = float.MaxValue, hi = float.MinValue;
+        for (int i = 0; i < door.Length; i++)
+        {
+            var a = door[i]; var b = door[(i + 1) % door.Length];
+            if ((a.Y > y) == (b.Y > y)) continue;
+            float s = a.X + (b.X - a.X) * (y - a.Y) / (b.Y - a.Y);
+            lo = MathF.Min(lo, s); hi = MathF.Max(hi, s);
+        }
+        Assert.True(lo < hi, "a door does not cross the belt");
+        return hi - lo;
+    }
+
+    private static void AssertWindowsUnderTop(MeasuredBody.Outline o)
+    {
+        foreach (var window in o.SideWindows)
+            for (int i = 0; i < window.Length; i++)
+            {
+                var a = window[i]; var b = window[(i + 1) % window.Length];
+                for (int k = 0; k <= 40; k++)
+                {
+                    float t = k / 40f, s = a.X + (b.X - a.X) * t, y = a.Y + (b.Y - a.Y) * t;
+                    Assert.True(y <= MeasuredBody.At(o.Top, s) + 1e-4f,
+                                $"a side window at ({s:F2}, {y:F2}) rises over the top line {MeasuredBody.At(o.Top, s):F2}");
+                }
+            }
+    }
+
+    private static void AssertDoorsClearArches(MeasuredBody.Outline o, MeasuredBody.Fit fit)
+    {
+        foreach (var door in o.Doors)
+        {
+            var points = new List<Vector2>();
+            for (int i = 0; i < door.Length; i++)
+            {
+                var a = door[i]; var b = door[(i + 1) % door.Length];
+                for (int k = 0; k <= 80; k++)
+                {
+                    float t = k / 80f, s = a.X + (b.X - a.X) * t, y = a.Y + (b.Y - a.Y) * t;
+                    points.Add(new Vector2(MeasuredBody.ZOf(o, fit, s), y));
+                }
+            }
+            foreach (var axle in new[] { fit.Rear, fit.Front })
+            {
+                var centre = new Vector2(axle.Z, axle.HubY);
+                float radius = axle.HubY + o.Arch;
+                foreach (var p in points)
+                    Assert.True(Vector2.Distance(p, centre) >= radius - 1e-3f,
+                                $"a door at {p} clears the arch at {centre} by only {Vector2.Distance(p, centre) - radius:F3} m");
+            }
+            float lo = door.Min(p => p.X), hi = door.Max(p => p.X);
+            if (lo < 0f && hi > 0f)
+            {
+                // A door crossing the rear axle steps its foot over the arch's crown.
+                float crown = fit.Rear.HubY + (fit.Rear.HubY + o.Arch);
+                float near = door.Where(p => MathF.Abs(p.X) <= 0.2f).Min(p => p.Y);
+                Assert.True(near >= crown, $"the rear door foot at s={0f} is {near:F3} m, under the arch crown {crown:F3} m");
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData("aero1995", "v6")]
+    public void A_1990s_body_builds_fits_and_clears_its_wheels(string name, string preset)
+    {
+        var (body, fit) = Build(preset, name);
+        var outline = MeasuredBody.Bodies[name];
+        Assert.InRange(outline.Year, 1990, 1999);
+        var mesh = body.Mesh;
+        Assert.InRange(mesh.BoundsMax.Z - fit.Length / 2f, 0f, 0.05f);
+        Assert.InRange(-fit.Length / 2f - mesh.BoundsMin.Z, 0f, 0.05f);
+        float wing = new[] { fit.Front, fit.Rear }.Max(a => (a.Track + a.TyreWidth) / 2f + MeasuredBody.Flare);
+        Assert.InRange(mesh.BoundsMax.X, fit.Width / 2f - 0.02f, MathF.Max(fit.Width / 2f, wing) + 1e-4f);
+        Assert.Equal(-mesh.BoundsMax.X, mesh.BoundsMin.X, 3);
+        Assert.Equal(outline.Height, mesh.BoundsMax.Y, 3);
+        foreach (var w in VehicleWheels.Of(MachineRegistry.VehicleFor(preset)))
+        {
+            foreach (var v in mesh.Vertices)
+            {
+                if (MathF.Abs(v.X - w.X) >= w.Width / 2f) continue;
+                float radial = new Vector2(v.Z - w.Z, v.Y - w.Y).Length();
+                Assert.True(radial >= w.Radius - 1e-4f, $"{preset}/{name}: a body vertex {v} is inside the tyre at {w.Z}");
+            }
+            Assert.Contains(mesh.Vertices, v => MathF.Abs(v.Z - w.Z) < 0.06f
+                                             && v.Y > w.Y + w.Radius && v.Y < w.Y + w.Radius + 0.10f
+                                             && MathF.Abs(v.X) > MathF.Abs(w.X) + w.Width / 2f - 0.02f);
+        }
+        AssertDoorsClearArches(outline, fit);
+    }
+
     [Fact]
     public void Every_new_outline_is_listed_on_a_preset_and_is_a_1980s_body()
     {
