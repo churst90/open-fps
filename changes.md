@@ -14,6 +14,13 @@
   every new outline on each preset that lists it; all tests using `ClientGraphicsSystem`/`MeasuredBody` passed,
   with image-only classes skipped without a GPU. Wire hash 7a29cb65cacc and door fingerprint 90de782fe5a3
   unchanged; no stored stream or render regenerated; no lab stills could be drawn without a display.
+- **The 1980s bodies corrected from the lab stills (2026-12-20, graphics).** The saloon and police saloon were
+  fastbacks: back window now s = -0.50 to 0.0, roof 0.0 to 1.30, B-pillar 0.74, rear door foot round the arch.
+  The landau's deck is longer (back window -0.55 to -0.20) and its opera window sits in the sail, 0.32 x 0.18 m. A
+  body's own coats now win over the popular livery's paint, so the vinyl roof and woodgrain show; the estate has no
+  bonnet stripe and its wood side covers every band it crosses. `MeasuredBodyTests`, `BodyPartsTests`,
+  `CarFittingsTests` and `RenderFingerprintTests` passed, every CLAUDE.md guard passed (235), and the replays passed
+  again with DOTNET_PROCESSOR_COUNT=4 (37). Wire hash 7a29cb65cacc and door fingerprint 90de782fe5a3 unchanged.
 ## 2026-12-19
 - **Built bodies get mirrors, handles, trim, plates, wipers and aerials (2026-12-19, graphics,
   docs/GRAPHICS.md "Stage 6, mirrors, handles and trim on the built bodies, as built").** Five appended slots

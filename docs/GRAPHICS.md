@@ -2346,6 +2346,22 @@ No graphics card or display is present here: the picture tests still skip and Au
 (its Vulkan backend finds no physical device and OpenGL finds no X display), so the new bodies have not yet been
 seen in lab stills.
 
+**Seen in the lab, and corrected (2026-12-20).** Stills on the RTX 5070 (`--picture park=PRESET:BODY@...`, three
+quarter and side) showed four faults, each fixed in the rule or the outline. The saloon and police saloon read as
+fastbacks: their back window ran from s = -0.95 to -0.25, 0.7 m of sloping glass over a 0.37 m deck. It now runs
+from -0.50 to 0.0 (48.7 deg from vertical) with the roof from 0.0 to 1.30, which leaves a 0.82 m boot; the
+B-pillar moved from s = 0.42 to 0.74 (0.76 on the police car) so the front door is 1.12 m and the rear door keeps
+a window, and the rear door's foot steps round the rear arch instead of crossing it. The landau's deck was short
+for the same reason: its back window is now -0.55 to -0.20, its one door 0.44 to 1.62, and its opera window a
+0.32 x 0.18 m light in the sail over the rear axle (the old one stood above the roof line). The landau's vinyl
+roof and the estate's woodgrain were both covered by the vehicle's own paint, because Roof and Stripe are the
+popular livery's paint slots: `Coated` now takes a body's own coats out of the popular slots, so a finish that
+belongs to the body wins. The estate also had stripes down its bonnet, since its top Stripe band took the
+woodgrain; a body with a `sideStripe` now has no top stripe, and the side panel takes every band it crosses rather
+than only bands whose middle is inside its range (over an arch the band's middle rose out of it and left white
+patches). The pickup, hatch and police saloon needed no change of outline. Wire hash and door fingerprint
+unchanged.
+
 ### Stage 7, step 1, standing bodies, as built (2026-12-10)
 
 **Where the bodies come from.** `tools/people/bake.py` takes MakeHuman's base mesh, the targets adults are shaped by

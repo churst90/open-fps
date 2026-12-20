@@ -181,14 +181,19 @@ public static partial class MeasuredBody
         materials[(int)Slot.Plate] = "Plastic";
         materials[(int)Slot.Trim] = "Plastic";
         var coats = new List<Coat>();
+        uint owned = 0;
         if (own != null)
             foreach (var (slot, paint) in own)
+            {
                 coats.Add(new Coat(Data.Paints[paint], 1u << (int)slot));
+                owned |= 1u << (int)slot;
+            }
         foreach (var (slot, paint) in v.Livery.Coats)
             coats.Add(new Coat(Data.Paints[paint], 1u << (int)slot));
         uint popular = 0;
         foreach (var slot in v.Livery.Popular) popular |= 1u << (int)slot;
-        return (materials, coats, popular);
+        // The id's paint would cover a vinyl roof or woodgrain side the body owns.
+        return (materials, coats, popular & ~owned);
     }
 
     /// <summary>
@@ -372,9 +377,12 @@ public static partial class MeasuredBody
                 int a = rings[i] + k, b = rings[i] + (k + 1) % ring;
                 int c = rings[i + 1] + (k + 1) % ring, d = rings[i + 1] + k;
                 float y = 0.25f * (vertices[a].Y + vertices[b].Y + vertices[c].Y + vertices[d].Y);
+                var span = new Vector2(
+                    MathF.Min(MathF.Min(vertices[a].Y, vertices[b].Y), MathF.Min(vertices[c].Y, vertices[d].Y)),
+                    MathF.Max(MathF.Max(vertices[a].Y, vertices[b].Y), MathF.Max(vertices[c].Y, vertices[d].Y)));
                 // A band that has closed to nothing here (the wheel well's wall outside an arch) draws nothing.
                 if (Vector3.DistanceSquared(vertices[a], vertices[b]) < 1e-10f && Vector3.DistanceSquared(vertices[c], vertices[d]) < 1e-10f) continue;
-                byte slot = (byte)SlotOf(o, Edge(k), s, y, InBed(o, stations[i]), InBed(o, stations[i + 1]));
+                byte slot = (byte)SlotOf(o, Edge(k), s, y, span, InBed(o, stations[i]), InBed(o, stations[i + 1]));
                 // The loop runs down the right side and up the left, and ring i + 1 is ahead: a, d, c is outward. A
                 // quad whose two halves would face opposite ways (a pickup's bed wall meeting its cab) folds over that
                 // diagonal, so it is split along the other.
@@ -535,7 +543,7 @@ public static partial class MeasuredBody
 
     // The slot of a band between two stations, either of which may be in a bed: in it, the floor and the walls'
     // insides are the bed's liner and the rails' tops the body's; between it and the cab or the tailgate, the wall.
-    private static Slot SlotOf(Outline o, Band band, float s, float y, bool bedBehind, bool bedAhead)
+    private static Slot SlotOf(Outline o, Band band, float s, float y, Vector2 span, bool bedBehind, bool bedAhead)
     {
         bool Within(Vector2 range) => s > range.X && s < range.Y;
         bool Door() => o.Doors.Any(d => Inside(d, s, y));
@@ -545,7 +553,8 @@ public static partial class MeasuredBody
         {
             case Band.TopCentre or Band.Stripe or Band.TopOuter:
                 if (Within(o.Windscreen) || Within(o.BackWindow)) return Slot.Glass;
-                if (band == Band.Stripe) return Slot.Stripe;
+                // A body whose stripe is its side panel has none along its top.
+                if (band == Band.Stripe && o.SideStripe == null) return Slot.Stripe;
                 return Within(o.Roof) ? Slot.Roof : Slot.Panel;
             case Band.Frame:
                 return Within(o.Roof) ? Slot.Roof : Door() ? Slot.Door : Slot.Panel;
@@ -553,7 +562,8 @@ public static partial class MeasuredBody
                 if (o.SideWindows.Any(w => Inside(w, s, y))) return Slot.Glass;
                 return Door() ? Slot.Door : Slot.Panel;
             case Band.Upper or Band.Lower:
-                if (o.SideStripe is { } stripe && y >= stripe.X && y <= stripe.Y) return Slot.Stripe;
+                // A side panel takes every band it crosses: over an arch the band's middle rises out of it.
+                if (o.SideStripe is { } stripe && span.X < stripe.Y && span.Y > stripe.X) return Slot.Stripe;
                 return Door() ? Slot.Door : Slot.Panel;
             default:
                 return Slot.Floor;

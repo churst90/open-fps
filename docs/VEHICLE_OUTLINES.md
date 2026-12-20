@@ -37,6 +37,12 @@ Sources for this body: A1 Wikipedia Ford LTD Crown Victoria; A2 Wikipedia Chevro
 | nearest existing body | generic `sedan` (4.88 x 1.84 x 1.45 m) in form; `saloon2011` (5.38 x 1.99 x 1.48 m) closest at the full-size end | `sedan`; note `saloon2011` proximity | A73 and MeasuredBodies.json |
 | city presets by size | v6/i6_street 4.90 x 1.85 x 1.45; i4_midsize 4.85 x 1.84 x 1.45; police_interceptor 5.10 x 2.00 x 1.55 | v6, i6_street, i4_midsize; police_interceptor at full-size end | A73 |
 
+Corrected 2026-12-20 after the lab stills: the back window and C-pillar estimates above made a fastback. As built,
+the back window runs from s = -0.50 (base) to 0.0 (head), 48.7 deg, the roof from 0.0 to 1.30, the B-pillar sits at
+s = 0.74 and the rear door's foot steps round the rear arch (docs/GRAPHICS.md "Stage 6, the 1980s bodies, as
+built"). The landau's back window is -0.55 to -0.20 and its door starts at 0.44; the police saloon follows the
+saloon.
+
 Two-door formal-roof variant: the same period's mid-size G-body coupe (Cutlass Supreme Brougham, Buick Regal, Monte Carlo) with a padded vinyl landau roof over the rear half, a formal near-upright rear window and opera windows set in a broad C-pillar. Reference cars: A6, A7, A9, A10, A11; P1 and P2 show the Cutlass Brougham coupe roof, opera window and landau rear quarter, P6 shows the Crown Victoria two-door roof. The variant keeps the saloon's front and mid-body proportions but is shorter in wheelbase and length, lower in height, and has one long door per side.
 
 | field (variant) | range | chosen | source |
