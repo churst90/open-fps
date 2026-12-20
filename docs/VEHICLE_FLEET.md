@@ -25,14 +25,16 @@ Measured on main at 0a0f858a3 (docs/GRAPHICS.md 7.4 and its "as built" sections)
 Cody, 2026-12-19: brands of our own, different-looking, copying none. A group with several makes, as the real
 carmakers had divisions, each with its own badge and its own design habits (grille, lamps, trim), so two saloons of
 different makes on the same chassis still look different. Names are Cody's to choose (section 9); each is checked
-against real car and truck makers, past and present, before it goes in. The group's own name, "Open Motors" in
-Cody's first idea, appears only where a parent company's would: the glass's etching, the credits.
+against real car and truck makers, past and present, before it goes in. The group's own name, Openfield Motors (Cody's first idea was "Open Motors"), appears only where a parent company's would: the glass's etching, the credits.
 
 The makes, Cody's choice on 2026-12-19 ("I like all of the names"), every one kept, each still to be checked against
-real makers before its badge is made: Open Motors, the group; everyday saloons, hatchbacks, estates and minivans
-Hartwell, Larkspur and Brightwater; muscle and performance Ironhawk, Vandal and Stormcrow; luxury Ashcombe, Kingsmere
+real makers before its badge is made: Openfield Motors, the group; everyday saloons, hatchbacks, estates and minivans
+Hartwell, Larkspur and Brightwater; muscle and performance Ironhawk, Hellbender and Stormcrow; luxury Ashcombe, Kingsmere
 and Whitlock; trucks, SUVs and vans Anvil, Bulwark and Ridgeback; a Japanese-feeling import make Kazeno, Hoshida
-and Aozora; a European-feeling one Lindholm and Valtora. "Calder" was left out: the city has a Calder Avenue.
+and Aozora; a European-feeling one Lindholm and Valtora. "Calder" was left out: the city has a Calder Avenue. The checks of docs/VEHICLE_OUTLINES.md found two names in use by
+recent vehicle companies, Open Motors (an electric-car platform) and Vandal (the Vandal One track car); Cody took
+Openfield Motors and Hellbender in their place on 2026-12-20, both searched and found unused by any vehicle maker.
+The other clashes found are old companies, a nickname or other trades, and those names stay.
 
 Badges are drawn as geometry (a raised chrome or enamel shape on a base), not textures, so they catch light as a
 real badge does; each make has one emblem and one wordmark style, and a model name on the boot lid where the era
