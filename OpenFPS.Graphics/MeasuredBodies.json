@@ -598,6 +598,41 @@
         {"slot": "Bumper", "end": "front", "x": [-0.88, 0.88], "y": [0.32, 0.50], "depth": 0.12, "proud": 0.03},
         {"slot": "Bumper", "end": "rear", "x": [-0.88, 0.88], "y": [0.36, 0.54], "depth": 0.12, "proud": 0.03}
       ]
+    },
+    "minivan1995": {
+      "about": "A 1990s front-drive jellybean minivan: rounded one-box nose, short bonnet, cab-forward raked windscreen, long flat roof, sliding side doors and near-vertical hatch; an homage to the period's American minivans (docs/VEHICLE_OUTLINES.md part A section 7). Listed on no preset: no city preset has its 1.68 m height (saloons and estates are 1.45-1.55 m), and a minivan preset is a later step (docs/VEHICLE_FLEET.md section 7).",
+      "sources": [
+        "docs/VEHICLE_OUTLINES.md part A section 7 chosen figures: length 4.85 m, wheelbase 2.92, rear overhang 0.98, front overhang 0.95, width 1.87, height 1.68, track 1.58/1.60, tyres P205/70R15, ground clearance 0.15 m, rocker 0.30 m, belt 1.08 m, bonnet 1.12/0.94 m, hatch sill 1.05 m, roof 1.68 m length 2.28 s=-0.78 to 1.50, windscreen 59.5 deg s=1.50 to 2.45, back window 15.9 deg s=-0.96 to -0.78, tumblehome sill 0.88/belt 0.90/roof 0.72, nose half 0.86 r 0.14, tail half 0.90 r 0.10",
+        "Corrected from the sheet (2026-12-20): rear quarter window top rear corner moved from s=-0.82, y=1.63 to s=-0.80, y=1.58, because the sheet point rose over the back-window top line (1.54 m at s=-0.82). Typed proportions: boot 0.02 m (no boot), back window 0.18 m at 15.9 deg, roof 2.28 m, bonnet 1.42 m, front door 1.70 m, sliding door 1.00 m; doors two per side (front and sliding) and four side-window lights with the sheet's sliding-door split",
+        "Flush composite headlamps 450 x 130 mm at x=+/-0.395..0.845, y=0.80..0.93, amber indicators 100 x 100 mm at x=+/-0.78..0.88, y=0.68..0.78 and vertical red tail lamps 150 x 420 mm at x=+/-0.72..0.87, y=0.88..1.30 (sheet positions; the fittings clip a lamp top at the end belt minus 10 mm, so these tall tail lamps stop near the 1.05 m hatch sill). Body-colour bumpers are the Bumper slot painted with the vehicle's paint (part A section 7, A41 sizes, positions estimates P1-P3)"
+      ],
+      "year": 1995,
+      "wheelbase": 2.92, "rearTip": -0.98, "frontTip": 3.87, "width": 1.87, "height": 1.68,
+      "top": [[-0.98,1.04],[-0.96,1.05],[-0.78,1.68],[1.50,1.68],[2.45,1.12],[3.0,1.05],[3.5,0.97],[3.87,0.94]],
+      "belt": [[-0.98,1.03],[-0.90,1.05],[-0.78,1.06],[-0.45,1.08],[2.45,1.08],[3.0,1.01],[3.5,0.96],[3.87,0.94]],
+      "sill": [[-0.98,0.42],[-0.88,0.34],[-0.60,0.31],[0.0,0.30],[2.92,0.30],[3.5,0.33],[3.87,0.39]],
+      "sideHalf": [[-0.98,0.90],[-0.88,0.93],[-0.60,0.935],[3.4,0.935],[3.7,0.91],[3.87,0.86]],
+      "beltHalf": [[-0.98,0.86],[-0.88,0.90],[-0.78,0.90],[3.5,0.90],[3.87,0.86]],
+      "topHalf": [[-0.98,0.84],[-0.96,0.85],[-0.78,0.72],[1.50,0.72],[2.45,0.82],[3.2,0.85],[3.87,0.82]],
+      "camber": 0.04, "arch": 0.04,
+      "windscreen": [1.50,2.45], "backWindow": [-0.96,-0.78], "roof": [-0.78,1.50],
+      "sideWindows": [
+        [[0.58,1.08],[0.72,1.63],[1.42,1.63],[2.20,1.08]],
+        [[-0.42,1.08],[-0.30,1.63],[0.52,1.63],[0.52,1.08]],
+        [[-0.92,1.08],[-0.80,1.58],[-0.48,1.63],[-0.48,1.08]]
+      ],
+      "doors": [
+        [[0.55,0.32],[2.25,0.32],[2.25,1.08],[1.52,1.64],[0.55,1.64]],
+        [[0.45,0.32],[0.55,0.32],[0.55,1.64],[-0.45,1.64],[-0.45,0.32],[-0.40,0.48],[-0.30,0.68],[-0.15,0.78],[0.0,0.80],[0.15,0.78],[0.30,0.68],[0.40,0.48]]
+      ],
+      "fittings": [
+        {"slot": "Grille", "end": "front", "x": [-0.40, 0.40], "y": [0.62, 0.80], "depth": 0.03, "proud": 0.01},
+        {"slot": "HeadLamp", "end": "front", "x": [0.395, 0.845], "y": [0.80, 0.93], "depth": 0.02, "proud": 0.005, "pair": true},
+        {"slot": "Indicator", "end": "front", "x": [0.78, 0.88], "y": [0.68, 0.78], "depth": 0.02, "proud": 0.005, "pair": true},
+        {"slot": "TailLamp", "end": "rear", "x": [0.72, 0.87], "y": [0.88, 1.30], "depth": 0.02, "proud": 0.005, "pair": true},
+        {"slot": "Bumper", "end": "front", "x": [-0.88, 0.88], "y": [0.38, 0.56], "depth": 0.12, "proud": 0.03},
+        {"slot": "Bumper", "end": "rear", "x": [-0.88, 0.88], "y": [0.40, 0.58], "depth": 0.12, "proud": 0.03}
+      ]
     }
   },
   "imported": {

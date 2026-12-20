@@ -63,6 +63,7 @@ public class MeasuredBodyTests
     public static IEnumerable<object[]> Proportions => new[]
     {
         new object[] { "aero1995", 0.40f, 0.70f, 0.55f, 0.85f, 55f, 70f, 1.40f, 1.70f, 1.35f, 1.75f, 1.05f, 1.40f, 0.90f, 1.25f },
+        new object[] { "minivan1995", 0.00f, 0.10f, 0.05f, 0.35f, 8f, 25f, 2.05f, 2.50f, 1.10f, 1.65f, 1.30f, 1.80f, 0.80f, 1.15f },
     };
 
     [Theory, MemberData(nameof(Proportions))]
@@ -158,6 +159,7 @@ public class MeasuredBodyTests
 
     [Theory]
     [InlineData("aero1995", "v6")]
+    [InlineData("minivan1995", "v6")]
     public void A_1990s_body_builds_fits_and_clears_its_wheels(string name, string preset)
     {
         var (body, fit) = Build(preset, name);
