@@ -329,6 +329,41 @@ public class BodyPartsTests
     }
 
     [Theory, MemberData(nameof(Presets))]
+    public void An_aerial_stands_on_the_front_right_wing_only_where_the_period_allows(string preset)
+    {
+        var (body, _) = Build(preset);
+        var outline = MeasuredBody.Bodies[MeasuredBody.BodyOf(preset)];
+        bool expected = outline.Parts?.Aerial ?? outline.Year < 1990;
+        var aerials = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.Aerial).ToList();
+        Assert.Equal(expected ? 1 : 0, aerials.Count);
+        if (!expected) return;
+        var aerial = aerials[0];
+        Assert.Equal(MeasuredBody.Slot.Chrome, aerial.Slot);
+        Assert.Equal(1, aerial.Side);
+        Assert.Equal(-1, aerial.Door);
+        float height = aerial.Shape.Vertices.Max(v => v.Y) - aerial.Shape.Vertices.Min(v => v.Y);
+        Assert.InRange(height, 0.70f, 1.05f);
+        float spanX = aerial.Shape.Vertices.Max(v => v.X) - aerial.Shape.Vertices.Min(v => v.X);
+        Assert.True(spanX < 0.06f, $"{preset}: the aerial mast is not thin");
+    }
+
+    [Fact]
+    public void Aerial_overrides_work_both_ways()
+    {
+        var outline = MeasuredBody.Bodies["sedan"];
+        var vehicle = MachineRegistry.VehicleFor("charger440");
+        var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle))!.Value;
+        var doors = MeasuredBody.FittingsOf(outline, fit).Doors;
+        Assert.DoesNotContain(BodyParts.Build(outline, fit, doors).Pieces, p => p.Kind == BodyParts.Kind.Aerial);
+        Assert.Single(BodyParts.Build(outline with { Parts = new MeasuredBody.PartOverrides(Aerial: true) }, fit, doors).Pieces,
+                      p => p.Kind == BodyParts.Kind.Aerial);
+        var coupe = MeasuredBody.Bodies["coupe1969"];
+        Assert.Single(BodyParts.Build(coupe, fit, doors).Pieces, p => p.Kind == BodyParts.Kind.Aerial);
+        Assert.DoesNotContain(BodyParts.Build(coupe with { Parts = new MeasuredBody.PartOverrides(Aerial: false) }, fit, doors).Pieces,
+                              p => p.Kind == BodyParts.Kind.Aerial);
+    }
+
+    [Theory, MemberData(nameof(Presets))]
     public void Every_new_part_face_faces_outward_and_is_outside_the_body(string preset)
     {
         var (body, fit) = Build(preset);

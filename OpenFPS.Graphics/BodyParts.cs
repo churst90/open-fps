@@ -36,6 +36,7 @@ internal static class BodyParts
         AddTrim(o, fit, doors, pieces);
         AddPlates(o, fit, pieces);
         AddWipers(o, fit, pieces);
+        AddAerial(o, fit, pieces);
         return new Made(pieces, Group(pieces), pieces.Sum(p => p.Shape.TriangleCount));
     }
 
@@ -1073,6 +1074,27 @@ internal static class BodyParts
             AddStrip(b, path, closed: false, 0.018f, 0.013f);
             b.Into(pieces, Kind.Wiper, Slot.Trim, -1, side);
         }
+    }
+
+    // Aerial: a chrome-base mast on the front right wing [S48], 0.7-1.0 m tall (ESTIMATE 0.85 m); none on 1990s
+    // bodies unless the JSON says aerial is true.
+    private const float AerialHeight = 0.85f;
+    private const float AerialCowlBack = 0.35f;
+
+    private static void AddAerial(Outline o, Fit fit, List<Piece> pieces)
+    {
+        bool has = o.Parts?.Aerial ?? o.Year < 1990;
+        if (!has) return;
+        float across = fit.Width / o.Width;
+        float s = MathF.Min(o.Windscreen.Y + AerialCowlBack, o.Wheelbase - 0.15f);
+        float topHalf = TopHalf(o, s, across);
+        float x = topHalf * 0.68f;
+        var baseAt = TopPoint(o, fit, across, s, x);
+        var normal = TopNormal(o, fit, across, s, x);
+        var b = new MeshBuilder();
+        AddTube(b, baseAt - normal * 0.002f, baseAt + normal * 0.030f, 0.018f, 0.010f, 8);
+        AddTube(b, baseAt + normal * 0.028f, baseAt + normal * 0.028f + Vector3.UnitY * AerialHeight, 0.005f, 0.0025f, 8);
+        b.Into(pieces, Kind.Aerial, Slot.Chrome, -1, 1);
     }
 
     private static Vector3 SideAlong(Outline o, Fit fit, float across, int side, float s, float y)
