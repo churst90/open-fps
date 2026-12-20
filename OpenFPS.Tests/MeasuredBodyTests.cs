@@ -27,6 +27,52 @@ public class MeasuredBodyTests
         return (built, fit.Value);
     }
 
+    private static (MeasuredBody.Built Body, MeasuredBody.Fit Fit) Build(string preset, string body)
+    {
+        var vehicle = MachineRegistry.VehicleFor(preset);
+        var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle));
+        Assert.NotNull(fit);
+        var built = MeasuredBody.For(preset, body, fit.Value, MachineRegistry.Shell(preset).MaterialOf(BodyFace.Panel));
+        Assert.NotNull(built);
+        return (built, fit.Value);
+    }
+
+    // The new 1980s outlines on a preset each is listed for (the full list is checked once the presets choose from them).
+    public static TheoryData<string, string> NewBodies => new()
+    {
+        { "v6", "saloon1984" }, { "v6", "landau1984" },
+    };
+
+    [Theory, MemberData(nameof(NewBodies))]
+    public void A_new_1980s_body_builds_and_fits_its_preset(string preset, string name)
+    {
+        var (body, fit) = Build(preset, name);
+        var outline = MeasuredBody.Bodies[name];
+        Assert.InRange(outline.Year, 1980, 1989);
+        var mesh = body.Mesh;
+        // The body's ends sit on the preset's length; its bumpers and lamps stand a few centimetres proud.
+        Assert.InRange(mesh.BoundsMax.Z - fit.Length / 2f, 0f, 0.05f);
+        Assert.InRange(-fit.Length / 2f - mesh.BoundsMin.Z, 0f, 0.05f);
+        // Its width is the preset's, or a wing's flare over a tyre that reaches the side.
+        float wing = new[] { fit.Front, fit.Rear }.Max(a => (a.Track + a.TyreWidth) / 2f + MeasuredBody.Flare);
+        Assert.InRange(mesh.BoundsMax.X, fit.Width / 2f - 0.02f, MathF.Max(fit.Width / 2f, wing) + 1e-4f);
+        Assert.Equal(-mesh.BoundsMax.X, mesh.BoundsMin.X, 3);
+        Assert.Equal(outline.Height, mesh.BoundsMax.Y, 3);
+        // No vertex of the body lies inside one of the preset's tyres, and each arch closes over its tyre.
+        foreach (var w in VehicleWheels.Of(MachineRegistry.VehicleFor(preset)))
+        {
+            foreach (var v in mesh.Vertices)
+            {
+                if (MathF.Abs(v.X - w.X) >= w.Width / 2f) continue;
+                float radial = new Vector2(v.Z - w.Z, v.Y - w.Y).Length();
+                Assert.True(radial >= w.Radius - 1e-4f, $"{preset}/{name}: a body vertex {v} is inside the tyre at {w.Z}");
+            }
+            Assert.Contains(mesh.Vertices, v => MathF.Abs(v.Z - w.Z) < 0.06f
+                                             && v.Y > w.Y + w.Radius && v.Y < w.Y + w.Radius + 0.10f
+                                             && MathF.Abs(v.X) > MathF.Abs(w.X) + w.Width / 2f - 0.02f);
+        }
+    }
+
     [Theory, MemberData(nameof(Presets))]
     public void A_measured_car_can_be_parked(string preset)
     {

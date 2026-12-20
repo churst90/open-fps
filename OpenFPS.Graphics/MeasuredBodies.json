@@ -357,6 +357,74 @@
         {"slot": "Bumper", "end": "front", "x": [-1.2, 1.2], "y": [0.38, 0.66], "depth": 0.05, "proud": 0.03},
         {"slot": "Bumper", "end": "rear", "x": [-1.2, 1.2], "y": [0.4, 0.68], "depth": 0.05, "proud": 0.03}
       ]
+    },
+    "saloon1984": {
+      "about": "A 1980s boxy four-door saloon: upright glass, rectangular sealed beams, flat bonnet and boot; an homage to the period's full-size and mid-size American saloons (docs/VEHICLE_OUTLINES.md part A section 1).",
+      "sources": [
+        "docs/VEHICLE_OUTLINES.md part A section 1 chosen figures: length 5.26 m, wheelbase 2.82, rear overhang 1.32, front overhang 1.12, width 1.90, height 1.42, track 1.55/1.53, tyres P205/75R15, ground clearance 0.151 m, rocker 0.26 m, belt 0.98 m, bonnet 1.00/0.86 m, deck 0.98 m, roof 1.42 m length 1.55 s=-0.25 to 1.30, windscreen 55.0 deg s=1.30 to 1.90, back window 57.8 deg s=-0.95 to -0.25, tumblehome sill 0.90/belt 0.91/roof 0.73, nose half 0.88 r 0.07, tail half 0.90 r 0.06",
+        "Rectangular sealed beams 200 x 142 mm at x=+/-0.56..0.76, y=0.68..0.822 as the sheet's chosen lamp positions; tail lamps 360 x 140 mm and amber corner indicators 80 x 100 mm (part A section 1, A41 size, positions estimates P1-P6)"
+      ],
+      "year": 1984,
+      "wheelbase": 2.82, "rearTip": -1.32, "frontTip": 3.94, "width": 1.90, "height": 1.42,
+      "top": [[-1.32,0.90],[-1.24,0.96],[-0.95,0.98],[-0.25,1.42],[1.30,1.42],[1.90,1.00],[2.7,0.96],[3.6,0.90],[3.94,0.86]],
+      "belt": [[-1.32,0.88],[-1.24,0.95],[-0.95,0.97],[-0.25,0.98],[1.90,0.98],[2.7,0.95],[3.6,0.91],[3.94,0.86]],
+      "sill": [[-1.32,0.40],[-1.20,0.32],[-0.90,0.27],[0.0,0.26],[2.82,0.26],[3.5,0.29],[3.94,0.36]],
+      "sideHalf": [[-1.32,0.90],[-1.22,0.945],[-0.90,0.95],[3.5,0.95],[3.8,0.93],[3.94,0.88]],
+      "beltHalf": [[-1.32,0.86],[-1.22,0.90],[-0.90,0.91],[3.4,0.91],[3.8,0.89],[3.94,0.87]],
+      "topHalf": [[-1.32,0.80],[-1.22,0.84],[-0.95,0.85],[-0.25,0.73],[1.30,0.73],[1.90,0.84],[3.2,0.86],[3.94,0.85]],
+      "camber": 0.03, "arch": 0.04,
+      "windscreen": [1.30,1.90], "backWindow": [-0.95,-0.25], "roof": [-0.25,1.30],
+      "sideWindows": [
+        [[0.46,1.00],[1.25,1.40],[1.60,1.40],[1.83,1.00]],
+        [[-0.85,1.00],[-0.15,1.40],[0.38,1.40],[0.38,1.00]]
+      ],
+      "doors": [
+        [[0.42,0.28],[1.86,0.28],[1.86,0.98],[1.32,1.40],[0.42,1.40]],
+        [[-0.82,0.28],[0.42,0.28],[0.42,1.40],[-0.18,1.40]]
+      ],
+      "fittings": [
+        {"slot": "Grille", "end": "front", "x": [-0.50, 0.50], "y": [0.58, 0.84], "depth": 0.03, "proud": 0.01},
+        {"slot": "HeadLamp", "end": "front", "x": [0.56, 0.76], "y": [0.68, 0.822], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Indicator", "end": "front", "x": [0.80, 0.88], "y": [0.56, 0.66], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "TailLamp", "end": "rear", "x": [0.54, 0.90], "y": [0.70, 0.84], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Bumper", "end": "front", "x": [-0.90, 0.90], "y": [0.38, 0.54], "depth": 0.18, "proud": 0.04},
+        {"slot": "Bumper", "end": "rear", "x": [-0.90, 0.90], "y": [0.42, 0.58], "depth": 0.18, "proud": 0.04}
+      ]
+    },
+    "landau1984": {
+      "about": "A 1980s mid-size two-door formal-roof coupe with a padded vinyl landau roof and opera windows; the same period's G-body share with the saloon (docs/VEHICLE_OUTLINES.md part A section 1, two-door variant).",
+      "sources": [
+        "docs/VEHICLE_OUTLINES.md part A section 1 two-door formal-roof variant chosen figures: length 5.10 m, wheelbase 2.745, rear overhang 1.27, front overhang 1.085, width 1.82, height 1.38, track 1.49/1.47, tyres P205/70R14, ground clearance 0.151 m, rocker 0.25 m, belt 0.96 m, deck 0.92 m, bonnet 0.98/0.85 m, roof 1.38 m length 1.35 s=-0.35 to 1.00, windscreen 58.4 deg s=1.00 to 1.65, back window 43.1 deg s=-0.78 to -0.35, tumblehome sill 0.86/belt 0.87/roof 0.70, doors 2 long s=-0.32 to 1.62 y=0.28 to 1.36, opera windows s=-0.76 to -0.46 y=0.93 to 1.09",
+        "Quad rectangular sealed beams 165 x 100 mm, two per side; amber corner indicators and vertical tail lamps 160 x 340 mm (part A section 1 variant, A41 sizes, positions estimates P1-P2, P6)",
+        "The vinyl landau roof is the Roof slot's own coat in a dark textured-looking paint; the chosen roof range covers the roof, the opera windows are small side windows in the broad C-pillar (ESTIMATE)"
+      ],
+      "year": 1984,
+      "coats": {"Roof": "vinyl roof"},
+      "wheelbase": 2.745, "rearTip": -1.27, "frontTip": 3.83, "width": 1.82, "height": 1.38,
+      "top": [[-1.27,0.86],[-1.19,0.90],[-0.78,0.92],[-0.35,1.38],[1.00,1.38],[1.65,0.98],[2.6,0.93],[3.6,0.87],[3.83,0.85]],
+      "belt": [[-1.27,0.92],[-1.19,0.92],[-0.78,0.92],[-0.35,0.96],[1.00,0.96],[1.65,0.96],[2.6,0.92],[3.6,0.86],[3.83,0.85]],
+      "sill": [[-1.27,0.40],[-1.15,0.32],[-0.85,0.26],[0.0,0.25],[2.745,0.25],[3.4,0.28],[3.83,0.36]],
+      "sideHalf": [[-1.27,0.89],[-1.17,0.905],[-0.85,0.91],[3.4,0.91],[3.7,0.90],[3.83,0.90]],
+      "beltHalf": [[-1.27,0.87],[-1.17,0.87],[-0.85,0.87],[3.3,0.87],[3.7,0.88],[3.83,0.89]],
+      "topHalf": [[-1.27,0.80],[-1.17,0.83],[-0.78,0.84],[-0.35,0.70],[1.00,0.70],[1.65,0.84],[3.0,0.86],[3.83,0.88]],
+      "camber": 0.03, "arch": 0.04,
+      "windscreen": [1.00,1.65], "backWindow": [-0.78,-0.35], "roof": [-0.35,1.00],
+      "sideWindows": [
+        [[-0.28,0.99],[0.05,1.35],[0.95,1.35],[1.58,0.99]],
+        [[-0.76,0.93],[-0.46,0.93],[-0.46,1.09],[-0.76,1.09]]
+      ],
+      "doors": [
+        [[-0.32,0.28],[1.62,0.28],[1.62,0.96],[1.00,1.36],[-0.32,1.36]]
+      ],
+      "fittings": [
+        {"slot": "Grille", "end": "front", "x": [-0.46, 0.46], "y": [0.58, 0.80], "depth": 0.03, "proud": 0.01},
+        {"slot": "HeadLamp", "end": "front", "x": [0.50, 0.665], "y": [0.66, 0.76], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "HeadLamp", "end": "front", "x": [0.675, 0.84], "y": [0.66, 0.76], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Indicator", "end": "front", "x": [0.84, 0.90], "y": [0.58, 0.68], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "TailLamp", "end": "rear", "x": [0.70, 0.86], "y": [0.66, 1.00], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Bumper", "end": "front", "x": [-0.88, 0.88], "y": [0.36, 0.52], "depth": 0.18, "proud": 0.04},
+        {"slot": "Bumper", "end": "rear", "x": [-0.88, 0.88], "y": [0.40, 0.56], "depth": 0.18, "proud": 0.04}
+      ]
     }
   },
   "imported": {
@@ -394,7 +462,9 @@
     "wheel silver":       {"color": [0.55, 0.56, 0.57], "roughness": 0.30, "metallic": 1.0, "about": "a painted alloy wheel's silver"},
     "wheel black":        {"color": [0.015, 0.015, 0.015], "roughness": 0.35, "metallic": 0.0},
     "wheel gunmetal":     {"color": [0.11, 0.115, 0.12], "roughness": 0.35, "metallic": 1.0, "about": "a dark grey alloy wheel's paint"},
-    "wheel gold":         {"color": [0.30, 0.22, 0.07], "roughness": 0.35, "metallic": 1.0, "about": "an anodised gold of the 1970s, darkened"}
+    "wheel gold":         {"color": [0.30, 0.22, 0.07], "roughness": 0.35, "metallic": 1.0, "about": "an anodised gold of the 1970s, darkened"},
+    "vinyl roof":         {"color": [0.018, 0.018, 0.020], "roughness": 0.88, "metallic": 0.0, "about": "dark grained vinyl roof covering: asphalt-black with a high roughness to read as textured (ESTIMATE)"},
+    "woodgrain":          {"color": [0.145, 0.070, 0.028], "roughness": 0.55, "metallic": 0.0, "about": "1980s simulated woodgrain side trim: dark warm brown, satin (ESTIMATE)"}
   },
   "rimSets": {
     "muscle": [
