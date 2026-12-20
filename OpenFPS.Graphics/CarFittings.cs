@@ -16,7 +16,22 @@ namespace OpenFPS.Graphics;
 /// <param name="Luminance">A lamp's luminance, cd/m²; nought is a lamp switched off, which is only its lens.</param>
 public readonly record struct Part(int Key, PartKind Kind, Vector3 Size, Vector3 At, Quaternion Turn, Vector3 Colour,
                                    float Roughness, Vector3 Glow = default, float Luminance = 0f,
-                                   bool CastsShadow = true);
+                                   bool CastsShadow = true, PartShape? Shape = null, byte Slot = 0);
+
+/// <summary>A body part's small mesh, shared by body builds and compared by its content hash, so two systems'
+/// frames of the same car are equal.</summary>
+public sealed class PartShape(MeshAsset mesh) : IEquatable<PartShape>
+{
+    public readonly MeshAsset Mesh = mesh;
+
+    public bool Equals(PartShape? other) => other is not null && other.Mesh.Hash == Mesh.Hash;
+    public override bool Equals(object? obj) => Equals(obj as PartShape);
+    public override int GetHashCode() => Mesh.Hash.GetHashCode();
+}
+
+/// <summary>A fitting drawn with a body: its triangles in the body's frame, its surface slot and the door it rides
+/// when that door swings (-1 for the body).</summary>
+public sealed record MountedPart(int Door, byte Slot, MeshAsset Shape);
 
 /// <summary>How a <see cref="Part"/> is drawn.</summary>
 public enum PartKind
@@ -27,6 +42,8 @@ public enum PartKind
     Door,
     /// <summary>As a lamp's face: its lens, glowing.</summary>
     Lamp,
+    /// <summary>A body part's own mesh in its slot's paint (<see cref="Part.Shape"/>).</summary>
+    Mounted,
 }
 
 /// <summary>
@@ -80,8 +97,9 @@ public static class CarFittings
     public sealed record Saloon(IReadOnlyList<SaloonPanel> Panels, float Width, float Length);
 
     /// <summary>A body's fittings. <paramref name="Saloon"/> is a passenger saloon's lit surfaces (a bus's), null for a
-    /// body that has none.</summary>
-    public sealed record Fit(IReadOnlyList<Lamp> Lamps, Bar Roof, IReadOnlyList<DoorPanel> Doors, Saloon? Saloon = null)
+    /// body that has none; <paramref name="Mounted"/> are the small body parts drawn over the shell.</summary>
+    public sealed record Fit(IReadOnlyList<Lamp> Lamps, Bar Roof, IReadOnlyList<DoorPanel> Doors, Saloon? Saloon = null,
+                             IReadOnlyList<MountedPart>? Mounted = null)
     {
         /// <summary>Whether it has amber indicators at the back; without, its tail lamps flash for a turn.</summary>
         public bool RearIndicators { get; } = Lamps.Any(l => l.Kind == LampKind.Indicator && l.At.Z < 0f);
@@ -186,6 +204,17 @@ public static class CarFittings
 
     /// <summary>How thick a door is drawn, m.</summary>
     public const float DoorThickness = 0.04f;
+
+    /// <summary>Where a body-frame part at rest goes when its <paramref name="door"/> is swung <paramref name="radians"/>
+    /// open: the turn and the translation that carry a body-frame point about the hinge line.</summary>
+    public static (Vector3 At, Quaternion Turn) Swing(DoorPanel door, float radians)
+    {
+        if (radians <= 0f) return (Vector3.Zero, Quaternion.Identity);
+        // An outward swing: on the right the rear edge (-z) goes to +x, which is a turn of -radians about +y.
+        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, -door.Side * radians);
+        var hinge = new Vector3(door.HingeX, 0f, door.HingeZ);
+        return (hinge - Vector3.Transform(hinge, turn), turn);
+    }
 
     /// <summary>
     /// A door swung <paramref name="radians"/> open about its hinge, as a part, and the dark opening it leaves in the

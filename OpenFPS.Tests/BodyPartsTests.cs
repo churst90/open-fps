@@ -47,6 +47,91 @@ public class BodyPartsTests
         Assert.True(plate.Color.X > 0.5f && plate.Color.Y > 0.5f && plate.Color.Z > 0.5f);
     }
 
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_built_body_has_its_period_mirrors_facing_back(string preset)
+    {
+        var (body, fit) = Build(preset);
+        var outline = MeasuredBody.Bodies[MeasuredBody.BodyOf(preset)];
+        bool one = outline.Year < 1968 && !(outline.Parts?.BothMirrors ?? false);
+        var glass = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.MirrorGlass).ToList();
+        var housing = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.MirrorHousing).ToList();
+        Assert.Equal(one ? 1 : 2, glass.Count);
+        Assert.Equal(one ? 1 : 2, housing.Count);
+        Assert.Equal(one ? new[] { -1 } : new[] { -1, 1 }, glass.Select(g => g.Side).OrderBy(x => x).ToArray());
+        Assert.Equal(glass.Select(g => g.Side), housing.Select(g => g.Side));
+        foreach (var g in glass)
+        {
+            Assert.Equal(MeasuredBody.Slot.MirrorGlass, g.Slot);
+            foreach (int t in Enumerable.Range(0, g.Shape.TriangleCount))
+            {
+                var a = g.Shape.Vertices[g.Shape.Indices[t * 3]];
+                var b = g.Shape.Vertices[g.Shape.Indices[t * 3 + 1]];
+                var c = g.Shape.Vertices[g.Shape.Indices[t * 3 + 2]];
+                var n = Vector3.Normalize(Vector3.Cross(b - a, c - a));
+                Assert.True(n.Z < -0.98f, $"{preset}: mirror glass faces {n}");
+            }
+        }
+        // Mirrors stand outside the body's width, and the body mesh measured by the size tests carries none.
+        Assert.DoesNotContain(body.Mesh.TriangleSurface, s => s == (byte)MeasuredBody.Slot.MirrorGlass);
+        Assert.True(glass.SelectMany(g => g.Shape.Vertices).Max(v => MathF.Abs(v.X)) > fit.Width / 2f + 0.02f,
+                    $"{preset}: no mirror stands outside the body's {fit.Width:F2} m width");
+    }
+
+    [Fact]
+    public void The_1960s_rule_gives_one_driver_side_mirror_before_1968()
+    {
+        var outline = MeasuredBody.Bodies["coupe1969"];
+        var vehicle = MachineRegistry.VehicleFor("charger440");
+        var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle))!.Value;
+        var doors = MeasuredBody.FittingsOf(outline, fit).Doors;
+        var early = BodyParts.Build(outline with { Year = 1967 }, fit, doors);
+        var one = Assert.Single(early.Pieces, p => p.Kind == BodyParts.Kind.MirrorGlass);
+        Assert.Equal(-1, one.Side);
+        var later = BodyParts.Build(outline with { Year = 1968 }, fit, doors);
+        Assert.Equal(2, later.Pieces.Count(p => p.Kind == BodyParts.Kind.MirrorGlass));
+    }
+
+    [Theory]
+    [InlineData("charger440", 0.1295f, 0.0748f)]
+    [InlineData("police_interceptor", 0.172f, 0.101f)]
+    [InlineData("powerstroke73", 0.187f, 0.125f)]
+    [InlineData("mail_truck", 0.184f, 0.116f)]
+    public void Mirror_glass_matches_its_periods_measured_figures(string preset, float width, float height)
+    {
+        var (body, _) = Build(preset);
+        var glass = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.MirrorGlass).ToList();
+        Assert.NotEmpty(glass);
+        float toe = 5f * MathF.PI / 180f;
+        foreach (var g in glass)
+        {
+            float w = g.Side > 0 ? MathF.Cos(toe) : MathF.Cos(toe);
+            var widthAxis = Vector3.Normalize(new Vector3(w, 0f, g.Side * MathF.Sin(toe)));
+            float spanW = g.Shape.Vertices.Max(v => Vector3.Dot(v, widthAxis)) - g.Shape.Vertices.Min(v => Vector3.Dot(v, widthAxis));
+            float spanH = g.Shape.Vertices.Max(v => v.Y) - g.Shape.Vertices.Min(v => v.Y);
+            Assert.InRange(spanW, width - 0.006f, width + 0.006f);
+            Assert.InRange(spanH, height - 0.006f, height + 0.006f);
+        }
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void Mirror_housings_are_rounded_shells_not_boxes(string preset)
+    {
+        var (body, _) = Build(preset);
+        foreach (var h in body.PartPieces.Where(p => p.Kind == BodyParts.Kind.MirrorHousing))
+        {
+            // A rounded shell has more than six face directions; a box would have six.
+            var dirs = Enumerable.Range(0, h.Shape.TriangleCount).Select(t =>
+            {
+                var a = h.Shape.Vertices[h.Shape.Indices[t * 3]];
+                var b = h.Shape.Vertices[h.Shape.Indices[t * 3 + 1]];
+                var c = h.Shape.Vertices[h.Shape.Indices[t * 3 + 2]];
+                return Vector3.Normalize(Vector3.Cross(b - a, c - a));
+            }).ToList();
+            Assert.True(dirs.Count > 100, $"{preset}: a mirror housing is {dirs.Count} triangles, too flat to be rounded");
+            Assert.True(dirs.Select(d => (MathF.Round(d.X, 1), MathF.Round(d.Y, 1), MathF.Round(d.Z, 1))).Distinct().Count() > 12);
+        }
+    }
+
     private static string CoatOf(MeasuredBody.Built body, MeasuredBody.Slot slot)
         => body.Coats.First(c => (c.Surfaces & (1u << (int)slot)) != 0).Paint.Name;
 }

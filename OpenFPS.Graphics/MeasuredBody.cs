@@ -18,7 +18,7 @@ namespace OpenFPS.Graphics;
 /// The wheel arches are cut out of the outer band of every ring the arch passes, around the physics' own hubs.
 /// Lamps, grilles and bumpers are boxes on its ends.</para>
 /// </summary>
-public static class MeasuredBody
+public static partial class MeasuredBody
 {
     /// <summary>The surface slots of a measured body. The first five are <see cref="BodyFace"/>'s, by number; the first
     /// twelve are the baked bodies' too, so new slots are only ever appended by number.</summary>
@@ -41,7 +41,12 @@ public static class MeasuredBody
     /// vehicle's id picks (none for a fixed livery), and its rims (null for plain discs).</summary>
     public sealed record Built(MeshAsset Mesh, IReadOnlyList<string> Materials, IReadOnlyList<Coat> Coats,
                                CarFittings.Fit Fittings, uint PopularSlots = 0, IReadOnlyList<Rim>? Rims = null,
-                               WorldPicture.Ready? Ready = null);
+                               WorldPicture.Ready? Ready = null)
+    {
+        /// <summary>The small parts built for the body, each with its own slot and door, for the tests; the picture
+        /// draws their grouped shapes through <see cref="CarFittings.Fit.Mounted"/>.</summary>
+        internal IReadOnlyList<BodyParts.Piece> PartPieces { get; init; } = Array.Empty<BodyParts.Piece>();
+    }
 
     /// <summary>The space kept between a tyre's inner wall and the wheel well's, m.</summary>
     public const float WellClearance = 0.03f;
@@ -100,7 +105,11 @@ public static class MeasuredBody
     {
         if (body.FitHeight && fit.Height > 0f) body = body.Scaled(fit.Height / body.Height);
         var made = Coated(v, panel);
-        return new Built(Build(body, fit), made.Materials, made.Coats, FittingsOf(body, fit), made.Popular, v.Livery.Rims);
+        var fittings = FittingsOf(body, fit);
+        var parts = BodyParts.Build(body, fit, fittings.Doors);
+        return new Built(Build(body, fit), made.Materials, made.Coats, fittings with { Mounted = parts.Mounted }, made.Popular,
+                         v.Livery.Rims)
+        { PartPieces = parts.Pieces };
     }
 
     // Each slot's material by number, the livery's coats, and the slots that take the paint a vehicle's id picks.
@@ -231,7 +240,7 @@ public static class MeasuredBody
 
     // Where s along the outline is along the vehicle: each overhang and the wheelbase stretched to the vehicle's, so
     // the arches meet its axles.
-    private static float ZOf(Outline o, Fit fit, float s)
+    internal static float ZOf(Outline o, Fit fit, float s)
     {
         float half = fit.Length * 0.5f, zr = fit.Rear.Z, zf = fit.Front.Z;
         return s < 0f ? zr + s * (zr + half) / -o.RearTip
@@ -400,7 +409,7 @@ public static class MeasuredBody
     // Which band a loop edge is, mirrored on the left.
     private static Band Edge(int k) => (Band)(k < RingSide ? k : RingLength - 1 - k);
 
-    private static Vector2[] RightHalf(Outline o, float s, float z, Fit fit, float across)
+    internal static Vector2[] RightHalf(Outline o, float s, float z, Fit fit, float across)
     {
         float top = At(o.Top, s), belt = At(o.Belt, s), sill = At(o.Sill, s);
         float topHalf = At(o.TopHalf, s) * across, beltHalf = At(o.BeltHalf, s) * across, sideHalf = At(o.SideHalf, s) * across;
@@ -506,7 +515,7 @@ public static class MeasuredBody
     }
 
     // A curve's value at s, linear between its points and held past its ends.
-    private static float At(Vector2[] curve, float s)
+    internal static float At(Vector2[] curve, float s)
     {
         if (s <= curve[0].X) return curve[0].Y;
         for (int i = 1; i < curve.Length; i++)

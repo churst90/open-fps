@@ -323,11 +323,12 @@ public class CarLightsTests
         var lights = new List<CarLights.Light>();
         var body = Assert.Single(graphics.BodiesOf(snap, -1, new Vector3(0f, 1.5f, 10f), 100.0, lights));
         var parts = body.Parts!;
-        // Six lamps, two indicators and the bar's two halves, one of them lit.
-        Assert.Equal(10, parts.Count);
-        Assert.All(parts, p => Assert.Equal(PartKind.Lamp, p.Kind));
-        Assert.Single(parts.Skip(6), p => p.Luminance > 0f);
-        Assert.All(parts.Where(p => p.Glow == CarLights.Red && p.Size.X < 0.5f), p => Assert.True(p.Luminance > 0f));
+        var lamps = parts.Where(p => p.Kind == PartKind.Lamp).ToList();
+        // Six lamps, two indicators and the bar's two halves, one of them lit; the body's fittings ride beside them.
+        Assert.Equal(10, lamps.Count);
+        Assert.Single(lamps.Skip(6), p => p.Luminance > 0f);
+        Assert.All(lamps.Where(p => p.Glow == CarLights.Red && p.Size.X < 0.5f), p => Assert.True(p.Luminance > 0f));
+        Assert.Contains(parts, p => p.Kind == PartKind.Mounted);
         Assert.Equal(3, lights.Count);
         Assert.Equal(2, lights.Count(l => l.IsSpot));
     }
