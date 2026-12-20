@@ -18,11 +18,13 @@ internal static class BodyParts
         MirrorHousing, MirrorGlass, MirrorStalk, Handle, HandleRecess, Lock,
         WindowSurround, DripRail, BeltMoulding, RockerMoulding, ArchLip,
         Plate, PlateFrame, PlateLamp, PlateLampLens, Wiper, Aerial, RoofRail,
+        DoorGap, BonnetGap, BootGap, FuelFlapGap,
     }
 
     /// <summary>One piece of a body's fittings in the body's frame, one material slot each, with the outward hint of
     /// each of its triangles for the test that checks it is wound out.</summary>
-    internal sealed record Piece(Kind Kind, Slot Slot, int Door, int Side, MeshAsset Shape, Vector3[] Outward);
+    internal sealed record Piece(Kind Kind, Slot Slot, int Door, int Side, MeshAsset Shape, Vector3[] Outward,
+                                 float Width = 0f);
 
     /// <summary>What a body gains: the logical pieces for the tests, their shapes grouped by door and slot for the
     /// picture, and the triangles in all.</summary>
@@ -38,6 +40,7 @@ internal static class BodyParts
         AddWipers(o, fit, pieces);
         AddAerial(o, fit, pieces);
         AddRoofRails(o, fit, pieces);
+        AddGaps(o, fit, doors, pieces);
         return new Made(pieces, Group(pieces), pieces.Sum(p => p.Shape.TriangleCount));
     }
 
@@ -97,12 +100,12 @@ internal static class BodyParts
             Tri(a, c, d, outward);
         }
 
-        public void Into(List<Piece> pieces, Kind kind, Slot slot, int door, int side)
+        public void Into(List<Piece> pieces, Kind kind, Slot slot, int door, int side, float width = 0f)
         {
             if (I.Count == 0) return;
             pieces.Add(new Piece(kind, slot, door, side,
                 new MeshAsset(V.ToArray(), I.ToArray(), new byte[I.Count / 3], closed: false, convex: false),
-                Out.ToArray()));
+                Out.ToArray(), width));
         }
     }
 
@@ -1141,6 +1144,236 @@ internal static class BodyParts
             AddStrip(b, path, closed: false, RoofRailWidth, RoofRailHeight);
             b.Into(pieces, Kind.RoofRail, Slot.Chrome, -1, side);
         }
+    }
+
+    // Shut lines are dark strips lying on the skin along each panel's edge: 4 mm wide, a few millimetres of shadow
+    // in the dark trim paint. The loft is not cut for them because the outlines' door and lid polygons cross many
+    // rings and the strip follows any panel edge, as the handle dishes do.
+    private const float GapWidth = 0.004f, GapProud = 0.0015f;
+    private const float GapStep = 0.11f;
+
+    private static void AddGaps(Outline o, Fit fit, IReadOnlyList<CarFittings.DoorPanel> doors, List<Piece> pieces)
+    {
+        float across = fit.Width / o.Width;
+        int nDoors = o.Doors.Length;
+        for (int sideIndex = 0; sideIndex < 2; sideIndex++)
+        {
+            int side = sideIndex == 0 ? -1 : 1;
+            for (int d = 0; d < nDoors; d++)
+            {
+                int doorIndex = (side < 0 ? 0 : nDoors) + d;
+                var b = new MeshBuilder();
+                AddSideGap(b, o, fit, across, side, o.Doors[d], GapStep);
+                b.Into(pieces, Kind.DoorGap, Slot.Trim, doorIndex, side, GapWidth);
+            }
+        }
+        AddBonnetGap(o, fit, across, pieces);
+        AddBootGap(o, fit, across, pieces);
+        AddFuelFlapGap(o, fit, across, pieces);
+    }
+
+    private static void AddBonnetGap(Outline o, Fit fit, float across, List<Piece> pieces)
+    {
+        float s0 = o.Windscreen.Y + 0.015f, s1 = o.FrontTip - 0.025f;
+        if (s1 - s0 < 0.10f) return;
+        var b = new MeshBuilder();
+        var loop = new List<Vector3>();
+        var normals = new List<Vector3>();
+        void Point(float s, float x)
+        {
+            loop.Add(TopPoint(o, fit, across, s, x));
+            normals.Add(TopNormal(o, fit, across, s, x));
+        }
+        void Across(float s, bool leftToRight)
+        {
+            float half = MathF.Max(TopHalf(o, s, across) - 0.018f, 0.04f);
+            int steps = Math.Max(2, (int)MathF.Ceiling(2f * half / GapStep));
+            for (int i = 0; i < steps; i++)
+            {
+                float t = i / (float)steps;
+                float x = leftToRight ? -half + 2f * half * t : half - 2f * half * t;
+                Point(s, x);
+            }
+        }
+        void Side(float sA, float sB, float sideX)
+        {
+            int steps = Math.Max(2, (int)MathF.Ceiling((sB - sA) / GapStep));
+            for (int i = 0; i < steps; i++)
+            {
+                float s = sA + (sB - sA) * i / steps;
+                float half = MathF.Max(TopHalf(o, s, across) - 0.018f, 0.04f);
+                Point(s, sideX * half);
+            }
+        }
+        // Rear edge across the cowl, right side forward, front edge back, left side rearward.
+        Across(s0, leftToRight: true);
+        Side(s0, s1, 1f);
+        Across(s1, leftToRight: false);
+        Side(s1, s0, -1f);
+        AddStrip(b, Zip(loop, normals), closed: true, GapWidth, GapProud);
+        b.Into(pieces, Kind.BonnetGap, Slot.Trim, -1, 0, GapWidth);
+    }
+
+    private static void AddBootGap(Outline o, Fit fit, float across, List<Piece> pieces)
+    {
+        float deck = o.BackWindow.X - o.RearTip;
+        if (o.Bed == null && deck >= 0.22f)
+        {
+            float s0 = o.RearTip + 0.025f, s1 = o.BackWindow.X - 0.015f;
+            if (s1 - s0 < 0.08f) return;
+            var bootBuilder = new MeshBuilder();
+            var loop = new List<Vector3>();
+            var normals = new List<Vector3>();
+            void Point(float s, float x)
+            {
+                loop.Add(TopPoint(o, fit, across, s, x));
+                normals.Add(TopNormal(o, fit, across, s, x));
+            }
+            void Across(float s, bool leftToRight)
+            {
+                float half = MathF.Max(TopHalf(o, s, across) - 0.018f, 0.04f);
+                int steps = Math.Max(2, (int)MathF.Ceiling(2f * half / GapStep));
+                for (int i = 0; i < steps; i++)
+                {
+                    float t = i / (float)steps;
+                    Point(s, leftToRight ? -half + 2f * half * t : half - 2f * half * t);
+                }
+            }
+            void Side(float sA, float sB, float sideX)
+            {
+                int steps = Math.Max(2, (int)MathF.Ceiling((sB - sA) / GapStep));
+                for (int i = 0; i < steps; i++)
+                {
+                    float s = sA + (sB - sA) * i / steps;
+                    float half = MathF.Max(TopHalf(o, s, across) - 0.018f, 0.04f);
+                    Point(s, sideX * half);
+                }
+            }
+            Across(s0, leftToRight: true);
+            Side(s0, s1, 1f);
+            Across(s1, leftToRight: false);
+            Side(s1, s0, -1f);
+            AddStrip(bootBuilder, Zip(loop, normals), closed: true, GapWidth, GapProud);
+            bootBuilder.Into(pieces, Kind.BootGap, Slot.Trim, -1, 0, GapWidth);
+            return;
+        }
+        // A hatch, tailgate, van's rear doors or a pickup's tailgate: the loop is on the rear end face.
+        float z = ZOf(o, fit, o.RearTip);
+        var right = RightHalf(o, o.RearTip, z, fit, across);
+        float low = At(o.Sill, o.RearTip) + 0.06f, high = MathF.Max(At(o.Top, o.RearTip) - 0.035f, low + 0.12f);
+        if (high - low < 0.20f) return;
+        float mid = (low + high) * 0.5f;
+        float wLow = EndHalfWidth(right, low) - 0.04f, wHigh = EndHalfWidth(right, high) - 0.04f;
+        float w = MathF.Max(MathF.Min(wLow, wHigh), 0.10f);
+        var pts = new List<Vector3>();
+        var ns = new List<Vector3>();
+        void EndPoint(float x, float y)
+        {
+            pts.Add(new Vector3(x, y, z));
+            ns.Add(new Vector3(0f, 0f, -1f));
+        }
+        int nx = Math.Max(2, (int)MathF.Ceiling(2f * w / GapStep));
+        int ny = Math.Max(2, (int)MathF.Ceiling((high - low) / GapStep));
+        for (int i = 0; i < nx; i++) EndPoint(-w + 2f * w * i / nx, low);
+        for (int i = 0; i < ny; i++) EndPoint(w, low + (high - low) * i / ny);
+        for (int i = 0; i < nx; i++) EndPoint(w - 2f * w * i / nx, high);
+        for (int i = 0; i < ny; i++) EndPoint(-w, high - (high - low) * i / ny);
+        var b = new MeshBuilder();
+        AddStrip(b, Zip(pts, ns), closed: true, GapWidth, GapProud);
+        b.Into(pieces, Kind.BootGap, Slot.Trim, -1, 0, GapWidth);
+    }
+
+    private static void AddFuelFlapGap(Outline o, Fit fit, float across, List<Piece> pieces)
+    {
+        float sC = o.RearTip * 0.45f;
+        float belt = At(o.Belt, sC);
+        float z = ZOf(o, fit, sC);
+        var right = RightHalf(o, sC, z, fit, across);
+        float low = right[7].Y;
+        float yC = Math.Clamp(belt - 0.16f, low + 0.11f, MathF.Max(low + 0.11f, belt - 0.08f));
+        const float halfS = 0.08f, halfY = 0.06f;
+        var corners = new[]
+        {
+            new Vector2(sC - halfS, yC - halfY), new Vector2(sC + halfS, yC - halfY),
+            new Vector2(sC + halfS, yC + halfY), new Vector2(sC - halfS, yC + halfY),
+        };
+        var b = new MeshBuilder();
+        AddSideGap(b, o, fit, across, 1, corners, 0.055f);
+        b.Into(pieces, Kind.FuelFlapGap, Slot.Trim, -1, 1, GapWidth);
+    }
+
+    // A shut-line loop on the side. Where a door's foot crosses a wheel arch's cut its edge stops at the arch and
+    // starts again past it, so the strip is cut into runs that lie on the skin.
+    private static void AddSideGap(MeshBuilder b, Outline o, Fit fit, float across, int side, Vector2[] polygon, float step)
+    {
+        var all = new List<(Vector2 At, bool Valid)>();
+        for (int e = 0; e < polygon.Length; e++)
+        {
+            var a = polygon[e]; var c = polygon[(e + 1) % polygon.Length];
+            float len = Vector2.Distance(a, c);
+            int steps = Math.Max(1, (int)MathF.Ceiling(len / step));
+            for (int i = 0; i < steps; i++)
+            {
+                var p = Vector2.Lerp(a, c, i / (float)steps);
+                all.Add((p, true));
+            }
+        }
+        var runs = new List<List<(Vector3 P, Vector3 N)>>();
+        var current = new List<(Vector3 P, Vector3 N)>();
+        void Flush()
+        {
+            if (current.Count >= 2) runs.Add(current);
+            current = new List<(Vector3 P, Vector3 N)>();
+        }
+        bool anyInvalid = false;
+        foreach (var (p, _) in all)
+        {
+            float z = ZOf(o, fit, p.X);
+            var r = RightHalf(o, p.X, z, fit, across);
+            bool inBed = o.Bed is { } bed && p.X > bed.From && p.X < bed.To;
+            float low = r[7].Y, rail = inBed ? r[5].Y : r[3].Y;
+            if (p.Y < low - 0.02f || p.Y > rail + 0.05f) { anyInvalid = true; Flush(); continue; }
+            float y = Math.Clamp(p.Y, low, rail);
+            current.Add((SidePoint(o, fit, across, side, p.X, y),
+                         SideNormal(o, fit, across, side, p.X, y)));
+        }
+        if (anyInvalid)
+        {
+            Flush();
+            if (runs.Count > 1 && current.Count >= 2)
+            {
+                // The run crossing the polygon's start joins the last run through the loop's seam.
+                runs[0].InsertRange(0, current);
+                current = new List<(Vector3 P, Vector3 N)>();
+            }
+        }
+        if (runs.Count == 0)
+        {
+            if (current.Count >= 2) AddStrip(b, current, closed: true, GapWidth, GapProud);
+            return;
+        }
+        if (current.Count >= 2) runs.Add(current);
+        foreach (var run in runs) AddStrip(b, run, closed: false, GapWidth, GapProud);
+    }
+
+    private static List<(Vector3 P, Vector3 N)> Zip(List<Vector3> points, List<Vector3> normals)
+    {
+        var path = new List<(Vector3 P, Vector3 N)>(points.Count);
+        for (int i = 0; i < points.Count; i++) path.Add((points[i], normals[i]));
+        return path;
+    }
+
+    private static float EndHalfWidth(Vector2[] right, float y)
+    {
+        float best = 0f;
+        for (int i = 0; i + 1 < right.Length; i++)
+        {
+            var a = right[i]; var c = right[i + 1];
+            if ((a.Y > y) == (c.Y > y)) continue;
+            float x = a.X + (c.X - a.X) * (y - a.Y) / (c.Y - a.Y);
+            best = MathF.Max(best, x);
+        }
+        return best > 0f ? best : right[0].X;
     }
 
     private static Vector3 SideAlong(Outline o, Fit fit, float across, int side, float s, float y)

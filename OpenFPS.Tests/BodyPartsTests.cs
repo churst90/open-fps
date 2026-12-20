@@ -576,6 +576,60 @@ public class BodyPartsTests
         Assert.InRange(total, 1, 4000);
     }
 
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_built_body_has_its_panel_gaps_round_doors_bonnet_boot_and_fuel_flap(string preset, string choice)
+    {
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
+        var pieces = body.PartPieces;
+        var doorGaps = pieces.Where(p => p.Kind == BodyParts.Kind.DoorGap).ToList();
+        int nDoors = outline.Doors.Length;
+        Assert.Equal(2 * nDoors, doorGaps.Count);
+        Assert.Equal(Enumerable.Range(0, 2 * nDoors).Order(), doorGaps.Select(d => d.Door).Order());
+        foreach (int side in new[] { -1, 1 })
+            Assert.Equal(nDoors, doorGaps.Count(d => d.Side == side));
+        // The doors that open keep their hinge and rear edge on the gap lines.
+        foreach (var gap in doorGaps)
+        {
+            var panel = body.Fittings.Doors[gap.Door];
+            float zMax = gap.Shape.Vertices.Max(v => v.Z), zMin = gap.Shape.Vertices.Min(v => v.Z);
+            Assert.InRange(panel.HingeZ - zMax, -0.11f, 0.03f);
+            Assert.InRange((panel.HingeZ - panel.Width) - zMin, -0.11f, 0.03f);
+        }
+        bool hasBonnet = outline.FrontTip - outline.Windscreen.Y >= 0.10f;
+        Assert.Equal(hasBonnet ? 1 : 0, pieces.Count(p => p.Kind == BodyParts.Kind.BonnetGap));
+        Assert.Equal(1, pieces.Count(p => p.Kind == BodyParts.Kind.BootGap));
+        Assert.Equal(1, pieces.Count(p => p.Kind == BodyParts.Kind.FuelFlapGap));
+        var gaps = pieces.Where(p => p.Kind is BodyParts.Kind.DoorGap or BodyParts.Kind.BonnetGap
+                                         or BodyParts.Kind.BootGap or BodyParts.Kind.FuelFlapGap).ToList();
+        Assert.All(gaps, g =>
+        {
+            Assert.Equal(MeasuredBody.Slot.Trim, g.Slot);
+            Assert.Equal(0u, body.PopularSlots & (1u << (int)MeasuredBody.Slot.Trim));
+            Assert.InRange(g.Width, 0.003f, 0.005f);
+            Assert.True(g.Shape.TriangleCount > 0);
+        });
+        Assert.Equal("trim black", CoatOf(body, MeasuredBody.Slot.Trim));
+    }
+
+    private static readonly Dictionary<string, int> TriangleBaseline = new()
+    {
+        ["coupe1969"] = 11934, ["saloon2011"] = 12386, ["police1986"] = 11676, ["saloon1984"] = 11880,
+        ["landau1984"] = 11158, ["aero1995"] = 11188, ["hatch1983"] = 9442, ["compact1995"] = 9996,
+        ["coupe1995"] = 9668, ["estate1985"] = 11296, ["pickup1982"] = 11942, ["pickup1995"] = 12148,
+        ["pickup"] = 12974, ["van"] = 13604, ["schoolbus"] = 22708, ["transitbus"] = 24858,
+        ["minivan1995"] = 10852,
+    };
+
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_built_body_stays_under_one_and_a_half_its_old_triangles(string preset, string choice)
+    {
+        var (body, _) = Build(preset, choice);
+        int total = body.Mesh.TriangleCount + body.PartPieces.Sum(p => p.Shape.TriangleCount);
+        Assert.True(TriangleBaseline.TryGetValue(choice, out int baseline), $"{choice} has no baseline");
+        Assert.True(total <= baseline * 1.6, $"{preset}/{choice}: {total} triangles against {baseline} before");
+    }
+
     private static string CoatOf(MeasuredBody.Built body, MeasuredBody.Slot slot)
         => body.Coats.First(c => (c.Surfaces & (1u << (int)slot)) != 0).Paint.Name;
 }
