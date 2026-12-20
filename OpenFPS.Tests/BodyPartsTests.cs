@@ -17,22 +17,35 @@ public class BodyPartsTests
     private readonly ITestOutputHelper _out;
     public BodyPartsTests(ITestOutputHelper output) => _out = output;
 
-    public static TheoryData<string> Presets => new(MeasuredBody.Presets.Where(p => !MeasuredBody.IsImported(p)));
+    public static TheoryData<string, string> Presets
+    {
+        get
+        {
+            var data = new TheoryData<string, string>();
+            foreach (string preset in MeasuredBody.Presets)
+                foreach (string body in MeasuredBody.BodiesOf(preset))
+                    if (!MeasuredBody.IsImported(preset, body)) data.Add(preset, body);
+            return data;
+        }
+    }
 
-    private static (MeasuredBody.Built Body, MeasuredBody.Fit Fit) Build(string preset)
+    private static (MeasuredBody.Built Body, MeasuredBody.Fit Fit) Build(string preset, string body)
     {
         var vehicle = MachineRegistry.VehicleFor(preset);
         var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle));
         Assert.NotNull(fit);
-        var built = MeasuredBody.For(preset, fit.Value, MachineRegistry.Shell(preset).MaterialOf(BodyFace.Panel));
+        var built = MeasuredBody.For(preset, body, fit.Value, MachineRegistry.Shell(preset).MaterialOf(BodyFace.Panel));
         Assert.NotNull(built);
         return (built, fit.Value);
     }
 
+    private static (MeasuredBody.Built Body, MeasuredBody.Fit Fit) Build(string preset)
+        => Build(preset, MeasuredBody.BodyOf(preset));
+
     [Theory, MemberData(nameof(Presets))]
-    public void Every_livery_coats_the_new_slots_and_they_have_their_paints(string preset)
+    public void Every_livery_coats_the_new_slots_and_they_have_their_paints(string preset, string choice)
     {
-        var (body, _) = Build(preset);
+        var (body, _) = Build(preset, choice);
         foreach (var slot in new[] { MeasuredBody.Slot.Chrome, MeasuredBody.Slot.Rubber, MeasuredBody.Slot.MirrorGlass,
                                      MeasuredBody.Slot.Plate, MeasuredBody.Slot.Trim })
             Assert.Contains(body.Coats, c => (c.Surfaces & (1u << (int)slot)) != 0);
@@ -52,10 +65,10 @@ public class BodyPartsTests
     }
 
     [Theory, MemberData(nameof(Presets))]
-    public void Every_built_body_has_its_period_mirrors_facing_back(string preset)
+    public void Every_built_body_has_its_period_mirrors_facing_back(string preset, string choice)
     {
-        var (body, fit) = Build(preset);
-        var outline = MeasuredBody.Bodies[MeasuredBody.BodyOf(preset)];
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
         bool one = outline.Year < 1968 && !(outline.Parts?.BothMirrors ?? false);
         var glass = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.MirrorGlass).ToList();
         var housing = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.MirrorHousing).ToList();
@@ -117,9 +130,9 @@ public class BodyPartsTests
     }
 
     [Theory, MemberData(nameof(Presets))]
-    public void Mirror_housings_are_rounded_shells_not_boxes(string preset)
+    public void Mirror_housings_are_rounded_shells_not_boxes(string preset, string choice)
     {
-        var (body, _) = Build(preset);
+        var (body, _) = Build(preset, choice);
         foreach (var h in body.PartPieces.Where(p => p.Kind == BodyParts.Kind.MirrorHousing))
         {
             // A rounded shell has more than six face directions; a box would have six.
@@ -136,10 +149,10 @@ public class BodyPartsTests
     }
 
     [Theory, MemberData(nameof(Presets))]
-    public void Every_door_has_a_handle_and_the_front_doors_a_chrome_lock(string preset)
+    public void Every_door_has_a_handle_and_the_front_doors_a_chrome_lock(string preset, string choice)
     {
-        var (body, fit) = Build(preset);
-        var outline = MeasuredBody.Bodies[MeasuredBody.BodyOf(preset)];
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
         int n = outline.Doors.Length;
         var handles = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.Handle).ToList();
         Assert.Equal(2 * n, handles.Count);
@@ -169,10 +182,10 @@ public class BodyPartsTests
     }
 
     [Theory, MemberData(nameof(Presets))]
-    public void Every_glass_opening_has_a_trim_surround_on_its_door_or_body(string preset)
+    public void Every_glass_opening_has_a_trim_surround_on_its_door_or_body(string preset, string choice)
     {
-        var (body, fit) = Build(preset);
-        var outline = MeasuredBody.Bodies[MeasuredBody.BodyOf(preset)];
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
         var side = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.WindowSurround && p.Side != 0).ToList();
         var expected = new List<(int Side, int Door)>();
         int nDoors = outline.Doors.Length;
@@ -197,10 +210,10 @@ public class BodyPartsTests
     }
 
     [Theory, MemberData(nameof(Presets))]
-    public void Trim_follows_the_period_and_never_puts_chrome_on_1990s_bodies(string preset)
+    public void Trim_follows_the_period_and_never_puts_chrome_on_1990s_bodies(string preset, string choice)
     {
-        var (body, fit) = Build(preset);
-        var outline = MeasuredBody.Bodies[MeasuredBody.BodyOf(preset)];
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
         var pieces = body.PartPieces;
         var trimKinds = new HashSet<BodyParts.Kind>
         {
@@ -223,6 +236,14 @@ public class BodyPartsTests
                     Assert.True(MathF.Min(rear, front) >= MathF.Min(fit.Rear.HubY, fit.Front.HubY) - 0.005f,
                                 $"{preset}: an arch lip reaches into a tyre");
                 }
+        }
+        else if (outline.Year < 1990)
+        {
+            Assert.DoesNotContain(trim, p => p.Slot == MeasuredBody.Slot.Chrome);
+            Assert.All(trim, p => Assert.Equal(MeasuredBody.Slot.Trim, p.Slot));
+            Assert.Equal(2, trim.Count(p => p.Kind == BodyParts.Kind.DripRail));
+            Assert.DoesNotContain(trim, p => p.Kind == BodyParts.Kind.RockerMoulding);
+            Assert.DoesNotContain(trim, p => p.Kind == BodyParts.Kind.ArchLip);
         }
         else
         {
@@ -254,9 +275,9 @@ public class BodyPartsTests
     }
 
     [Theory, MemberData(nameof(Presets))]
-    public void Every_body_has_a_front_and_rear_plate_of_the_us_size_in_a_recessed_frame(string preset)
+    public void Every_body_has_a_front_and_rear_plate_of_the_us_size_in_a_recessed_frame(string preset, string choice)
     {
-        var (body, fit) = Build(preset);
+        var (body, fit) = Build(preset, choice);
         var plates = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.Plate).ToList();
         Assert.Equal(2, plates.Count);
         Assert.All(plates, p => Assert.Equal(MeasuredBody.Slot.Plate, p.Slot));
@@ -291,9 +312,9 @@ public class BodyPartsTests
     }
 
     [Theory, MemberData(nameof(Presets))]
-    public void The_rear_plate_has_a_small_lamp_above_it(string preset)
+    public void The_rear_plate_has_a_small_lamp_above_it(string preset, string choice)
     {
-        var (body, fit) = Build(preset);
+        var (body, fit) = Build(preset, choice);
         var rearPlate = body.PartPieces.Single(p => p.Kind == BodyParts.Kind.Plate && p.Shape.Vertices.Average(v => v.Z) < 0f);
         var lamp = body.PartPieces.Single(p => p.Kind == BodyParts.Kind.PlateLamp);
         Assert.Equal(MeasuredBody.Slot.Trim, lamp.Slot);
@@ -307,10 +328,10 @@ public class BodyPartsTests
     }
 
     [Theory, MemberData(nameof(Presets))]
-    public void Two_black_wipers_park_along_the_windscreen_foot(string preset)
+    public void Two_black_wipers_park_along_the_windscreen_foot(string preset, string choice)
     {
-        var (body, fit) = Build(preset);
-        var outline = MeasuredBody.Bodies[MeasuredBody.BodyOf(preset)];
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
         var wipers = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.Wiper).ToList();
         Assert.Equal(2, wipers.Count);
         Assert.Equal(new[] { -1, 1 }, wipers.Select(w => w.Side).OrderBy(x => x).ToArray());
@@ -329,10 +350,10 @@ public class BodyPartsTests
     }
 
     [Theory, MemberData(nameof(Presets))]
-    public void An_aerial_stands_on_the_front_right_wing_only_where_the_period_allows(string preset)
+    public void An_aerial_stands_on_the_front_right_wing_only_where_the_period_allows(string preset, string choice)
     {
-        var (body, _) = Build(preset);
-        var outline = MeasuredBody.Bodies[MeasuredBody.BodyOf(preset)];
+        var (body, _) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
         bool expected = outline.Parts?.Aerial ?? outline.Year < 1990;
         var aerials = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.Aerial).ToList();
         Assert.Equal(expected ? 1 : 0, aerials.Count);
@@ -364,10 +385,10 @@ public class BodyPartsTests
     }
 
     [Theory, MemberData(nameof(Presets))]
-    public void Every_new_part_face_faces_outward_and_is_outside_the_body(string preset)
+    public void Every_new_part_face_faces_outward_and_is_outside_the_body(string preset, string choice)
     {
-        var (body, fit) = Build(preset);
-        var outline = MeasuredBody.Bodies[MeasuredBody.BodyOf(preset)];
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
         if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
         float across = fit.Width / outline.Width;
         var newSlots = new[] { MeasuredBody.Slot.Chrome, MeasuredBody.Slot.Rubber, MeasuredBody.Slot.MirrorGlass,
@@ -496,12 +517,12 @@ public class BodyPartsTests
     }
 
     [Theory, MemberData(nameof(Presets))]
-    public void Building_a_body_twice_gives_the_same_parts(string preset)
+    public void Building_a_body_twice_gives_the_same_parts(string preset, string choice)
     {
         var vehicle = MachineRegistry.VehicleFor(preset);
         var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle))!.Value;
-        var a = MeasuredBody.For(preset, fit, "Steel")!;
-        var b = MeasuredBody.For(preset, fit, "Steel")!;
+        var a = MeasuredBody.For(preset, choice, fit, "Steel")!;
+        var b = MeasuredBody.For(preset, choice, fit, "Steel")!;
         Assert.Equal(a.PartPieces.Select(p => (p.Kind, p.Slot, p.Door, p.Side, p.Shape.Hash)),
                      b.PartPieces.Select(p => (p.Kind, p.Slot, p.Door, p.Side, p.Shape.Hash)));
         Assert.Equal(a.Fittings.Mounted!.Select(m => (m.Door, m.Slot, m.Shape.Hash)),
@@ -543,9 +564,9 @@ public class BodyPartsTests
     }
 
     [Theory, MemberData(nameof(Presets))]
-    public void All_the_parts_fit_a_few_thousand_triangles(string preset)
+    public void All_the_parts_fit_a_few_thousand_triangles(string preset, string choice)
     {
-        var (body, _) = Build(preset);
+        var (body, _) = Build(preset, choice);
         int total = body.PartPieces.Sum(p => p.Shape.TriangleCount);
         _out.WriteLine($"TRI {preset} {total} " + string.Join(" ",
             body.PartPieces.GroupBy(p => p.Kind).OrderByDescending(g => g.Sum(p => p.Shape.TriangleCount))
