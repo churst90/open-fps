@@ -633,6 +633,40 @@
         {"slot": "Bumper", "end": "front", "x": [-0.88, 0.88], "y": [0.38, 0.56], "depth": 0.12, "proud": 0.03},
         {"slot": "Bumper", "end": "rear", "x": [-0.88, 0.88], "y": [0.40, 0.58], "depth": 0.12, "proud": 0.03}
       ]
+    },
+    "compact1995": {
+      "about": "A 1990s rounded compact four-door saloon: short bonnet and boot, rounded plan, flush composite lamps, body-colour bumpers and compact glass; an homage to the period's American and Japanese compacts (docs/VEHICLE_OUTLINES.md part A section 8).",
+      "sources": [
+        "docs/VEHICLE_OUTLINES.md part A section 8 chosen figures: length 4.40 m, wheelbase 2.55, rear overhang 0.96, front overhang 0.89, width 1.70, height 1.33, track 1.46/1.45, tyres 175/70R14, ground clearance 0.135 m, rocker 0.22 m, belt 0.93 m, bonnet 0.95/0.80 m, boot/deck 0.94 m, roof 1.33 m length 1.52 s=-0.12 to 1.40, windscreen 62.2 deg s=1.40 to 2.12, back window 62.2 deg s=-0.86 to -0.12, tumblehome sill 0.80/belt 0.82/roof 0.60, nose half 0.79 r 0.12, tail half 0.81 r 0.10",
+        "Corrected from the sheet (2026-12-20): back window base moved from -0.86 to -0.56 with head still -0.12, so the boot is 0.40 m (sheet 0.10 m, a hatchback's) and the back window 0.44 m at 48.4 deg, more upright and compact than the aero saloon; B-pillar moved from 0.35 to 0.78 and doors shortened to front 1.27 m and rear 1.16 m at the belt (sheet 1.70 m / 1.17 m), with the rear door trailing edge at -0.38 and its foot stepped round the rear arch; side windows shortened to match (front s=0.82..1.90, rear -0.34..0.74). Typed proportions: boot 0.40 m, back window 0.44 m at 48.4 deg, roof 1.52 m, bonnet 1.32 m, front door 1.27 m, rear door 1.16 m",
+        "Flush composite headlamps 300 x 120 mm at x=+/-0.40..0.70, y=0.66..0.78, wide red tail lamps 280 x 120 mm at x=+/-0.52..0.80, y=0.68..0.80 and amber indicators 140 x 80 mm at x=+/-0.68..0.82, y=0.52..0.60; body-colour bumpers are the Bumper slot painted with the vehicle's paint (part A section 8, A41 sizes, positions estimates P1-P4)"
+      ],
+      "year": 1995,
+      "wheelbase": 2.55, "rearTip": -0.96, "frontTip": 3.44, "width": 1.70, "height": 1.33,
+      "top": [[-0.96,0.89],[-0.88,0.93],[-0.56,0.94],[-0.12,1.33],[1.40,1.33],[2.12,0.95],[2.7,0.89],[3.2,0.83],[3.44,0.80]],
+      "belt": [[-0.96,0.87],[-0.88,0.92],[-0.56,0.93],[2.12,0.93],[2.7,0.88],[3.2,0.82],[3.44,0.80]],
+      "sill": [[-0.96,0.34],[-0.85,0.27],[-0.60,0.24],[0.0,0.22],[2.55,0.22],[3.1,0.25],[3.44,0.32]],
+      "sideHalf": [[-0.96,0.81],[-0.86,0.84],[-0.60,0.85],[3.1,0.85],[3.32,0.83],[3.44,0.79]],
+      "beltHalf": [[-0.96,0.79],[-0.88,0.82],[-0.56,0.82],[3.0,0.82],[3.44,0.79]],
+      "topHalf": [[-0.96,0.72],[-0.88,0.76],[-0.56,0.78],[-0.12,0.60],[1.40,0.60],[2.12,0.76],[3.0,0.78],[3.44,0.76]],
+      "camber": 0.03, "arch": 0.04,
+      "windscreen": [1.40,2.12], "backWindow": [-0.56,-0.12], "roof": [-0.12,1.40],
+      "sideWindows": [
+        [[0.82,0.95],[0.96,1.30],[1.20,1.30],[1.90,0.95]],
+        [[-0.34,0.95],[-0.10,1.30],[0.74,1.30],[0.74,0.95]]
+      ],
+      "doors": [
+        [[0.78,0.22],[2.05,0.22],[2.05,0.93],[1.40,1.31],[0.78,1.31]],
+        [[0.52,0.22],[0.78,0.22],[0.78,1.31],[-0.10,1.31],[-0.38,0.93],[-0.38,0.78],[-0.05,0.78],[0.16,0.74],[0.30,0.62],[0.38,0.42],[0.42,0.26]]
+      ],
+      "fittings": [
+        {"slot": "Grille", "end": "front", "x": [-0.36, 0.36], "y": [0.50, 0.64], "depth": 0.03, "proud": 0.01},
+        {"slot": "HeadLamp", "end": "front", "x": [0.40, 0.70], "y": [0.66, 0.78], "depth": 0.02, "proud": 0.005, "pair": true},
+        {"slot": "Indicator", "end": "front", "x": [0.68, 0.82], "y": [0.52, 0.60], "depth": 0.02, "proud": 0.005, "pair": true},
+        {"slot": "TailLamp", "end": "rear", "x": [0.52, 0.80], "y": [0.68, 0.80], "depth": 0.02, "proud": 0.005, "pair": true},
+        {"slot": "Bumper", "end": "front", "x": [-0.80, 0.80], "y": [0.34, 0.50], "depth": 0.12, "proud": 0.03},
+        {"slot": "Bumper", "end": "rear", "x": [-0.80, 0.80], "y": [0.36, 0.52], "depth": 0.12, "proud": 0.03}
+      ]
     }
   },
   "imported": {
