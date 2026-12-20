@@ -241,6 +241,16 @@ Sources: A42 Wikipedia Ford Taurus (second generation); A43 Carfolio 1994 Taurus
 | nearest existing body | `sedan` (4.88 x 1.84 x 1.45 m) | `sedan` | MeasuredBodies.json |
 | city presets by size | v6/i6_street 4.90 x 1.85 x 1.45; i4_midsize 4.85 x 1.84 x 1.45 | v6, i6_street, i4_midsize | A73 |
 
+Corrected 2026-12-20 while typing the outline (docs/GRAPHICS.md "Stage 6, the 1990s bodies, as built"): the back
+window base moved from -0.95 to -0.75 and its head and the roof rear from -0.15 to -0.05, so the boot is 0.51 m
+(the sheet's 0.31 m read as a fastback) and the back window 0.70 m at 61.5 deg (sheet 0.80 m at 64.6 deg) with roof
+1.50 m. The B-pillar moved from 0.42 to 0.72 and the doors shortened to front s = 0.72 to 2.05 (1.33 m, sheet
+1.68 m) and rear s = -0.45 to 0.72 (1.17 m, sheet 1.32 m), the rear door's foot stepping round the rear arch; the
+side windows shortened to match (front 0.76 to 1.98, rear -0.42 to 0.68). The headlamp boxes' y moved from
+0.68-0.82 to 0.67-0.81 so they sit under the nose belt, since the fittings clip a lamp top at the end belt minus
+10 mm. Typed proportions: boot 0.51 m, back window 0.70 m at 61.5 deg, roof 1.50 m, bonnet 1.54 m, front door
+1.33 m, rear door 1.17 m.
+
 ## 7. Front-drive “jellybean” minivan, 1990s
 
 The 1990s one-box minivan: rounded nose, short bonnet, cab-forward windscreen, long flat roof, sliding side door, vertical tail lamps and a rounded one-box plan. Reference cars: Dodge Caravan/Grand Caravan (short- and long-wheelbase range), Ford Windstar, Mercury Villager (A48-A55); P1-P3 show the one-box profile and sliding-door window split.
@@ -275,6 +285,13 @@ Sources: A48 Wikipedia Dodge Caravan; A49 AutoDetective 1994 Dodge Caravan; A50 
 | lamps | composite flush swept headlamps, amber corner indicators; vertical tail lamps | front each 450 x 130 mm at x = +/-0.395-0.845, y = 0.80-0.93; indicators x = +/-0.78-0.88, y = 0.68-0.78; tail red 150 x 420 mm at x = +/-0.72-0.87, y = 0.88-1.30 | size A41; composite kind and positions est. P1-P3 |
 | nearest existing body | `wagon` (4.70 x 1.80 x 1.50 m) closest in length/width; `van` (6.50 x 2.30 x 3.00 m) much larger | `wagon` for scale, no existing minivan body | MeasuredBodies.json |
 | city presets by size | boxer4_street/boxer4 4.70 x 1.80 x 1.50; i4_midsize/v6/i6_street 4.85-4.90 m; no city minivan preset | boxer4_street by class; i4_midsize/v6 by length; height 1.68 m exceeds saloon/estate presets (1.45-1.55), so a minivan preset is a later step if wanted (fleet section 7) | A73; docs/VEHICLE_FLEET.md section 7 |
+
+Corrected 2026-12-20 while typing the outline: the rear quarter window's top rear corner moved from (-0.82,1.63)
+to (-0.80,1.58), because the sheet point stood above the back-window top line (1.54 m at s = -0.82). The sliding
+door's foot steps round the rear arch instead of running at the sheet's y = 0.32 over it. The vertical tail lamps
+are typed from the sheet (y = 0.88 to 1.30), but the fittings clip a lamp top at the end belt minus 10 mm, so they
+stop near the 1.05 m hatch sill. Typed proportions: boot 0.02 m (no boot), back window 0.18 m at 15.9 deg, roof
+2.28 m, bonnet 1.42 m, front door 1.70 m, sliding door 1.00 m. The minivan is listed on no preset.
 
 ## 8. Rounded compact saloon, 1990s
 
@@ -311,6 +328,14 @@ Sources: A18 Wikipedia Ford Escort (North America), 1991-96 section; A56 Wikiped
 | nearest existing body | `sedan` (4.88 x 1.84 x 1.45 m) in form; `hatchback` (4.25 x 1.78 x 1.45 m) closest in length | `sedan` by form; `hatchback` by length | MeasuredBodies.json |
 | city presets by size | i4_economy 4.10 x 1.75 x 1.45; i4_sport_street 4.25 x 1.80 x 1.45; i4_turbo 4.30 x 1.80 x 1.45; i4_compact 4.60 x 1.75 x 1.45 | i4_turbo or i4_sport_street by length; i4_compact by width; all are 0.12 m taller than this body | A73 |
 
+Corrected 2026-12-20 while typing the outline: the back window base moved from -0.86 to -0.56 with its head still
+-0.12 (C-pillar base -0.56), so the boot is 0.40 m (the sheet's 0.10 m read as a hatchback's) and the back window
+0.44 m at 48.4 deg (sheet 62.2 deg), more upright than the aero saloon. The B-pillar moved from 0.35 to 0.78 and
+the doors shortened to front s = 0.78 to 2.05 (1.27 m, sheet 1.70 m) and rear s = -0.38 to 0.78 (1.16 m, sheet
+1.17 m), the rear door trailing edge moving from -0.82 to -0.38 and its foot stepping round the rear arch; the
+side windows shortened to match (front 0.82 to 1.90, rear -0.34 to 0.74). Typed proportions: boot 0.40 m, back
+window 0.44 m at 48.4 deg, roof 1.52 m, bonnet 1.32 m, front door 1.27 m, rear door 1.16 m.
+
 ## 9. Sports coupe with pop-up headlamps, 1990s
 
 The 1990s pop-up-lamp sports coupe: low wedge, short deck or fastback, long door, raked windscreen, concealed rectangular lamps under flush bonnet covers, wide tyres and a low belt. Reference cars: Mazda RX-7 FD, Chevrolet Corvette C4, Toyota MR2 SW20 (A61-A66); P1-P6 show the low roof, fast glass and lamp-cover proportion. The RX-7 FD is used for the coupe profile, the C4 for the long-bonnet/low-roof proportion and the MR2 for the shorter mid-engine wheelbase, so the chosen car borrows no single one's combination.
@@ -345,6 +370,15 @@ Sources: A61 Wikipedia Mazda RX-7; A62 Carfolio 1993 Mazda RX-7; A63 Wikipedia C
 | nearest existing body | `coupe` (4.90 x 1.90 x 1.35 m) by layout; `supercar` (4.60 x 2.00 x 1.20 m) by height/length; imported `sports_coupe` uses `coupe` | `coupe`; note `supercar` proximity | MeasuredBodies.json |
 | city presets by size | i4_sport_street 4.25 x 1.80 x 1.45; i4_turbo 4.30 x 1.80 x 1.45; v8_mild 4.90 x 1.90 x 1.35 | i4_sport_street or i4_turbo by length/width; v8_mild by class/height; no city sports-coupe preset | A73 |
 
+Corrected 2026-12-20 while typing the outline: the sheet's single door s = -0.05 to 1.80 (1.85 m) and side window
+s = -0.02 to 1.73 (1.75 m) read as a limousine-long door. The door trailing edge is 0.25 with its foot stepping
+round the rear arch, making the door 0.25 to 1.80 (1.55 m) and the B-pillar 0.25, and the side window runs 0.29 to
+1.73 with its top rear corner at 0.41. The pop-up lamps are typed as the hidden 165 x 100 mm lamps at x = +/-0.52,
+y = 0.78-0.88, s = 3.05 (the sheet's raised range 2.90-3.20, its centre); the closed cover is the body-colour
+bonnet and no separate cover box is drawn. The fittings cannot yet cut a cover opening or draw the cover's rise and
+15 deg tilt. Typed proportions: boot/deck 0.15 m (fastback), back window 0.70 m at 65.4 deg, roof 1.20 m, bonnet
+1.52 m, door 1.55 m.
+
 ## 10. Rounded full-size pickup, 1990s
 
 The 1990s rounded American half-ton: smoother body sides, rounded cab corners, flush composite headlamps, integrated bumpers and a taller, wider cab and bed than the 1980s square body. Reference cars: 1997 Ford F-150 tenth generation, 1995 Chevrolet C/K 1500, 1995 Dodge Ram 1500 (A67-A72); P2-P4 show the rounded cab and bed sides. P1 is a 1992-96 ninth-generation F-150 (it was the downloaded file, not a 1997 truck) and is used only for the cab/bed relationship, not for tenth-generation dimensions.
@@ -377,6 +411,12 @@ Sources: A67 Wikipedia Ford F-Series (tenth generation); A68 AutoDetective 1997 
 | lamps | composite flush swept headlamps per side; amber indicators; vertical red tail lamps | front each 400 x 160 mm at x = +/-0.42-0.82, y = 1.00-1.16; indicators x = +/-0.68-0.88, y = 0.90-0.98; tail red 150 x 350 mm at x = +/-0.80-0.95, y = 0.90-1.25 | size A41; composite kind and positions est. P1-P4 |
 | nearest existing body | `pickup` (5.89 x 2.00 x 1.95 m, crew cab short bed) | `pickup` | MeasuredBodies.json |
 | city presets by size | pickup_v8_flowmaster 5.80 x 2.00 x 1.90; cummins_compound 5.90 x 2.00 x 1.95; duramax_compound 6.00 x 2.00 x 2.00; (non-city Pickup 5.30 x 1.90 x 1.80) | pickup_v8_flowmaster (closest city preset); non-city Pickup by length | A73 |
+
+Corrected 2026-12-20 while typing the outline: the nose bonnet height moved from 1.10 to 1.17 m so the 400 x 160 mm
+flush composite headlamps (y = 1.00-1.16) sit whole under the hood edge, because the fittings clip a lamp top at
+the end belt minus 10 mm (1.17 - 0.01 = 1.16). The tailgate top and bed rail are 1.27 m so the 150 x 350 mm tail
+lamps (y = 0.90-1.25) fit whole. Typed proportions: bed/deck 2.44 m, back window 0.08 m at 7.9 deg from the typed
+curves (the sheet's 9.1 deg estimate), roof 1.15 m, bonnet 1.23 m, door 1.48 m.
 
 Preset sizes used above, read from `VehicleProfile.Presets` (A73): `i4_economy` 4.10 x 1.75 x 1.45; `i4_compact` 4.60 x 1.75 x 1.45; `v6` and `i6_street` 4.90 x 1.85 x 1.45; `i4_sport_street` 4.25 x 1.80 x 1.45; `i4_turbo` 4.30 x 1.80 x 1.45; `i4_midsize` 4.85 x 1.84 x 1.45; `boxer4_street`/`boxer4` 4.70 x 1.80 x 1.50; `v8_mild` 4.90 x 1.90 x 1.35; `police_interceptor` 5.10 x 2.00 x 1.55; `pickup_v8_flowmaster` 5.80 x 2.00 x 1.90; `cummins_compound` 5.90 x 2.00 x 1.95; `duramax_compound` 6.00 x 2.00 x 2.00. Non-city presets mentioned for comparison: `Pickup` 5.30 x 1.90 x 1.80; `police_v8` (speedway). Existing body sizes used for the nearest-body column are from `OpenFPS.Graphics/MeasuredBodies.json` (read only): `sedan` 4.88 x 1.84 x 1.45; `wagon` 4.70 x 1.80 x 1.50; `hatchback` 4.25 x 1.78 x 1.45; `coupe` 4.90 x 1.90 x 1.35; `supercar` 4.60 x 2.00 x 1.20; `pickup` 5.89 x 2.00 x 1.95; `saloon2011` 5.38 x 1.99 x 1.48; `van` 6.50 x 2.30 x 3.00.
 
