@@ -1,5 +1,19 @@
 # Changes
 
+## 2026-12-20
+- **The 1980s fleet bodies, and vehicles choosing one of their class (2026-12-20, graphics, docs/GRAPHICS.md
+  "Stage 6, the 1980s bodies, as built").** Six built outlines from docs/VEHICLE_OUTLINES.md part A:
+  `saloon1984` 5.26 m/2.82 m wheelbase, `landau1984` 5.10/2.745 (two-door formal roof, `Roof` slot `vinyl roof`
+  coat and opera windows), `hatch1983` 4.05/2.42 (five-door), `estate1985` 4.88/2.68 (`Stripe` slot `woodgrain`
+  side band and two Chrome `RoofRail` parts), `pickup1982` 5.36/3.35 (regular cab, 8-ft bed) and `police1986`
+  5.32/2.92 (police livery and light bar). Their rectangular sealed-beam boxes are 200 x 142 mm (165 x 100 mm on
+  the landau and hatch); the fittings still cannot recess lamps or carry vertical tail lamps above the end belt.
+  Presets now carry weighted `bodies` lists (about 45 % 1980s, 55 % the kept imported body) and
+  `MeasuredBody.BodyFor` picks by `Paints.Unit(id)`; `ClientGraphicsSystem` caches by `(preset, body)` and the
+  lab renders `park=PRESET:BODY@...`. `MeasuredBodyTests` 105 passed and `BodyPartsTests` 372 passed, covering
+  every new outline on each preset that lists it; all tests using `ClientGraphicsSystem`/`MeasuredBody` passed,
+  with image-only classes skipped without a GPU. Wire hash 7a29cb65cacc and door fingerprint 90de782fe5a3
+  unchanged; no stored stream or render regenerated; no lab stills could be drawn without a display.
 ## 2026-12-19
 - **Built bodies get mirrors, handles, trim, plates, wipers and aerials (2026-12-19, graphics,
   docs/GRAPHICS.md "Stage 6, mirrors, handles and trim on the built bodies, as built").** Five appended slots
