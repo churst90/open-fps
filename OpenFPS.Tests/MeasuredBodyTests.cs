@@ -66,6 +66,7 @@ public class MeasuredBodyTests
         new object[] { "minivan1995", 0.00f, 0.10f, 0.05f, 0.35f, 8f, 25f, 2.05f, 2.50f, 1.10f, 1.65f, 1.30f, 1.80f, 0.80f, 1.15f },
         new object[] { "compact1995", 0.30f, 0.55f, 0.35f, 0.65f, 40f, 58f, 1.35f, 1.60f, 1.15f, 1.50f, 1.00f, 1.35f, 0.85f, 1.25f },
         new object[] { "coupe1995", 0.05f, 0.40f, 0.55f, 0.85f, 58f, 72f, 0.95f, 1.35f, 1.30f, 1.65f, 1.35f, 1.70f, 1.35f, 1.70f },
+        new object[] { "pickup1995", 2.20f, 2.60f, 0.04f, 0.15f, 4f, 15f, 0.95f, 1.35f, 1.05f, 1.40f, 1.25f, 1.65f, 1.25f, 1.65f },
     };
 
     [Theory, MemberData(nameof(Proportions))]
@@ -165,6 +166,7 @@ public class MeasuredBodyTests
     [InlineData("compact1995", "i4_economy")]
     [InlineData("coupe1995", "i4_sport_street")]
     [InlineData("coupe1995", "v8_mild")]
+    [InlineData("pickup1995", "pickup_v8_flowmaster")]
     public void A_1990s_body_builds_fits_and_clears_its_wheels(string name, string preset)
     {
         var (body, fit) = Build(preset, name);
