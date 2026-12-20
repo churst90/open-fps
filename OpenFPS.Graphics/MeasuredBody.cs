@@ -450,10 +450,11 @@ public static partial class MeasuredBody
             rings.Add(vertices.Count);
             float z = ZOf(o, fit, s);
             var right = RightHalf(o, s, z, fit, across);
-            vertices.Add(new Vector3(0f, right[0].Y, z));
-            for (int j = 1; j < RingSide; j++) vertices.Add(new Vector3(right[j].X, right[j].Y, z));
-            vertices.Add(new Vector3(0f, right[RingSide].Y, z));
-            for (int j = RingSide - 1; j >= 1; j--) vertices.Add(new Vector3(-right[j].X, right[j].Y, z));
+            foreach (var (j, side) in RingPoints)
+            {
+                float x = j == 0 || j == RingSide ? 0f : side * right[j].X;
+                vertices.Add(new Vector3(x, right[j].Y, z));
+            }
         }
 
         int ring = RingLength;
@@ -462,6 +463,7 @@ public static partial class MeasuredBody
             float s = 0.5f * (stations[i] + stations[i + 1]);
             for (int k = 0; k < ring; k++)
             {
+                if (RingEdges[k] is not { } band) continue;
                 int a = rings[i] + k, b = rings[i] + (k + 1) % ring;
                 int c = rings[i + 1] + (k + 1) % ring, d = rings[i + 1] + k;
                 float y = 0.25f * (vertices[a].Y + vertices[b].Y + vertices[c].Y + vertices[d].Y);
@@ -470,7 +472,7 @@ public static partial class MeasuredBody
                     MathF.Max(MathF.Max(vertices[a].Y, vertices[b].Y), MathF.Max(vertices[c].Y, vertices[d].Y)));
                 // A band that has closed to nothing here (the wheel well's wall outside an arch) draws nothing.
                 if (Vector3.DistanceSquared(vertices[a], vertices[b]) < 1e-10f && Vector3.DistanceSquared(vertices[c], vertices[d]) < 1e-10f) continue;
-                byte slot = (byte)SlotOf(o, Edge(k), s, y, span, InBed(o, stations[i]), InBed(o, stations[i + 1]));
+                byte slot = (byte)SlotOf(o, band, s, y, span, InBed(o, stations[i]), InBed(o, stations[i + 1]));
                 // The loop runs down the right side and up the left, and ring i + 1 is ahead: a, d, c is outward. A
                 // quad whose two halves would face opposite ways (a pickup's bed wall meeting its cab) folds over that
                 // diagonal, so it is split along the other.
@@ -565,11 +567,10 @@ public static partial class MeasuredBody
         // the body (outward is +z at the front, -z at the back). A wall inside is the interior on both faces.
         void Cap(int start, float outward, bool wall = false)
         {
-            int Left(int j) => start + ring - j;
             for (int j = 0; j < RingSide; j++)
             {
-                int r0 = start + j, r1 = start + j + 1;
-                int l0 = j == 0 ? start : Left(j), l1 = j + 1 == RingSide ? start + RingSide : Left(j + 1);
+                int r0 = start + RingRight[j], r1 = start + RingRight[j + 1];
+                int l0 = start + RingLeft[j], l1 = start + RingLeft[j + 1];
                 Faced(r0, r1, l1); Faced(r0, l1, l0);
             }
 
@@ -600,12 +601,30 @@ public static partial class MeasuredBody
     // window frame, the belt, the widest, the lower edge, the wheel well's inner wall at the lower edge and at the
     // floor, and the floor's centre.
     private const int RingSide = 10;
-    private const int RingLength = 2 * RingSide;
+    private const int RingLength = 24;
 
     private enum Band { TopCentre, Stripe, TopOuter, Frame, Window, Upper, Lower, WellTop, WellWall, Floor }
 
-    // Which band a loop edge is, mirrored on the left.
-    private static Band Edge(int k) => (Band)(k < RingSide ? k : RingLength - 1 - k);
+    // The ring duplicates the shoulder (right point 3) and the belt (right point 5) on each side: the top and
+    // frame bands meet the shoulder without sharing its vertex, and the window and upper bands meet the belt
+    // without sharing theirs, so the loft splits its normals at both creases instead of averaging them away.
+    private static readonly (int J, int Side)[] RingPoints =
+    {
+        (0, 1), (1, 1), (2, 1), (3, 1), (3, 1), (4, 1), (5, 1), (5, 1), (6, 1), (7, 1), (8, 1), (9, 1), (10, 1),
+        (9, -1), (8, -1), (7, -1), (6, -1), (5, -1), (5, -1), (4, -1), (3, -1), (3, -1), (2, -1), (1, -1),
+    };
+
+    private static readonly Band?[] RingEdges =
+    {
+        Band.TopCentre, Band.Stripe, Band.TopOuter, null, Band.Frame, Band.Window, null, Band.Upper, Band.Lower,
+        Band.WellTop, Band.WellWall, Band.Floor,
+        Band.Floor, Band.WellWall, Band.WellTop, Band.Lower, Band.Upper, null, Band.Window, Band.Frame, null,
+        Band.TopOuter, Band.Stripe, Band.TopCentre,
+    };
+
+    // The ring vertices at each logical right point (0..10) and its left mirror, used by the inside walls' caps.
+    private static readonly int[] RingRight = { 0, 1, 2, 3, 5, 6, 8, 9, 10, 11, 12 };
+    private static readonly int[] RingLeft = { 0, 23, 22, 20, 19, 17, 16, 15, 14, 13, 12 };
 
     internal static Vector2[] RightHalf(Outline o, float s, float z, Fit fit, float across)
     {

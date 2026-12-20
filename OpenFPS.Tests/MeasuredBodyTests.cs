@@ -845,6 +845,37 @@ public class MeasuredBodyTests
     }
 
     [Theory, MemberData(nameof(AllBuiltBodies))]
+    public void Shoulder_and_belt_vertices_carry_split_normals(string preset, string choice)
+    {
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
+        if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
+        var m = body.Mesh;
+        float across = fit.Width / outline.Width;
+        float z = MeasuredBody.ZOf(outline, fit, 0f);
+        var right = MeasuredBody.RightHalf(outline, 0f, z, fit, across);
+        var normals = WorldPicture.Flat.CornerNormals(m);
+        // The station at s=0 is always one of the loft's stations whichever body is worn.
+        foreach (int j in new[] { 3, 5 })
+            foreach (int side in new[] { 1, -1 })
+            {
+                var expected = new Vector3(side * right[j].X, right[j].Y, z);
+                var ids = Enumerable.Range(0, m.Vertices.Length)
+                                    .Where(i => (m.Vertices[i] - expected).LengthSquared() < 1e-8f).ToList();
+                Assert.True(ids.Count >= 2, $"{preset}/{choice}: the {j} point at s=0 is not duplicated");
+                var ns = new List<Vector3>();
+                for (int t = 0; t < m.TriangleCount; t++)
+                    for (int k = 0; k < 3; k++)
+                        if (ids.Contains(m.Indices[t * 3 + k])) ns.Add(normals[t * 3 + k]);
+                float most = 0f;
+                foreach (var a in ns)
+                    foreach (var b in ns)
+                        most = MathF.Max(most, 1f - Vector3.Dot(a, b));
+                Assert.True(most > 1e-5f, $"{preset}/{choice}: the {j} point's normals are not split ({most:E1})");
+            }
+    }
+
+    [Theory, MemberData(nameof(AllBuiltBodies))]
     public void Lamp_openings_are_cut_in_the_end_caps_and_no_lamp_box_stands_out(string preset, string choice)
     {
         var (body, fit) = Build(preset, choice);

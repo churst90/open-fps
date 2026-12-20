@@ -591,7 +591,7 @@ internal static class BodyParts
     }
 
     private sealed record TrimPlan(Slot Window, Slot Drip, Slot Belt, Slot Rocker, Slot Arch, bool DripRail,
-                                   bool RockerTrim, bool ArchLips);
+                                   bool RockerTrim);
 
     // Trim strip dimensions, m: Part B's estimates are 10-20 mm wide and 5-15 mm proud for the belt and window
     // surrounds, 10-20 mm wide and 15-25 mm tall for a drip rail, 40-80 mm tall for a rocker and 10-20 mm wide for
@@ -628,9 +628,15 @@ internal static class BodyParts
             _ => o.Year < 1980 ? Slot.Chrome : o.Year < 1990 ? Slot.Trim : Slot.Rubber,
         };
         Slot rocker = finish == "black" ? Slot.Trim : Slot.Chrome;
-        Slot arch = finish == "black" ? Slot.Trim : Slot.Chrome;
+        Slot arch = finish switch
+        {
+            "chrome" => Slot.Chrome,
+            "black" => Slot.Trim,
+            "rubber" => Slot.Rubber,
+            _ => o.Year < 1980 ? Slot.Chrome : Slot.Trim,
+        };
         bool old = o.Year < 1980;
-        return new TrimPlan(window, drip, belt, rocker, arch, DripRail: o.Year < 1990, RockerTrim: old, ArchLips: old);
+        return new TrimPlan(window, drip, belt, rocker, arch, DripRail: o.Year < 1990, RockerTrim: old);
     }
 
     private static void AddTrim(Outline o, Fit fit, IReadOnlyList<CarFittings.DoorPanel> doors, List<Piece> pieces)
@@ -755,37 +761,53 @@ internal static class BodyParts
             }
         }
 
-        // Chrome wheel-arch lips on the 1960s-70s bodies.
-        if (plan.ArchLips)
-            foreach (int side in new[] { -1, 1 })
-                foreach (var axle in new[] { fit.Front, fit.Rear })
+        // A narrow lip round every wheel arch: chrome on the 1960s and 70s, black trim on the later bodies.
+        foreach (int side in new[] { -1, 1 })
+            foreach (var axle in new[] { fit.Front, fit.Rear })
+            {
+                var b = new MeshBuilder();
+                var run = new List<(Vector3 P, float S, float Y)>();
+                float radius = axle.HubY + o.Arch;
+                int steps = 16;
+                void FlushArch()
                 {
-                    var b = new MeshBuilder();
-                    var path = new List<(Vector3 P, Vector3 N)>();
-                    float radius = axle.HubY + o.Arch;
-                    int steps = 16;
-                    void FlushArch()
+                    if (run.Count > 1)
                     {
-                        if (path.Count > 1) AddStrip(b, path, closed: false, ArchWidth, ArchProud);
-                        path.Clear();
+                        var path = new List<(Vector3 P, Vector3 N)>(run.Count);
+                        for (int i = 0; i < run.Count; i++)
+                        {
+                            var p = run[i].P;
+                            var prev = run[Math.Max(i - 1, 0)].P;
+                            var next = run[Math.Min(i + 1, run.Count - 1)].P;
+                            var t = next - prev;
+                            t = t.LengthSquared() > 1e-10f ? Vector3.Normalize(t) : Vector3.UnitZ;
+                            float above = MathF.Min(run[i].Y + 0.02f, At(o.Belt, run[i].S) - 0.02f);
+                            var up = SidePoint(o, fit, across, side, run[i].S, above) - p;
+                            var n = Vector3.Cross(t, up);
+                            if (n.LengthSquared() < 1e-10f) n = new Vector3(side, 0f, 0f);
+                            n = Vector3.Normalize(n);
+                            if (n.X * side < 0f) n = -n;
+                            path.Add((p, n));
+                        }
+                        AddStrip(b, path, closed: false, ArchWidth, ArchProud);
                     }
-                    for (int i = 0; i <= steps; i++)
-                    {
-                        float dz = -radius + 2f * radius * i / steps;
-                        float z = axle.Z + dz;
-                        float rise = MathF.Sqrt(MathF.Max(radius * radius - dz * dz, 0f));
-                        float archY = axle.HubY + rise;
-                        float s = SOfZ(o, fit, z);
-                        float sill = At(o.Sill, s);
-                        if (MathF.Abs(dz) > radius - 0.03f || archY <= sill + 0.02f) { FlushArch(); continue; }
-                        var r = RightHalf(o, s, z, fit, across);
-                        var radial = Vector3.Normalize(new Vector3(0f, archY - axle.HubY, dz));
-                        var normal = Vector3.Normalize(new Vector3(side * 0.95f, radial.Y * 0.25f, radial.Z * 0.25f));
-                        path.Add((new Vector3(side * r[7].X, r[7].Y, z), normal));
-                    }
-                    FlushArch();
-                    b.Into(pieces, Kind.ArchLip, plan.Arch, -1, side);
+                    run.Clear();
                 }
+                for (int i = 0; i <= steps; i++)
+                {
+                    float dz = -radius + 2f * radius * i / steps;
+                    float z = axle.Z + dz;
+                    float rise = MathF.Sqrt(MathF.Max(radius * radius - dz * dz, 0f));
+                    float archY = axle.HubY + rise;
+                    float s = SOfZ(o, fit, z);
+                    float sill = At(o.Sill, s);
+                    if (MathF.Abs(dz) > radius - 0.03f || archY <= sill + 0.02f) { FlushArch(); continue; }
+                    var r = RightHalf(o, s, z, fit, across);
+                    run.Add((new Vector3(side * r[7].X, r[7].Y, z), s, r[7].Y));
+                }
+                FlushArch();
+                b.Into(pieces, Kind.ArchLip, plan.Arch, -1, side, ArchWidth);
+            }
     }
 
     private static int WindowDoorOwner(Outline o, Vector2[] window, int side, int nDoors)

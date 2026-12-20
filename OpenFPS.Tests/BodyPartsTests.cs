@@ -245,14 +245,16 @@ public class BodyPartsTests
             Assert.All(trim, p => Assert.Equal(MeasuredBody.Slot.Trim, p.Slot));
             Assert.Equal(2, trim.Count(p => p.Kind == BodyParts.Kind.DripRail));
             Assert.DoesNotContain(trim, p => p.Kind == BodyParts.Kind.RockerMoulding);
-            Assert.DoesNotContain(trim, p => p.Kind == BodyParts.Kind.ArchLip);
+            Assert.Equal(4, trim.Count(p => p.Kind == BodyParts.Kind.ArchLip));
+            Assert.All(trim.Where(p => p.Kind == BodyParts.Kind.ArchLip), p => Assert.Equal(MeasuredBody.Slot.Trim, p.Slot));
         }
         else
         {
             Assert.DoesNotContain(trim, p => p.Slot == MeasuredBody.Slot.Chrome);
             Assert.DoesNotContain(trim, p => p.Kind == BodyParts.Kind.DripRail);
             Assert.DoesNotContain(trim, p => p.Kind == BodyParts.Kind.RockerMoulding);
-            Assert.DoesNotContain(trim, p => p.Kind == BodyParts.Kind.ArchLip);
+            Assert.Equal(4, trim.Count(p => p.Kind == BodyParts.Kind.ArchLip));
+            Assert.All(trim.Where(p => p.Kind == BodyParts.Kind.ArchLip), p => Assert.Equal(MeasuredBody.Slot.Trim, p.Slot));
             var rubberKinds = new HashSet<BodyParts.Kind> { BodyParts.Kind.WindowSurround, BodyParts.Kind.BeltMoulding };
             Assert.All(trim.Where(p => rubberKinds.Contains(p.Kind)), p => Assert.Equal(MeasuredBody.Slot.Rubber, p.Slot));
         }
@@ -269,7 +271,8 @@ public class BodyPartsTests
         var trimKinds = new HashSet<BodyParts.Kind> { BodyParts.Kind.WindowSurround, BodyParts.Kind.BeltMoulding, BodyParts.Kind.DripRail };
         Assert.All(eighties.Pieces.Where(p => trimKinds.Contains(p.Kind)), p => Assert.Equal(MeasuredBody.Slot.Trim, p.Slot));
         Assert.Equal(2, eighties.Pieces.Count(p => p.Kind == BodyParts.Kind.DripRail));
-        Assert.DoesNotContain(eighties.Pieces, p => p.Kind == BodyParts.Kind.RockerMoulding || p.Kind == BodyParts.Kind.ArchLip);
+        Assert.DoesNotContain(eighties.Pieces, p => p.Kind == BodyParts.Kind.RockerMoulding);
+        Assert.Equal(4, eighties.Pieces.Count(p => p.Kind == BodyParts.Kind.ArchLip));
 
         var chrome = BodyParts.Build(outline with { Year = 1995, Parts = new MeasuredBody.PartOverrides(Chrome: true) }, fit, doors);
         var belt = chrome.Pieces.Where(p => p.Kind == BodyParts.Kind.WindowSurround && p.Side != 0 || p.Kind == BodyParts.Kind.BeltMoulding);
@@ -384,6 +387,46 @@ public class BodyPartsTests
         Assert.Single(BodyParts.Build(coupe, fit, doors).Pieces, p => p.Kind == BodyParts.Kind.Aerial);
         Assert.DoesNotContain(BodyParts.Build(coupe with { Parts = new MeasuredBody.PartOverrides(Aerial: false) }, fit, doors).Pieces,
                               p => p.Kind == BodyParts.Kind.Aerial);
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_arch_has_a_narrow_lip_a_few_millimetres_proud(string preset, string choice)
+    {
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
+        float across = fit.Width / outline.Width;
+        var lips = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.ArchLip).ToList();
+        Assert.Equal(4, lips.Count);
+        Assert.Equal(2, lips.Count(p => p.Side > 0));
+        Assert.Equal(2, lips.Count(p => p.Side < 0));
+        string? finish = outline.Parts?.TrimFinish?.ToLowerInvariant();
+        if (outline.Parts?.Chrome == true) finish = "chrome";
+        bool chrome = finish == "chrome" || (finish != "black" && finish != "rubber" && outline.Year < 1980);
+        MeasuredBody.Slot expected = finish == "rubber" ? MeasuredBody.Slot.Rubber : chrome ? MeasuredBody.Slot.Chrome : MeasuredBody.Slot.Trim;
+        foreach (var lip in lips)
+        {
+            Assert.Equal(expected, lip.Slot);
+            Assert.InRange(lip.Width, 0.010f, 0.020f);
+            float proud = 0f, low = 0f;
+            foreach (var v in lip.Shape.Vertices)
+            {
+                float rear = MathF.Sqrt((v.Y - fit.Rear.HubY) * (v.Y - fit.Rear.HubY) + (v.Z - fit.Rear.Z) * (v.Z - fit.Rear.Z));
+                float front = MathF.Sqrt((v.Y - fit.Front.HubY) * (v.Y - fit.Front.HubY) + (v.Z - fit.Front.Z) * (v.Z - fit.Front.Z));
+                float r = MathF.Min(rear, front);
+                var axle = rear < front ? fit.Rear : fit.Front;
+                float radius = axle.HubY + outline.Arch;
+                Assert.True(r >= MathF.Min(fit.Rear.HubY, fit.Front.HubY) - 0.005f,
+                            $"{preset}/{choice}: an arch lip reaches into a tyre");
+                Assert.InRange(r, radius - 0.03f, radius + 0.03f);
+                var (dist, inside) = ToBodySurface(outline, fit, across, v);
+                Assert.True(dist >= -0.001f && dist <= 0.012f,
+                            $"{preset}/{choice}: arch lip vertex {v} is {dist * 1000f:F1} mm from the body (inside {inside})");
+                proud = MathF.Max(proud, dist);
+                low = MathF.Min(low, dist);
+            }
+            Assert.True(proud >= 0.005f, $"{preset}/{choice}: an arch lip stands only {proud * 1000f:F1} mm proud of the body");
+            Assert.InRange(low, -0.001f, 0.004f);
+        }
     }
 
     [Theory, MemberData(nameof(Presets))]
@@ -749,6 +792,7 @@ public class BodyPartsTests
         {
             BodyParts.Kind.DoorGap, BodyParts.Kind.BonnetGap, BodyParts.Kind.BootGap, BodyParts.Kind.FuelFlapGap,
             BodyParts.Kind.LampBezel, BodyParts.Kind.LampLens, BodyParts.Kind.LampReflector, BodyParts.Kind.LampRecess,
+            BodyParts.Kind.ArchLip,
         };
         foreach (var wheel in VehicleWheels.Of(MachineRegistry.VehicleFor(preset)))
             foreach (var piece in body.PartPieces.Where(p => newKinds.Contains(p.Kind)))
