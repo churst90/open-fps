@@ -119,6 +119,11 @@ internal static class BodyParts
     private const float MirrorBelowBeltEighty = 0.10f;
     private const float MirrorBehindDoorEdge = 0.09f;
     private const float MirrorGlassOutboard = 0.052f;
+    // The head stands on its stalk at the belt, not at the base: from a driver's eye about 0.15 m over the sill and
+    // 0.45 m inboard, glass 0.1 m out and below the belt is behind the door. The stalk mirrors' glass straddles the
+    // belt; the later housings, footed in the window's corner, stand just above it (ESTIMATE from that sightline).
+    private const float MirrorHeadToBeltEarly = -0.02f;
+    private const float MirrorHeadToBeltLate = 0.03f;
 
     private static void AddMirrors(Outline o, Fit fit, IReadOnlyList<CarFittings.DoorPanel> doors, List<Piece> pieces)
     {
@@ -171,6 +176,12 @@ internal static class BodyParts
             Vector3 p0 = SidePoint(o, fit, across, side, s, y);
             Vector3 normal = SideNormal(o, fit, across, side, s, y);
             Vector3 head = p0 + normal * plan.CentreOffset;
+            if (!plan.Bus)
+            {
+                float rise = At(o.Belt, s) + (plan.Kind is MirrorKind.Round or MirrorKind.Bullet
+                    ? MirrorHeadToBeltEarly : MirrorHeadToBeltLate) - y;
+                head += Vector3.UnitY * MathF.Max(rise, 0f);
+            }
 
             var housing = new MeshBuilder();
             var glass = new MeshBuilder();
@@ -205,14 +216,14 @@ internal static class BodyParts
                 AddSideBase(stalk, o, fit, across, side, s, y, 0.05f, 0.03f, 0.012f);
                 var start = p0 + normal * 0.006f;
                 var end = head - side * e * (hw * 0.88f) - n * (plan.Depth * 0.22f);
-                AddTube(stalk, start, end, 0.015f, 0.013f, 6);
+                AddStalk(stalk, start, normal, end, 0.015f, 0.013f);
             }
             else
             {
                 AddSideBase(stalk, o, fit, across, side, s, y, 0.055f, 0.045f, 0.012f);
                 var start = p0 + normal * 0.006f;
                 var end = head - side * e * (hw * 0.88f) - n * (plan.Depth * 0.2f);
-                AddTube(stalk, start, end, 0.021f, 0.019f, 6);
+                AddStalk(stalk, start, normal, end, 0.021f, 0.019f);
             }
 
             housing.Into(pieces, Kind.MirrorHousing, housingSlot, doorIndex, side);
@@ -362,6 +373,14 @@ internal static class BodyParts
             gr[k] = glass.Add(centre + GlassBoundary(k * 2f * MathF.PI / Sides) - n * (plan.Inset + 0.001f));
         for (int k = 0; k < Sides; k++)
             glass.Tri(gc, gr[k], gr[(k + 1) % Sides], n);
+    }
+
+    // A stalk leaves its base square, then leans up to the head: one leaning tube would tip its end ring into the skin.
+    private static void AddStalk(MeshBuilder b, Vector3 start, Vector3 normal, Vector3 end, float radiusA, float radiusC)
+    {
+        var elbow = start + normal * (radiusA + 0.01f);
+        AddTube(b, start, elbow, radiusA, radiusA, 6);
+        AddTube(b, elbow, end, radiusA, radiusC, 6);
     }
 
     private static void AddTube(MeshBuilder b, Vector3 a, Vector3 c, float radiusA, float radiusC, int sides)

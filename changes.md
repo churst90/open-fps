@@ -8,7 +8,8 @@
   finger recesses and front-door lock cylinders, chrome or black/rubber window, belt, drip, rocker and arch trim,
   US plates with rear plate lamps, black wipers and a front-wing aerial. Door-mounted parts swing with their door
   through the same hinge transform as its panel; nothing enters the body mesh or shadow proxy. Built bodies gain
-  1,030 to 3,010 triangles. Tests: `BodyPartsTests` 125 passed and a non-graphics `CarLightsTests` door-swing test;
+  1,078 to 3,010 triangles. Seen in lab stills on 2026-12-20: mirror heads stood 70 to 130 mm below the belt, where
+  the driver could not see them past the door; each head now stands on its stalk at the belt. Tests: `BodyPartsTests` 125 passed and a non-graphics `CarLightsTests` door-swing test;
   wire hash 7a29cb65cacc and door fingerprint 90de782fe5a3 unchanged; no stored stream or render changed.
 - **Windows FMOD 2.03.09 to 2.03.16: the first car no longer freezes (2026-12-19, sound).** Sean's first car after
   FMOD started stood silent for seconds on Windows only (inbox/resonance-cutouts-2026-12-16): its own DSP clock

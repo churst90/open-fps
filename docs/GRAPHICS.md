@@ -2220,8 +2220,12 @@ numbers to turn first.
   housing on a black sail base. Buses have 200 x 320 mm glass in a 230 x 360 mm housing on two tubular arms. The
   glass sits 4 mm into the housing's open face on `MirrorGlass`; all face rearward and are toed out 5 degrees.
   Housing, glass and stalk (or base/arms) are separate slots. The non-glass housing sizes, depths, base and arm
-  lengths, and the bus figures are estimates; the head is placed 130 mm below the belt and 90 mm behind the door's
-  front edge on 1960s-70s bodies, 100 mm below on 1980s and 70 mm below on 1990s cars (40 mm on pickups).
+  lengths, and the bus figures are estimates; the base is placed 130 mm below the belt and 90 mm behind the door's
+  front edge on 1960s-70s bodies, 100 mm below on 1980s and 70 mm below on 1990s cars (40 mm on pickups). The head
+  stands on its stalk at the belt, its centre 20 mm below it on the 1960s-70s stalk mirrors and 30 mm above it on
+  the later housings: Part B's head 100-160 mm below the belt was an estimate, and from a driver's eye about 0.15 m
+  over the sill and 0.45 m inboard such glass is hidden by the door (seen in the stills of 2026-12-20). The stalk
+  leaves its base square for its radius and 10 mm before it leans up, so its end ring stays out of the skin.
 - **Door handles.** One per door, near its rear edge (leading edge 60 mm ahead) just under the belt: a 1960s-70s
   chrome bar 140 x 25 x 32 mm with a 15 mm push button [S19][S20][S22] or a pull-up flap 120 x 22 x 30 mm on a
   150 x 40 mm plate; a 1980s flush paddle 165 x 30 x 8 mm; a 1990s pull 150 x 26 x 22 mm [T29], each paddle/pull in
@@ -2258,16 +2262,16 @@ numbers to turn first.
 
 **Triangles gained per built body (all parts together).** Only the nine presets drawn as built bodies in this
 sandbox are counted; the other stand-in outlines take the same rules when imported bodies are switched on:
-- `charger440` (coupe1969): 1,766 — windows 324, mirror housings 352, arch lips 240, wipers 160, handles 128,
-  rocker 104, mirror stalks 96, belt 88, locks 64, aerial 64, drip rails 48, plate frames 48, glass 32, plate
+- `charger440` (coupe1969): 1,814 — windows 324, mirror housings 352, arch lips 240, wipers 160, handles 128,
+  rocker 104, mirror stalks 144, belt 88, locks 64, aerial 64, drip rails 48, plate frames 48, glass 32, plate
   lamps 12, plates 4, lamp lenses 2.
-- `police_interceptor` and `police_v8` (saloon2011): 1,494 — windows 396, mirror housings 352, wipers 160,
-  handles 128, belt 128, mirror stalks 96, recesses 72, locks 64, plate frames 48, glass 32, lamp 12, plates 4,
+- `police_interceptor` and `police_v8` (saloon2011): 1,542 — windows 396, mirror housings 352, wipers 160,
+  handles 128, belt 128, mirror stalks 144, recesses 72, locks 64, plate frames 48, glass 32, lamp 12, plates 4,
   lenses 2.
-- `powerstroke73` and `duramax_compound` (pickup): 1,482 — mirror housings 352, windows 328, wipers 160, handles
-  128, belt 120, mirror stalks 96, recesses 72, locks 64, aerial 64, plate frames 48, glass 32, lamp 12, plates 4,
+- `powerstroke73` and `duramax_compound` (pickup): 1,530 — mirror housings 352, windows 328, wipers 160, handles
+  128, belt 120, mirror stalks 144, recesses 72, locks 64, aerial 64, plate frames 48, glass 32, lamp 12, plates 4,
   lenses 2.
-- `mail_truck` (van): 1,030 — mirror housings 352, windows 236, wipers 160, mirror stalks 96, belt 88, plate
+- `mail_truck` (van): 1,078 — mirror housings 352, windows 236, wipers 160, mirror stalks 144, belt 88, plate
   frames 48, glass 32, lamp 12, plates 4, lenses 2.
 - `school_bus` and `school_bus_na`: 2,558 — windows 1,356, belt 480, mirror housings 352, wipers 176, mirror
   stalks 96, plate frames 48, glass 32, lamp 12, plates 4, lenses 2.
