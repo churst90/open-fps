@@ -407,11 +407,20 @@ public class MeasuredBodyTests
         var tails = body.Fittings.Lamps.Where(l => l.Kind == CarFittings.LampKind.Tail).ToList();
         Assert.Equal(2, heads.Count);
         Assert.Equal(2, tails.Count);
+        var outline = MeasuredBody.Bodies[name];
         Assert.All(heads, l =>
         {
             Assert.InRange(l.Width, headWidth * across - 0.025f, headWidth * across + 0.005f);
             Assert.InRange(l.Height, headHeight - 0.01f, headHeight + 0.01f);
+            if (name == "coupe1995")
+            {
+                Assert.True(l.Hidden, "the pop-up lamp is drawn closed by day");
+                Assert.InRange(l.At.Y, 0.78f, 0.88f);
+                Assert.Equal(MeasuredBody.ZOf(outline, fit, 3.05f), l.At.Z, 3);
+            }
         });
+        if (name == "coupe1995")
+            Assert.DoesNotContain(body.Mesh.TriangleSurface, s => s == (byte)MeasuredBody.Slot.HeadLamp);
         Assert.All(tails, l =>
         {
             Assert.InRange(l.Width, tailWidth * across - 0.03f, tailWidth * across + 0.01f);

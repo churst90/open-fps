@@ -217,9 +217,24 @@ public static partial class MeasuredBody
             // The face as CarFittings puts one: a centimetre into the box's outer face and the rest proud of it.
             float reach = f.Proud + CarFittings.FaceDepth / 2f - 0.01f;
             float z = front ? half + reach : -half - reach;
-            var (outer, top) = Within(o, fit, f);
-            float x = (f.X.X * across + outer) * 0.5f, y = (f.Y.X + top) * 0.5f;
-            float width = outer - f.X.X * across, height = top - f.Y.X;
+            float x, y, width, height;
+            if (f.Hidden && f.At is { } atS)
+            {
+                // A lamp under a bonnet cover keeps its place on the body for its night beam though the cover is closed.
+                z = ZOf(o, fit, atS);
+                x = (f.X.X + f.X.Y) * 0.5f * across;
+                y = (f.Y.X + f.Y.Y) * 0.5f;
+                width = (f.X.Y - f.X.X) * across;
+                height = f.Y.Y - f.Y.X;
+            }
+            else
+            {
+                var (outer, top) = Within(o, fit, f);
+                x = (f.X.X * across + outer) * 0.5f;
+                y = (f.Y.X + top) * 0.5f;
+                width = outer - f.X.X * across;
+                height = top - f.Y.X;
+            }
             foreach (float at in f.Pair ? new[] { -x, x } : new[] { x })
             {
                 float side = at < 0f ? -1f : 1f;
@@ -638,7 +653,7 @@ public static partial class MeasuredBody
     /// tip and standing <c>Proud</c> out of it; with <c>Pair</c>, again mirrored. A <c>Hidden</c> lamp is behind a
     /// cover (the grille's doors over a 1969 coupe's head lamps), so it is not built and shows only while lit.</summary>
     internal sealed record Fitting(Slot Slot, string End, Vector2 X, Vector2 Y, float Depth, float Proud, bool Pair,
-                                   bool Hidden = false);
+                                   bool Hidden = false, float? At = null);
 
     /// <summary>A livery: the paint on each slot, the slots that take the paint the vehicle's id picks, and its rims.</summary>
     private sealed record Livery(IReadOnlyList<(Slot Slot, string Paint)> Coats, IReadOnlyList<Slot> Popular, IReadOnlyList<Rim> Rims);
@@ -680,7 +695,8 @@ public static partial class MeasuredBody
                 Enum.Parse<Slot>(f.GetProperty("slot").GetString()!), f.GetProperty("end").GetString()!,
                 Pair(f.GetProperty("x")), Pair(f.GetProperty("y")), f.GetProperty("depth").GetSingle(),
                 f.GetProperty("proud").GetSingle(), f.TryGetProperty("pair", out var p) && p.GetBoolean(),
-                f.TryGetProperty("hidden", out var h) && h.GetBoolean())).ToList();
+                f.TryGetProperty("hidden", out var h) && h.GetBoolean(),
+                f.TryGetProperty("at", out var atPos) ? atPos.GetSingle() : (float?)null)).ToList();
             PartOverrides? parts = null;
             if (e.TryGetProperty("parts", out var po))
                 parts = new PartOverrides(

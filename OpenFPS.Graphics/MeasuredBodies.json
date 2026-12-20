@@ -676,7 +676,7 @@
       "sources": [
         "docs/VEHICLE_OUTLINES.md part A section 9 chosen figures: length 4.35 m, wheelbase 2.43, rear overhang 1.00, front overhang 0.92, width 1.76, height 1.22, track 1.50/1.50, tyres P225/50R16, ground clearance 0.135 m, rocker 0.20 m, belt 0.89 m, bonnet 0.92/0.68 m, boot/deck 0.90 m, roof 1.22 m length 1.20 s=-0.15 to 1.05, windscreen 69.0 deg s=1.05 to 1.83, back window 65.4 deg s=-0.85 to -0.15, tumblehome sill 0.82/belt 0.84/roof 0.60, nose half 0.80 r 0.14, tail half 0.85 r 0.12",
         "Corrected from the sheet (2026-12-20): the sheet's single door s=-0.05..1.80 (1.85 m) and window s=-0.02..1.73 (1.75 m) read as a limousine door; the door trailing edge is 0.25 and its foot steps round the rear arch, giving a 1.55 m door, and the side window is s=0.29..1.73 with its top rear corner at 0.41. Typed proportions: boot/deck 0.15 m (fastback), back window 0.70 m at 65.4 deg, roof 1.20 m, bonnet 1.52 m, door 1.55 m",
-        "Pop-up headlamps: closed covers are the body-colour bonnet surface, and the hidden HeadLamp fitting is a 165 x 100 mm box at x=+/-0.4375..0.6025, y=0.57..0.67 on the nose (the sheet's raised lamps are 165 x 100 mm at x=+/-0.52 and y=0.78..0.88, s=2.90..3.20 under covers at s=2.85..3.15; the existing fittings only place lamps on the body's ends, not on the bonnet, so the box sits at the nose for the night beam); amber front indicators 120 x 80 mm at x=+/-0.72..0.84, y=0.52..0.60 and red tail lamps 320 x 130 mm at x=+/-0.48..0.80, y=0.76..0.89; body-colour bumpers are the Bumper slot painted with the vehicle's paint (part A section 9, A41 sizes, positions estimates P1-P6)"
+        "Pop-up headlamps: closed covers are the body-colour bonnet surface, with no separate cover box or recess; the hidden HeadLamp fitting is 165 x 100 mm at x=+/-0.52, y=0.78..0.88, at s=3.05 on the bonnet (the sheet's raised lamp s=2.90..3.20, y=0.78..0.88, cover s=2.85..3.15), so the night beam leaves from the lamp's raised place while the face is drawn only when lit. The fittings cannot yet cut a cover opening or draw its rise and 15 deg tilt; amber front indicators 120 x 80 mm at x=+/-0.72..0.84, y=0.52..0.60 and red tail lamps 320 x 130 mm at x=+/-0.48..0.80, y=0.76..0.89; body-colour bumpers are the Bumper slot painted with the vehicle's paint (part A section 9, A41 sizes, positions estimates P1-P6)"
       ],
       "year": 1995,
       "painted": ["Bumper"],
@@ -697,7 +697,7 @@
       ],
       "fittings": [
         {"slot": "Grille", "end": "front", "x": [-0.35, 0.35], "y": [0.42, 0.52], "depth": 0.03, "proud": 0.01},
-        {"slot": "HeadLamp", "end": "front", "x": [0.4375, 0.6025], "y": [0.57, 0.67], "depth": 0.02, "proud": 0.005, "pair": true, "hidden": true},
+        {"slot": "HeadLamp", "end": "front", "x": [0.4375, 0.6025], "y": [0.78, 0.88], "depth": 0.02, "proud": 0.005, "pair": true, "hidden": true, "at": 3.05},
         {"slot": "Indicator", "end": "front", "x": [0.72, 0.84], "y": [0.52, 0.60], "depth": 0.02, "proud": 0.005, "pair": true},
         {"slot": "TailLamp", "end": "rear", "x": [0.48, 0.80], "y": [0.76, 0.89], "depth": 0.02, "proud": 0.005, "pair": true},
         {"slot": "Bumper", "end": "front", "x": [-0.82, 0.82], "y": [0.30, 0.44], "depth": 0.10, "proud": 0.03},
