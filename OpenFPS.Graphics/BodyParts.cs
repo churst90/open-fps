@@ -17,7 +17,7 @@ internal static class BodyParts
     {
         MirrorHousing, MirrorGlass, MirrorStalk, Handle, HandleRecess, Lock,
         WindowSurround, DripRail, BeltMoulding, RockerMoulding, ArchLip,
-        Plate, PlateFrame, PlateLamp, Wiper, Aerial,
+        Plate, PlateFrame, PlateLamp, PlateLampLens, Wiper, Aerial,
     }
 
     /// <summary>One piece of a body's fittings in the body's frame, one material slot each, with the outward hint of
@@ -34,6 +34,7 @@ internal static class BodyParts
         AddMirrors(o, fit, doors, pieces);
         AddHandles(o, fit, pieces);
         AddTrim(o, fit, doors, pieces);
+        AddPlates(o, fit, pieces);
         return new Made(pieces, Group(pieces), pieces.Sum(p => p.Shape.TriangleCount));
     }
 
@@ -890,6 +891,113 @@ internal static class BodyParts
                 b.Tri(end, rings[n - 1][k], rings[n - 1][k + 1], tangents[n - 1]);
             }
         }
+    }
+
+    // US plate 12 x 6 in = 0.3048 x 0.1524 m [S49][T21][T22]; frame rim 12 mm, plate face set 4 mm out of the
+    // bumper/panel and 8 mm below the rim (ESTIMATE), lamp 80 x 28 x 20 mm above the rear plate (ESTIMATE).
+    private const float PlateWidth = 0.3048f, PlateHeight = 0.1524f;
+    private const float PlateRim = 0.012f, PlateRimProud = 0.012f, PlateFaceProud = 0.004f;
+    private const float PlateLampWidth = 0.080f, PlateLampHeight = 0.028f, PlateLampProud = 0.022f;
+
+    private static void AddPlates(Outline o, Fit fit, List<Piece> pieces)
+    {
+        float half = fit.Length * 0.5f;
+        foreach (bool front in new[] { true, false })
+        {
+            string end = front ? "front" : "rear";
+            float outSign = front ? 1f : -1f;
+            float tipS = front ? o.FrontTip : o.RearTip;
+            FitEnd(o, fit, end, out var bumper, out float bumperProud, out float bumperY);
+            float zSurf = outSign * (half + (bumper ? bumperProud : 0f));
+            float y;
+            if (bumper) y = bumperY;
+            else
+            {
+                float sill = At(o.Sill, tipS);
+                y = MathF.Min(sill + 0.17f, At(o.Belt, tipS) - 0.06f);
+            }
+            Vector3 Point(float x, float up, float proud) => new(x, y + up, zSurf + outSign * proud);
+            Vector3 normal = new(0f, 0f, outSign);
+            float hw = PlateWidth / 2f, hh = PlateHeight / 2f;
+
+            var face = new MeshBuilder();
+            int[] f = new int[4];
+            float[] sx = { -1f, 1f, 1f, -1f }, sy = { -1f, -1f, 1f, 1f };
+            for (int k = 0; k < 4; k++)
+                f[k] = face.Add(Point(sx[k] * hw, sy[k] * hh, PlateFaceProud));
+            face.Quad(f[0], f[1], f[2], f[3], normal);
+            face.Into(pieces, Kind.Plate, Slot.Plate, -1, 0);
+
+            var frame = new MeshBuilder();
+            var outer = new int[4];
+            var top = new int[4];
+            var inner = new int[4];
+            var plateEdge = new int[4];
+            for (int k = 0; k < 4; k++)
+            {
+                outer[k] = frame.Add(Point(sx[k] * (hw + PlateRim), sy[k] * (hh + PlateRim), 0.001f));
+                top[k] = frame.Add(Point(sx[k] * (hw + PlateRim - 0.002f), sy[k] * (hh + PlateRim - 0.002f), PlateRimProud));
+                inner[k] = frame.Add(Point(sx[k] * hw, sy[k] * hh, PlateRimProud));
+                plateEdge[k] = frame.Add(Point(sx[k] * hw, sy[k] * hh, PlateFaceProud));
+            }
+            for (int k = 0; k < 4; k++)
+            {
+                int n = (k + 1) % 4;
+                var radial = Vector3.Normalize(new Vector3(sx[k] + sx[n], sy[k] + sy[n], 0f));
+                frame.Quad(outer[k], outer[n], top[n], top[k], radial);
+                frame.Quad(top[k], top[n], inner[n], inner[k], normal);
+                frame.Quad(inner[k], inner[n], plateEdge[n], plateEdge[k], -radial + normal * 0.2f);
+            }
+            frame.Into(pieces, Kind.PlateFrame, Slot.Trim, -1, 0);
+
+            if (front) continue;
+            // A small lamp above the rear plate: a Trim housing with a Plate lens, in the fittings for the night
+            // picture to light later.
+            float lampBottom = hh + PlateRim + 0.006f;
+            float lampTop = lampBottom + PlateLampHeight;
+            var housing = new MeshBuilder();
+            AddAxisBox(housing, Point(-PlateLampWidth / 2f, lampBottom, 0.002f),
+                       Point(PlateLampWidth / 2f, lampTop, PlateLampProud));
+            housing.Into(pieces, Kind.PlateLamp, Slot.Trim, -1, 0);
+            var lens = new MeshBuilder();
+            float lz = PlateLampProud + 0.001f;
+            int[] l = new int[4];
+            l[0] = lens.Add(Point(-0.0225f, lampBottom + 0.007f, lz));
+            l[1] = lens.Add(Point(0.0225f, lampBottom + 0.007f, lz));
+            l[2] = lens.Add(Point(0.0225f, lampBottom + 0.021f, lz));
+            l[3] = lens.Add(Point(-0.0225f, lampBottom + 0.021f, lz));
+            lens.Quad(l[0], l[1], l[2], l[3], normal);
+            lens.Into(pieces, Kind.PlateLampLens, Slot.Plate, -1, 0);
+        }
+    }
+
+    private static void FitEnd(Outline o, Fit fit, string end, out bool found, out float proud, out float midY)
+    {
+        found = false; proud = 0f; midY = 0f;
+        foreach (var f in o.Fittings)
+        {
+            if (f.Slot != Slot.Bumper || f.End != end) continue;
+            found = true;
+            proud = f.Proud;
+            midY = (f.Y.X + f.Y.Y) * 0.5f;
+            return;
+        }
+    }
+
+    private static void AddAxisBox(MeshBuilder b, Vector3 a, Vector3 c)
+    {
+        var min = Vector3.Min(a, c);
+        var max = Vector3.Max(a, c);
+        int v000 = b.Add(new(min.X, min.Y, min.Z)), v100 = b.Add(new(max.X, min.Y, min.Z));
+        int v010 = b.Add(new(min.X, max.Y, min.Z)), v110 = b.Add(new(max.X, max.Y, min.Z));
+        int v001 = b.Add(new(min.X, min.Y, max.Z)), v101 = b.Add(new(max.X, min.Y, max.Z));
+        int v011 = b.Add(new(min.X, max.Y, max.Z)), v111 = b.Add(new(max.X, max.Y, max.Z));
+        b.Quad(v001, v101, v111, v011, Vector3.UnitZ);
+        b.Quad(v000, v010, v110, v100, -Vector3.UnitZ);
+        b.Quad(v100, v110, v111, v101, Vector3.UnitX);
+        b.Quad(v000, v001, v011, v010, -Vector3.UnitX);
+        b.Quad(v010, v011, v111, v110, Vector3.UnitY);
+        b.Quad(v000, v100, v101, v001, -Vector3.UnitY);
     }
 
     private static Vector3 SideAlong(Outline o, Fit fit, float across, int side, float s, float y)

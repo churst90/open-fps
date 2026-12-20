@@ -250,6 +250,59 @@ public class BodyPartsTests
         Assert.All(belt, p => Assert.Equal(MeasuredBody.Slot.Chrome, p.Slot));
     }
 
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_body_has_a_front_and_rear_plate_of_the_us_size_in_a_recessed_frame(string preset)
+    {
+        var (body, fit) = Build(preset);
+        var plates = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.Plate).ToList();
+        Assert.Equal(2, plates.Count);
+        Assert.All(plates, p => Assert.Equal(MeasuredBody.Slot.Plate, p.Slot));
+        var front = plates.Single(p => p.Shape.Vertices.Average(v => v.Z) > 0f);
+        var rear = plates.Single(p => p.Shape.Vertices.Average(v => v.Z) < 0f);
+        foreach (var p in plates)
+        {
+            float w = p.Shape.Vertices.Max(v => v.X) - p.Shape.Vertices.Min(v => v.X);
+            float h = p.Shape.Vertices.Max(v => v.Y) - p.Shape.Vertices.Min(v => v.Y);
+            Assert.InRange(w, 0.3048f - 0.002f, 0.3048f + 0.002f);
+            Assert.InRange(h, 0.1524f - 0.002f, 0.1524f + 0.002f);
+            Assert.InRange((p.Shape.Vertices.Max(v => v.X) + p.Shape.Vertices.Min(v => v.X)) / 2f, -0.002f, 0.002f);
+        }
+        Assert.True(front.Shape.Vertices.Min(v => v.Z) >= fit.Length / 2f);
+        Assert.True(rear.Shape.Vertices.Max(v => v.Z) <= -fit.Length / 2f);
+        var frames = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.PlateFrame).ToList();
+        Assert.Equal(2, frames.Count);
+        Assert.All(frames, fr => Assert.Equal(MeasuredBody.Slot.Trim, fr.Slot));
+        foreach (var plate in plates)
+        {
+            bool isFront = ReferenceEquals(plate, front);
+            var frame = frames.Single(fr => (fr.Shape.Vertices.Average(v => v.Z) > 0f) == isFront);
+            float rimReach = isFront
+                ? frame.Shape.Vertices.Max(v => v.Z) - plate.Shape.Vertices.Max(v => v.Z)
+                : plate.Shape.Vertices.Min(v => v.Z) - frame.Shape.Vertices.Min(v => v.Z);
+            Assert.True(rimReach > 0.004f, $"{preset}: plate does not sit in its frame");
+        }
+        var lenses = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.PlateLampLens).ToList();
+        Assert.Single(lenses);
+        Assert.Equal(MeasuredBody.Slot.Plate, lenses[0].Slot);
+        Assert.True(lenses[0].Shape.Vertices.Max(v => v.Z) < 0f);
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void The_rear_plate_has_a_small_lamp_above_it(string preset)
+    {
+        var (body, fit) = Build(preset);
+        var rearPlate = body.PartPieces.Single(p => p.Kind == BodyParts.Kind.Plate && p.Shape.Vertices.Average(v => v.Z) < 0f);
+        var lamp = body.PartPieces.Single(p => p.Kind == BodyParts.Kind.PlateLamp);
+        Assert.Equal(MeasuredBody.Slot.Trim, lamp.Slot);
+        Assert.True(lamp.Shape.Vertices.Min(v => v.Y) > rearPlate.Shape.Vertices.Max(v => v.Y),
+                    $"{preset}: the plate lamp is not above the rear plate");
+        Assert.True(lamp.Shape.Vertices.Max(v => v.Z) < -fit.Length / 2f);
+        float width = lamp.Shape.Vertices.Max(v => v.X) - lamp.Shape.Vertices.Min(v => v.X);
+        float height = lamp.Shape.Vertices.Max(v => v.Y) - lamp.Shape.Vertices.Min(v => v.Y);
+        Assert.InRange(width, 0.05f, 0.12f);
+        Assert.InRange(height, 0.015f, 0.045f);
+    }
+
     private static string CoatOf(MeasuredBody.Built body, MeasuredBody.Slot slot)
         => body.Coats.First(c => (c.Surfaces & (1u << (int)slot)) != 0).Paint.Name;
 }
