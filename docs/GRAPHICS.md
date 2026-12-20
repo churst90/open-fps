@@ -2362,6 +2362,91 @@ than only bands whose middle is inside its range (over an arch the band's middle
 patches). The pickup, hatch and police saloon needed no change of outline. Wire hash and door fingerprint
 unchanged.
 
+### Stage 6, the 1990s bodies, as built (2026-12-20)
+
+**Outlines.** `MeasuredBodies.json` gains five built bodies from `docs/VEHICLE_OUTLINES.md` part A sections 6 to
+10: `aero1995` (1995, 5.00 x 1.83 x 1.39 m, wheelbase 2.78 m, belt 0.97 m, windscreen 61.9 deg), `minivan1995`
+(1995, 4.85 x 1.87 x 1.68 m, wheelbase 2.92 m, belt 1.08 m, windscreen 59.5 deg), `compact1995` (1995,
+4.40 x 1.70 x 1.33 m, wheelbase 2.55 m, belt 0.93 m, windscreen 62.2 deg), `coupe1995` (1995, 4.35 x 1.76 x
+1.22 m, wheelbase 2.43 m, belt 0.89 m, windscreen 69.0 deg) and `pickup1995` (1996, 5.55 x 1.98 x 1.85 m,
+wheelbase 3.45 m, cab belt 1.28 m, windscreen 49.8 deg; regular cab, long bed 2.44 m, floor 0.87 m, inner
+half-width 0.80 m). Each `about` names its sheet; `sources` keeps the chosen figures and the typed proportions.
+From the typed curves the aero saloon has boot 0.51 m, back window 0.70 m at 61.5 deg, roof 1.50 m, bonnet
+1.54 m and doors 1.33/1.17 m; the minivan boot 0.02 m, back window 0.18 m at 15.9 deg, roof 2.28 m, bonnet
+1.42 m and doors 1.70/1.00 m; the compact boot 0.40 m, back window 0.44 m at 48.4 deg, roof 1.52 m, bonnet
+1.32 m and doors 1.27/1.16 m; the sports coupe boot 0.15 m, back window 0.70 m at 65.4 deg, roof 1.20 m, bonnet
+1.52 m and door 1.55 m; the pickup bed/deck 2.44 m, back window 0.08 m at 7.9 deg, roof 1.15 m, bonnet 1.23 m
+and door 1.48 m. The sheet figures corrected to keep each class are dated under each section of
+`docs/VEHICLE_OUTLINES.md`: the aero saloon's fastback back window, B-pillar and doors; the minivan's quarter
+window over the top line; the compact's hatchback-length boot, B-pillar and doors; the sports coupe's 1.85 m
+door; and the pickup's nose height for its lamps. Every side window lies under the top line, every door clears
+the arch circles at the preset's hubs, and the rear doors of the aero saloon, compact and minivan step their
+feet round the rear arch.
+
+**Lamps, painted bumpers and pop-up lamps.** Composite headlamps, wide tail lamps and indicators are the existing
+`fittings` boxes at the sheet sizes: 480 x 140 mm headlamps and 440 x 140 mm tail lamps on `aero1995`, 450 x 130
+and 150 x 420 mm on `minivan1995`, 300 x 120 and 280 x 120 mm on `compact1995`, 165 x 100 and 320 x 130 mm on
+`coupe1995`, and 400 x 160 and 150 x 350 mm on `pickup1995`. The fittings clip a lamp top at the end belt minus
+10 mm and its outer edge inside the rounded end, so the minivan's tall tail lamps stop at 1.02 m, near its 1.05 m
+hatch sill, and the aero saloon's and compact's wide lamps lose a few millimetres at their outer corners; lamp
+faces still scale with the preset's width and are flat boxes with no recess, bezel or wraparound. An outline may
+now name `"painted": ["Bumper"]`: `Coated` joins those slots to the livery's popular slots and leaves the livery's
+chrome or black plastic coat off them, so the 1990s bodies' bumpers and fascias take the vehicle's own paint.
+The 1980s and older bodies name none and keep their livery bumpers. `coupe1995` draws its pop-up lamps closed:
+the hidden 165 x 100 mm HeadLamp fittings carry `"hidden": true` and `"at": 3.05` at x = +/-0.52, y = 0.78-0.88,
+so no lamp box is built and the closed cover is the body-colour bonnet; the night beam and lit face leave from
+the raised lamp's place on the bonnet (s = 3.05). The fittings cannot yet cut a cover opening or draw its rise
+and 15 deg tilt.
+
+**Body lists and choice.** The 1990s bodies enter the weighted lists as the sheets' presets ask. Weighting each
+list 45 % 1980s, 40 % 1990s and 15 % kept import, and counting the imported bodies of the period with their era
+(1980s Cadillac `cadillac_saloon` and AE86 `ae86_hatch`) gives: `v6`, `i6` `saloon1984` 30, `landau1984` 15,
+`aero1995` 40, `cadillac_saloon` 15 (60 % 1980s / 40 % 1990s when the Cadillac is counted 1980s); `i6_street`
+and `i4_midsize` `saloon1984` 30, `landau1984` 15, `aero1995` 40, kept modern saloon 15; `i4_economy`,
+`i4_compact`, `i4_turbo` `hatch1983` 45, `compact1995` 40, kept modern hatchback 15; `i4_sport_street`
+`ae86_hatch` 60, `coupe1995` 40 (60 % 1980s / 40 % 1990s counting the 1980s AE86 import); `v8_mild` `coupe1995`
+40, `mustang_coupe` 60 (no 1980s coupe outline exists, so the kept modern import takes the balance);
+`pickup_v8`, `pickup_v8_flowmaster`, `diesel_cummins`, `diesel_cummins_na` and `cummins_compound` `pickup1982`
+45, `pickup1995` 40, `tacoma_pickup` 15; `powerstroke73` and `duramax_compound` `pickup1982` 45, `pickup1995`
+40, kept `pickup` outline 15 (counted with its 1999 year, 45 % 1980s / 55 % 1990s). `diesel_i4` keeps its
+smaller 5.30 x 1.90 x 1.80 fit and no `pickup1995`; the minivan is listed on no preset (no city preset has its
+1.68 m height), and the police presets and `boxer4` have no 1990s body in this step. `PictureSpike` now lets an
+outline on no list be drawn on a preset's fit for the picture only and says so; `v6` (4.90 x 1.85 x 1.45 m)
+previews the minivan by length and width, though its 1.68 m height is the outline's own.
+
+**Fits.** A body is drawn only: the preset's physics shape, wheels, seats, sound and wire stay. Its length is
+stretched to the preset's fit and its width across scaled by `fit.Width / outline.Width`, height is the outline's.
+Every outline was checked on every preset that lists it for no body vertex inside a tyre, an arch closing over
+each tyre, length and width within the fit, side windows under the top line and doors clear of the arches:
+`aero1995` on `v6`/`i6`/`i6_street` (4.90 x 1.85 x 1.45 m) and `i4_midsize` (4.85 x 1.84 x 1.45 m);
+`compact1995` on `i4_economy` (4.10 x 1.75 x 1.45 m), `i4_compact` (4.60 x 1.75 x 1.45 m) and `i4_turbo`
+(4.30 x 1.80 x 1.45 m); `coupe1995` on `i4_sport_street` (4.25 x 1.80 x 1.45 m) and `v8_mild`
+(4.90 x 1.90 x 1.35 m); `pickup1995` on `pickup_v8`/`pickup_v8_flowmaster` (5.80 x 2.00 x 1.90 m),
+`diesel_cummins`/`diesel_cummins_na`/`cummins_compound` (5.90 x 2.00 x 1.95 m) and `powerstroke73`/
+`duramax_compound` (6.00 x 2.00 x 2.00 m). `minivan1995` previews on `v6`. All passed; its height differences
+remain the outline's own.
+
+**Tests and what could not be run.** `MeasuredBodyTests` (152 passed) covers the five class-proportion checks with
+their bounds, side windows under the top line, door-arch clearance and rear-door foot steps, builds and fits on
+every listed preset, the 1990s lamp sizes and `coupe1995`'s hidden pop-up positions, painted bumpers against the
+1980s livery bumpers, body-choice determinism, weight spread and era shares, and the minivan listed nowhere.
+`BodyPartsTests` (632 passed) runs every listed non-imported `(preset, body)` pair and previews `minivan1995` on
+`v6`. The sound and render guards (`EmitterStreamReplayTests`, `SpokenLinesReplayTests`,
+`RenderFingerprintTests`) passed 46. Wire hash `7a29cb65cacc` and door fingerprint `90de782fe5a3` are unchanged;
+no stored stream or render was regenerated. No graphics card or display is present here, so the picture tests
+still skipped; these five bodies were first seen in lab stills afterwards, below.
+
+**Seen in stills (2026-12-20).** Drawn with `--picture park=PRESET:BODY` from three-quarter front, side and
+three-quarter rear (stills in `~/.cache/openfps-build/fleet-90s-check/stills`). The aero saloon and compact read as
+1980s slabs: the sheets' ends were near square in plan (nose half 0.86 of 0.915 m on the aero saloon). Both now round
+their ends in plan and drop the bonnet front: aero nose half 0.78 m at the tip from s = 3.30 and tail half 0.84 m,
+bonnet front 0.78 m; compact nose half 0.72 m from s = 3.00, tail half 0.76 m, bonnet front 0.76 m. Their lamps,
+grilles and bumpers move inside the rounded ends so nothing is clipped: aero headlamps 420 x 130 mm and tail lamps
+460 x 140 mm, compact 340 x 120 and 300 x 120 mm, a slim grille and the indicators under the lamps. The sports
+coupe, pickup and aero saloon's notchback read as their classes. The minivan reads as an estate when previewed on
+`v6`: its length is stretched to that saloon's 4.90 m, so its cab-forward glass looks short; it waits for a minivan
+preset with its own fit. The lamps are still flat boxes; recesses, bezels and wraparound are step 2.
+
 ### Stage 7, step 1, standing bodies, as built (2026-12-10)
 
 **Where the bodies come from.** `tools/people/bake.py` takes MakeHuman's base mesh, the targets adults are shaped by

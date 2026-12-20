@@ -1,6 +1,21 @@
 # Changes
 
 ## 2026-12-20
+- **The 1990s fleet bodies, body-colour bumpers and the era mix (2026-12-20, graphics, docs/GRAPHICS.md
+  "Stage 6, the 1990s bodies, as built").** Five built outlines from docs/VEHICLE_OUTLINES.md part A:
+  `aero1995` 5.00 m/2.78 m wheelbase, `minivan1995` 4.85/2.92 (listed on no preset; `v6` previews it in the lab),
+  `compact1995` 4.40/2.55, `coupe1995` 4.35/2.43 (hidden 165 x 100 mm pop-up lamps at s = 3.05, closed cover the
+  body-colour bonnet) and `pickup1995` 5.55/3.45 (regular cab, 2.44 m bed). Corrected from the sheets to keep
+  their class: the aero's back window/B-pillar/doors (boot 0.51 m, back window 0.70 m at 61.5 deg, doors
+  1.33/1.17 m), the minivan's quarter window under the top line, the compact's back window/B-pillar/doors
+  (boot 0.40 m, back window 0.44 m at 48.4 deg, doors 1.27/1.16 m), the coupe's door (1.55 m) and the pickup's
+  nose height (1.17 m for its lamps). Composite and wide tail lamps use the existing fittings boxes; `"painted":
+  ["Bumper"]` makes the 1990s bumpers take the vehicle's paint while older bodies keep their livery bumpers.
+  Preset lists now weigh 45 % 1980s, 40 % 1990s and 15 % kept import (counting the 1980s Cadillac and AE86
+  imports with 1980s; `v8_mild` has no 1980s coupe and keeps 60 % modern Mustang; `powerstroke73`/`duramax_compound`
+  keep the 1999 generic pickup at 15 %); `diesel_i4` keeps its smaller fit. `MeasuredBodyTests` 152 passed,
+  `BodyPartsTests` 632 passed, the sound and render guards 46 passed; wire hash 7a29cb65cacc and door fingerprint
+  90de782fe5a3 unchanged; no stored stream or render regenerated; no lab stills could be drawn without a display.
 - **Imported bodies keep their own mirrors, and the AE86's rear is closed (2026-12-20, graphics, docs/GRAPHICS.md
   "Stage 6, imported bodies keep their mirrors, as built").** `tools/vehicles/bake.py` marks mirror parts instead of
   dropping them: they are drawn but left out of the measured width, their glass goes to `MirrorGlass` and dark

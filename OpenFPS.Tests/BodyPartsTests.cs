@@ -25,6 +25,8 @@ public class BodyPartsTests
             foreach (string preset in MeasuredBody.Presets)
                 foreach (string body in MeasuredBody.BodiesOf(preset))
                     if (!MeasuredBody.IsImported(preset, body)) data.Add(preset, body);
+            // The minivan is listed on no preset (its height has no fit); v6 previews its parts.
+            data.Add("v6", "minivan1995");
             return data;
         }
     }

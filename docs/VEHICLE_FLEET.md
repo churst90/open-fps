@@ -115,8 +115,9 @@ guards and a note in changes.md. A sighted look (Sean) is welcome at any step.
    without the landau roof), the small hatch, the woodgrain estate, the square-body pickup, the 1980s police
    saloon. Body chosen per vehicle by class.
 4. The makes: names, badges, each make's grille and trim habits.
-5. The 1990s bodies: the aero saloon, the minivan, the compact, the sports coupe with pop-up lamps, the rounded
-   pickup.
+5. The 1990s bodies (done 2026-12-20, stills not yet rendered in this sandbox): the aero saloon, the minivan
+   (outline only, listed on no preset), the compact, the sports coupe with pop-up lamps, the rounded pickup.
+   Body chosen per vehicle by class; bumpers take the vehicle's paint.
 6. Cabins: seats, dashboard, wheel, rear-view mirror.
 7. Real vehicles from docs/VEHICLE_SOURCES.md, imported in the order Cody picks, the antiques first among them.
 8. The rest of the mix: SUVs, luxury saloon, taxi, the occasional muscle car, the semi rig.

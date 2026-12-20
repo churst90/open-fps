@@ -683,8 +683,13 @@ public static class PictureSpike
             string? body = colon >= 0 ? named[(colon + 1)..] : null;
             if (body != null && !MeasuredBody.BodiesOf(preset).Contains(body))
             {
-                Console.Error.WriteLine($"  park=: {preset} has no body {body}");
-                continue;
+                // An outline on no preset list (the minivan) can still be drawn on a preset's fit for the picture only.
+                if (!MeasuredBody.Bodies.ContainsKey(body))
+                {
+                    Console.Error.WriteLine($"  park=: {preset} has no body {body}");
+                    continue;
+                }
+                Console.WriteLine($"  park=: drawing {body} on {preset}'s fit for the picture only (not listed on it)");
             }
             var def = EntityDefinitionFactory.From(ecs, vehicle);
             def.EntityId = ++id;
