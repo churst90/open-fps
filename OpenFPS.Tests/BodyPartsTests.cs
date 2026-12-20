@@ -430,6 +430,37 @@ public class BodyPartsTests
     }
 
     [Theory, MemberData(nameof(Presets))]
+    public void Every_1990s_body_has_a_black_frit_band_on_its_glass_edges(string preset, string choice)
+    {
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
+        var frits = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.FritBand).ToList();
+        if (outline.Year < 1990)
+        {
+            Assert.Empty(frits);
+            return;
+        }
+        bool back = outline.BackWindow.Y - outline.BackWindow.X > 0.02f;
+        Assert.Equal(back ? 2 : 1, frits.Count);
+        Assert.Equal("trim black", CoatOf(body, MeasuredBody.Slot.Trim));
+        var ranges = back ? new[] { outline.Windscreen, outline.BackWindow } : new[] { outline.Windscreen };
+        for (int i = 0; i < frits.Count; i++)
+        {
+            var frit = frits[i];
+            var range = ranges[i];
+            Assert.Equal(MeasuredBody.Slot.Trim, frit.Slot);
+            Assert.Equal(0, frit.Side);
+            Assert.Equal(-1, frit.Door);
+            Assert.InRange(frit.Width, 0.040f, 0.080f);
+            foreach (var v in frit.Shape.Vertices)
+            {
+                float s = BodyParts.SOfZ(outline, fit, v.Z);
+                Assert.InRange(s, range.X - 0.003f, range.Y + 0.003f);
+            }
+        }
+    }
+
+    [Theory, MemberData(nameof(Presets))]
     public void Every_new_part_face_faces_outward_and_is_outside_the_body(string preset, string choice)
     {
         var (body, fit) = Build(preset, choice);
@@ -618,7 +649,7 @@ public class BodyPartsTests
         _out.WriteLine($"TRI {preset} {total} " + string.Join(" ",
             body.PartPieces.GroupBy(p => p.Kind).OrderByDescending(g => g.Sum(p => p.Shape.TriangleCount))
                 .Select(g => $"{g.Key}={g.Sum(p => p.Shape.TriangleCount)}")));
-        Assert.InRange(total, 1, 4000);
+        Assert.InRange(total, 1, 4200);
     }
 
     [Theory, MemberData(nameof(Presets))]
@@ -792,7 +823,7 @@ public class BodyPartsTests
         {
             BodyParts.Kind.DoorGap, BodyParts.Kind.BonnetGap, BodyParts.Kind.BootGap, BodyParts.Kind.FuelFlapGap,
             BodyParts.Kind.LampBezel, BodyParts.Kind.LampLens, BodyParts.Kind.LampReflector, BodyParts.Kind.LampRecess,
-            BodyParts.Kind.ArchLip,
+            BodyParts.Kind.ArchLip, BodyParts.Kind.FritBand,
         };
         foreach (var wheel in VehicleWheels.Of(MachineRegistry.VehicleFor(preset)))
             foreach (var piece in body.PartPieces.Where(p => newKinds.Contains(p.Kind)))

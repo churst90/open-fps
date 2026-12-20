@@ -20,6 +20,7 @@ internal static class BodyParts
         Plate, PlateFrame, PlateLamp, PlateLampLens, Wiper, Aerial, RoofRail,
         DoorGap, BonnetGap, BootGap, FuelFlapGap,
         LampBezel, LampLens, LampReflector, LampRecess,
+        FritBand,
     }
 
     /// <summary>One piece of a body's fittings in the body's frame, one material slot each, with the outward hint of
@@ -43,6 +44,7 @@ internal static class BodyParts
         AddRoofRails(o, fit, pieces);
         AddGaps(o, fit, doors, pieces);
         AddLamps(o, fit, pieces);
+        AddFrits(o, fit, pieces);
         return new Made(pieces, Group(pieces), pieces.Sum(p => p.Shape.TriangleCount));
     }
 
@@ -1330,6 +1332,63 @@ internal static class BodyParts
             if (d < nearest) { nearest = d; best = right[i].X; }
         }
         return best;
+    }
+
+    // Black ceramic frit fired onto the 1990s flush glass in a band 40-60 mm wide round the windscreen and back
+    // window, inside the rubber surround: a dark border that hides the glue line and reads at a distance.
+    private const float FritProud = 0.001f;
+
+    private static void AddFrits(Outline o, Fit fit, List<Piece> pieces)
+    {
+        if (o.Year < 1990) return;
+        float across = fit.Width / o.Width;
+        AddFrit(o, fit, across, o.Windscreen, pieces);
+        if (o.BackWindow.Y - o.BackWindow.X > 0.02f)
+            AddFrit(o, fit, across, o.BackWindow, pieces);
+    }
+
+    private static void AddFrit(Outline o, Fit fit, float across, Vector2 range, List<Piece> pieces)
+    {
+        float length = range.Y - range.X;
+        float width = Math.Clamp(length * 0.25f, 0.040f, 0.060f);
+        float edge = 0.010f + width * 0.5f;
+        float s0 = range.X + edge, s1 = range.Y - edge;
+        if (s1 - s0 < 0.01f)
+        {
+            edge = length * 0.25f;
+            s0 = range.X + edge;
+            s1 = range.Y - edge;
+        }
+        float Half(float s) => MathF.Max(TopHalf(o, s, across) - edge, 0.03f);
+        var loop = new List<(Vector3 P, Vector3 N)>();
+        void Across(float s, bool fromLeft)
+        {
+            float half = Half(s);
+            int steps = Math.Max(2, (int)MathF.Ceiling(2f * half / 0.22f));
+            for (int i = 0; i < steps; i++)
+            {
+                float t = i / (float)steps;
+                float x = fromLeft ? -half + 2f * half * t : half - 2f * half * t;
+                loop.Add((TopPoint(o, fit, across, s, x), TopNormal(o, fit, across, s, x)));
+            }
+        }
+        void Along(float sFrom, float sTo, float sideX)
+        {
+            int steps = Math.Max(2, (int)MathF.Ceiling((sTo - sFrom) / 0.22f));
+            for (int i = 0; i < steps; i++)
+            {
+                float s = sFrom + (sTo - sFrom) * i / steps;
+                float x = Half(s) * sideX;
+                loop.Add((TopPoint(o, fit, across, s, x), TopNormal(o, fit, across, s, x)));
+            }
+        }
+        Across(s0, fromLeft: true);
+        Along(s0, s1, 1f);
+        Across(s1, fromLeft: false);
+        Along(s1, s0, -1f);
+        var b = new MeshBuilder();
+        AddStrip(b, loop, closed: true, width, FritProud);
+        b.Into(pieces, Kind.FritBand, Slot.Trim, -1, 0, width);
     }
 
     // Shut lines are dark strips lying on the skin along each panel's edge: 4 mm wide, a few millimetres of shadow

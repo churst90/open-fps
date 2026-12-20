@@ -876,6 +876,54 @@ public class MeasuredBodyTests
     }
 
     [Theory, MemberData(nameof(AllBuiltBodies))]
+    public void Frit_bands_lie_on_the_glass_of_1990s_bodies(string preset, string choice)
+    {
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
+        var frits = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.FritBand).ToList();
+        if (outline.Year < 1990)
+        {
+            Assert.Empty(frits);
+            return;
+        }
+        Assert.NotEmpty(frits);
+        var m = body.Mesh;
+        var glass = Enumerable.Range(0, m.TriangleCount)
+                              .Where(t => m.TriangleSurface[t] == (byte)MeasuredBody.Slot.Glass)
+                              .Select(t => (A: m.Vertices[m.Indices[t * 3]], B: m.Vertices[m.Indices[t * 3 + 1]], C: m.Vertices[m.Indices[t * 3 + 2]]))
+                              .ToList();
+        Assert.NotEmpty(glass);
+        foreach (var piece in frits)
+            foreach (var v in piece.Shape.Vertices)
+            {
+                float best = float.MaxValue;
+                foreach (var (a, b, c) in glass)
+                    best = MathF.Min(best, PointTriangleDistance(v, a, b, c));
+                Assert.True(best < 0.006f, $"{preset}/{choice}: a frit vertex at {v} is {best * 1000f:F1} mm off the glass");
+            }
+    }
+
+    private static float PointTriangleDistance(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
+    {
+        var ab = b - a; var ac = c - a; var ap = p - a;
+        float d1 = Vector3.Dot(ab, ap), d2 = Vector3.Dot(ac, ap);
+        if (d1 <= 0f && d2 <= 0f) return (p - a).Length();
+        var bp = p - b; float d3 = Vector3.Dot(ab, bp), d4 = Vector3.Dot(ac, bp);
+        if (d3 >= 0f && d4 <= d3) return (p - b).Length();
+        float vc = d1 * d4 - d3 * d2;
+        if (vc <= 0f && d1 >= 0f && d3 <= 0f) return (p - (a + ab * (d1 / (d1 - d3)))).Length();
+        var cp = p - c; float d5 = Vector3.Dot(ab, cp), d6 = Vector3.Dot(ac, cp);
+        if (d6 >= 0f && d5 <= d6) return (p - c).Length();
+        float vb = d5 * d2 - d1 * d6;
+        if (vb <= 0f && d2 >= 0f && d6 <= 0f) return (p - (a + ac * (d2 / (d2 - d6)))).Length();
+        float va = d3 * d6 - d5 * d4;
+        if (va <= 0f && d4 - d3 >= 0f && d5 - d6 >= 0f)
+            return (p - (b + (c - b) * ((d4 - d3) / (d4 - d3 + d5 - d6)))).Length();
+        float denom = 1f / (va + vb + vc);
+        return (p - (a + ab * (vb * denom) + ac * (vc * denom))).Length();
+    }
+
+    [Theory, MemberData(nameof(AllBuiltBodies))]
     public void Lamp_openings_are_cut_in_the_end_caps_and_no_lamp_box_stands_out(string preset, string choice)
     {
         var (body, fit) = Build(preset, choice);
