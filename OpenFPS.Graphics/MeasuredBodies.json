@@ -357,6 +357,213 @@
         {"slot": "Bumper", "end": "front", "x": [-1.2, 1.2], "y": [0.38, 0.66], "depth": 0.05, "proud": 0.03},
         {"slot": "Bumper", "end": "rear", "x": [-1.2, 1.2], "y": [0.4, 0.68], "depth": 0.05, "proud": 0.03}
       ]
+    },
+    "saloon1984": {
+      "about": "A 1980s boxy four-door saloon: upright glass, rectangular sealed beams, flat bonnet and boot; an homage to the period's full-size and mid-size American saloons (docs/VEHICLE_OUTLINES.md part A section 1).",
+      "sources": [
+        "docs/VEHICLE_OUTLINES.md part A section 1 chosen figures: length 5.26 m, wheelbase 2.82, rear overhang 1.32, front overhang 1.12, width 1.90, height 1.42, track 1.55/1.53, tyres P205/75R15, ground clearance 0.151 m, rocker 0.26 m, belt 0.98 m, bonnet 1.00/0.86 m, deck 0.98 m, roof 1.42 m length 1.55 s=-0.25 to 1.30, windscreen 55.0 deg s=1.30 to 1.90, back window 57.8 deg s=-0.95 to -0.25, tumblehome sill 0.90/belt 0.91/roof 0.73, nose half 0.88 r 0.07, tail half 0.90 r 0.06",
+        "Rectangular sealed beams 200 x 142 mm at x=+/-0.56..0.76, y=0.68..0.822 as the sheet's chosen lamp positions; tail lamps 360 x 140 mm and amber corner indicators 80 x 100 mm (part A section 1, A41 size, positions estimates P1-P6)"
+      ],
+      "year": 1984,
+      "wheelbase": 2.82, "rearTip": -1.32, "frontTip": 3.94, "width": 1.90, "height": 1.42,
+      "top": [[-1.32,0.90],[-1.24,0.96],[-0.95,0.98],[-0.50,0.99],[0.0,1.42],[1.30,1.42],[1.90,1.00],[2.7,0.96],[3.6,0.90],[3.94,0.86]],
+      "belt": [[-1.32,0.88],[-1.24,0.95],[-0.95,0.97],[-0.50,0.98],[1.90,0.98],[2.7,0.95],[3.6,0.91],[3.94,0.86]],
+      "sill": [[-1.32,0.40],[-1.20,0.32],[-0.90,0.27],[0.0,0.26],[2.82,0.26],[3.5,0.29],[3.94,0.36]],
+      "sideHalf": [[-1.32,0.90],[-1.22,0.945],[-0.90,0.95],[3.5,0.95],[3.8,0.93],[3.94,0.88]],
+      "beltHalf": [[-1.32,0.86],[-1.22,0.90],[-0.90,0.91],[3.4,0.91],[3.8,0.89],[3.94,0.87]],
+      "topHalf": [[-1.32,0.80],[-1.22,0.84],[-0.95,0.85],[-0.50,0.85],[0.0,0.73],[1.30,0.73],[1.90,0.84],[3.2,0.86],[3.94,0.85]],
+      "camber": 0.03, "arch": 0.04,
+      "windscreen": [1.30,1.90], "backWindow": [-0.50,0.0], "roof": [0.0,1.30],
+      "sideWindows": [
+        [[0.78,1.00],[0.78,1.38],[1.30,1.38],[1.82,1.00]],
+        [[-0.34,1.00],[0.0,1.38],[0.68,1.38],[0.68,1.00]]
+      ],
+      "doors": [
+        [[0.74,0.28],[1.86,0.28],[1.86,0.98],[1.32,1.40],[0.74,1.40]],
+        [[0.45,0.28],[0.74,0.28],[0.74,1.40],[0.0,1.40],[-0.40,0.99],[-0.40,0.80],[0.0,0.80],[0.30,0.70],[0.42,0.45]]
+      ],
+      "fittings": [
+        {"slot": "Grille", "end": "front", "x": [-0.50, 0.50], "y": [0.58, 0.84], "depth": 0.03, "proud": 0.01},
+        {"slot": "HeadLamp", "end": "front", "x": [0.56, 0.76], "y": [0.68, 0.822], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Indicator", "end": "front", "x": [0.80, 0.88], "y": [0.56, 0.66], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "TailLamp", "end": "rear", "x": [0.54, 0.90], "y": [0.70, 0.84], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Bumper", "end": "front", "x": [-0.90, 0.90], "y": [0.38, 0.54], "depth": 0.18, "proud": 0.04},
+        {"slot": "Bumper", "end": "rear", "x": [-0.90, 0.90], "y": [0.42, 0.58], "depth": 0.18, "proud": 0.04}
+      ]
+    },
+    "landau1984": {
+      "about": "A 1980s mid-size two-door formal-roof coupe with a padded vinyl landau roof and opera windows; the same period's G-body share with the saloon (docs/VEHICLE_OUTLINES.md part A section 1, two-door variant).",
+      "sources": [
+        "docs/VEHICLE_OUTLINES.md part A section 1 two-door formal-roof variant chosen figures: length 5.10 m, wheelbase 2.745, rear overhang 1.27, front overhang 1.085, width 1.82, height 1.38, track 1.49/1.47, tyres P205/70R14, ground clearance 0.151 m, rocker 0.25 m, belt 0.96 m, deck 0.92 m, bonnet 0.98/0.85 m, roof 1.38 m length 1.35 s=-0.35 to 1.00, windscreen 58.4 deg s=1.00 to 1.65, back window 43.1 deg s=-0.78 to -0.35, tumblehome sill 0.86/belt 0.87/roof 0.70, doors 2 long s=-0.32 to 1.62 y=0.28 to 1.36, opera windows s=-0.76 to -0.46 y=0.93 to 1.09",
+        "Quad rectangular sealed beams 165 x 100 mm, two per side; amber corner indicators and vertical tail lamps 160 x 340 mm (part A section 1 variant, A41 sizes, positions estimates P1-P2, P6)",
+        "The vinyl landau roof is the Roof slot's own coat in a dark textured-looking paint; the chosen roof range covers the roof, the opera windows are small side windows in the broad C-pillar (ESTIMATE)"
+      ],
+      "year": 1984,
+      "coats": {"Roof": "vinyl roof"},
+      "wheelbase": 2.745, "rearTip": -1.27, "frontTip": 3.83, "width": 1.82, "height": 1.38,
+      "top": [[-1.27,0.86],[-1.19,0.90],[-0.78,0.92],[-0.55,0.93],[-0.20,1.38],[1.00,1.38],[1.65,0.98],[2.6,0.93],[3.6,0.87],[3.83,0.85]],
+      "belt": [[-1.27,0.92],[-1.19,0.92],[-0.78,0.92],[-0.55,0.92],[-0.20,0.96],[1.00,0.96],[1.65,0.96],[2.6,0.92],[3.6,0.86],[3.83,0.85]],
+      "sill": [[-1.27,0.40],[-1.15,0.32],[-0.85,0.26],[0.0,0.25],[2.745,0.25],[3.4,0.28],[3.83,0.36]],
+      "sideHalf": [[-1.27,0.89],[-1.17,0.905],[-0.85,0.91],[3.4,0.91],[3.7,0.90],[3.83,0.90]],
+      "beltHalf": [[-1.27,0.87],[-1.17,0.87],[-0.85,0.87],[3.3,0.87],[3.7,0.88],[3.83,0.89]],
+      "topHalf": [[-1.27,0.80],[-1.17,0.83],[-0.78,0.84],[-0.55,0.84],[-0.20,0.70],[1.00,0.70],[1.65,0.84],[3.0,0.86],[3.83,0.88]],
+      "camber": 0.03, "arch": 0.04,
+      "windscreen": [1.00,1.65], "backWindow": [-0.55,-0.20], "roof": [-0.20,1.00],
+      "sideWindows": [
+        [[0.48,0.99],[0.48,1.34],[0.98,1.34],[1.58,0.99]],
+        [[-0.02,1.05],[0.30,1.05],[0.30,1.23],[0.04,1.23]]
+      ],
+      "doors": [
+        [[0.44,0.28],[1.62,0.28],[1.62,0.96],[1.00,1.36],[0.44,1.36]]
+      ],
+      "fittings": [
+        {"slot": "Grille", "end": "front", "x": [-0.46, 0.46], "y": [0.58, 0.80], "depth": 0.03, "proud": 0.01},
+        {"slot": "HeadLamp", "end": "front", "x": [0.50, 0.665], "y": [0.66, 0.76], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "HeadLamp", "end": "front", "x": [0.675, 0.84], "y": [0.66, 0.76], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Indicator", "end": "front", "x": [0.84, 0.90], "y": [0.58, 0.68], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "TailLamp", "end": "rear", "x": [0.70, 0.86], "y": [0.66, 1.00], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Bumper", "end": "front", "x": [-0.88, 0.88], "y": [0.36, 0.52], "depth": 0.18, "proud": 0.04},
+        {"slot": "Bumper", "end": "rear", "x": [-0.88, 0.88], "y": [0.40, 0.56], "depth": 0.18, "proud": 0.04}
+      ]
+    },
+    "hatch1983": {
+      "about": "A 1980s small front-drive five-door hatchback: two-box body, upright hatch, short overhangs, black bumpers and rectangular sealed beams; an homage to the period's European, American and Japanese small hatchbacks (docs/VEHICLE_OUTLINES.md part A section 2).",
+      "sources": [
+        "docs/VEHICLE_OUTLINES.md part A section 2 chosen figures: length 4.05 m, wheelbase 2.42, rear overhang 0.70, front overhang 0.93, width 1.66, height 1.38, track 1.41/1.42, tyres 175/70R13, ground clearance 0.135 m, rocker 0.22 m, belt 0.94 m, bonnet 0.97/0.85 m, hatch lower edge 0.98 m, roof 1.38 m length 1.40 s=-0.30 to 1.10, windscreen 56.5 deg s=1.10 to 1.72, back window 43.5 deg s=-0.68 to -0.30, tumblehome sill 0.78/belt 0.80/roof 0.68, nose half 0.78 r 0.08, tail half 0.80 r 0.06",
+        "Five-door chosen: front door s=0.55 to 1.68, rear door s=-0.35 to 0.55, y=0.21 to 1.36; side windows front and rear as the sheet gives for the five-door",
+        "Rectangular sealed beams 165 x 100 mm at x=+/-0.5175..0.6825, y=0.63..0.73 (sheet centres rounded to 0.60 and 0.68); black bumpers, amber indicators and tail lamps 240 x 140 mm (part A section 2, A41 sizes, positions estimates P1-P5)"
+      ],
+      "year": 1983,
+      "wheelbase": 2.42, "rearTip": -0.70, "frontTip": 3.35, "width": 1.66, "height": 1.38,
+      "top": [[-0.70,0.94],[-0.68,0.98],[-0.30,1.38],[1.10,1.38],[1.72,0.97],[2.5,0.93],[3.2,0.87],[3.35,0.85]],
+      "belt": [[-0.70,0.90],[-0.68,0.94],[0.0,0.94],[1.72,0.94],[2.5,0.91],[3.2,0.87],[3.35,0.84]],
+      "sill": [[-0.70,0.34],[-0.60,0.27],[-0.35,0.23],[0.0,0.22],[2.42,0.22],[3.0,0.25],[3.35,0.31]],
+      "sideHalf": [[-0.70,0.80],[-0.62,0.83],[3.0,0.83],[3.2,0.81],[3.35,0.78]],
+      "beltHalf": [[-0.70,0.78],[-0.62,0.80],[3.0,0.80],[3.35,0.78]],
+      "topHalf": [[-0.70,0.72],[-0.62,0.76],[-0.30,0.68],[1.10,0.68],[1.72,0.78],[3.35,0.76]],
+      "camber": 0.03, "arch": 0.04,
+      "windscreen": [1.10,1.72], "backWindow": [-0.68,-0.30], "roof": [-0.30,1.10],
+      "sideWindows": [
+        [[0.58,0.96],[0.72,1.34],[1.08,1.34],[1.58,0.96]],
+        [[-0.30,0.96],[-0.10,1.34],[0.52,1.34],[0.52,0.96]]
+      ],
+      "doors": [
+        [[0.55,0.21],[1.68,0.21],[1.68,0.94],[1.13,1.36],[0.55,1.36]],
+        [[-0.35,0.21],[0.55,0.21],[0.55,1.36],[-0.30,1.36]]
+      ],
+      "fittings": [
+        {"slot": "Grille", "end": "front", "x": [-0.40, 0.40], "y": [0.55, 0.68], "depth": 0.03, "proud": 0.01},
+        {"slot": "HeadLamp", "end": "front", "x": [0.5175, 0.6825], "y": [0.63, 0.73], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Indicator", "end": "front", "x": [0.66, 0.76], "y": [0.50, 0.58], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "TailLamp", "end": "rear", "x": [0.56, 0.80], "y": [0.72, 0.88], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Bumper", "end": "front", "x": [-0.76, 0.76], "y": [0.34, 0.50], "depth": 0.10, "proud": 0.03},
+        {"slot": "Bumper", "end": "rear", "x": [-0.76, 0.76], "y": [0.34, 0.50], "depth": 0.10, "proud": 0.03}
+      ]
+    },
+    "estate1985": {
+      "about": "A 1980s mid-size four-door estate with woodgrain side panels and a two-rail roof rack: long roof, near-upright tailgate glass, full-length side glass; an homage to the period's American mid-size wagons (docs/VEHICLE_OUTLINES.md part A section 3).",
+      "sources": [
+        "docs/VEHICLE_OUTLINES.md part A section 3 chosen figures: length 4.88 m, wheelbase 2.68, rear overhang 1.27, front overhang 0.93, width 1.78, height 1.39, track 1.52/1.48, tyres P195/75R14, ground clearance 0.135 m, rocker 0.23 m, belt 0.95 m, bonnet 0.99/0.86 m, tailgate sill 0.96 m, roof 1.39 m length 2.28 s=-0.98 to 1.30, windscreen 57.2 deg s=1.30 to 1.92, back window 29.2 deg s=-1.22 to -0.98, tumblehome sill 0.86/belt 0.86/roof 0.69, nose half 0.87 r 0.07, tail half 0.88 r 0.06",
+        "Woodgrain panels y=0.42 to 0.82 (inset 4 mm, bright strip 12 mm, tailgate panel too) and roof rack rails x=+/-0.62 at roof + 0.04 m, s=-1.05 to 1.15 (part A section 3; trim habit docs/VEHICLE_SOURCES.md Part B, dimensions estimates P1-P5)",
+        "Rectangular sealed beams 200 x 142 mm at x=+/-0.54..0.74, y=0.68..0.822; amber corner indicators and vertical tail lamps 160 x 340 mm (part A section 3, A41 sizes, positions estimates P1-P5)"
+      ],
+      "year": 1985,
+      "sideStripe": [0.42, 0.82],
+      "coats": {"Stripe": "woodgrain"},
+      "parts": {"roofRack": true},
+      "notes": "The woodgrain side panels are the Stripe slot's coat along the sides; the roof rack is two chrome rails standing on the roof, the sheet's crossbars left for later (docs/VEHICLE_FLEET.md step 2).",
+      "wheelbase": 2.68, "rearTip": -1.27, "frontTip": 3.61, "width": 1.78, "height": 1.39,
+      "top": [[-1.27,0.90],[-1.22,0.96],[-0.98,1.39],[1.30,1.39],[1.92,0.99],[2.7,0.94],[3.5,0.88],[3.61,0.86]],
+      "belt": [[-1.27,0.88],[-1.22,0.95],[-0.98,0.95],[1.92,0.95],[2.7,0.92],[3.5,0.89],[3.61,0.86]],
+      "sill": [[-1.27,0.38],[-1.15,0.30],[-0.90,0.24],[0.0,0.23],[2.68,0.23],[3.3,0.26],[3.61,0.32]],
+      "sideHalf": [[-1.27,0.88],[-1.17,0.885],[-0.90,0.89],[3.4,0.89],[3.55,0.87],[3.61,0.87]],
+      "beltHalf": [[-1.27,0.84],[-1.17,0.86],[-0.90,0.86],[3.5,0.86],[3.61,0.85]],
+      "topHalf": [[-1.27,0.78],[-1.22,0.83],[-0.98,0.69],[1.30,0.69],[1.92,0.83],[3.4,0.86],[3.61,0.85]],
+      "camber": 0.03, "arch": 0.04,
+      "windscreen": [1.30,1.92], "backWindow": [-1.22,-0.98], "roof": [-0.98,1.30],
+      "sideWindows": [
+        [[0.48,0.97],[0.65,1.36],[1.25,1.36],[1.82,0.97]],
+        [[-0.42,0.97],[-0.18,1.36],[0.42,1.36],[0.42,0.97]],
+        [[-1.12,0.99],[-0.92,1.37],[-0.50,1.37],[-0.50,0.99]]
+      ],
+      "doors": [
+        [[0.45,0.24],[1.84,0.24],[1.84,0.95],[1.30,1.37],[0.45,1.37]],
+        [[-0.45,0.24],[0.45,0.24],[0.45,1.37],[-0.15,1.37]]
+      ],
+      "fittings": [
+        {"slot": "Grille", "end": "front", "x": [-0.45, 0.45], "y": [0.56, 0.84], "depth": 0.03, "proud": 0.01},
+        {"slot": "HeadLamp", "end": "front", "x": [0.54, 0.74], "y": [0.68, 0.822], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Indicator", "end": "front", "x": [0.79, 0.86], "y": [0.60, 0.70], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "TailLamp", "end": "rear", "x": [0.70, 0.86], "y": [0.66, 1.00], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Bumper", "end": "front", "x": [-0.84, 0.84], "y": [0.40, 0.54], "depth": 0.16, "proud": 0.03},
+        {"slot": "Bumper", "end": "rear", "x": [-0.84, 0.84], "y": [0.42, 0.56], "depth": 0.16, "proud": 0.03}
+      ]
+    },
+    "pickup1982": {
+      "about": "A 1980s square-body full-size pickup, regular cab and long bed: separate cab and bed, flat panels, upright glass, chrome or painted rectangular grille and single rectangular sealed beams; an homage to the period's American half-tons (docs/VEHICLE_OUTLINES.md part A section 4).",
+      "sources": [
+        "docs/VEHICLE_OUTLINES.md part A section 4 chosen figures: length 5.36 m, wheelbase 3.35, rear overhang 1.18, front overhang 0.83, width 2.00, height 1.80, track 1.63/1.61, tyres P225/75R15, ground clearance 0.20 m, rocker 0.52 m, bed rail 1.20 m, cab belt 1.22 m, bonnet 1.26/1.12 m, bed floor 0.88 m, roof 1.80 m length 1.10 s=1.32 to 2.42, windscreen 49.4 deg s=2.42 to 3.05, back window 7.3 deg s=1.26 to 1.32, tumblehome sill 0.94/belt 0.97/roof 0.78, nose half 0.96 r 0.06, tail half 0.98 r 0.04",
+        "Regular cab and 8-ft long bed s=-1.18 to 1.26, inner half-width 0.80, floor 0.88, side walls and tailgate 0.04 m thick; doors one per side s=1.35 to 2.80, y=0.52 to 1.76 (part A section 4)",
+        "Two rectangular sealed beams 200 x 142 mm at x=+/-0.68..0.88, y=0.98..1.122; amber indicators and vertical red tail lamps 120 x 280 mm (part A section 4, A41 sizes, positions estimates P1-P5); the front belt at the nose is 1.132 m so the lamps sit whole under the bonnet edge"
+      ],
+      "year": 1982,
+      "wheelbase": 3.35, "rearTip": -1.18, "frontTip": 4.18, "width": 2.00, "height": 1.80,
+      "bed": {"from": -1.18, "to": 1.26, "floor": 0.88, "inside": 0.80},
+      "top": [[-1.18,1.20],[1.25,1.20],[1.26,1.30],[1.32,1.80],[2.42,1.80],[3.05,1.26],[3.8,1.16],[4.18,1.12]],
+      "belt": [[-1.18,1.20],[1.26,1.20],[1.32,1.22],[3.05,1.22],[4.18,1.132]],
+      "sill": [[-1.18,0.58],[-1.05,0.54],[0.5,0.52],[3.0,0.52],[4.05,0.55],[4.18,0.60]],
+      "sideHalf": [[-1.18,0.98],[-1.10,1.00],[4.05,1.00],[4.18,0.96]],
+      "beltHalf": [[-1.18,0.97],[-1.10,0.97],[3.0,0.97],[4.18,0.95]],
+      "topHalf": [[-1.18,0.90],[1.26,0.90],[1.32,0.78],[2.42,0.78],[3.05,0.86],[4.18,0.86]],
+      "camber": 0.04, "arch": 0.05,
+      "windscreen": [2.42,3.05], "backWindow": [1.26,1.32], "roof": [1.32,2.42],
+      "sideWindows": [
+        [[1.42,1.24],[1.42,1.70],[2.30,1.70],[2.68,1.24]]
+      ],
+      "doors": [
+        [[1.35,0.52],[2.80,0.52],[2.42,1.76],[1.35,1.76]]
+      ],
+      "fittings": [
+        {"slot": "Grille", "end": "front", "x": [-0.60, 0.60], "y": [0.86, 1.10], "depth": 0.03, "proud": 0.01},
+        {"slot": "HeadLamp", "end": "front", "x": [0.68, 0.88], "y": [0.98, 1.122], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Indicator", "end": "front", "x": [0.82, 0.92], "y": [0.84, 0.92], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "TailLamp", "end": "rear", "x": [0.86, 0.98], "y": [0.80, 1.08], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Bumper", "end": "front", "x": [-0.94, 0.94], "y": [0.60, 0.80], "depth": 0.16, "proud": 0.04},
+        {"slot": "Bumper", "end": "rear", "x": [-0.94, 0.94], "y": [0.60, 0.80], "depth": 0.16, "proud": 0.04}
+      ]
+    },
+    "police1986": {
+      "about": "A 1980s full-size rear-drive police saloon: the period's boxy four-door shell with rectangular sealed beams, amber corner indicators and the police livery and roof light bar; an homage to the period's patrol cars (docs/VEHICLE_OUTLINES.md part A section 5).",
+      "sources": [
+        "docs/VEHICLE_OUTLINES.md part A section 5 chosen figures: length 5.32 m, wheelbase 2.92, rear overhang 1.30, front overhang 1.10, width 1.92, height 1.42, track 1.56/1.55, tyres P205/75R15, ground clearance 0.152 m, rocker 0.28 m, belt 0.99 m, bonnet 1.01/0.87 m, deck 0.99 m, roof 1.42 m length 1.55 s=-0.25 to 1.30, windscreen 56.5 deg s=1.30 to 1.92, back window 58.4 deg s=-0.95 to -0.25, tumblehome sill 0.90/belt 0.92/roof 0.74, nose half 0.89 r 0.07, tail half 0.91 r 0.06",
+        "Rectangular sealed beams 200 x 142 mm at x=+/-0.56..0.76, y=0.68..0.822; amber corner indicators and tail lamps 360 x 140 mm (part A section 5, A41 sizes, positions estimates P1-P5); the livery and light bar are the preset's"
+      ],
+      "year": 1986,
+      "wheelbase": 2.92, "rearTip": -1.30, "frontTip": 4.02, "width": 1.92, "height": 1.42,
+      "top": [[-1.30,0.90],[-1.22,0.96],[-0.95,0.99],[-0.50,1.00],[0.0,1.42],[1.30,1.42],[1.92,1.01],[2.8,0.96],[3.9,0.90],[4.02,0.87]],
+      "belt": [[-1.30,0.88],[-1.22,0.95],[-0.95,0.98],[-0.50,0.99],[1.92,0.99],[2.8,0.95],[3.9,0.91],[4.02,0.88]],
+      "sill": [[-1.30,0.40],[-1.18,0.32],[-0.90,0.28],[0.0,0.28],[2.92,0.28],[3.5,0.30],[4.02,0.36]],
+      "sideHalf": [[-1.30,0.91],[-1.20,0.955],[-0.90,0.96],[3.6,0.96],[3.9,0.92],[4.02,0.89]],
+      "beltHalf": [[-1.30,0.87],[-1.20,0.91],[-0.90,0.92],[3.5,0.92],[3.9,0.90],[4.02,0.88]],
+      "topHalf": [[-1.30,0.80],[-1.20,0.85],[-0.95,0.86],[-0.50,0.86],[0.0,0.74],[1.30,0.74],[1.92,0.85],[3.2,0.86],[4.02,0.85]],
+      "camber": 0.03, "arch": 0.04,
+      "windscreen": [1.30,1.92], "backWindow": [-0.50,0.0], "roof": [0.0,1.30],
+      "sideWindows": [
+        [[0.80,1.01],[0.80,1.38],[1.30,1.38],[1.84,1.01]],
+        [[-0.34,1.01],[0.0,1.38],[0.70,1.38],[0.70,1.01]]
+      ],
+      "doors": [
+        [[0.76,0.27],[1.88,0.27],[1.88,0.99],[1.32,1.40],[0.76,1.40]],
+        [[0.45,0.27],[0.76,0.27],[0.76,1.40],[0.0,1.40],[-0.40,1.00],[-0.40,0.80],[0.0,0.80],[0.30,0.70],[0.42,0.45]]
+      ],
+      "fittings": [
+        {"slot": "Grille", "end": "front", "x": [-0.52, 0.52], "y": [0.60, 0.86], "depth": 0.03, "proud": 0.01},
+        {"slot": "HeadLamp", "end": "front", "x": [0.56, 0.76], "y": [0.68, 0.822], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Indicator", "end": "front", "x": [0.80, 0.88], "y": [0.56, 0.66], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "TailLamp", "end": "rear", "x": [0.54, 0.90], "y": [0.70, 0.84], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Bumper", "end": "front", "x": [-0.92, 0.92], "y": [0.38, 0.54], "depth": 0.18, "proud": 0.04},
+        {"slot": "Bumper", "end": "rear", "x": [-0.92, 0.92], "y": [0.42, 0.58], "depth": 0.18, "proud": 0.04}
+      ]
     }
   },
   "imported": {
@@ -394,7 +601,9 @@
     "wheel silver":       {"color": [0.55, 0.56, 0.57], "roughness": 0.30, "metallic": 1.0, "about": "a painted alloy wheel's silver"},
     "wheel black":        {"color": [0.015, 0.015, 0.015], "roughness": 0.35, "metallic": 0.0},
     "wheel gunmetal":     {"color": [0.11, 0.115, 0.12], "roughness": 0.35, "metallic": 1.0, "about": "a dark grey alloy wheel's paint"},
-    "wheel gold":         {"color": [0.30, 0.22, 0.07], "roughness": 0.35, "metallic": 1.0, "about": "an anodised gold of the 1970s, darkened"}
+    "wheel gold":         {"color": [0.30, 0.22, 0.07], "roughness": 0.35, "metallic": 1.0, "about": "an anodised gold of the 1970s, darkened"},
+    "vinyl roof":         {"color": [0.018, 0.018, 0.020], "roughness": 0.88, "metallic": 0.0, "about": "dark grained vinyl roof covering: asphalt-black with a high roughness to read as textured (ESTIMATE)"},
+    "woodgrain":          {"color": [0.145, 0.070, 0.028], "roughness": 0.55, "metallic": 0.0, "about": "1980s simulated woodgrain side trim: dark warm brown, satin (ESTIMATE)"}
   },
   "rimSets": {
     "muscle": [
@@ -470,24 +679,24 @@
     "charger440": {"body": "coupe1969", "coats": {"Panel": "orange", "Door": "orange", "Roof": "orange", "Stripe": "gloss black",
                    "Floor": "underbody", "Bumper": "chrome", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody",
                    "Chrome": "chrome", "Rubber": "rubber", "MirrorGlass": "mirror glass", "Plate": "plate", "Trim": "trim black"}, "rims": "muscle"},
-    "police_interceptor": {"body": "saloon2011", "coats": {"Panel": "gloss black", "Door": "white", "Roof": "gloss black", "Stripe": "gloss black",
+    "police_interceptor": {"body": "saloon2011", "bodies": [{"body": "police1986", "weight": 45}, {"body": "saloon2011", "weight": 55}], "coats": {"Panel": "gloss black", "Door": "white", "Roof": "gloss black", "Stripe": "gloss black",
                    "Floor": "underbody", "Bumper": "black plastic", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody",
                    "Chrome": "chrome", "Rubber": "rubber", "MirrorGlass": "mirror glass", "Plate": "plate", "Trim": "trim black"}, "rims": "police"},
-    "police_v8": {"body": "saloon2011", "coats": {"Panel": "gloss black", "Door": "white", "Roof": "gloss black", "Stripe": "gloss black",
+    "police_v8": {"body": "saloon2011", "bodies": [{"body": "police1986", "weight": 45}, {"body": "saloon2011", "weight": 55}], "coats": {"Panel": "gloss black", "Door": "white", "Roof": "gloss black", "Stripe": "gloss black",
                    "Floor": "underbody", "Bumper": "black plastic", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody",
                    "Chrome": "chrome", "Rubber": "rubber", "MirrorGlass": "mirror glass", "Plate": "plate", "Trim": "trim black"}, "rims": "police"}
  ,
-    "i6": {"body": "cadillac_saloon", "livery": "popular car chrome", "rims": "period"},
-    "v6": {"body": "cadillac_saloon", "livery": "popular car chrome", "rims": "period"},
-    "i6_street": {"body": "corolla_saloon", "livery": "popular car"},
-    "i4_compact": {"body": "civic_hatch", "livery": "popular car", "rims": "saloon"},
-    "i4_midsize": {"body": "civic_hatch", "livery": "popular car", "rims": "saloon"},
+    "i6": {"body": "cadillac_saloon", "bodies": [{"body": "saloon1984", "weight": 30}, {"body": "landau1984", "weight": 15}, {"body": "cadillac_saloon", "weight": 55}], "livery": "popular car chrome", "rims": "period"},
+    "v6": {"body": "cadillac_saloon", "bodies": [{"body": "saloon1984", "weight": 30}, {"body": "landau1984", "weight": 15}, {"body": "cadillac_saloon", "weight": 55}], "livery": "popular car chrome", "rims": "period"},
+    "i6_street": {"body": "corolla_saloon", "bodies": [{"body": "saloon1984", "weight": 30}, {"body": "landau1984", "weight": 15}, {"body": "corolla_saloon", "weight": 55}], "livery": "popular car"},
+    "i4_compact": {"body": "civic_hatch", "bodies": [{"body": "hatch1983", "weight": 45}, {"body": "civic_hatch", "weight": 55}], "livery": "popular car", "rims": "saloon"},
+    "i4_midsize": {"body": "civic_hatch", "bodies": [{"body": "saloon1984", "weight": 30}, {"body": "landau1984", "weight": 15}, {"body": "civic_hatch", "weight": 55}], "livery": "popular car", "rims": "saloon"},
     "boxer4_street": {"body": "corolla_saloon", "livery": "popular car"},
-    "i4_economy": {"body": "golf_hatch", "livery": "popular car"},
+    "i4_economy": {"body": "golf_hatch", "bodies": [{"body": "hatch1983", "weight": 45}, {"body": "golf_hatch", "weight": 55}], "livery": "popular car"},
     "i4_sport": {"body": "ae86_hatch", "livery": "popular car"},
-    "i4_turbo": {"body": "golf_hatch", "livery": "popular car"},
+    "i4_turbo": {"body": "golf_hatch", "bodies": [{"body": "hatch1983", "weight": 45}, {"body": "golf_hatch", "weight": 55}], "livery": "popular car"},
     "i4_sport_street": {"body": "ae86_hatch", "livery": "popular car"},
-    "boxer4": {"body": "golf_estate", "livery": "popular car"},
+    "boxer4": {"body": "golf_estate", "bodies": [{"body": "estate1985", "weight": 45}, {"body": "golf_estate", "weight": 55}], "livery": "popular car"},
     "v8_muscle": {"body": "mustang_coupe", "livery": "popular car", "rims": "muscle"},
     "v8_open_headers": {"body": "mustang_coupe", "livery": "popular car", "rims": "muscle"},
     "v8_glasspack": {"body": "mustang_coupe", "livery": "popular car", "rims": "muscle"},
@@ -499,12 +708,12 @@
     "v12": {"body": "sports_coupe", "livery": "popular car", "rims": "supercar"},
     "v8_flatplane": {"body": "r8_supercar", "livery": "popular car", "rims": "supercar"},
     "w16": {"body": "r8_supercar", "livery": "popular car", "rims": "supercar"},
-    "diesel_i4": {"body": "tacoma_pickup", "livery": "popular car", "rims": "pickup"},
-    "diesel_cummins": {"body": "tacoma_pickup", "livery": "popular car", "rims": "pickup"},
+    "diesel_i4": {"body": "tacoma_pickup", "bodies": [{"body": "pickup1982", "weight": 45}, {"body": "tacoma_pickup", "weight": 55}], "livery": "popular car", "rims": "pickup"},
+    "diesel_cummins": {"body": "tacoma_pickup", "bodies": [{"body": "pickup1982", "weight": 45}, {"body": "tacoma_pickup", "weight": 55}], "livery": "popular car", "rims": "pickup"},
     "cummins_compound": {"body": "tacoma_pickup", "livery": "popular car", "rims": "pickup"},
-    "diesel_cummins_na": {"body": "tacoma_pickup", "livery": "popular car", "rims": "pickup"},
-    "pickup_v8": {"body": "tacoma_pickup", "livery": "popular car", "rims": "pickup"},
-    "pickup_v8_flowmaster": {"body": "tacoma_pickup", "livery": "popular car", "rims": "pickup"},
+    "diesel_cummins_na": {"body": "tacoma_pickup", "bodies": [{"body": "pickup1982", "weight": 45}, {"body": "tacoma_pickup", "weight": 55}], "livery": "popular car", "rims": "pickup"},
+    "pickup_v8": {"body": "tacoma_pickup", "bodies": [{"body": "pickup1982", "weight": 45}, {"body": "tacoma_pickup", "weight": 55}], "livery": "popular car", "rims": "pickup"},
+    "pickup_v8_flowmaster": {"body": "tacoma_pickup", "bodies": [{"body": "pickup1982", "weight": 45}, {"body": "tacoma_pickup", "weight": 55}], "livery": "popular car", "rims": "pickup"},
     "powerstroke73": {"body": "pickup", "livery": "popular car", "rims": "pickup"},
     "duramax_compound": {"body": "pickup", "livery": "popular car", "rims": "pickup"},
     "mail_truck": {"body": "van", "livery": "fleet white"},

@@ -111,8 +111,9 @@ guards and a note in changes.md. A sighted look (Sean) is welcome at any step.
    bodies have mirrors, handles, window chrome/black trim, plates, wipers and aerials; imported bodies keep their own
    mirrors and are still to come). The new slots and coats.
 2. The builder's finer shape: creases, arch lips, panel gaps, recessed lamps, glass surrounds.
-3. The five 1980s bodies: the boxy saloon (with and without the landau roof), the small hatch, the woodgrain estate,
-   the square-body pickup, the 1980s police saloon. Body chosen per vehicle by class.
+3. The five 1980s bodies (done 2026-12-20, stills not yet rendered in this sandbox): the boxy saloon (with and
+   without the landau roof), the small hatch, the woodgrain estate, the square-body pickup, the 1980s police
+   saloon. Body chosen per vehicle by class.
 4. The makes: names, badges, each make's grille and trim habits.
 5. The 1990s bodies: the aero saloon, the minivan, the compact, the sports coupe with pop-up lamps, the rounded
    pickup.

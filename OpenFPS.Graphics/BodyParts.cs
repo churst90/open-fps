@@ -17,7 +17,7 @@ internal static class BodyParts
     {
         MirrorHousing, MirrorGlass, MirrorStalk, Handle, HandleRecess, Lock,
         WindowSurround, DripRail, BeltMoulding, RockerMoulding, ArchLip,
-        Plate, PlateFrame, PlateLamp, PlateLampLens, Wiper, Aerial,
+        Plate, PlateFrame, PlateLamp, PlateLampLens, Wiper, Aerial, RoofRail,
     }
 
     /// <summary>One piece of a body's fittings in the body's frame, one material slot each, with the outward hint of
@@ -37,6 +37,7 @@ internal static class BodyParts
         AddPlates(o, fit, pieces);
         AddWipers(o, fit, pieces);
         AddAerial(o, fit, pieces);
+        AddRoofRails(o, fit, pieces);
         return new Made(pieces, Group(pieces), pieces.Sum(p => p.Shape.TriangleCount));
     }
 
@@ -1114,6 +1115,32 @@ internal static class BodyParts
         AddTube(b, baseAt - normal * 0.002f, baseAt + normal * 0.030f, 0.018f, 0.010f, 8);
         AddTube(b, baseAt + normal * 0.028f, baseAt + normal * 0.028f + Vector3.UnitY * AerialHeight, 0.005f, 0.0025f, 8);
         b.Into(pieces, Kind.Aerial, Slot.Chrome, -1, 1);
+    }
+
+    // A wagon's roof rack: two longitudinal rails standing 40 mm over the roof, 40 mm wide, 90 % of the roof's
+    // half-width out from the centre line and set in from the roof's ends (ESTIMATE from Part A section 3).
+    private const float RoofRailWidth = 0.04f, RoofRailHeight = 0.04f, RoofRailOut = 0.90f;
+
+    private static void AddRoofRails(Outline o, Fit fit, List<Piece> pieces)
+    {
+        if (o.Parts?.RoofRack != true) return;
+        float across = fit.Width / o.Width;
+        float s0 = o.Roof.X + 0.07f, s1 = o.Roof.Y - 0.15f;
+        if (s1 - s0 < 0.2f) return;
+        foreach (int side in new[] { -1, 1 })
+        {
+            var b = new MeshBuilder();
+            var path = new List<(Vector3 P, Vector3 N)>();
+            int steps = Math.Max(2, (int)MathF.Ceiling((s1 - s0) / 0.15f));
+            for (int i = 0; i <= steps; i++)
+            {
+                float s = s0 + (s1 - s0) * i / steps;
+                float x = side * TopHalf(o, s, across) * RoofRailOut;
+                path.Add((TopPoint(o, fit, across, s, x), TopNormal(o, fit, across, s, x)));
+            }
+            AddStrip(b, path, closed: false, RoofRailWidth, RoofRailHeight);
+            b.Into(pieces, Kind.RoofRail, Slot.Chrome, -1, side);
+        }
     }
 
     private static Vector3 SideAlong(Outline o, Fit fit, float across, int side, float s, float y)

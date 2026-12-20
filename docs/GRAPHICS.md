@@ -2287,6 +2287,81 @@ the full assembled runs (15 `ImportedBodyTests`, 8 `WorldPictureTests`, 4 `CarSh
 `CarLightsTests`, 1 `BusNightPictureTests` and 1 `TyreMarksTests`), as before. No imported body was changed; their
 bake table and `ImportedBodies.cs` must take the new slots after this branch merges.
 
+### Stage 6, the 1980s bodies, as built (2026-12-20)
+
+**Outlines.** `MeasuredBodies.json` gains six built bodies from `docs/VEHICLE_OUTLINES.md` part A: `saloon1984`
+(year 1984, 5.26 x 1.90 x 1.42 m, wheelbase 2.82 m, belt 0.98 m, windscreen 55 deg), `landau1984` (1984, 5.10 x
+1.82 x 1.38 m, wheelbase 2.745 m, belt 0.96 m, windscreen 58.4 deg; the saloon's formal-roof two-door variant with
+one long door per side and opera windows), `hatch1983` (1983, 4.05 x 1.66 x 1.38 m, wheelbase 2.42 m, belt 0.94 m,
+windscreen 56.5 deg; the five-door), `estate1985` (1985, 4.88 x 1.78 x 1.39 m, wheelbase 2.68 m, belt 0.95 m,
+windscreen 57.2 deg), `pickup1982` (1982, 5.36 x 2.00 x 1.80 m, wheelbase 3.35 m, cab belt 1.22 m, windscreen
+49.4 deg; regular cab and 8-ft bed) and `police1986` (1986, 5.32 x 1.92 x 1.42 m, wheelbase 2.92 m, belt 0.99 m,
+windscreen 56.5 deg). Each has its sheet figures in `sources` and an `about` line naming the sheet; the other
+curve values (sill, overhangs, half-widths, windows, doors, fittings) follow the sheet's chosen columns. The
+landau's roof is its `Roof` slot coat `vinyl roof` (dark, roughness 0.88, metallic 0); the estate's sides from
+0.42 to 0.82 m are its `Stripe` slot coat `woodgrain` (dark brown, roughness 0.55) through a body `sideStripe`
+range, and its roof rack is two `RoofRail` mounted parts in `BodyParts` (Chrome, 0.04 m wide and 0.04 m above the
+roof, 90 % of the roof's half-width out, set in from the roof ends). The police saloon wears the police preset's
+existing livery and roof light bar.
+
+**Lamps.** Rectangular sealed-beam boxes as the existing `fittings` allow: 200 x 142 mm for `saloon1984`,
+`estate1985`, `pickup1982` and `police1986`; 165 x 100 mm quads (two per side) for `landau1984` and a pair for
+`hatch1983`. A lamp face is still a flat box standing just proud of the end; the loft is not cut and there is no
+recess or chrome bezel (recessed lamps are step 2). The fittings' `Within` clips a lamp's top to the end panel's
+belt minus 10 mm, so the vertical tail lamps of `landau1984` and `estate1985` stop at 0.91 m and 0.87 m rather
+than the sheet's 1.00 m. Lamp faces also scale with the preset's width (`fit.Width / outline.Width`) because the
+whole outline is placed on the preset's fit.
+
+**Body lists and choice.** A vehicle in `"vehicles"` may now carry a `"bodies"` array of `{ "body", "weight" }`
+and keeps its single `"body"` as the default/imported body; a preset with no array has its one body unchanged.
+The 1980s bodies take about 45 % of each list, the kept imported body 55 %: `v6`, `i6` and `i6_street` split
+`saloon1984` 30, `landau1984` 15 and the imported saloon 55 (so `i6_street` keeps `corolla_saloon`); `i4_midsize`
+splits `saloon1984` 30, `landau1984` 15 and `civic_hatch` 55; `i4_economy`, `i4_compact` and `i4_turbo` split
+`hatch1983` 45 and their imported hatchback 55; `boxer4` splits `estate1985` 45 and `golf_estate` 55;
+`pickup_v8`, `pickup_v8_flowmaster`, `diesel_i4`, `diesel_cummins` and `diesel_cummins_na` split `pickup1982` 45
+and `tacoma_pickup` 55; `police_interceptor` and `police_v8` split `police1986` 45 and `saloon2011` 55.
+`MeasuredBody.BodyFor(preset, id)` picks from the list with `Paints.Unit(id)` the same way paint is picked, so the
+body is deterministic by id on every client; a single-body preset always returns its one body. Each outline is
+placed on a preset's fit by stretching its length to the fit's length, its width across by `fit.Width/outline.Width`,
+and each overhang and the wheelbase between the preset's axles; height is the outline's. Every new outline was
+checked on every preset that lists it for no body vertex inside a tyre, an arch closing over each tyre, and length
+and width within the fit.
+
+**Client cache, lab and doors.** `ClientGraphicsSystem` caches built bodies by `(preset, body)` instead of by
+preset; an imported body is still built off the drawing thread with its stand-in drawn meanwhile, and the cache
+holds each body's own mesh so two vehicles of the same preset with different bodies no longer share one shape.
+`ClientGraphicsSystem.ForcedBodies` maps entity ids to bodies and the lab's picture option accepts
+`park=PRESET:BODY@E,N,H,HEADING` (the old `park=PRESET@...` still works); a body must be in that preset's
+`MeasuredBody.BodiesOf`, otherwise the entry is skipped with a message. The drawn doors still come only from the
+outline's `FittingsOf`: entering a car, the door sounds and the door fingerprint read `OccupancyService` seat
+geometry and the sound models, not the drawn body's doors, so the choice changes no sound and no fingerprint.
+Wire hash `7a29cb65cacc` and door fingerprint `90de782fe5a3` are unchanged; no stored stream or render was
+regenerated.
+
+**Tests and what could not be run.** `MeasuredBodyTests` (105 passed) covers every new outline on every preset that
+lists it, lamp sizes, the landau coat/opera windows, the estate coat/rails, the police livery/bar, body-choice
+determinism and weight distribution, the `(preset, body)` cache and forced bodies; `BodyPartsTests` (372 passed)
+now runs every non-imported `(preset, body)` pair, including the new bodies, and checks the 1980s trim branch.
+No graphics card or display is present here: the picture tests still skip and AudioLab `--picture` cannot draw
+(its Vulkan backend finds no physical device and OpenGL finds no X display), so the new bodies have not yet been
+seen in lab stills.
+
+**Seen in the lab, and corrected (2026-12-20).** Stills on the RTX 5070 (`--picture park=PRESET:BODY@...`, three
+quarter and side) showed four faults, each fixed in the rule or the outline. The saloon and police saloon read as
+fastbacks: their back window ran from s = -0.95 to -0.25, 0.7 m of sloping glass over a 0.37 m deck. It now runs
+from -0.50 to 0.0 (48.7 deg from vertical) with the roof from 0.0 to 1.30, which leaves a 0.82 m boot; the
+B-pillar moved from s = 0.42 to 0.74 (0.76 on the police car) so the front door is 1.12 m and the rear door keeps
+a window, and the rear door's foot steps round the rear arch instead of crossing it. The landau's deck was short
+for the same reason: its back window is now -0.55 to -0.20, its one door 0.44 to 1.62, and its opera window a
+0.32 x 0.18 m light in the sail over the rear axle (the old one stood above the roof line). The landau's vinyl
+roof and the estate's woodgrain were both covered by the vehicle's own paint, because Roof and Stripe are the
+popular livery's paint slots: `Coated` now takes a body's own coats out of the popular slots, so a finish that
+belongs to the body wins. The estate also had stripes down its bonnet, since its top Stripe band took the
+woodgrain; a body with a `sideStripe` now has no top stripe, and the side panel takes every band it crosses rather
+than only bands whose middle is inside its range (over an arch the band's middle rose out of it and left white
+patches). The pickup, hatch and police saloon needed no change of outline. Wire hash and door fingerprint
+unchanged.
+
 ### Stage 7, step 1, standing bodies, as built (2026-12-10)
 
 **Where the bodies come from.** `tools/people/bake.py` takes MakeHuman's base mesh, the targets adults are shaped by

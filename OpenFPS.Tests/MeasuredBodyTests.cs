@@ -1,5 +1,8 @@
 using System.Numerics;
 using OpenFPS.Client.Core;
+using OpenFPS.Common;
+using OpenFPS.Common.Components;
+using OpenFPS.Common.Networking;
 using OpenFPS.Geometry;
 using OpenFPS.Graphics;
 using OpenFPS.Models;
@@ -25,6 +28,243 @@ public class MeasuredBodyTests
         var built = MeasuredBody.For(preset, fit.Value, MachineRegistry.Shell(preset).MaterialOf(BodyFace.Panel));
         Assert.NotNull(built);
         return (built, fit.Value);
+    }
+
+    private static (MeasuredBody.Built Body, MeasuredBody.Fit Fit) Build(string preset, string body)
+    {
+        var vehicle = MachineRegistry.VehicleFor(preset);
+        var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle));
+        Assert.NotNull(fit);
+        var built = MeasuredBody.For(preset, body, fit.Value, MachineRegistry.Shell(preset).MaterialOf(BodyFace.Panel));
+        Assert.NotNull(built);
+        return (built, fit.Value);
+    }
+
+    public static readonly string[] NewKeys =
+    {
+        "saloon1984", "landau1984", "hatch1983", "estate1985", "pickup1982", "police1986",
+    };
+
+    // Every new 1980s outline on every preset whose body list names it.
+    public static TheoryData<string, string> NewBodies
+    {
+        get
+        {
+            var data = new TheoryData<string, string>();
+            foreach (string preset in MeasuredBody.Presets)
+                foreach (string body in MeasuredBody.BodiesOf(preset))
+                    if (NewKeys.Contains(body)) data.Add(preset, body);
+            return data;
+        }
+    }
+
+    [Fact]
+    public void Every_new_outline_is_listed_on_a_preset_and_is_a_1980s_body()
+    {
+        foreach (string name in NewKeys)
+        {
+            Assert.True(MeasuredBody.Bodies.ContainsKey(name), name);
+            Assert.InRange(MeasuredBody.Bodies[name].Year, 1980, 1989);
+            Assert.Contains(MeasuredBody.Presets, p => MeasuredBody.BodiesOf(p).Contains(name));
+        }
+    }
+
+    [Theory, MemberData(nameof(NewBodies))]
+    public void A_new_1980s_body_builds_and_fits_its_preset(string preset, string name)
+    {
+        var (body, fit) = Build(preset, name);
+        var outline = MeasuredBody.Bodies[name];
+        Assert.InRange(outline.Year, 1980, 1989);
+        var mesh = body.Mesh;
+        // The body's ends sit on the preset's length; its bumpers and lamps stand a few centimetres proud.
+        Assert.InRange(mesh.BoundsMax.Z - fit.Length / 2f, 0f, 0.05f);
+        Assert.InRange(-fit.Length / 2f - mesh.BoundsMin.Z, 0f, 0.05f);
+        // Its width is the preset's, or a wing's flare over a tyre that reaches the side.
+        float wing = new[] { fit.Front, fit.Rear }.Max(a => (a.Track + a.TyreWidth) / 2f + MeasuredBody.Flare);
+        Assert.InRange(mesh.BoundsMax.X, fit.Width / 2f - 0.02f, MathF.Max(fit.Width / 2f, wing) + 1e-4f);
+        Assert.Equal(-mesh.BoundsMax.X, mesh.BoundsMin.X, 3);
+        Assert.Equal(outline.Height, mesh.BoundsMax.Y, 3);
+        // No vertex of the body lies inside one of the preset's tyres, and each arch closes over its tyre.
+        foreach (var w in VehicleWheels.Of(MachineRegistry.VehicleFor(preset)))
+        {
+            foreach (var v in mesh.Vertices)
+            {
+                if (MathF.Abs(v.X - w.X) >= w.Width / 2f) continue;
+                float radial = new Vector2(v.Z - w.Z, v.Y - w.Y).Length();
+                Assert.True(radial >= w.Radius - 1e-4f, $"{preset}/{name}: a body vertex {v} is inside the tyre at {w.Z}");
+            }
+            Assert.Contains(mesh.Vertices, v => MathF.Abs(v.Z - w.Z) < 0.06f
+                                             && v.Y > w.Y + w.Radius && v.Y < w.Y + w.Radius + 0.10f
+                                             && MathF.Abs(v.X) > MathF.Abs(w.X) + w.Width / 2f - 0.02f);
+        }
+    }
+
+    [Fact]
+    public void The_1980s_police_saloon_keeps_the_police_livery_and_bar()
+    {
+        var (body, _) = Build("police_interceptor", "police1986");
+        Assert.Equal("white", CoatOf(body, MeasuredBody.Slot.Door));
+        Assert.Equal("gloss black", CoatOf(body, MeasuredBody.Slot.Panel));
+        Assert.Equal("gloss black", CoatOf(body, MeasuredBody.Slot.Roof));
+        Assert.Equal(2, body.Fittings.Lamps.Count(l => l.Kind == CarFittings.LampKind.Head));
+        Assert.Equal(2, body.Fittings.Lamps.Count(l => l.Kind == CarFittings.LampKind.Tail));
+        Assert.InRange(body.Fittings.Roof.Base.Y, MeasuredBody.Bodies["police1986"].Height - 0.03f,
+                       MeasuredBody.Bodies["police1986"].Height + 0.001f);
+    }
+
+    [Fact]
+    public void The_estate_has_woodgrain_sides_and_two_roof_rails()
+    {
+        var (body, _) = Build("boxer4", "estate1985");
+        Assert.Equal("woodgrain", CoatOf(body, MeasuredBody.Slot.Stripe));
+        Assert.Contains(body.Mesh.TriangleSurface, s => s == (byte)MeasuredBody.Slot.Stripe);
+        var rails = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.RoofRail).ToList();
+        Assert.Equal(2, rails.Count);
+        Assert.Equal(new[] { -1, 1 }, rails.Select(r => r.Side).OrderBy(x => x).ToArray());
+        Assert.All(rails, r => Assert.Equal(MeasuredBody.Slot.Chrome, r.Slot));
+        var outline = MeasuredBody.Bodies["estate1985"];
+        foreach (var rail in rails)
+        {
+            float top = rail.Shape.Vertices.Max(v => v.Y);
+            Assert.InRange(top - outline.Height, 0f, 0.06f);
+        }
+    }
+
+    [Fact]
+    public void The_landau_has_a_vinyl_roof_coat_and_opera_windows()
+    {
+        var (body, _) = Build("v6", "landau1984");
+        Assert.Equal("vinyl roof", CoatOf(body, MeasuredBody.Slot.Roof));
+        var roofPaint = body.Coats.First(c => (c.Surfaces & (1u << (int)MeasuredBody.Slot.Roof)) != 0).Paint;
+        Assert.True(roofPaint.Roughness >= 0.7f, "the vinyl roof is a grained, matte dark paint");
+        var outline = MeasuredBody.Bodies["landau1984"];
+        Assert.Equal(2, outline.SideWindows.Length);
+        Assert.Contains(outline.SideWindows, w => w.Max(p => p.X) - w.Min(p => p.X) < 0.40f
+                                               && w.Max(p => p.Y) - w.Min(p => p.Y) < 0.20f);
+        Assert.Single(outline.Doors);
+    }
+
+    [Theory]
+    [InlineData("saloon1984", 2, 0.200f, 0.142f)]
+    [InlineData("landau1984", 4, 0.165f, 0.100f)]
+    [InlineData("hatch1983", 2, 0.165f, 0.100f)]
+    [InlineData("estate1985", 2, 0.200f, 0.142f)]
+    [InlineData("pickup1982", 2, 0.200f, 0.142f)]
+    [InlineData("police1986", 2, 0.200f, 0.142f)]
+    public void New_1980s_bodies_carry_their_period_rectangular_sealed_beam_sizes(string name, int count, float width, float height)
+    {
+        string preset = MeasuredBody.Presets.First(p => MeasuredBody.BodiesOf(p).Contains(name));
+        var (body, fit) = Build(preset, name);
+        float across = fit.Width / MeasuredBody.Bodies[name].Width;
+        var heads = body.Fittings.Lamps.Where(l => l.Kind == CarFittings.LampKind.Head).ToList();
+        Assert.Equal(count, heads.Count);
+        Assert.All(heads, l =>
+        {
+            Assert.InRange(l.Width, width * across - 0.006f, width * across + 0.006f);
+            Assert.InRange(l.Height, height - 0.006f, height + 0.006f);
+        });
+    }
+
+    [Fact]
+    public void Body_choice_is_deterministic_spreads_by_weight_and_leaves_single_body_presets()
+    {
+        var multi = new HashSet<string>();
+        foreach (string preset in MeasuredBody.Presets)
+        {
+            var choices = MeasuredBody.BodyChoices(preset);
+            Assert.NotEmpty(choices);
+            if (choices.Count == 1)
+            {
+                for (int id = 0; id < 50; id++) Assert.Equal(choices[0].Body, MeasuredBody.BodyFor(preset, id));
+                Assert.Equal(new[] { choices[0].Body }, MeasuredBody.BodiesOf(preset));
+                Assert.Equal(choices[0].Body, MeasuredBody.BodyOf(preset));
+                continue;
+            }
+            multi.Add(preset);
+            float total = choices.Sum(c => c.Weight);
+            Assert.True(choices.All(c => c.Weight > 0f));
+            for (int id = 0; id < 20; id++) Assert.Equal(MeasuredBody.BodyFor(preset, id), MeasuredBody.BodyFor(preset, id));
+            const int N = 1000;
+            var count = new int[choices.Count];
+            for (int id = 0; id < N; id++)
+            {
+                string picked = MeasuredBody.BodyFor(preset, id);
+                int at = -1;
+                for (int i = 0; i < choices.Count; i++) if (choices[i].Body == picked) at = i;
+                Assert.True(at >= 0, $"{preset} picked an unlisted body {picked}");
+                count[at]++;
+            }
+            for (int i = 0; i < choices.Count; i++)
+            {
+                double share = choices[i].Weight / total, got = count[i] / (double)N;
+                Assert.True(count[i] > 0, $"{preset} never picked {choices[i].Body}");
+                Assert.True(Math.Abs(got - share) <= 0.05, $"{preset}: {choices[i].Body} took {got:P1} against {share:P1}");
+            }
+        }
+        Assert.Equal(new[]
+        {
+            "v6", "i6", "i6_street", "i4_midsize", "i4_economy", "i4_compact", "i4_turbo", "boxer4",
+            "pickup_v8", "pickup_v8_flowmaster", "diesel_i4", "diesel_cummins", "diesel_cummins_na",
+            "police_interceptor", "police_v8",
+        }.Order(), multi.Order());
+        // The 1980s bodies take about 45 % of each list, as the fleet's era shares ask.
+        foreach (string preset in multi)
+        {
+            var choices = MeasuredBody.BodyChoices(preset);
+            float total = choices.Sum(c => c.Weight);
+            float eighties = choices.Where(c => MeasuredBody.Bodies.TryGetValue(c.Body, out var o) && o.Year is >= 1980 and < 1990)
+                                    .Sum(c => c.Weight);
+            Assert.InRange(eighties / total, 0.40f, 0.50f);
+        }
+    }
+
+    [Fact]
+    public void The_client_picks_a_body_by_id_caches_by_body_and_honours_a_forced_body()
+    {
+        const string preset = "v6";
+        int a = Enumerable.Range(1, 3000).First(id => MeasuredBody.BodyFor(preset, id) == "saloon1984");
+        int b = Enumerable.Range(1, 3000).First(id => MeasuredBody.BodyFor(preset, id) == "landau1984");
+        int c = Enumerable.Range(1, 3000).First(id => id != a && id != b && MeasuredBody.BodyFor(preset, id) == "saloon1984");
+        var graphics = new ClientGraphicsSystem(new LocalPlayerState());
+        var snap = new WorldSnapshot();
+        snap.DynamicEntities.Add(Car(a, "engine:" + preset));
+        snap.DynamicEntities.Add(Car(b, "engine:" + preset));
+        var bodies = graphics.BodiesOf(snap, -1, new Vector3(0f, 1.5f, 10f));
+        Assert.Equal(2, bodies.Count);
+        var vehicle = MachineRegistry.VehicleFor(preset);
+        var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle))!.Value;
+        string panel = MachineRegistry.Shell(preset).MaterialOf(BodyFace.Panel);
+        var saloon = MeasuredBody.For(preset, "saloon1984", fit, panel)!;
+        var landau = MeasuredBody.For(preset, "landau1984", fit, panel)!;
+        Assert.Equal(saloon.Mesh.Hash, bodies.Single(x => x.Id == a).Shape.Hash);
+        Assert.Equal(landau.Mesh.Hash, bodies.Single(x => x.Id == b).Shape.Hash);
+        Assert.NotEqual(saloon.Mesh.Hash, landau.Mesh.Hash);
+        // Another id picking the same body shares the built mesh, while the other body stays its own.
+        snap.DynamicEntities.Add(Car(c, "engine:" + preset));
+        var more = graphics.BodiesOf(snap, -1, new Vector3(0f, 1.5f, 10f));
+        Assert.Same(bodies.Single(x => x.Id == a).Shape, more.Single(x => x.Id == c).Shape);
+        Assert.Same(bodies.Single(x => x.Id == b).Shape, more.Single(x => x.Id == b).Shape);
+        // The lab's park=PRESET:BODY forces a body over the id's own pick.
+        var forced = new ClientGraphicsSystem(new LocalPlayerState())
+        {
+            ForcedBodies = new Dictionary<int, string> { [a] = "landau1984" },
+        };
+        var forcedSnap = new WorldSnapshot();
+        forcedSnap.DynamicEntities.Add(Car(a, "engine:" + preset));
+        var forcedBody = Assert.Single(forced.BodiesOf(forcedSnap, -1, new Vector3(0f, 1.5f, 10f)));
+        Assert.Equal(landau.Mesh.Hash, forcedBody.Shape.Hash);
+    }
+
+    private static EntitySnapshot Car(int id, string sound)
+    {
+        var def = new EntityDefinition
+        {
+            EntityId = id, Type = EntityType.StaticObject,
+            Collider = new ColliderComponent { Shape = ColliderShape.Box, Size = new Vector3(2f, 1.55f, 5.1f), IsSolid = false },
+            Material = new MaterialComponent { Material = "Metal" },
+            SoundEmitter = new SoundEmitterComponent { SoundId = sound },
+        };
+        return new EntitySnapshot { Id = id, Definition = def, Transform = new Transform { Position = Vector3.Zero, Rotation = Quaternion.Identity } };
     }
 
     [Theory, MemberData(nameof(Presets))]
