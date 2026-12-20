@@ -32,6 +32,7 @@ internal static class BodyParts
     {
         var pieces = new List<Piece>();
         AddMirrors(o, fit, doors, pieces);
+        AddHandles(o, fit, pieces);
         return new Made(pieces, Group(pieces), pieces.Sum(p => p.Shape.TriangleCount));
     }
 
@@ -415,6 +416,199 @@ internal static class BodyParts
             b.Quad(fb[k], fb[(k + 1) % sides], ff[(k + 1) % sides], ff[k], radial);
             b.Tri(back, fb[k], fb[(k + 1) % sides], -normal);
         }
+    }
+
+    private enum HandleKind { PushButton, PullUpFlap, FlushPaddle, Pull }
+
+    private sealed record HandlePlan(HandleKind Kind, Finish Finish, float Length, float Height, float Depth, float DishLength,
+                                     float DishHeight, bool Dish);
+
+    // Placement constants for handles (Part B: centre near the rear edge of the door, just under the belt).
+    private const float HandleLeadFromRear = 0.06f;
+    private const float HandleBelowBeltEarly = 0.15f;
+    private const float HandleBelowBeltEighty = 0.12f;
+    private const float HandleBelowBeltNinety = 0.075f;
+
+    private static HandlePlan HandleFor(Outline o)
+    {
+        string? kindOverride = o.Parts?.Handle?.ToLowerInvariant();
+        string? finishOverride = o.Parts?.HandleFinish?.ToLowerInvariant();
+        HandleKind kind = kindOverride switch
+        {
+            "push" or "button" or "push-button" => HandleKind.PushButton,
+            "flap" => HandleKind.PullUpFlap,
+            "paddle" or "flush" => HandleKind.FlushPaddle,
+            "pull" => HandleKind.Pull,
+            _ => o.Year switch
+            {
+                < 1970 => HandleKind.PushButton,
+                < 1980 => HandleKind.PullUpFlap,
+                < 1990 => HandleKind.FlushPaddle,
+                _ => HandleKind.Pull,
+            },
+        };
+        Finish finish = finishOverride switch
+        {
+            "chrome" => Finish.Chrome,
+            "black" or "satin black" => Finish.Black,
+            "body" or "body colour" or "body-color" => Finish.Body,
+            _ => o.Year < 1980 ? Finish.Chrome : Finish.Body,
+        };
+        return kind switch
+        {
+            // 1960s-70s: chrome bar 120-160 mm long, 20-30 mm tall, projecting 25-40 mm, button 12-18 mm [S19][S20][S22];
+            // the figures are the measured classic handle's rounded (178 x 20 x 35 mm, 32 mm projection) [S22].
+            HandleKind.PushButton => new(kind, finish, 0.14f, 0.025f, 0.032f, 0f, 0f, false),
+            // Pull-up flap 100-140 mm long on a 130-160 mm plate, projecting 25-40 mm (ESTIMATE).
+            HandleKind.PullUpFlap => new(kind, finish, 0.12f, 0.022f, 0.030f, 0.15f, 0.04f, false),
+            // 1980s flush paddle 150-180 mm long and 25-35 mm tall, nearly flush, with a finger recess (ESTIMATE).
+            HandleKind.FlushPaddle => new(kind, finish, 0.165f, 0.030f, 0.008f, 0.19f, 0.060f, true),
+            // 1990s pull: 130-180 mm long, 26 x 22 mm section [T29], finger recess 120-160 x 60-80 mm (ESTIMATE).
+            _ => new(kind, finish, 0.150f, 0.026f, 0.022f, 0.16f, 0.070f, true),
+        };
+    }
+
+    private static void AddHandles(Outline o, Fit fit, List<Piece> pieces)
+    {
+        var plan = HandleFor(o);
+        float across = fit.Width / o.Width;
+        int nDoors = o.Doors.Length;
+        if (nDoors == 0) return;
+        foreach (int side in new[] { -1, 1 })
+            for (int d = 0; d < nDoors; d++)
+            {
+                var polygon = o.Doors[d];
+                float sRear = polygon.Min(p => p.X), sFront = polygon.Max(p => p.X);
+                int doorIndex = (side < 0 ? 0 : nDoors) + d;
+                // The front door on each side is the one whose front edge is furthest forward.
+                float bestFront = float.NegativeInfinity;
+                for (int k = 0; k < nDoors; k++) bestFront = MathF.Max(bestFront, o.Doors[k].Max(p => p.X));
+                bool front = sFront >= bestFront - 0.05f;
+
+                float s = sRear + HandleLeadFromRear + plan.Length / 2f;
+                float below = o.Year < 1980 ? HandleBelowBeltEarly : o.Year < 1990 ? HandleBelowBeltEighty : HandleBelowBeltNinety;
+                float y = At(o.Belt, s) - below;
+                float lo = polygon.Min(p => p.Y) + 0.08f, hi = polygon.Max(p => p.Y) - 0.08f;
+                y = Math.Clamp(y, lo, hi);
+
+                Vector3 p0 = SidePoint(o, fit, across, side, s, y);
+                Vector3 normal = SideNormal(o, fit, across, side, s, y);
+                Vector3 along = SideAlong(o, fit, across, side, s, y);
+                Vector3 up = Vector3.UnitY;
+                Slot finishSlot = plan.Finish switch
+                {
+                    Finish.Chrome => Slot.Chrome,
+                    Finish.Black => Slot.Trim,
+                    _ => Slot.Door,
+                };
+
+                var handle = new MeshBuilder();
+                if (plan.Dish)
+                {
+                    var recess = new MeshBuilder();
+                    AddSideDish(recess, p0, along, up, normal, plan.DishLength, plan.DishHeight, 0.008f, 0.006f, 0.001f);
+                    recess.Into(pieces, Kind.HandleRecess, Slot.Trim, doorIndex, side);
+                }
+                else if (plan.Kind == HandleKind.PullUpFlap)
+                {
+                    // A plate about 130-160 mm long for the flap to sit on [S18].
+                    AddRoundedBar(handle, p0, along, up, normal, plan.DishLength, plan.DishHeight, 0.006f, 0.002f, 8, 3.5f);
+                }
+                float baseOffset = plan.Dish ? 0.003f : 0.002f;
+                AddRoundedBar(handle, p0, along, up, normal, plan.Length, plan.Height, plan.Depth, baseOffset, 8, 3.2f);
+                if (plan.Kind == HandleKind.PushButton)
+                {
+                    // The push button at the rear end of the bar, 12-18 mm across [S19].
+                    var buttonAt = p0 - along * (plan.Length / 2f - 0.022f) + normal * (baseOffset + plan.Depth);
+                    AddOvalDisc(handle, buttonAt, normal, along, up, 0.0075f, 0.0075f, 0.006f, 8);
+                }
+                handle.Into(pieces, Kind.Handle, finishSlot, doorIndex, side);
+
+                if (!front) continue;
+                var lockCylinder = new MeshBuilder();
+                bool onFace = o.Year >= 1990;
+                var lockAt = p0 - along * (plan.Length * 0.30f)
+                             + normal * (onFace ? baseOffset + plan.Depth : 0f)
+                             + (onFace ? Vector3.Zero : -up * 0.045f);
+                AddOvalDisc(lockCylinder, lockAt, normal, along, up, 0.008f, 0.008f, onFace ? 0.004f : 0.005f, 8);
+                lockCylinder.Into(pieces, Kind.Lock, Slot.Chrome, doorIndex, side);
+            }
+    }
+
+    private static Vector3 SideAlong(Outline o, Fit fit, float across, int side, float s, float y)
+    {
+        var a = SidePoint(o, fit, across, side, s - 0.04f, y);
+        var b = SidePoint(o, fit, across, side, s + 0.04f, y);
+        var t = b - a;
+        return t.LengthSquared() > 1e-10f ? Vector3.Normalize(t) : Vector3.UnitZ;
+    }
+
+    private static void AddRoundedBar(MeshBuilder b, Vector3 centre, Vector3 along, Vector3 up, Vector3 outNormal,
+                                      float length, float height, float depth, float baseOffset, int sides = 8, float power = 3f)
+    {
+        along = Vector3.Normalize(along);
+        up = Vector3.Normalize(up);
+        outNormal = Vector3.Normalize(outNormal);
+        var rings = new List<(int[] At, float T)>();
+        foreach (float t in new[] { -length / 2f, length / 2f })
+        {
+            var ring = new int[sides];
+            for (int k = 0; k < sides; k++)
+            {
+                float ang = k * 2f * MathF.PI / sides;
+                float c = MathF.Cos(ang), s = MathF.Sin(ang);
+                float hu = MathF.Sign(c) * MathF.Pow(MathF.Abs(c), 2f / power) * height / 2f;
+                float ho = MathF.Sign(s) * MathF.Pow(MathF.Abs(s), 2f / power) * depth / 2f + baseOffset + depth / 2f;
+                ring[k] = b.Add(centre + along * t + up * hu + outNormal * ho);
+            }
+            rings.Add((ring, t));
+        }
+        for (int k = 0; k < sides; k++)
+        {
+            float mid = (k + 0.5f) * 2f * MathF.PI / sides;
+            float c = MathF.Cos(mid), s = MathF.Sin(mid);
+            var hint = up * c + outNormal * s;
+            b.Quad(rings[0].At[k], rings[0].At[(k + 1) % sides], rings[1].At[(k + 1) % sides], rings[1].At[k], hint);
+        }
+        int capA = b.Add(centre - along * (length / 2f + 0.002f) + outNormal * (baseOffset + depth / 2f));
+        int capB = b.Add(centre + along * (length / 2f + 0.002f) + outNormal * (baseOffset + depth / 2f));
+        for (int k = 0; k < sides; k++)
+        {
+            b.Tri(capA, rings[0].At[k], rings[0].At[(k + 1) % sides], -along);
+            b.Tri(capB, rings[1].At[k], rings[1].At[(k + 1) % sides], along);
+        }
+    }
+
+    // A shallow finger pocket standing on the panel: its rim meets the skin and its floor sits a few mm inside the
+    // rim (the loft is not cut), as a real dish would.
+    private static void AddSideDish(MeshBuilder b, Vector3 centre, Vector3 along, Vector3 up, Vector3 normal,
+                                    float length, float height, float rim, float rimHeight, float floorHeight)
+    {
+        along = Vector3.Normalize(along);
+        up = Vector3.Normalize(up);
+        normal = Vector3.Normalize(normal);
+        float hl = length / 2f, hh = height / 2f;
+        float innerL = MathF.Max(hl - rim, 0.01f), innerH = MathF.Max(hh - rim, 0.01f);
+        float topL = MathF.Max(hl - rim * 0.25f, innerL + 0.002f), topH = MathF.Max(hh - rim * 0.25f, innerH + 0.002f);
+        var outer = new int[4];
+        var top = new int[4];
+        var inner = new int[4];
+        float[] sl = { -1f, 1f, 1f, -1f }, su = { -1f, -1f, 1f, 1f };
+        for (int k = 0; k < 4; k++)
+        {
+            var edge = along * (sl[k] * hl) + up * (su[k] * hh);
+            outer[k] = b.Add(centre + edge + normal * 0.001f);
+            top[k] = b.Add(centre + along * (sl[k] * topL) + up * (su[k] * topH) + normal * rimHeight);
+            inner[k] = b.Add(centre + along * (sl[k] * innerL) + up * (su[k] * innerH) + normal * floorHeight);
+        }
+        for (int k = 0; k < 4; k++)
+        {
+            int n = (k + 1) % 4;
+            var sideHint = Vector3.Normalize(along * (sl[k] + sl[n]) + up * (su[k] + su[n]));
+            b.Quad(outer[k], outer[n], top[n], top[k], sideHint + normal * 0.4f);
+            b.Quad(top[k], top[n], inner[n], inner[k], normal);
+        }
+        b.Quad(inner[0], inner[1], inner[2], inner[3], normal);
     }
 
     private static (float S, float Y) FrontWindowAnchor(Outline o)

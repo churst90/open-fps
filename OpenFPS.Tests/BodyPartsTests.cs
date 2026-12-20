@@ -132,6 +132,39 @@ public class BodyPartsTests
         }
     }
 
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_door_has_a_handle_and_the_front_doors_a_chrome_lock(string preset)
+    {
+        var (body, fit) = Build(preset);
+        var outline = MeasuredBody.Bodies[MeasuredBody.BodyOf(preset)];
+        int n = outline.Doors.Length;
+        var handles = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.Handle).ToList();
+        Assert.Equal(2 * n, handles.Count);
+        foreach (int side in new[] { -1, 1 })
+            Assert.Equal(n, handles.Count(h => h.Side == side));
+        Assert.Equal(Enumerable.Range(0, 2 * n).OrderBy(i => i), handles.Select(h => h.Door).OrderBy(i => i));
+        var locks = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.Lock).ToList();
+        Assert.Equal(2 * Math.Sign(n), locks.Count);
+        Assert.All(locks, l => Assert.Equal(MeasuredBody.Slot.Chrome, l.Slot));
+        foreach (var l in locks)
+        {
+            float span = l.Shape.Vertices.Max(v => v.Y) - l.Shape.Vertices.Min(v => v.Y);
+            Assert.InRange(span, 0.012f, 0.022f);
+        }
+        bool recessed = outline.Year >= 1980;
+        var recesses = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.HandleRecess).ToList();
+        Assert.Equal(recessed ? 2 * n : 0, recesses.Count);
+        if (recessed)
+        {
+            Assert.All(recesses, r => Assert.Equal(MeasuredBody.Slot.Trim, r.Slot));
+            Assert.All(recesses, r => Assert.True(r.Shape.TriangleCount >= 16, "a finger pocket must be real geometry"));
+        }
+        // Handles follow the era's finish: chrome on the 1969 coupe, black where the body says so, body colour otherwise.
+        var expected = outline.Parts?.HandleFinish == "black" ? MeasuredBody.Slot.Trim
+            : outline.Year < 1980 ? MeasuredBody.Slot.Chrome : MeasuredBody.Slot.Door;
+        Assert.All(handles, h => Assert.Equal(expected, h.Slot));
+    }
+
     private static string CoatOf(MeasuredBody.Built body, MeasuredBody.Slot slot)
         => body.Coats.First(c => (c.Surfaces & (1u << (int)slot)) != 0).Paint.Name;
 }
