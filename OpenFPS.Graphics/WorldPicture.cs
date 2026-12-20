@@ -898,11 +898,24 @@ public sealed partial class WorldPicture
 
     private static bool SameMake(Part a, Part b)
         => a.Kind == b.Kind && a.Size == b.Size && a.Colour == b.Colour && a.Roughness == b.Roughness
-           && a.CastsShadow == b.CastsShadow;
+           && a.CastsShadow == b.CastsShadow && a.Slot == b.Slot && Equals(a.Shape, b.Shape);
 
-    // A part's box: a door in the body's door face's look, a lamp as its lens until its glow is set, anything else flat.
+    // A part's box: a door in the body's door face's look, a lamp as its lens until its glow is set, anything else flat;
+    // a mounted body part its own mesh in its slot's material and coat.
     private static int MakePart(Scene scene, in Body b, Part part)
     {
+        if (part.Kind == PartKind.Mounted && part.Shape is { } shapeRef)
+        {
+            var shape = shapeRef.Mesh;
+            string mountedMaterial = part.Slot < b.Materials.Count ? b.Materials[part.Slot] ?? "Metal" : "Metal";
+            var mountedCard = LightCards.Of(mountedMaterial);
+            scene.CensusKind = "part";
+            int mountedMesh = scene.Mesh(shape.Vertices, Flat.CornerNormals(shape), shape.Indices, mountedCard.Color,
+                                         mountedCard.Roughness, mountedCard.Metallic, part.CastsShadow);
+            if (mountedMesh != 0 && CoatOf(part.Slot, b.Paint, b.PaintedSurfaces, b.Coats) is { } mountedCoat)
+                scene.Paint(mountedMesh, mountedCoat.Color, mountedCoat.Roughness, mountedCoat.Metallic, Paints.ClearCoatRoughness);
+            return mountedMesh;
+        }
         var (positions, normals, indices) = Shapes.Box(part.Size);
         scene.CensusKind = "part";
         if (part.Kind != PartKind.Door)
@@ -1438,7 +1451,7 @@ public sealed partial class WorldPicture
 
         // Each triangle corner's normal: the area-weighted normals of the triangles on that vertex that face within
         // SmoothCosine of this one's.
-        private static Vector3[] CornerNormals(MeshAsset shape)
+        internal static Vector3[] CornerNormals(MeshAsset shape)
         {
             var v = shape.Vertices;
             var idx = shape.Indices;

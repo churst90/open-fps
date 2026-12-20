@@ -2148,11 +2148,35 @@ public sealed class ClientGraphicsSystem
         }
     }
 
-    // Draws a vehicle's doors that are open, each the door on its latch's side nearest where its sound was.
+    // Draws a vehicle's mounted body parts (swinging with their doors when open) and its open door panels, each the
+    // door on its latch's side nearest where its sound was.
     private void AddDoors(int car, CarFittings.Fit fit, Vector3 at, Quaternion turn, double now, List<Part> parts)
     {
-        if (!_doorsOpen.TryGetValue(car, out var open)) return;
-        var back = Quaternion.Conjugate(turn);
+        _doorsOpen.TryGetValue(car, out var open);
+        float[]? angles = null;
+        Quaternion back = Quaternion.Conjugate(turn);
+        if (open != null)
+        {
+            angles = new float[fit.Doors.Count];
+            foreach (var door in open)
+            {
+                int i = CarFittings.DoorAt(fit.Doors, Vector3.Transform(door.Latch - at, back), CarLights.LatchToMiddle);
+                if (i < 0) continue;
+                angles[i] = MathF.Max(angles[i], CarLights.DoorAngle(now - door.At, door.CloseAfter));
+            }
+        }
+        if (fit.Mounted is { Count: > 0 } mounted)
+            for (int m = 0; m < mounted.Count; m++)
+            {
+                var piece = mounted[m];
+                var (partAt, partTurn) = piece.Door >= 0 && angles != null && piece.Door < angles.Length
+                    ? CarFittings.Swing(fit.Doors[piece.Door], angles[piece.Door])
+                    : (Vector3.Zero, Quaternion.Identity);
+                parts.Add(new Part(MountedKey + m, PartKind.Mounted, piece.Shape.BoundsMax - piece.Shape.BoundsMin,
+                                   partAt, partTurn, default, 0f, Shape: new PartShape(piece.Shape), Slot: piece.Slot,
+                                   CastsShadow: false));
+            }
+        if (open == null) return;
         foreach (var door in open)
         {
             int i = CarFittings.DoorAt(fit.Doors, Vector3.Transform(door.Latch - at, back), CarLights.LatchToMiddle);
@@ -2164,8 +2188,9 @@ public sealed class ClientGraphicsSystem
 
     private const int MaxDoorsHeard = 32;
 
-    // A door's parts are keyed from here, clear of the lamps'.
+    // A door's parts are keyed from here, clear of the lamps' and mounted body parts'.
     private const int DoorKey = 100;
+    private const int MountedKey = 10_000;
 
     // The car lights where their cars are shown, into a list kept from frame to frame.
     private IReadOnlyList<CarLights.Light> Carried(IReadOnlyList<CarLights.Light>? lights, float progress)

@@ -323,13 +323,62 @@ public class CarLightsTests
         var lights = new List<CarLights.Light>();
         var body = Assert.Single(graphics.BodiesOf(snap, -1, new Vector3(0f, 1.5f, 10f), 100.0, lights));
         var parts = body.Parts!;
-        // Six lamps, two indicators and the bar's two halves, one of them lit.
-        Assert.Equal(10, parts.Count);
-        Assert.All(parts, p => Assert.Equal(PartKind.Lamp, p.Kind));
-        Assert.Single(parts.Skip(6), p => p.Luminance > 0f);
-        Assert.All(parts.Where(p => p.Glow == CarLights.Red && p.Size.X < 0.5f), p => Assert.True(p.Luminance > 0f));
+        var lamps = parts.Where(p => p.Kind == PartKind.Lamp).ToList();
+        // Six lamps, two indicators and the bar's two halves, one of them lit; the body's fittings ride beside them.
+        Assert.Equal(10, lamps.Count);
+        Assert.Single(lamps.Skip(6), p => p.Luminance > 0f);
+        Assert.All(lamps.Where(p => p.Glow == CarLights.Red && p.Size.X < 0.5f), p => Assert.True(p.Luminance > 0f));
+        Assert.Contains(parts, p => p.Kind == PartKind.Mounted);
         Assert.Equal(3, lights.Count);
         Assert.Equal(2, lights.Count(l => l.IsSpot));
+    }
+
+    [Fact]
+    public void A_door_heard_opening_swings_its_mounted_parts_with_its_panel()
+    {
+        var graphics = new ClientGraphicsSystem(new LocalPlayerState());
+        var snap = new WorldSnapshot();
+        snap.DynamicEntities.Add(Car(9, "engine:police_interceptor"));
+        var (fit, _) = PatrolCar();
+        var front = fit.Doors.Where(d => d.Side > 0).OrderByDescending(d => d.HingeZ).First();
+        int frontIndex = Enumerable.Range(0, fit.Doors.Count).First(i => fit.Doors[i] == front);
+        Assert.Contains(fit.Mounted!, m => m.Door == frontIndex);
+
+        var closed = Assert.Single(graphics.BodiesOf(snap, -1, new Vector3(0f, 1.5f, 10f), 100.0));
+        var closedMounted = closed.Parts!.Where(p => p.Kind == PartKind.Mounted).OrderBy(p => p.Key).ToList();
+        Assert.NotEmpty(closedMounted);
+        Assert.All(closedMounted, p => Assert.True(Quaternion.Dot(p.Turn, Quaternion.Identity) > 0.99999f));
+
+        var heard = new WorldAudioEvent { SourceEntityId = 9, Label = "car door" };
+        var latch = new Vector3(front.HingeX + 0.3f, 1f, front.MiddleZ - CarLights.LatchToMiddle);
+        heard.Sounds.Add(new TransientSound { Position = latch, SynthKey = OpenFPS.Sound.CarDoor.Key(closing: false) });
+        heard.Sounds.Add(new TransientSound { Position = latch, SynthKey = OpenFPS.Sound.CarDoor.Key(closing: true), DelaySeconds = 1.3f });
+        graphics.Heard(heard, 100.0);
+
+        var open = Assert.Single(graphics.BodiesOf(snap, -1, new Vector3(0f, 1.5f, 10f), 100.8));
+        var openParts = open.Parts!;
+        var panel = Assert.Single(openParts, p => p.Kind == PartKind.Door);
+        var openMounted = openParts.Where(p => p.Kind == PartKind.Mounted).OrderBy(p => p.Key).ToList();
+        Assert.Equal(closedMounted.Count, openMounted.Count);
+        var (at, turn) = CarFittings.Swing(front, CarLights.DoorAngle(0.8, 1.3));
+        Assert.True(Quaternion.Dot(panel.Turn, turn) > 0.99999f);
+        int swung = 0;
+        for (int m = 0; m < fit.Mounted!.Count; m++)
+        {
+            var part = openMounted.Single(p => p.Key == closedMounted[m].Key);
+            if (fit.Mounted[m].Door == frontIndex)
+            {
+                Assert.True(Quaternion.Dot(part.Turn, turn) > 0.99999f);
+                Assert.True(Vector3.Distance(part.At, at) < 1e-4f);
+                swung++;
+            }
+            else
+            {
+                Assert.True(Quaternion.Dot(part.Turn, Quaternion.Identity) > 0.99999f);
+                Assert.True(part.At.Length() < 1e-5f);
+            }
+        }
+        Assert.True(swung > 0);
     }
 
     // The saloon's shell as the client draws it: whatever the models give the road-going patrol car.

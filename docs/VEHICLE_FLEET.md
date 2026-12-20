@@ -107,8 +107,9 @@ Each step ends with stills from the lab (`--picture park=`), seen by Claude and 
 guards and a note in changes.md. A sighted look (Sean) is welcome at any step.
 0. Sources (done 2026-12-19, DeepSeek): docs/VEHICLE_SOURCES.md, the real vehicles we can import and the era
    references for mirrors, handles and trim; the 1980s and 1990s body figures and make checks: docs/VEHICLE_OUTLINES.md.
-1. Parts on the bodies we have: mirrors, handles, window chrome, plates and wipers on the built bodies, by era; the
-   imported bodies keep their own mirrors. The new slots and coats.
+1. Parts on the bodies we have (built on the built bodies 2026-12-19, seen in stills 2026-12-20: `MeasuredBody`
+   bodies have mirrors, handles, window chrome/black trim, plates, wipers and aerials; imported bodies keep their own
+   mirrors and are still to come). The new slots and coats.
 2. The builder's finer shape: creases, arch lips, panel gaps, recessed lamps, glass surrounds.
 3. The five 1980s bodies: the boxy saloon (with and without the landau roof), the small hatch, the woodgrain estate,
    the square-body pickup, the 1980s police saloon. Body chosen per vehicle by class.
