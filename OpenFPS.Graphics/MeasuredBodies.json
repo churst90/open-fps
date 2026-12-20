@@ -570,17 +570,18 @@
       "sources": [
         "docs/VEHICLE_OUTLINES.md part A section 6 chosen figures: length 5.00 m, wheelbase 2.78, rear overhang 1.26, front overhang 0.96, width 1.83, height 1.39, track 1.54/1.52, tyres P205/70R15, ground clearance 0.137 m, rocker 0.23 m, belt 0.97 m, bonnet 0.99/0.82 m, boot/deck 1.01 m, roof 1.39 m length 1.60 s=-0.15 to 1.45, windscreen 61.9 deg s=1.45 to 2.20, back window 64.6 deg s=-0.95 to -0.15, tumblehome sill 0.86/belt 0.87/roof 0.63, nose half 0.86 r 0.14, tail half 0.88 r 0.12",
         "Corrected from the sheet (2026-12-20): back window base moved from -0.95 to -0.75 and head/roof rear from -0.15 to -0.05, so boot/deck length is 0.51 m (sheet 0.31 m) and the back window 0.70 m at 61.5 deg with roof 1.50 m, keeping a short but present boot instead of the sheet's fastback; B-pillar moved from 0.42 to 0.72 with doors front 1.33 m and rear 1.17 m at the belt (sheet 1.68 / 1.32 m) so the four-door does not read as a two-door. Typed proportions: boot 0.51 m, back window 0.70 m at 61.5 deg, roof 1.50 m, bonnet 1.54 m, front door 1.33 m, rear door 1.17 m",
-        "Flush composite headlamps 480 x 140 mm at x=+/-0.36..0.84, y=0.67..0.81 (sheet y=0.68..0.82 lowered 10 mm so the box sits under the nose belt where fittings clip a lamp top at belt minus 10 mm), wide red tail lamps 440 x 140 mm at x=+/-0.42..0.86, y=0.74..0.88, amber indicators 120 x 80 mm at x=+/-0.74..0.86, y=0.58..0.66; body-colour bumpers are the Bumper slot painted with the vehicle's paint (part A section 6, A41 sizes, positions estimates P1-P4)"
+        "Flush composite headlamps 480 x 140 mm at x=+/-0.36..0.84, y=0.67..0.81 (sheet y=0.68..0.82 lowered 10 mm so the box sits under the nose belt where fittings clip a lamp top at belt minus 10 mm), wide red tail lamps 440 x 140 mm at x=+/-0.42..0.86, y=0.74..0.88, amber indicators 120 x 80 mm at x=+/-0.74..0.86, y=0.58..0.66; body-colour bumpers are the Bumper slot painted with the vehicle's paint (part A section 6, A41 sizes, positions estimates P1-P4)",
+        "Rounded in plan after the first stills (2026-12-20): the sheet's ends were near square (nose half 0.86 of 0.915) and the car read as a 1980s slab; nose half now 0.78 at the tip from 3.30 m, tail half 0.84, bonnet front 0.78 m, and the lamps, grille and bumpers set inside the rounded ends (headlamps 420 x 130 mm at x=+/-0.30..0.72, y=0.64..0.77; tail lamps 460 x 140 mm at x=+/-0.32..0.78; slim grille; indicators under the lamps; bumpers +/-0.80/0.82)"
       ],
       "year": 1995,
       "painted": ["Bumper"],
       "wheelbase": 2.78, "rearTip": -1.26, "frontTip": 3.74, "width": 1.83, "height": 1.39,
-      "top": [[-1.26,0.95],[-1.18,1.00],[-0.75,1.01],[-0.05,1.39],[1.45,1.39],[2.20,0.99],[2.8,0.95],[3.4,0.87],[3.74,0.82]],
-      "belt": [[-1.26,0.93],[-1.18,0.98],[-0.75,0.99],[-0.30,0.97],[2.20,0.97],[2.8,0.94],[3.4,0.86],[3.74,0.82]],
+      "top": [[-1.26,0.95],[-1.18,1.00],[-0.75,1.01],[-0.05,1.39],[1.45,1.39],[2.20,0.99],[2.8,0.95],[3.4,0.86],[3.74,0.78]],
+      "belt": [[-1.26,0.93],[-1.18,0.98],[-0.75,0.99],[-0.30,0.97],[2.20,0.97],[2.8,0.94],[3.4,0.85],[3.74,0.78]],
       "sill": [[-1.26,0.36],[-1.15,0.29],[-0.85,0.25],[0.0,0.23],[2.78,0.23],[3.4,0.26],[3.74,0.33]],
-      "sideHalf": [[-1.26,0.88],[-1.16,0.905],[-0.85,0.915],[3.4,0.915],[3.62,0.895],[3.74,0.86]],
-      "beltHalf": [[-1.26,0.84],[-1.16,0.87],[-0.75,0.87],[3.3,0.87],[3.74,0.84]],
-      "topHalf": [[-1.26,0.78],[-1.18,0.81],[-0.75,0.82],[-0.05,0.63],[1.45,0.63],[2.20,0.80],[3.2,0.82],[3.74,0.80]],
+      "sideHalf": [[-1.26,0.84],[-1.16,0.89],[-0.85,0.915],[3.3,0.915],[3.55,0.885],[3.68,0.83],[3.74,0.78]],
+      "beltHalf": [[-1.26,0.80],[-1.16,0.85],[-0.75,0.87],[3.2,0.87],[3.55,0.83],[3.74,0.74]],
+      "topHalf": [[-1.26,0.74],[-1.18,0.80],[-0.75,0.82],[-0.05,0.63],[1.45,0.63],[2.20,0.80],[3.2,0.82],[3.55,0.78],[3.74,0.70]],
       "camber": 0.03, "arch": 0.04,
       "windscreen": [1.45,2.20], "backWindow": [-0.75,-0.05], "roof": [-0.05,1.45],
       "sideWindows": [
@@ -592,12 +593,12 @@
         [[0.48,0.23],[0.72,0.23],[0.72,1.37],[-0.06,1.37],[-0.45,0.97],[-0.45,0.86],[-0.10,0.84],[0.16,0.82],[0.36,0.69],[0.46,0.47],[0.50,0.30]]
       ],
       "fittings": [
-        {"slot": "Grille", "end": "front", "x": [-0.42, 0.42], "y": [0.56, 0.70], "depth": 0.03, "proud": 0.01},
-        {"slot": "HeadLamp", "end": "front", "x": [0.36, 0.84], "y": [0.67, 0.81], "depth": 0.02, "proud": 0.005, "pair": true},
-        {"slot": "Indicator", "end": "front", "x": [0.74, 0.86], "y": [0.58, 0.66], "depth": 0.02, "proud": 0.005, "pair": true},
-        {"slot": "TailLamp", "end": "rear", "x": [0.42, 0.86], "y": [0.74, 0.88], "depth": 0.02, "proud": 0.005, "pair": true},
-        {"slot": "Bumper", "end": "front", "x": [-0.88, 0.88], "y": [0.32, 0.50], "depth": 0.12, "proud": 0.03},
-        {"slot": "Bumper", "end": "rear", "x": [-0.88, 0.88], "y": [0.36, 0.54], "depth": 0.12, "proud": 0.03}
+        {"slot": "Grille", "end": "front", "x": [-0.26, 0.26], "y": [0.58, 0.63], "depth": 0.03, "proud": 0.01},
+        {"slot": "HeadLamp", "end": "front", "x": [0.30, 0.72], "y": [0.64, 0.77], "depth": 0.02, "proud": 0.005, "pair": true},
+        {"slot": "Indicator", "end": "front", "x": [0.62, 0.74], "y": [0.56, 0.62], "depth": 0.02, "proud": 0.005, "pair": true},
+        {"slot": "TailLamp", "end": "rear", "x": [0.32, 0.78], "y": [0.74, 0.88], "depth": 0.02, "proud": 0.005, "pair": true},
+        {"slot": "Bumper", "end": "front", "x": [-0.80, 0.80], "y": [0.30, 0.50], "depth": 0.12, "proud": 0.03},
+        {"slot": "Bumper", "end": "rear", "x": [-0.82, 0.82], "y": [0.36, 0.54], "depth": 0.12, "proud": 0.03}
       ]
     },
     "minivan1995": {
@@ -641,17 +642,18 @@
       "sources": [
         "docs/VEHICLE_OUTLINES.md part A section 8 chosen figures: length 4.40 m, wheelbase 2.55, rear overhang 0.96, front overhang 0.89, width 1.70, height 1.33, track 1.46/1.45, tyres 175/70R14, ground clearance 0.135 m, rocker 0.22 m, belt 0.93 m, bonnet 0.95/0.80 m, boot/deck 0.94 m, roof 1.33 m length 1.52 s=-0.12 to 1.40, windscreen 62.2 deg s=1.40 to 2.12, back window 62.2 deg s=-0.86 to -0.12, tumblehome sill 0.80/belt 0.82/roof 0.60, nose half 0.79 r 0.12, tail half 0.81 r 0.10",
         "Corrected from the sheet (2026-12-20): back window base moved from -0.86 to -0.56 with head still -0.12, so the boot is 0.40 m (sheet 0.10 m, a hatchback's) and the back window 0.44 m at 48.4 deg, more upright and compact than the aero saloon; B-pillar moved from 0.35 to 0.78 and doors shortened to front 1.27 m and rear 1.16 m at the belt (sheet 1.70 m / 1.17 m), with the rear door trailing edge at -0.38 and its foot stepped round the rear arch; side windows shortened to match (front s=0.82..1.90, rear -0.34..0.74). Typed proportions: boot 0.40 m, back window 0.44 m at 48.4 deg, roof 1.52 m, bonnet 1.32 m, front door 1.27 m, rear door 1.16 m",
-        "Flush composite headlamps 300 x 120 mm at x=+/-0.40..0.70, y=0.66..0.78, wide red tail lamps 280 x 120 mm at x=+/-0.52..0.80, y=0.68..0.80 and amber indicators 140 x 80 mm at x=+/-0.68..0.82, y=0.52..0.60; body-colour bumpers are the Bumper slot painted with the vehicle's paint (part A section 8, A41 sizes, positions estimates P1-P4)"
+        "Flush composite headlamps 300 x 120 mm at x=+/-0.40..0.70, y=0.66..0.78, wide red tail lamps 280 x 120 mm at x=+/-0.52..0.80, y=0.68..0.80 and amber indicators 140 x 80 mm at x=+/-0.68..0.82, y=0.52..0.60; body-colour bumpers are the Bumper slot painted with the vehicle's paint (part A section 8, A41 sizes, positions estimates P1-P4)",
+        "Rounded in plan after the first stills (2026-12-20): nose half 0.72 at the tip from 3.00 m, tail half 0.76, bonnet front 0.76 m, and the lamps, grille and bumpers set inside the rounded ends (headlamps 340 x 120 mm at x=+/-0.32..0.66, y=0.63..0.75; tail lamps 300 x 120 mm at x=+/-0.42..0.72; slim grille; indicators under the lamps; bumpers +/-0.74)"
       ],
       "year": 1995,
       "painted": ["Bumper"],
       "wheelbase": 2.55, "rearTip": -0.96, "frontTip": 3.44, "width": 1.70, "height": 1.33,
-      "top": [[-0.96,0.89],[-0.88,0.93],[-0.56,0.94],[-0.12,1.33],[1.40,1.33],[2.12,0.95],[2.7,0.89],[3.2,0.83],[3.44,0.80]],
-      "belt": [[-0.96,0.87],[-0.88,0.92],[-0.56,0.93],[2.12,0.93],[2.7,0.88],[3.2,0.82],[3.44,0.80]],
+      "top": [[-0.96,0.89],[-0.88,0.93],[-0.56,0.94],[-0.12,1.33],[1.40,1.33],[2.12,0.95],[2.7,0.89],[3.2,0.81],[3.44,0.76]],
+      "belt": [[-0.96,0.87],[-0.88,0.92],[-0.56,0.93],[2.12,0.93],[2.7,0.88],[3.2,0.80],[3.44,0.76]],
       "sill": [[-0.96,0.34],[-0.85,0.27],[-0.60,0.24],[0.0,0.22],[2.55,0.22],[3.1,0.25],[3.44,0.32]],
-      "sideHalf": [[-0.96,0.81],[-0.86,0.84],[-0.60,0.85],[3.1,0.85],[3.32,0.83],[3.44,0.79]],
-      "beltHalf": [[-0.96,0.79],[-0.88,0.82],[-0.56,0.82],[3.0,0.82],[3.44,0.79]],
-      "topHalf": [[-0.96,0.72],[-0.88,0.76],[-0.56,0.78],[-0.12,0.60],[1.40,0.60],[2.12,0.76],[3.0,0.78],[3.44,0.76]],
+      "sideHalf": [[-0.96,0.76],[-0.86,0.82],[-0.60,0.85],[3.0,0.85],[3.26,0.82],[3.38,0.77],[3.44,0.72]],
+      "beltHalf": [[-0.96,0.74],[-0.88,0.80],[-0.56,0.82],[2.9,0.82],[3.26,0.78],[3.44,0.69]],
+      "topHalf": [[-0.96,0.68],[-0.88,0.75],[-0.56,0.78],[-0.12,0.60],[1.40,0.60],[2.12,0.76],[2.9,0.78],[3.26,0.74],[3.44,0.66]],
       "camber": 0.03, "arch": 0.04,
       "windscreen": [1.40,2.12], "backWindow": [-0.56,-0.12], "roof": [-0.12,1.40],
       "sideWindows": [
@@ -663,12 +665,12 @@
         [[0.52,0.22],[0.78,0.22],[0.78,1.31],[-0.10,1.31],[-0.38,0.93],[-0.38,0.78],[-0.05,0.78],[0.16,0.74],[0.30,0.62],[0.38,0.42],[0.42,0.26]]
       ],
       "fittings": [
-        {"slot": "Grille", "end": "front", "x": [-0.36, 0.36], "y": [0.50, 0.64], "depth": 0.03, "proud": 0.01},
-        {"slot": "HeadLamp", "end": "front", "x": [0.40, 0.70], "y": [0.66, 0.78], "depth": 0.02, "proud": 0.005, "pair": true},
-        {"slot": "Indicator", "end": "front", "x": [0.68, 0.82], "y": [0.52, 0.60], "depth": 0.02, "proud": 0.005, "pair": true},
-        {"slot": "TailLamp", "end": "rear", "x": [0.52, 0.80], "y": [0.68, 0.80], "depth": 0.02, "proud": 0.005, "pair": true},
-        {"slot": "Bumper", "end": "front", "x": [-0.80, 0.80], "y": [0.34, 0.50], "depth": 0.12, "proud": 0.03},
-        {"slot": "Bumper", "end": "rear", "x": [-0.80, 0.80], "y": [0.36, 0.52], "depth": 0.12, "proud": 0.03}
+        {"slot": "Grille", "end": "front", "x": [-0.24, 0.24], "y": [0.55, 0.61], "depth": 0.03, "proud": 0.01},
+        {"slot": "HeadLamp", "end": "front", "x": [0.32, 0.66], "y": [0.63, 0.75], "depth": 0.02, "proud": 0.005, "pair": true},
+        {"slot": "Indicator", "end": "front", "x": [0.56, 0.68], "y": [0.52, 0.58], "depth": 0.02, "proud": 0.005, "pair": true},
+        {"slot": "TailLamp", "end": "rear", "x": [0.42, 0.72], "y": [0.68, 0.80], "depth": 0.02, "proud": 0.005, "pair": true},
+        {"slot": "Bumper", "end": "front", "x": [-0.74, 0.74], "y": [0.32, 0.50], "depth": 0.12, "proud": 0.03},
+        {"slot": "Bumper", "end": "rear", "x": [-0.74, 0.74], "y": [0.36, 0.52], "depth": 0.12, "proud": 0.03}
       ]
     },
     "coupe1995": {

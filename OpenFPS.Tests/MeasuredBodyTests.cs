@@ -393,9 +393,9 @@ public class MeasuredBodyTests
     }
 
     [Theory]
-    [InlineData("aero1995", "v6", 0.48f, 0.14f, 0.44f, 0.14f, false)]
+    [InlineData("aero1995", "v6", 0.42f, 0.13f, 0.46f, 0.14f, false)]
     [InlineData("minivan1995", "v6", 0.45f, 0.13f, 0.15f, 0.42f, true)]
-    [InlineData("compact1995", "i4_economy", 0.30f, 0.12f, 0.28f, 0.12f, false)]
+    [InlineData("compact1995", "i4_economy", 0.34f, 0.12f, 0.30f, 0.12f, false)]
     [InlineData("coupe1995", "v8_mild", 0.165f, 0.10f, 0.32f, 0.13f, false)]
     [InlineData("pickup1995", "pickup_v8_flowmaster", 0.40f, 0.16f, 0.15f, 0.35f, false)]
     public void A_1990s_body_carries_its_composite_and_wide_lamps(string name, string preset,

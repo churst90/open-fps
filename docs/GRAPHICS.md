@@ -2434,7 +2434,18 @@ every listed preset, the 1990s lamp sizes and `coupe1995`'s hidden pop-up positi
 `v6`. The sound and render guards (`EmitterStreamReplayTests`, `SpokenLinesReplayTests`,
 `RenderFingerprintTests`) passed 46. Wire hash `7a29cb65cacc` and door fingerprint `90de782fe5a3` are unchanged;
 no stored stream or render was regenerated. No graphics card or display is present here, so the picture tests
-still skipped; these five bodies have not yet been seen in lab stills.
+still skipped; these five bodies were first seen in lab stills afterwards, below.
+
+**Seen in stills (2026-12-20).** Drawn with `--picture park=PRESET:BODY` from three-quarter front, side and
+three-quarter rear (stills in `~/.cache/openfps-build/fleet-90s-check/stills`). The aero saloon and compact read as
+1980s slabs: the sheets' ends were near square in plan (nose half 0.86 of 0.915 m on the aero saloon). Both now round
+their ends in plan and drop the bonnet front: aero nose half 0.78 m at the tip from s = 3.30 and tail half 0.84 m,
+bonnet front 0.78 m; compact nose half 0.72 m from s = 3.00, tail half 0.76 m, bonnet front 0.76 m. Their lamps,
+grilles and bumpers move inside the rounded ends so nothing is clipped: aero headlamps 420 x 130 mm and tail lamps
+460 x 140 mm, compact 340 x 120 and 300 x 120 mm, a slim grille and the indicators under the lamps. The sports
+coupe, pickup and aero saloon's notchback read as their classes. The minivan reads as an estate when previewed on
+`v6`: its length is stretched to that saloon's 4.90 m, so its cab-forward glass looks short; it waits for a minivan
+preset with its own fit. The lamps are still flat boxes; recesses, bezels and wraparound are step 2.
 
 ### Stage 7, step 1, standing bodies, as built (2026-12-10)
 
