@@ -40,7 +40,7 @@ public class MeasuredBodyTests
     // The new 1980s outlines on a preset each is listed for (the full list is checked once the presets choose from them).
     public static TheoryData<string, string> NewBodies => new()
     {
-        { "v6", "saloon1984" }, { "v6", "landau1984" }, { "i4_economy", "hatch1983" },
+        { "v6", "saloon1984" }, { "v6", "landau1984" }, { "i4_economy", "hatch1983" }, { "boxer4", "estate1985" },
     };
 
     [Theory, MemberData(nameof(NewBodies))]
@@ -70,6 +70,24 @@ public class MeasuredBodyTests
             Assert.Contains(mesh.Vertices, v => MathF.Abs(v.Z - w.Z) < 0.06f
                                              && v.Y > w.Y + w.Radius && v.Y < w.Y + w.Radius + 0.10f
                                              && MathF.Abs(v.X) > MathF.Abs(w.X) + w.Width / 2f - 0.02f);
+        }
+    }
+
+    [Fact]
+    public void The_estate_has_woodgrain_sides_and_two_roof_rails()
+    {
+        var (body, _) = Build("boxer4", "estate1985");
+        Assert.Equal("woodgrain", CoatOf(body, MeasuredBody.Slot.Stripe));
+        Assert.Contains(body.Mesh.TriangleSurface, s => s == (byte)MeasuredBody.Slot.Stripe);
+        var rails = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.RoofRail).ToList();
+        Assert.Equal(2, rails.Count);
+        Assert.Equal(new[] { -1, 1 }, rails.Select(r => r.Side).OrderBy(x => x).ToArray());
+        Assert.All(rails, r => Assert.Equal(MeasuredBody.Slot.Chrome, r.Slot));
+        var outline = MeasuredBody.Bodies["estate1985"];
+        foreach (var rail in rails)
+        {
+            float top = rail.Shape.Vertices.Max(v => v.Y);
+            Assert.InRange(top - outline.Height, 0f, 0.06f);
         }
     }
 

@@ -459,6 +459,45 @@
         {"slot": "Bumper", "end": "front", "x": [-0.76, 0.76], "y": [0.34, 0.50], "depth": 0.10, "proud": 0.03},
         {"slot": "Bumper", "end": "rear", "x": [-0.76, 0.76], "y": [0.34, 0.50], "depth": 0.10, "proud": 0.03}
       ]
+    },
+    "estate1985": {
+      "about": "A 1980s mid-size four-door estate with woodgrain side panels and a two-rail roof rack: long roof, near-upright tailgate glass, full-length side glass; an homage to the period's American mid-size wagons (docs/VEHICLE_OUTLINES.md part A section 3).",
+      "sources": [
+        "docs/VEHICLE_OUTLINES.md part A section 3 chosen figures: length 4.88 m, wheelbase 2.68, rear overhang 1.27, front overhang 0.93, width 1.78, height 1.39, track 1.52/1.48, tyres P195/75R14, ground clearance 0.135 m, rocker 0.23 m, belt 0.95 m, bonnet 0.99/0.86 m, tailgate sill 0.96 m, roof 1.39 m length 2.28 s=-0.98 to 1.30, windscreen 57.2 deg s=1.30 to 1.92, back window 29.2 deg s=-1.22 to -0.98, tumblehome sill 0.86/belt 0.86/roof 0.69, nose half 0.87 r 0.07, tail half 0.88 r 0.06",
+        "Woodgrain panels y=0.42 to 0.82 (inset 4 mm, bright strip 12 mm, tailgate panel too) and roof rack rails x=+/-0.62 at roof + 0.04 m, s=-1.05 to 1.15 (part A section 3; trim habit docs/VEHICLE_SOURCES.md Part B, dimensions estimates P1-P5)",
+        "Rectangular sealed beams 200 x 142 mm at x=+/-0.54..0.74, y=0.68..0.822; amber corner indicators and vertical tail lamps 160 x 340 mm (part A section 3, A41 sizes, positions estimates P1-P5)"
+      ],
+      "year": 1985,
+      "sideStripe": [0.42, 0.82],
+      "coats": {"Stripe": "woodgrain"},
+      "parts": {"roofRack": true},
+      "notes": "The woodgrain side panels are the Stripe slot's coat along the sides; the roof rack is two chrome rails standing on the roof, the sheet's crossbars left for later (docs/VEHICLE_FLEET.md step 2).",
+      "wheelbase": 2.68, "rearTip": -1.27, "frontTip": 3.61, "width": 1.78, "height": 1.39,
+      "top": [[-1.27,0.90],[-1.22,0.96],[-0.98,1.39],[1.30,1.39],[1.92,0.99],[2.7,0.94],[3.5,0.88],[3.61,0.86]],
+      "belt": [[-1.27,0.88],[-1.22,0.95],[-0.98,0.95],[1.92,0.95],[2.7,0.92],[3.5,0.89],[3.61,0.86]],
+      "sill": [[-1.27,0.38],[-1.15,0.30],[-0.90,0.24],[0.0,0.23],[2.68,0.23],[3.3,0.26],[3.61,0.32]],
+      "sideHalf": [[-1.27,0.88],[-1.17,0.885],[-0.90,0.89],[3.4,0.89],[3.55,0.87],[3.61,0.87]],
+      "beltHalf": [[-1.27,0.84],[-1.17,0.86],[-0.90,0.86],[3.5,0.86],[3.61,0.85]],
+      "topHalf": [[-1.27,0.78],[-1.22,0.83],[-0.98,0.69],[1.30,0.69],[1.92,0.83],[3.4,0.86],[3.61,0.85]],
+      "camber": 0.03, "arch": 0.04,
+      "windscreen": [1.30,1.92], "backWindow": [-1.22,-0.98], "roof": [-0.98,1.30],
+      "sideWindows": [
+        [[0.48,0.97],[0.65,1.36],[1.25,1.36],[1.82,0.97]],
+        [[-0.42,0.97],[-0.18,1.36],[0.42,1.36],[0.42,0.97]],
+        [[-1.12,0.99],[-0.92,1.37],[-0.50,1.37],[-0.50,0.99]]
+      ],
+      "doors": [
+        [[0.45,0.24],[1.84,0.24],[1.84,0.95],[1.30,1.37],[0.45,1.37]],
+        [[-0.45,0.24],[0.45,0.24],[0.45,1.37],[-0.15,1.37]]
+      ],
+      "fittings": [
+        {"slot": "Grille", "end": "front", "x": [-0.45, 0.45], "y": [0.56, 0.84], "depth": 0.03, "proud": 0.01},
+        {"slot": "HeadLamp", "end": "front", "x": [0.54, 0.74], "y": [0.68, 0.822], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Indicator", "end": "front", "x": [0.79, 0.86], "y": [0.60, 0.70], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "TailLamp", "end": "rear", "x": [0.70, 0.86], "y": [0.66, 1.00], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Bumper", "end": "front", "x": [-0.84, 0.84], "y": [0.40, 0.54], "depth": 0.16, "proud": 0.03},
+        {"slot": "Bumper", "end": "rear", "x": [-0.84, 0.84], "y": [0.42, 0.56], "depth": 0.16, "proud": 0.03}
+      ]
     }
   },
   "imported": {
