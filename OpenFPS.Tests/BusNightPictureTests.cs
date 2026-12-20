@@ -141,16 +141,19 @@ public class BusNightPictureTests
             var saloon = FittingsOf(preset).Saloon;
             Assert.NotNull(saloon);
             Assert.InRange(saloon!.Length, MeasuredBody.SaloonLength, 14f);
+            var fit = FittingsOf(preset);
             var lit = new List<Part>();
-            CarLights.Faces(FittingsOf(preset), new CarLights.State(true, false, false, null), 0, lit);
+            CarLights.Faces(fit, new CarLights.State(true, false, false, null), 0, lit);
             var off = new List<Part>();
-            CarLights.Faces(FittingsOf(preset), new CarLights.State(false, false, false, null), 0, off);
+            CarLights.Faces(fit, new CarLights.State(false, false, false, null), 0, off);
             float stripArea = saloon.Panels.Where(p => p.Kind == CarFittings.SaloonKind.Strip).Sum(p => p.Size.X * p.Size.Z);
             float lux = CarLights.StripLuminance(saloon.Width * saloon.Length, stripArea) * MathF.PI * stripArea
                         * CarLights.SaloonUtilisation / (saloon.Width * saloon.Length);
             Assert.InRange(lux, 129f, 131f);
-            // By day the liner is still there (nothing shows through) but nothing in the saloon shines.
-            Assert.Equal(lit.Count, off.Count);
+            // By day the liner is still there (nothing shows through) but nothing in the saloon shines; the body's
+            // own lens draws each unlit lamp, so Faces adds only the lit faces while the lamps are on.
+            Assert.Equal(off.Count, lit.Count(p => p.Key >= fit.Lamps.Count + 2));
+            Assert.All(off, p => Assert.True(p.Key >= fit.Lamps.Count + 2));
             Assert.Contains(lit, p => p.Luminance > 1000f);
             Assert.DoesNotContain(off, p => p.Luminance > 0f && p.Kind == PartKind.Lamp && p.Size.Z > 5f);
         }

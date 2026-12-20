@@ -188,7 +188,7 @@ public static class CarLights
                 CarFittings.LampKind.Indicator => flashed * (lamp.At.Z < 0f ? RearIndicatorCandela : FrontIndicatorCandela),
                 _ => state.Reversing ? ReverseCandela : 0f,
             };
-            if (lamp.Hidden && candela <= 0f) continue;
+            if ((lamp.Hidden || lamp.Recessed) && candela <= 0f) continue;
             var (lens, glow) = lamp.Kind switch
             {
                 CarFittings.LampKind.Tail => (RedLens, Red),

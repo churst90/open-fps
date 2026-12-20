@@ -108,8 +108,8 @@ public class CarLightsTests
             var parts = new List<Part>();
             CarLights.Faces(fit, new CarLights.State(true, true, false, null, 1, true), 0, parts);
             float Lum(CarFittings.LampKind kind, float side)
-                => lamps.Where(l => l.Lamp.Kind == kind && l.Lamp.Side == side).Select(l => parts.Single(p => p.Key == l.Key))
-                        .Max(p => p.Luminance * p.Glow.X);
+                => lamps.Where(l => l.Lamp.Kind == kind && l.Lamp.Side == side)
+                        .Max(l => parts.Where(p => p.Key == l.Key).Select(p => p.Luminance * p.Glow.X).DefaultIfEmpty(0f).First());
             var right = lamps.First(l => l.Lamp.Kind == CarFittings.LampKind.Indicator && l.Lamp.Side > 0);
             Assert.Equal(CarLights.Amber, parts.Single(p => p.Key == right.Key).Glow);
             Assert.True(Lum(CarFittings.LampKind.Indicator, 1f) > 0f, $"right indicator {Lum(CarFittings.LampKind.Indicator, 1f)}");
@@ -324,9 +324,9 @@ public class CarLightsTests
         var body = Assert.Single(graphics.BodiesOf(snap, -1, new Vector3(0f, 1.5f, 10f), 100.0, lights));
         var parts = body.Parts!;
         var lamps = parts.Where(p => p.Kind == PartKind.Lamp).ToList();
-        // Six lamps, two indicators and the bar's two halves, one of them lit; the body's fittings ride beside them.
-        Assert.Equal(10, lamps.Count);
-        Assert.Single(lamps.Skip(6), p => p.Luminance > 0f);
+        // The lit lamp faces and the bar's two halves, one of them lit; the unlit lenses are the body's own.
+        Assert.Equal(6, lamps.Count);
+        Assert.Single(lamps.Skip(4), p => p.Luminance > 0f);
         Assert.All(lamps.Where(p => p.Glow == CarLights.Red && p.Size.X < 0.5f), p => Assert.True(p.Luminance > 0f));
         Assert.Contains(parts, p => p.Kind == PartKind.Mounted);
         Assert.Equal(3, lights.Count);

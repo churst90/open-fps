@@ -411,6 +411,8 @@ public class BodyPartsTests
                 Assert.True(Vector3.Dot(Vector3.Normalize(n), piece.Outward[t]) > 0f,
                             $"{preset}: {piece.Kind} has an inward-wound face");
             }
+            if (piece.Kind is BodyParts.Kind.LampBezel or BodyParts.Kind.LampLens
+                or BodyParts.Kind.LampReflector or BodyParts.Kind.LampRecess) continue;
             float maxAllowed = piece.Kind switch
             {
                 BodyParts.Kind.Aerial => 1.2f,
@@ -628,6 +630,134 @@ public class BodyPartsTests
         int total = body.Mesh.TriangleCount + body.PartPieces.Sum(p => p.Shape.TriangleCount);
         Assert.True(TriangleBaseline.TryGetValue(choice, out int baseline), $"{choice} has no baseline");
         Assert.True(total <= baseline * 1.6, $"{preset}/{choice}: {total} triangles against {baseline} before");
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_lamp_sits_in_a_recess_with_its_bezel_lens_and_reflector(string preset, string choice)
+    {
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
+        if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
+        var faces = MeasuredBody.LampFaces(outline, fit);
+        var pieces = body.PartPieces;
+        var lenses = pieces.Where(p => p.Kind == BodyParts.Kind.LampLens).ToList();
+        var reflectors = pieces.Where(p => p.Kind == BodyParts.Kind.LampReflector).ToList();
+        var bezels = pieces.Where(p => p.Kind == BodyParts.Kind.LampBezel).ToList();
+        var recesses = pieces.Where(p => p.Kind == BodyParts.Kind.LampRecess).ToList();
+        Assert.Equal(faces.Count, lenses.Count);
+        Assert.Equal(faces.Count, reflectors.Count);
+        Assert.Equal(faces.Count, bezels.Count);
+        Assert.Equal(faces.Count, recesses.Count);
+        float half = fit.Length / 2f;
+        bool early = outline.Year < 1987;
+        foreach (var face in faces)
+        {
+            bool front = face.Front;
+            int side = face.Side;
+            float cx = (face.X0 + face.X1) * 0.5f, cy = (face.Y0 + face.Y1) * 0.5f;
+            var lens = lenses.Single(l => MathF.Sign(l.Shape.Vertices.Average(v => v.Z)) == (front ? 1 : -1)
+                                          && l.Shape.Vertices.Average(v => v.X) * side > 0f
+                                          && MathF.Abs(l.Shape.Vertices.Average(v => v.X) - cx) < 0.02f
+                                          && MathF.Abs(l.Shape.Vertices.Average(v => v.Y) - cy) < 0.02f);
+            Assert.Equal(face.Slot, lens.Slot);
+            // The lens is behind the body's end surface; its reflector is a few centimetres behind it.
+            foreach (var v in lens.Shape.Vertices)
+                Assert.True(MathF.Abs(v.Z) < half - 0.003f, $"{preset}/{choice}: lens at {v} is not behind the end");
+            var reflector = reflectors.Single(r => MathF.Sign(r.Shape.Vertices.Average(v => v.Z)) == (front ? 1 : -1)
+                                                   && r.Shape.Vertices.Average(v => v.X) * side > 0f
+                                                   && MathF.Abs(r.Shape.Vertices.Average(v => v.X) - cx) < 0.02f
+                                                   && MathF.Abs(r.Shape.Vertices.Average(v => v.Y) - cy) < 0.02f);
+            Assert.Equal(MeasuredBody.Slot.Chrome, reflector.Slot);
+            float lensDepth = half - lens.Shape.Vertices.Average(v => MathF.Abs(v.Z));
+            float reflectorDepth = half - reflector.Shape.Vertices.Average(v => MathF.Abs(v.Z));
+            Assert.InRange(lensDepth, 0.002f, half - 0.002f);
+            Assert.True(reflectorDepth - lensDepth >= 0.015f, $"{preset}/{choice}: reflector is only {(reflectorDepth - lensDepth) * 1000f:F0} mm behind the lens");
+            var bezel = bezels.Single(b => MathF.Sign(b.Shape.Vertices.Average(v => v.Z)) == (front ? 1 : -1)
+                                           && b.Shape.Vertices.Average(v => v.X) * side > 0f
+                                           && MathF.Abs(b.Shape.Vertices.Average(v => v.X) - cx) < 0.03f
+                                           && MathF.Abs(b.Shape.Vertices.Average(v => v.Y) - cy) < 0.03f);
+            Assert.Equal(early ? MeasuredBody.Slot.Chrome : MeasuredBody.Slot.Panel, bezel.Slot);
+            Assert.Equal(MeasuredBody.Slot.Trim, recesses.First(r => MathF.Sign(r.Shape.Vertices.Average(v => v.Z)) == (front ? 1 : -1)
+                                                                      && MathF.Abs(r.Shape.Vertices.Average(v => v.X) * side - MathF.Abs(cx)) < 0.03f
+                                                                      && MathF.Abs(r.Shape.Vertices.Average(v => v.Y) - cy) < 0.03f).Slot);
+        }
+        // The hidden pop-up coupe draws no head-lamp lens.
+        if (choice == "coupe1995")
+            Assert.DoesNotContain(lenses, l => l.Slot == MeasuredBody.Slot.HeadLamp);
+        // Rounded 1990s ends sweep the lens back toward its outer edge; flat ends keep a flat lens.
+        if (choice is "aero1995" or "compact1995")
+        {
+            var head = lenses.Where(l => l.Slot == MeasuredBody.Slot.HeadLamp).OrderBy(l => l.Shape.Vertices.Average(v => v.X)).First();
+            float zRange = head.Shape.Vertices.Max(v => v.Z) - head.Shape.Vertices.Min(v => v.Z);
+            Assert.True(zRange > 0.004f, $"{preset}/{choice}: the composite headlamp does not follow the rounded end in plan ({zRange * 1000f:F1} mm)");
+        }
+        else if (choice is "saloon1984" or "pickup1982")
+        {
+            var head = lenses.Where(l => l.Slot == MeasuredBody.Slot.HeadLamp).First();
+            float zRange = head.Shape.Vertices.Max(v => v.Z) - head.Shape.Vertices.Min(v => v.Z);
+            Assert.True(zRange < 0.001f, $"{preset}/{choice}: a sealed beam lens is swept ({zRange * 1000f:F1} mm)");
+        }
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void Lamp_positions_that_CarFittings_uses_have_not_moved(string preset, string choice)
+    {
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
+        if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
+        float across = fit.Width / outline.Width, half = fit.Length / 2f;
+        int at = 0;
+        foreach (var f in outline.Fittings)
+        {
+            if (f.Slot is not (MeasuredBody.Slot.HeadLamp or MeasuredBody.Slot.TailLamp or MeasuredBody.Slot.Indicator)) continue;
+            bool front = f.End == "front";
+            float reach = f.Proud + CarFittings.FaceDepth / 2f - 0.01f;
+            float z = front ? half + reach : -half - reach;
+            float x, y;
+            if (f.Hidden && f.At is { } hiddenAt) { z = MeasuredBody.ZOf(outline, fit, hiddenAt); x = (f.X.X + f.X.Y) * 0.5f * across; y = (f.Y.X + f.Y.Y) * 0.5f; }
+            else
+            {
+                var right = MeasuredBody.RightHalf(outline, front ? outline.FrontTip : outline.RearTip, front ? half : -half, fit, across);
+                Vector2 belt = right[5], widest = right[6];
+                float top = MathF.Min(f.Y.Y, belt.Y - 0.01f);
+                float t = Math.Clamp((belt.Y - top) / MathF.Max(belt.Y - widest.Y, 1e-4f), 0f, 1f);
+                float outer = MathF.Min(f.X.Y * across, belt.X + (widest.X - belt.X) * t - 0.01f);
+                x = (f.X.X * across + outer) * 0.5f;
+                y = (f.Y.X + top) * 0.5f;
+            }
+            foreach (float atX in f.Pair ? new[] { -x, x } : new[] { x })
+            {
+                var lamp = body.Fittings.Lamps[at++];
+                Assert.InRange(MathF.Abs(lamp.At.X - atX), 0f, 0.01f);
+                Assert.InRange(MathF.Abs(lamp.At.Y - y), 0f, 0.01f);
+                Assert.InRange(MathF.Abs(lamp.At.Z - z), 0f, 0.01f);
+                if (f.Slot == MeasuredBody.Slot.TailLamp)
+                {
+                    var rev = body.Fittings.Lamps[at++];
+                    Assert.InRange(MathF.Abs(rev.At.Z - z), 0f, 0.01f);
+                }
+            }
+        }
+        Assert.Equal(body.Fittings.Lamps.Count, at);
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void No_new_part_vertex_sits_inside_a_tyre(string preset, string choice)
+    {
+        var (body, _) = Build(preset, choice);
+        var newKinds = new HashSet<BodyParts.Kind>
+        {
+            BodyParts.Kind.DoorGap, BodyParts.Kind.BonnetGap, BodyParts.Kind.BootGap, BodyParts.Kind.FuelFlapGap,
+            BodyParts.Kind.LampBezel, BodyParts.Kind.LampLens, BodyParts.Kind.LampReflector, BodyParts.Kind.LampRecess,
+        };
+        foreach (var wheel in VehicleWheels.Of(MachineRegistry.VehicleFor(preset)))
+            foreach (var piece in body.PartPieces.Where(p => newKinds.Contains(p.Kind)))
+                foreach (var v in piece.Shape.Vertices)
+                {
+                    if (MathF.Abs(v.X - wheel.X) >= wheel.Width / 2f) continue;
+                    float radial = new Vector2(v.Z - wheel.Z, v.Y - wheel.Y).Length();
+                    Assert.True(radial >= wheel.Radius - 1e-4f, $"{preset}/{choice}: {piece.Kind} at {v} is inside a tyre at {wheel.Z}");
+                }
     }
 
     private static string CoatOf(MeasuredBody.Built body, MeasuredBody.Slot slot)
