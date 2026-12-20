@@ -2230,10 +2230,11 @@ numbers to turn first.
   every station through a door; the recess therefore sits on the skin as a dish rather than cutting into it. Front
   doors have 16 mm chrome lock discs, below the handle before 1990 and on its face from 1990. Pull-up flap, paddle,
   recess and lock sizes, and the distances below the belt (150, 120 and 75 mm by period), are estimates.
-- **Bright trim.** A four-point-section strip following the body's surface: 14 mm wide and 7 mm proud window
-  surrounds and belt mouldings, 20 mm wide and 14 mm proud drip rails, a 55 mm tall and 6 mm proud rocker, and
-  14 mm wide, 7 mm proud arch lips. The 1960s-70s bodies are all chrome with drip rails, rockers and arch lips
-  (the rocker and arch-lip figures are Part B's 40-80 mm, 10-20 mm and 5-15 mm ranges); 1980s bodies are black
+- **Bright trim.** A three-point bevel section (a flat-topped ridge with three shared vertices across) following
+  the body's surface: 14 mm wide and 7 mm proud window surrounds and belt mouldings, 20 mm wide and 14 mm proud
+  drip rails, a 55 mm tall and 6 mm proud rocker, and 14 mm wide, 7 mm proud arch lips. The 1960s-70s bodies are
+  all chrome with drip rails, rockers and arch lips (the rocker and arch-lip figures are Part B's 40-80 mm,
+  10-20 mm and 5-15 mm ranges); 1980s bodies are black
   `Trim` with drip rails and no rocker or arch; 1990s bodies have rubber window seals and belt mouldings with no
   chrome unless their JSON says `chrome: true`. Side-window surrounds ride on their door and swing with it;
   windscreen and back-window surrounds are fixed to the body.
@@ -2277,10 +2278,10 @@ The window surrounds and belt mouldings of the buses dominate; the budget check 
 recesses, locks, trim by period, plates and lamp, wipers, aerial, surface fit and winding, determinism, door swing
 and the triangle budget.
 
-**What could not be run here.** Picture tests skip without a graphics card (`--picture` cannot draw): the
-`ImportedBodyTests` stills and `CarShadowPictureTests` skipped, as did the two night-picture `CarLightsTests` and
-one `WorldPictureTests`/`TyreMarksTests` render test as before. No imported body was changed; their bake table and
-`ImportedBodies.cs` must take the new slots after this branch merges.
+**What could not be run here.** Picture tests skip without a graphics card (`--picture` cannot draw): 31 skips in
+the full assembled runs (15 `ImportedBodyTests`, 8 `WorldPictureTests`, 4 `CarShadowPictureTests`, 2
+`CarLightsTests`, 1 `BusNightPictureTests` and 1 `TyreMarksTests`), as before. No imported body was changed; their
+bake table and `ImportedBodies.cs` must take the new slots after this branch merges.
 
 ### Stage 7, step 1, standing bodies, as built (2026-12-10)
 
