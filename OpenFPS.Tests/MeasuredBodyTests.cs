@@ -58,6 +58,24 @@ public class MeasuredBodyTests
         }
     }
 
+    public static readonly string[] NinetiesKeys =
+    {
+        "aero1995", "minivan1995", "compact1995", "coupe1995", "pickup1995",
+    };
+
+    // Every new 1990s outline on every preset whose body list names it (the minivan is listed on none).
+    public static TheoryData<string, string> NinetiesBodies
+    {
+        get
+        {
+            var data = new TheoryData<string, string>();
+            foreach (string preset in MeasuredBody.Presets)
+                foreach (string body in MeasuredBody.BodiesOf(preset))
+                    if (NinetiesKeys.Contains(body)) data.Add(preset, body);
+            return data;
+        }
+    }
+
     // The 1990s bodies' class bounds: boot or bed length, back window length and rake (degrees from vertical),
     // roof, bonnet, front door and rear door (single door where the car has one).
     public static IEnumerable<object[]> Proportions => new[]
@@ -205,6 +223,47 @@ public class MeasuredBodyTests
         }
     }
 
+    [Fact]
+    public void Every_1990s_outline_is_listed_where_expected_and_the_minivan_on_no_preset()
+    {
+        foreach (string name in NinetiesKeys)
+        {
+            Assert.True(MeasuredBody.Bodies.ContainsKey(name), name);
+            Assert.InRange(MeasuredBody.Bodies[name].Year, 1990, 1999);
+            if (name == "minivan1995")
+                Assert.DoesNotContain(MeasuredBody.Presets, p => MeasuredBody.BodiesOf(p).Contains(name));
+            else
+                Assert.Contains(MeasuredBody.Presets, p => MeasuredBody.BodiesOf(p).Contains(name));
+        }
+    }
+
+    [Theory, MemberData(nameof(NinetiesBodies))]
+    public void A_1990s_body_builds_and_fits_each_preset_that_lists_it(string preset, string name)
+    {
+        var (body, fit) = Build(preset, name);
+        var outline = MeasuredBody.Bodies[name];
+        var mesh = body.Mesh;
+        Assert.InRange(mesh.BoundsMax.Z - fit.Length / 2f, 0f, 0.05f);
+        Assert.InRange(-fit.Length / 2f - mesh.BoundsMin.Z, 0f, 0.05f);
+        float wing = new[] { fit.Front, fit.Rear }.Max(a => (a.Track + a.TyreWidth) / 2f + MeasuredBody.Flare);
+        Assert.InRange(mesh.BoundsMax.X, fit.Width / 2f - 0.02f, MathF.Max(fit.Width / 2f, wing) + 1e-4f);
+        Assert.Equal(-mesh.BoundsMax.X, mesh.BoundsMin.X, 3);
+        Assert.Equal(outline.Height, mesh.BoundsMax.Y, 3);
+        foreach (var w in VehicleWheels.Of(MachineRegistry.VehicleFor(preset)))
+        {
+            foreach (var v in mesh.Vertices)
+            {
+                if (MathF.Abs(v.X - w.X) >= w.Width / 2f) continue;
+                float radial = new Vector2(v.Z - w.Z, v.Y - w.Y).Length();
+                Assert.True(radial >= w.Radius - 1e-4f, $"{preset}/{name}: a body vertex {v} is inside the tyre at {w.Z}");
+            }
+            Assert.Contains(mesh.Vertices, v => MathF.Abs(v.Z - w.Z) < 0.06f
+                                             && v.Y > w.Y + w.Radius && v.Y < w.Y + w.Radius + 0.10f
+                                             && MathF.Abs(v.X) > MathF.Abs(w.X) + w.Width / 2f - 0.02f);
+        }
+        AssertDoorsClearArches(outline, fit);
+    }
+
     [Theory, MemberData(nameof(NewBodies))]
     public void A_new_1980s_body_builds_and_fits_its_preset(string preset, string name)
     {
@@ -333,6 +392,36 @@ public class MeasuredBodyTests
         });
     }
 
+    [Theory]
+    [InlineData("aero1995", "v6", 0.48f, 0.14f, 0.44f, 0.14f, false)]
+    [InlineData("minivan1995", "v6", 0.45f, 0.13f, 0.15f, 0.42f, true)]
+    [InlineData("compact1995", "i4_economy", 0.30f, 0.12f, 0.28f, 0.12f, false)]
+    [InlineData("coupe1995", "v8_mild", 0.165f, 0.10f, 0.32f, 0.13f, false)]
+    [InlineData("pickup1995", "pickup_v8_flowmaster", 0.40f, 0.16f, 0.15f, 0.35f, false)]
+    public void A_1990s_body_carries_its_composite_and_wide_lamps(string name, string preset,
+        float headWidth, float headHeight, float tailWidth, float tailHeight, bool tailClipped)
+    {
+        var (body, fit) = Build(preset, name);
+        float across = fit.Width / MeasuredBody.Bodies[name].Width;
+        var heads = body.Fittings.Lamps.Where(l => l.Kind == CarFittings.LampKind.Head).ToList();
+        var tails = body.Fittings.Lamps.Where(l => l.Kind == CarFittings.LampKind.Tail).ToList();
+        Assert.Equal(2, heads.Count);
+        Assert.Equal(2, tails.Count);
+        Assert.All(heads, l =>
+        {
+            Assert.InRange(l.Width, headWidth * across - 0.025f, headWidth * across + 0.005f);
+            Assert.InRange(l.Height, headHeight - 0.01f, headHeight + 0.01f);
+        });
+        Assert.All(tails, l =>
+        {
+            Assert.InRange(l.Width, tailWidth * across - 0.03f, tailWidth * across + 0.01f);
+            if (tailClipped)
+                Assert.InRange(l.Height, 0.10f, tailHeight);
+            else
+                Assert.InRange(l.Height, tailHeight - 0.01f, tailHeight + 0.01f);
+        });
+    }
+
     [Fact]
     public void Body_choice_is_deterministic_spreads_by_weight_and_leaves_single_body_presets()
     {
@@ -371,20 +460,57 @@ public class MeasuredBodyTests
         }
         Assert.Equal(new[]
         {
-            "v6", "i6", "i6_street", "i4_midsize", "i4_economy", "i4_compact", "i4_turbo", "boxer4",
-            "pickup_v8", "pickup_v8_flowmaster", "diesel_i4", "diesel_cummins", "diesel_cummins_na",
+            "v6", "i6", "i6_street", "i4_midsize", "i4_economy", "i4_compact", "i4_turbo", "i4_sport_street",
+            "v8_mild", "boxer4", "pickup_v8", "pickup_v8_flowmaster", "diesel_i4", "diesel_cummins",
+            "diesel_cummins_na", "cummins_compound", "powerstroke73", "duramax_compound",
             "police_interceptor", "police_v8",
         }.Order(), multi.Order());
-        // The 1980s bodies take about 45 % of each list, as the fleet's era shares ask.
+        // Era shares from the JSON weights, counting period imports with their era: the 1980s Cadillac
+        // (v6, i6) and AE86 (i4_sport_street) count as 1980s, the 1999 generic pickup (powerstroke73,
+        // duramax_compound) counts as 1990s, and the kept modern imports count as newer.
         foreach (string preset in multi)
         {
             var choices = MeasuredBody.BodyChoices(preset);
             float total = choices.Sum(c => c.Weight);
-            float eighties = choices.Where(c => MeasuredBody.Bodies.TryGetValue(c.Body, out var o) && o.Year is >= 1980 and < 1990)
-                                    .Sum(c => c.Weight);
-            Assert.InRange(eighties / total, 0.40f, 0.50f);
+            float Share(int era) => choices.Where(c => EraOf(c.Body) == era).Sum(c => c.Weight) / total;
+            float eighties = Share(1980), nineties = Share(1990), newer = Share(2010);
+            float newNineties = choices.Where(c => NinetiesKeys.Contains(c.Body)).Sum(c => c.Weight) / total;
+            switch (preset)
+            {
+                case "v6" or "i6":
+                    Assert.Equal(0.60f, eighties, 3); Assert.Equal(0.40f, nineties, 3); Assert.Equal(0f, newer, 3);
+                    break;
+                case "i4_sport_street":
+                    Assert.Equal(0.60f, eighties, 3); Assert.Equal(0.40f, nineties, 3); Assert.Equal(0f, newer, 3);
+                    break;
+                case "i6_street" or "i4_midsize" or "i4_economy" or "i4_compact" or "i4_turbo"
+                    or "pickup_v8" or "pickup_v8_flowmaster" or "diesel_cummins" or "diesel_cummins_na"
+                    or "cummins_compound":
+                    Assert.Equal(0.45f, eighties, 3); Assert.Equal(0.40f, nineties, 3); Assert.Equal(0.15f, newer, 3);
+                    break;
+                case "v8_mild":
+                    Assert.Equal(0f, eighties, 3); Assert.Equal(0.40f, nineties, 3); Assert.Equal(0.60f, newer, 3);
+                    break;
+                case "powerstroke73" or "duramax_compound":
+                    Assert.Equal(0.45f, eighties, 3); Assert.Equal(0.55f, nineties, 3); Assert.Equal(0f, newer, 3);
+                    break;
+                default:
+                    Assert.Equal(0.45f, eighties, 3); Assert.Equal(0f, nineties, 3); Assert.Equal(0.55f, newer, 3);
+                    break;
+            }
+            if (NinetiesKeys.Any(b => MeasuredBody.BodyChoices(preset).Any(c => c.Body == b)))
+                Assert.Equal(0.40f, newNineties, 3);
         }
     }
+
+    private static int EraOf(string body) => body switch
+    {
+        "saloon1984" or "landau1984" or "hatch1983" or "estate1985" or "pickup1982" or "police1986"
+            or "cadillac_saloon" or "ae86_hatch" or "ram_van" => 1980,
+        "aero1995" or "minivan1995" or "compact1995" or "coupe1995" or "pickup1995"
+            or "pickup" or "sedan" or "coupe" or "wagon" or "hatchback" or "van" => 1990,
+        _ => 2010,
+    };
 
     [Fact]
     public void The_client_picks_a_body_by_id_caches_by_body_and_honours_a_forced_body()
