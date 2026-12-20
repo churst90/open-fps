@@ -1,6 +1,19 @@
 # Changes
 
 ## 2026-12-20
+- **The builder's finer shape: gaps, recessed lamps, creases, arch lips and frit bands (2026-12-20, graphics,
+  docs/GRAPHICS.md "Stage 6, the finer shape, as built").** Every built body gains: 4 mm dark `Trim` shut lines
+  round doors, bonnet, boot/tailgate and a right-rear fuel flap (attached to opening doors, cut at the wheel arch);
+  end caps cut at each visible lamp with a dark pocket, 8/12 mm recessed lens, reflector 24 mm behind it, 18 mm
+  chrome bezel before 1987 and 12 mm body-colour bezel from 1987, with 1990s rounded ends sweeping the lens on
+  the plan curve and hidden coupe pop-ups unchanged; split shoulder and belt normals by duplicating those ring
+  vertices; a 14 mm arch lip up to 8 mm proud on every wheel arch (chrome before 1980, `Trim` after); and 40-60 mm
+  black frit bands on windscreens and back windows from 1990 (none on the 1980s). Lamp anchors moved 0 mm and
+  glass tint/cabin view are unchanged. The 11 new outlines total 1.12-1.19 times their old triangles (e.g.
+  `saloon1984` 11,880 -> 13,594, `aero1995` 11,188 -> 13,074, `pickup1995` 12,148 -> 13,760); `BodyPartsTests` 968
+  and `MeasuredBodyTests` 287 passed, other changed-type classes passed, guards 46 passed; wire hash
+  7a29cb65cacc and door fingerprint 90de782fe5a3 unchanged; no stored stream or render regenerated; no stills
+  possible without a display.
 - **The 1990s fleet bodies, body-colour bumpers and the era mix (2026-12-20, graphics, docs/GRAPHICS.md
   "Stage 6, the 1990s bodies, as built").** Five built outlines from docs/VEHICLE_OUTLINES.md part A:
   `aero1995` 5.00 m/2.78 m wheelbase, `minivan1995` 4.85/2.92 (listed on no preset; `v6` previews it in the lab),
