@@ -498,6 +498,39 @@
         {"slot": "Bumper", "end": "front", "x": [-0.84, 0.84], "y": [0.40, 0.54], "depth": 0.16, "proud": 0.03},
         {"slot": "Bumper", "end": "rear", "x": [-0.84, 0.84], "y": [0.42, 0.56], "depth": 0.16, "proud": 0.03}
       ]
+    },
+    "pickup1982": {
+      "about": "A 1980s square-body full-size pickup, regular cab and long bed: separate cab and bed, flat panels, upright glass, chrome or painted rectangular grille and single rectangular sealed beams; an homage to the period's American half-tons (docs/VEHICLE_OUTLINES.md part A section 4).",
+      "sources": [
+        "docs/VEHICLE_OUTLINES.md part A section 4 chosen figures: length 5.36 m, wheelbase 3.35, rear overhang 1.18, front overhang 0.83, width 2.00, height 1.80, track 1.63/1.61, tyres P225/75R15, ground clearance 0.20 m, rocker 0.52 m, bed rail 1.20 m, cab belt 1.22 m, bonnet 1.26/1.12 m, bed floor 0.88 m, roof 1.80 m length 1.10 s=1.32 to 2.42, windscreen 49.4 deg s=2.42 to 3.05, back window 7.3 deg s=1.26 to 1.32, tumblehome sill 0.94/belt 0.97/roof 0.78, nose half 0.96 r 0.06, tail half 0.98 r 0.04",
+        "Regular cab and 8-ft long bed s=-1.18 to 1.26, inner half-width 0.80, floor 0.88, side walls and tailgate 0.04 m thick; doors one per side s=1.35 to 2.80, y=0.52 to 1.76 (part A section 4)",
+        "Two rectangular sealed beams 200 x 142 mm at x=+/-0.68..0.88, y=0.98..1.122; amber indicators and vertical red tail lamps 120 x 280 mm (part A section 4, A41 sizes, positions estimates P1-P5); the front belt at the nose is 1.132 m so the lamps sit whole under the bonnet edge"
+      ],
+      "year": 1982,
+      "wheelbase": 3.35, "rearTip": -1.18, "frontTip": 4.18, "width": 2.00, "height": 1.80,
+      "bed": {"from": -1.18, "to": 1.26, "floor": 0.88, "inside": 0.80},
+      "top": [[-1.18,1.20],[1.25,1.20],[1.26,1.30],[1.32,1.80],[2.42,1.80],[3.05,1.26],[3.8,1.16],[4.18,1.12]],
+      "belt": [[-1.18,1.20],[1.26,1.20],[1.32,1.22],[3.05,1.22],[4.18,1.132]],
+      "sill": [[-1.18,0.58],[-1.05,0.54],[0.5,0.52],[3.0,0.52],[4.05,0.55],[4.18,0.60]],
+      "sideHalf": [[-1.18,0.98],[-1.10,1.00],[4.05,1.00],[4.18,0.96]],
+      "beltHalf": [[-1.18,0.97],[-1.10,0.97],[3.0,0.97],[4.18,0.95]],
+      "topHalf": [[-1.18,0.90],[1.26,0.90],[1.32,0.78],[2.42,0.78],[3.05,0.86],[4.18,0.86]],
+      "camber": 0.04, "arch": 0.05,
+      "windscreen": [2.42,3.05], "backWindow": [1.26,1.32], "roof": [1.32,2.42],
+      "sideWindows": [
+        [[1.42,1.24],[1.42,1.70],[2.30,1.70],[2.68,1.24]]
+      ],
+      "doors": [
+        [[1.35,0.52],[2.80,0.52],[2.42,1.76],[1.35,1.76]]
+      ],
+      "fittings": [
+        {"slot": "Grille", "end": "front", "x": [-0.60, 0.60], "y": [0.86, 1.10], "depth": 0.03, "proud": 0.01},
+        {"slot": "HeadLamp", "end": "front", "x": [0.68, 0.88], "y": [0.98, 1.122], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Indicator", "end": "front", "x": [0.82, 0.92], "y": [0.84, 0.92], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "TailLamp", "end": "rear", "x": [0.86, 0.98], "y": [0.80, 1.08], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Bumper", "end": "front", "x": [-0.94, 0.94], "y": [0.60, 0.80], "depth": 0.16, "proud": 0.04},
+        {"slot": "Bumper", "end": "rear", "x": [-0.94, 0.94], "y": [0.60, 0.80], "depth": 0.16, "proud": 0.04}
+      ]
     }
   },
   "imported": {

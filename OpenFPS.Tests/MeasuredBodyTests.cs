@@ -40,7 +40,7 @@ public class MeasuredBodyTests
     // The new 1980s outlines on a preset each is listed for (the full list is checked once the presets choose from them).
     public static TheoryData<string, string> NewBodies => new()
     {
-        { "v6", "saloon1984" }, { "v6", "landau1984" }, { "i4_economy", "hatch1983" }, { "boxer4", "estate1985" },
+        { "v6", "saloon1984" }, { "v6", "landau1984" }, { "i4_economy", "hatch1983" }, { "boxer4", "estate1985" }, { "pickup_v8", "pickup1982" },
     };
 
     [Theory, MemberData(nameof(NewBodies))]
