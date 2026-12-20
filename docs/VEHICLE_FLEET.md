@@ -104,7 +104,7 @@ One generator for every made body, an extension of `MeasuredBody`, not a new sys
 Each step ends with stills from the lab (`--picture park=`), seen by Claude and described to Cody in words, the
 guards and a note in changes.md. A sighted look (Sean) is welcome at any step.
 0. Sources (done 2026-12-19, DeepSeek): docs/VEHICLE_SOURCES.md, the real vehicles we can import and the era
-   references for mirrors, handles and trim.
+   references for mirrors, handles and trim; the 1980s and 1990s body figures and make checks: docs/VEHICLE_OUTLINES.md.
 1. Parts on the bodies we have: mirrors, handles, window chrome, plates and wipers on the built bodies, by era; the
    imported bodies keep their own mirrors. The new slots and coats.
 2. The builder's finer shape: creases, arch lips, panel gaps, recessed lamps, glass surrounds.
