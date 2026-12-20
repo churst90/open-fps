@@ -4,6 +4,7 @@ using OpenFPS.Geometry;
 using OpenFPS.Graphics;
 using OpenFPS.Models;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace OpenFPS.Tests;
 
@@ -13,6 +14,9 @@ namespace OpenFPS.Tests;
 /// </summary>
 public class BodyPartsTests
 {
+    private readonly ITestOutputHelper _out;
+    public BodyPartsTests(ITestOutputHelper output) => _out = output;
+
     public static TheoryData<string> Presets => new(MeasuredBody.Presets.Where(p => !MeasuredBody.IsImported(p)));
 
     private static (MeasuredBody.Built Body, MeasuredBody.Fit Fit) Build(string preset)
@@ -104,8 +108,7 @@ public class BodyPartsTests
         float toe = 5f * MathF.PI / 180f;
         foreach (var g in glass)
         {
-            float w = g.Side > 0 ? MathF.Cos(toe) : MathF.Cos(toe);
-            var widthAxis = Vector3.Normalize(new Vector3(w, 0f, g.Side * MathF.Sin(toe)));
+            var widthAxis = Vector3.Normalize(new Vector3(MathF.Cos(toe), 0f, g.Side * MathF.Sin(toe)));
             float spanW = g.Shape.Vertices.Max(v => Vector3.Dot(v, widthAxis)) - g.Shape.Vertices.Min(v => Vector3.Dot(v, widthAxis));
             float spanH = g.Shape.Vertices.Max(v => v.Y) - g.Shape.Vertices.Min(v => v.Y);
             Assert.InRange(spanW, width - 0.006f, width + 0.006f);
@@ -301,6 +304,218 @@ public class BodyPartsTests
         float height = lamp.Shape.Vertices.Max(v => v.Y) - lamp.Shape.Vertices.Min(v => v.Y);
         Assert.InRange(width, 0.05f, 0.12f);
         Assert.InRange(height, 0.015f, 0.045f);
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void Two_black_wipers_park_along_the_windscreen_foot(string preset)
+    {
+        var (body, fit) = Build(preset);
+        var outline = MeasuredBody.Bodies[MeasuredBody.BodyOf(preset)];
+        var wipers = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.Wiper).ToList();
+        Assert.Equal(2, wipers.Count);
+        Assert.Equal(new[] { -1, 1 }, wipers.Select(w => w.Side).OrderBy(x => x).ToArray());
+        float footZ = MeasuredBody.ZOf(outline, fit, outline.Windscreen.Y);
+        foreach (var w in wipers)
+        {
+            Assert.Equal(MeasuredBody.Slot.Trim, w.Slot);
+            Assert.Equal(-1, w.Door);
+            float avgZ = w.Shape.Vertices.Average(v => v.Z);
+            Assert.InRange(avgZ, footZ - 0.08f, footZ + 0.02f);
+            float spanX = w.Shape.Vertices.Max(v => v.X) - w.Shape.Vertices.Min(v => v.X);
+            Assert.InRange(spanX, 0.28f, 0.85f);
+            float spanZ = w.Shape.Vertices.Max(v => v.Z) - w.Shape.Vertices.Min(v => v.Z);
+            Assert.True(spanZ < 0.12f, $"{preset}: a wiper does not lie along the windscreen foot");
+        }
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_new_part_face_faces_outward_and_is_outside_the_body(string preset)
+    {
+        var (body, fit) = Build(preset);
+        var outline = MeasuredBody.Bodies[MeasuredBody.BodyOf(preset)];
+        if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
+        float across = fit.Width / outline.Width;
+        var newSlots = new[] { MeasuredBody.Slot.Chrome, MeasuredBody.Slot.Rubber, MeasuredBody.Slot.MirrorGlass,
+                               MeasuredBody.Slot.Plate, MeasuredBody.Slot.Trim };
+        foreach (var slot in newSlots)
+            Assert.DoesNotContain(body.Mesh.TriangleSurface, s => s == (byte)slot);
+        Assert.Equal(body.PartPieces.Sum(p => p.Shape.TriangleCount),
+                     body.Fittings.Mounted!.Sum(m => m.Shape.TriangleCount));
+        foreach (var piece in body.PartPieces)
+        {
+            for (int t = 0; t < piece.Shape.TriangleCount; t++)
+            {
+                var a = piece.Shape.Vertices[piece.Shape.Indices[t * 3]];
+                var b = piece.Shape.Vertices[piece.Shape.Indices[t * 3 + 1]];
+                var c = piece.Shape.Vertices[piece.Shape.Indices[t * 3 + 2]];
+                var n = Vector3.Cross(b - a, c - a);
+                Assert.True(n.Length() > 1e-8f, $"{preset}: {piece.Kind} has a zero-area face");
+                Assert.True(Vector3.Dot(Vector3.Normalize(n), piece.Outward[t]) > 0f,
+                            $"{preset}: {piece.Kind} has an inward-wound face");
+            }
+            float maxAllowed = piece.Kind switch
+            {
+                BodyParts.Kind.Aerial => 1.2f,
+                BodyParts.Kind.MirrorHousing or BodyParts.Kind.MirrorGlass or BodyParts.Kind.MirrorStalk => 0.60f,
+                BodyParts.Kind.Plate or BodyParts.Kind.PlateFrame or BodyParts.Kind.PlateLamp
+                    or BodyParts.Kind.PlateLampLens => 0.18f,
+                _ => 0.07f,
+            };
+            float nearest = float.MaxValue;
+            foreach (var v in piece.Shape.Vertices)
+            {
+                var (dist, _) = ToBodySurface(outline, fit, across, v);
+                Assert.True(dist >= -0.012f, $"{preset}: {piece.Kind} sinks {-dist * 1000f:F1} mm into the body at {v}");
+                Assert.True(dist <= maxAllowed, $"{preset}: {piece.Kind} floats {dist * 100f:F1} cm off the body at {v}");
+                nearest = MathF.Min(nearest, MathF.Max(dist, 0f));
+            }
+            Assert.True(nearest <= maxAllowed, $"{preset}: {piece.Kind} has no outward vertex near the body (nearest {nearest}, {piece.Shape.Vertices[0]})");
+            if (piece.Kind is BodyParts.Kind.Wiper or BodyParts.Kind.Handle or BodyParts.Kind.HandleRecess
+                or BodyParts.Kind.Lock or BodyParts.Kind.PlateFrame or BodyParts.Kind.Aerial
+                || piece.Kind.ToString().EndsWith("Trim") || piece.Kind is BodyParts.Kind.WindowSurround
+                or BodyParts.Kind.DripRail or BodyParts.Kind.BeltMoulding or BodyParts.Kind.RockerMoulding
+                or BodyParts.Kind.ArchLip)
+                Assert.True(nearestLookup(piece, outline, fit, across) <= 0.06f,
+                            $"{preset}: {piece.Kind} does not meet the body");
+        }
+    }
+
+    private static float nearestLookup(BodyParts.Piece piece, MeasuredBody.Outline outline, MeasuredBody.Fit fit, float across)
+    {
+        float best = float.MaxValue;
+        foreach (var v in piece.Shape.Vertices)
+        {
+            var (d, _) = ToBodySurface(outline, fit, across, v);
+            best = MathF.Min(best, MathF.Max(d, 0f));
+        }
+        return best;
+    }
+
+    // Distance from a point to the body's loft surface (checked at nearby stations so steep noses and roofs are not
+    // overestimated), and whether the point is inside the solid at its own station (a negative distance there is the
+    // depth below the nearest surface edge).
+    private static (float Distance, bool Inside) ToBodySurface(MeasuredBody.Outline o, MeasuredBody.Fit fit,
+                                                               float across, Vector3 p)
+    {
+        float half = fit.Length * 0.5f;
+        float zc = Math.Clamp(p.Z, -half, half);
+        float sOwn = Math.Clamp(BodyParts.SOfZ(o, fit, zc), o.RearTip, o.FrontTip);
+        float zOwn = MeasuredBody.ZOf(o, fit, sOwn);
+        float x = MathF.Abs(p.X), y = p.Y;
+        var own = MeasuredBody.RightHalf(o, sOwn, zOwn, fit, across);
+        if (MathF.Abs(p.Z) <= half + 1e-4f && InsidePoly(own, x, y))
+        {
+            float depth = MinPolyDistance(own, x, y);
+            return (-depth, true);
+        }
+        float Eval(float stationS)
+        {
+            float s = Math.Clamp(stationS, o.RearTip, o.FrontTip);
+            float z = MeasuredBody.ZOf(o, fit, s);
+            var r = MeasuredBody.RightHalf(o, s, z, fit, across);
+            float dz = MathF.Abs(p.Z - z);
+            if (MathF.Abs(p.Z) > half && InsidePoly(r, x, y)) return dz;
+            float d = MinPolyDistance(r, x, y);
+            return MathF.Sqrt(d * d + dz * dz);
+        }
+        float best = float.MaxValue, bestOffset = 0f;
+        for (int k = -12; k <= 12; k++)
+        {
+            float offset = k * 0.025f;
+            float cand = Eval(sOwn + offset);
+            if (cand < best) { best = cand; bestOffset = offset; }
+        }
+        for (int k = -12; k <= 12; k++)
+        {
+            float cand = Eval(sOwn + bestOffset + k * 0.002f);
+            if (cand < best) best = cand;
+        }
+        return (best, false);
+    }
+
+    private static bool InsidePoly(Vector2[] r, float x, float y)
+    {
+        bool inside = false;
+        for (int i = 0, j = r.Length - 1; i < r.Length; j = i++)
+        {
+            var a = r[i]; var b = r[j];
+            if ((a.Y > y) != (b.Y > y) && x < (b.X - a.X) * (y - a.Y) / (b.Y - a.Y) + a.X)
+                inside = !inside;
+        }
+        return inside;
+    }
+
+    private static float MinPolyDistance(Vector2[] r, float x, float y)
+    {
+        float min = float.MaxValue;
+        for (int i = 0; i < r.Length - 1; i++) min = MathF.Min(min, SegmentDistance(x, y, r[i], r[i + 1]));
+        return MathF.Min(min, SegmentDistance(x, y, r[^1], r[0]));
+    }
+
+    private static float SegmentDistance(float x, float y, Vector2 a, Vector2 c)
+    {
+        float dx = c.X - a.X, dy = c.Y - a.Y, len2 = dx * dx + dy * dy;
+        float t = len2 <= 1e-12f ? 0f : Math.Clamp(((x - a.X) * dx + (y - a.Y) * dy) / len2, 0f, 1f);
+        float px = a.X + dx * t - x, py = a.Y + dy * t - y;
+        return MathF.Sqrt(px * px + py * py);
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void Building_a_body_twice_gives_the_same_parts(string preset)
+    {
+        var vehicle = MachineRegistry.VehicleFor(preset);
+        var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle))!.Value;
+        var a = MeasuredBody.For(preset, fit, "Steel")!;
+        var b = MeasuredBody.For(preset, fit, "Steel")!;
+        Assert.Equal(a.PartPieces.Select(p => (p.Kind, p.Slot, p.Door, p.Side, p.Shape.Hash)),
+                     b.PartPieces.Select(p => (p.Kind, p.Slot, p.Door, p.Side, p.Shape.Hash)));
+        Assert.Equal(a.Fittings.Mounted!.Select(m => (m.Door, m.Slot, m.Shape.Hash)),
+                     b.Fittings.Mounted!.Select(m => (m.Door, m.Slot, m.Shape.Hash)));
+    }
+
+    [Fact]
+    public void Parts_on_a_door_swing_with_it_about_the_same_hinge()
+    {
+        var outline = MeasuredBody.Bodies["sedan"];
+        var vehicle = MachineRegistry.VehicleFor("charger440");
+        var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle))!.Value;
+        if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
+        var made = BodyParts.Build(outline, fit, MeasuredBody.FittingsOf(outline, fit).Doors);
+        var doors = MeasuredBody.FittingsOf(outline, fit).Doors;
+        var swung = made.Pieces.Where(p => p.Door >= 0).ToList();
+        Assert.Contains(swung, p => p.Kind == BodyParts.Kind.Handle);
+        Assert.Contains(swung, p => p.Kind == BodyParts.Kind.Lock);
+        Assert.Contains(swung, p => p.Kind == BodyParts.Kind.MirrorGlass);
+        Assert.Contains(swung, p => p.Kind == BodyParts.Kind.WindowSurround);
+        const float angle = 0.5f;
+        foreach (var piece in swung)
+        {
+            var door = doors[piece.Door];
+            var (at, turn) = CarFittings.Swing(door, angle);
+            Assert.NotEqual(Quaternion.Identity, turn);
+            var panel = new List<Part>();
+            CarFittings.Swung(door, angle, 0, CarLights.Inside, panel);
+            Assert.Equal(panel[0].Turn, turn);
+            var c = piece.Shape.Vertices.Aggregate(Vector3.Zero, (s, v) => s + v) / piece.Shape.Vertices.Length;
+            var moved = at + Vector3.Transform(c, turn);
+            float r0 = MathF.Sqrt((c.X - door.HingeX) * (c.X - door.HingeX) + (c.Z - door.HingeZ) * (c.Z - door.HingeZ));
+            float r1 = MathF.Sqrt((moved.X - door.HingeX) * (moved.X - door.HingeX) + (moved.Z - door.HingeZ) * (moved.Z - door.HingeZ));
+            Assert.Equal(r0, r1, 3);
+            Assert.Equal(c.Y, moved.Y, 3);
+            Assert.True((moved.X - c.X) * door.Side > 0.005f,
+                        $"door part {piece.Kind} side {door.Side} moved {moved.X - c.X:F3} at centroid {c} hinge {door.HingeX}/{door.HingeZ}");
+        }
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void All_the_parts_fit_a_few_thousand_triangles(string preset)
+    {
+        var (body, _) = Build(preset);
+        int total = body.PartPieces.Sum(p => p.Shape.TriangleCount);
+        _out.WriteLine($"TRI {preset} {total} " + string.Join(" ",
+            body.PartPieces.GroupBy(p => p.Kind).OrderByDescending(g => g.Sum(p => p.Shape.TriangleCount))
+                .Select(g => $"{g.Key}={g.Sum(p => p.Shape.TriangleCount)}")));
+        Assert.InRange(total, 1, 4000);
     }
 
     private static string CoatOf(MeasuredBody.Built body, MeasuredBody.Slot slot)

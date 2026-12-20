@@ -35,6 +35,7 @@ internal static class BodyParts
         AddHandles(o, fit, pieces);
         AddTrim(o, fit, doors, pieces);
         AddPlates(o, fit, pieces);
+        AddWipers(o, fit, pieces);
         return new Made(pieces, Group(pieces), pieces.Sum(p => p.Shape.TriangleCount));
     }
 
@@ -162,8 +163,8 @@ internal static class BodyParts
             }
             else
             {
-                (s, y) = FrontWindowAnchor(o);
-                y -= 0.07f;
+                (s, _) = FrontWindowAnchor(o);
+                y = At(o.Belt, s) - 0.07f;
             }
 
             Vector3 p0 = SidePoint(o, fit, across, side, s, y);
@@ -200,16 +201,14 @@ internal static class BodyParts
             }
             else if (plan.Kind is MirrorKind.Round or MirrorKind.Bullet)
             {
-                Vector3 along = Vector3.Normalize(Vector3.Cross(normal, Vector3.UnitY));
-                AddOvalDisc(stalk, p0, normal, along, Vector3.UnitY, 0.05f, 0.03f, 0.012f);
+                AddSideBase(stalk, o, fit, across, side, s, y, 0.05f, 0.03f, 0.012f);
                 var start = p0 + normal * 0.006f;
                 var end = head - side * e * (hw * 0.88f) - n * (plan.Depth * 0.22f);
                 AddTube(stalk, start, end, 0.015f, 0.013f, 6);
             }
             else
             {
-                Vector3 along = Vector3.Normalize(Vector3.Cross(normal, Vector3.UnitY));
-                AddOvalDisc(stalk, p0, normal, along, Vector3.UnitY, 0.055f, 0.045f, 0.012f);
+                AddSideBase(stalk, o, fit, across, side, s, y, 0.055f, 0.045f, 0.012f);
                 var start = p0 + normal * 0.006f;
                 var end = head - side * e * (hw * 0.88f) - n * (plan.Depth * 0.2f);
                 AddTube(stalk, start, end, 0.021f, 0.019f, 6);
@@ -392,6 +391,34 @@ internal static class BodyParts
         {
             b.Tri(ca, ra[k], ra[(k + 1) % sides], -dir);
             b.Tri(cc, rc[k], rc[(k + 1) % sides], dir);
+        }
+    }
+
+    // A base plate that follows the side surface over its oval footprint, so it cannot sink on a curved wing or van
+    // panel.
+    private static void AddSideBase(MeshBuilder b, Outline o, Fit fit, float across, int side, float s, float y,
+                                    float halfS, float halfY, float thickness, int sides = 8)
+    {
+        var centre = SidePoint(o, fit, across, side, s, y);
+        var centreNormal = SideNormal(o, fit, across, side, s, y);
+        var baser = new int[sides];
+        var topr = new int[sides];
+        for (int k = 0; k < sides; k++)
+        {
+            float ang = k * 2f * MathF.PI / sides;
+            float ps = s + MathF.Cos(ang) * halfS, py = y + MathF.Sin(ang) * halfY;
+            var p = SidePoint(o, fit, across, side, ps, py);
+            var n = SideNormal(o, fit, across, side, ps, py);
+            baser[k] = b.Add(p + n * 0.001f);
+            topr[k] = b.Add(p + n * (0.001f + thickness));
+        }
+        int topCentre = b.Add(centre + centreNormal * (0.002f + thickness));
+        for (int k = 0; k < sides; k++)
+        {
+            int next = (k + 1) % sides;
+            var radial = Vector3.Normalize(b.V[topr[k]] - centre - centreNormal * thickness);
+            b.Tri(topCentre, topr[k], topr[next], centreNormal);
+            b.Quad(baser[k], baser[next], topr[next], topr[k], radial + centreNormal * 0.25f);
         }
     }
 
@@ -598,12 +625,23 @@ internal static class BodyParts
                 {
                     var a = window[k]; var c = window[(k + 1) % window.Length];
                     float len = Vector2.Distance(a, c);
-                    int steps = Math.Max(1, (int)MathF.Ceiling(len / 0.18f));
+                    int steps = Math.Max(1, (int)MathF.Ceiling(len / 0.30f));
                     for (int j = 0; j < steps; j++)
                     {
                         var p = Vector2.Lerp(a, c, j / (float)steps);
-                        loop.Add((SidePoint(o, fit, across, side, p.X, p.Y),
-                                  SideNormal(o, fit, across, side, p.X, p.Y)));
+                        // Keep the surround on the body's side even where a steep windscreen drops the body's top
+                        // ahead of a window polygon's front edge.
+                        float wsDrop = At(o.Top, o.Windscreen.X) - At(o.Top, o.Windscreen.Y);
+                        float maxWindowS = wsDrop > 5f * (o.Windscreen.Y - o.Windscreen.X)
+                            ? o.Windscreen.X - 0.005f
+                            : o.Windscreen.Y - 0.06f;
+                        float ps = MathF.Min(p.X, maxWindowS);
+                        float z = ZOf(o, fit, ps);
+                        var r = RightHalf(o, ps, z, fit, across);
+                        float low = r[7].Y + 0.012f, high = MathF.Max(low + 0.01f, r[3].Y - 0.008f);
+                        float py = Math.Clamp(p.Y, low, high);
+                        loop.Add((SidePoint(o, fit, across, side, ps, py),
+                                  SideNormal(o, fit, across, side, ps, py)));
                     }
                 }
                 AddStrip(b, loop, closed: true, WindowTrimWidth, WindowTrimProud);
@@ -619,20 +657,22 @@ internal static class BodyParts
         // Drip rails above the doors on the 1960s to 1980s bodies.
         if (plan.DripRail && nDoors > 0)
         {
-            float s0 = o.Doors.Min(d => d.Min(p => p.X));
-            float s1 = o.Doors.Max(d => d.Max(p => p.X));
-            foreach (int side in new[] { -1, 1 })
-            {
-                var b = new MeshBuilder();
-                var path = SideCurve(o, fit, across, side, s0 + 0.02f, s1 - 0.02f, s =>
+            float s0 = MathF.Max(o.Doors.Min(d => d.Min(p => p.X)), o.Roof.X);
+            float s1 = MathF.Min(o.Doors.Max(d => d.Max(p => p.X)), o.Roof.Y);
+            if (s1 - s0 > 0.05f)
+                foreach (int side in new[] { -1, 1 })
                 {
-                    float z = ZOf(o, fit, s);
-                    var r = RightHalf(o, s, z, fit, across);
-                    return (r[3].Y, SideNormal(o, fit, across, side, s, r[3].Y - 0.02f));
-                });
-                AddStrip(b, path, closed: false, DripWidth, DripProud);
-                b.Into(pieces, Kind.DripRail, plan.Drip, -1, side);
-            }
+                    var b = new MeshBuilder();
+                    var path = SideCurve(o, fit, across, side, s0 + 0.015f, s1 - 0.015f, s =>
+                    {
+                        float z = ZOf(o, fit, s);
+                        var r = RightHalf(o, s, z, fit, across);
+                        float y = r[3].Y - 0.012f;
+                        return (y, SideNormal(o, fit, across, side, s, y));
+                    });
+                    AddStrip(b, path, closed: false, DripWidth, DripProud);
+                    b.Into(pieces, Kind.DripRail, plan.Drip, -1, side);
+                }
         }
 
         // Belt mouldings along the belt line.
@@ -711,11 +751,10 @@ internal static class BodyParts
                         float archY = axle.HubY + rise;
                         float s = SOfZ(o, fit, z);
                         float sill = At(o.Sill, s);
-                        if (archY <= sill + 0.008f) { FlushArch(); continue; }
+                        if (MathF.Abs(dz) > radius - 0.03f || archY <= sill + 0.02f) { FlushArch(); continue; }
                         var r = RightHalf(o, s, z, fit, across);
-                        float y = MathF.Max(archY, r[7].Y);
-                        var radial = Vector3.Normalize(new Vector3(0f, (y - axle.HubY), dz));
-                        var normal = Vector3.Normalize(new Vector3(side * 0.85f, radial.Y * 0.5f, radial.Z * 0.5f));
+                        var radial = Vector3.Normalize(new Vector3(0f, archY - axle.HubY, dz));
+                        var normal = Vector3.Normalize(new Vector3(side * 0.95f, radial.Y * 0.25f, radial.Z * 0.25f));
                         path.Add((new Vector3(side * r[7].X, r[7].Y, z), normal));
                     }
                     FlushArch();
@@ -823,7 +862,7 @@ internal static class BodyParts
         return n;
     }
 
-    private static float SOfZ(Outline o, Fit fit, float z)
+    internal static float SOfZ(Outline o, Fit fit, float z)
     {
         float half = fit.Length * 0.5f, zr = fit.Rear.Z, zf = fit.Front.Z;
         if (z < zr) return (z - zr) * -o.RearTip / MathF.Max(zr + half, 1e-4f);
@@ -834,9 +873,9 @@ internal static class BodyParts
     private static void AddStrip(MeshBuilder b, IReadOnlyList<(Vector3 P, Vector3 N)> path, bool closed, float width, float proud)
     {
         if (path.Count < 2) return;
-        float[] u = { -0.5f, -0.22f, 0.22f, 0.5f };
-        float[] v = { 0f, 0.92f, 0.92f, 0f };
-        const int Across = 4;
+        float[] u = { -0.5f, 0f, 0.5f };
+        float[] v = { 0f, 1f, 0f };
+        const int Across = 3;
         int n = path.Count;
         var tangents = new Vector3[n];
         for (int i = 0; i < n; i++)
@@ -998,6 +1037,42 @@ internal static class BodyParts
         b.Quad(v000, v001, v011, v010, -Vector3.UnitX);
         b.Quad(v010, v011, v111, v110, Vector3.UnitY);
         b.Quad(v000, v100, v101, v001, -Vector3.UnitY);
+    }
+
+    // Wipers: Part B gives their colour and parking, not their dimensions, so the blade (0.32-0.70 m) and arm
+    // lengths are ESTIMATES scaled to the windscreen's own half-width; they park along the foot at 5.5 cm.
+    private static void AddWipers(Outline o, Fit fit, List<Piece> pieces)
+    {
+        float across = fit.Width / o.Width;
+        float sBlade = o.Windscreen.Y - 0.055f;
+        float sPivot = o.Windscreen.Y - 0.025f;
+        float half = TopHalf(o, sBlade, across) * 0.90f;
+        float bladeLen = Math.Clamp(half * 0.55f, 0.32f, 0.75f);
+        float inner = 0.14f;
+        if (inner + bladeLen > half) bladeLen = MathF.Max(0.12f, half - inner);
+        foreach (int side in new[] { -1, 1 })
+        {
+            var b = new MeshBuilder();
+            float xIn = side * inner;
+            float xOut = side * (inner + bladeLen);
+            var pivot = TopPoint(o, fit, across, sPivot, side * 0.13f);
+            var pNormal = TopNormal(o, fit, across, sPivot, side * 0.13f);
+            var armTip = TopPoint(o, fit, across, sBlade, side * (inner + bladeLen * 0.45f));
+            var tNormal = TopNormal(o, fit, across, sBlade, side * (inner + bladeLen * 0.45f));
+            var pWide = Vector3.Normalize(Vector3.UnitX - pNormal * pNormal.X);
+            var pTall = Vector3.Cross(pNormal, pWide);
+            AddOvalDisc(b, pivot, pNormal, pWide, pTall, 0.013f, 0.013f, 0.010f, 8);
+            AddTube(b, pivot + pNormal * 0.008f, armTip + tNormal * 0.012f, 0.006f, 0.005f, 6);
+            var path = new List<(Vector3 P, Vector3 N)>();
+            int steps = Math.Max(2, (int)MathF.Ceiling(bladeLen / 0.09f));
+            for (int i = 0; i <= steps; i++)
+            {
+                float x = xIn + (xOut - xIn) * i / steps;
+                path.Add((TopPoint(o, fit, across, sBlade, x), TopNormal(o, fit, across, sBlade, x)));
+            }
+            AddStrip(b, path, closed: false, 0.018f, 0.013f);
+            b.Into(pieces, Kind.Wiper, Slot.Trim, -1, side);
+        }
     }
 
     private static Vector3 SideAlong(Outline o, Fit fit, float across, int side, float s, float y)
