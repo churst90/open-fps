@@ -56,7 +56,9 @@ hellcat	chassis_SUB6_stitch_009_glos_int_0|stitch_009_glos_int
 hellcat	chassis_SUB7_INT_Plastic_0|INT_Plastic
 hellcat	chassis_SUB8_INT_grill2_0|INT_grill2
 hellcat	chassis_mirror_Mirror_0|Mirror
+hellcat	door_lf.002_SKIN_00_0@mirror|SKIN_00
 hellcat	door_lf.002_SKIN_00_0|SKIN_00
+hellcat	door_lf_SUB10_EXT_Plastic_0@mirror|EXT_Plastic
 hellcat	door_lf_SUB10_EXT_Plastic_0|EXT_Plastic
 hellcat	door_lf_SUB11_INT_Chrome_0|INT_Chrome
 hellcat	door_lf_SUB12_INT_plastic_leather_wht_diff_secondary_paint_0|INT_plastic_leather_wht_diff_secondary_paint
@@ -70,7 +72,9 @@ hellcat	door_lf_SUB5_black_0|black
 hellcat	door_lf_SUB6_SKIN_01_0|SKIN_01
 hellcat	door_lf_SUB7_INTEXT_Plastic_0|INTEXT_Plastic
 hellcat	door_lf_SUB8_INTEXT_Chrome_0|INTEXT_Chrome
+hellcat	door_lf_SUB9_EXT_Rubber_0@mirror|EXT_Rubber
 hellcat	door_lf_SUB9_EXT_Rubber_0|EXT_Rubber
+hellcat	door_lf_mirror_Mirror_0@mirror|Mirror
 hellcat	door_lf_mirror_Mirror_0|Mirror
 hellcat	door_lr_SUB0_stitch_003_glos_int_third_paint_0|stitch_003_glos_int_third_paint
 hellcat	door_lr_SUB10_INT_moket2_third_paint_0|INT_moket2_third_paint
@@ -85,6 +89,7 @@ hellcat	door_lr_SUB6_EXT_Rubber_0|EXT_Rubber
 hellcat	door_lr_SUB7_EXT_Plastic_0|EXT_Plastic
 hellcat	door_lr_SUB8_INT_plastic_leather_wht_diff_secondary_paint_0|INT_plastic_leather_wht_diff_secondary_paint
 hellcat	door_lr_SUB9_INT_Plastic_Slush_blk_DIF_0|INT_Plastic_Slush_blk_DIF
+hellcat	door_rf.001_SKIN_00_0@mirror|SKIN_00
 hellcat	door_rf.001_SKIN_00_0|SKIN_00
 hellcat	door_rf_SUB0_black_0|black
 hellcat	door_rf_SUB10_INT_plastic_leather_wht_diff_secondary_paint_0|INT_plastic_leather_wht_diff_secondary_paint
@@ -97,9 +102,12 @@ hellcat	door_rf_SUB2_stitch_009_glos_int_0|stitch_009_glos_int
 hellcat	door_rf_SUB4_SKIN_01_0|SKIN_01
 hellcat	door_rf_SUB5_INTEXT_Plastic_0|INTEXT_Plastic
 hellcat	door_rf_SUB6_INTEXT_Chrome_0|INTEXT_Chrome
+hellcat	door_rf_SUB7_EXT_Plastic_0@mirror|EXT_Plastic
 hellcat	door_rf_SUB7_EXT_Plastic_0|EXT_Plastic
+hellcat	door_rf_SUB8_EXT_Rubber_0@mirror|EXT_Rubber
 hellcat	door_rf_SUB8_EXT_Rubber_0|EXT_Rubber
 hellcat	door_rf_SUB9_INT_Chrome_0|INT_Chrome
+hellcat	door_rf_mirror_Mirror_0@mirror|Mirror
 hellcat	door_rf_mirror_Mirror_0|Mirror
 hellcat	door_rr_SUB10_INT_Plastic_0|INT_Plastic
 hellcat	door_rr_SUB11_INT_moket2_third_paint_0|INT_moket2_third_paint
@@ -310,6 +318,8 @@ ramvan	desirefx.me_025_redglass_0|redglass
 ramvan	desirefx.me_026_windowglass_0|windowglass
 ramvan	desirefx.me_030_chrome_0|chrome
 ramvan	desirefx.me_031_black_0|black
+ramvan	desirefx.me_032_black_0@mirror@glass|black
+ramvan	desirefx.me_032_black_0@mirror|black
 ramvan	desirefx.me_033_carpaint_0.001|carpaint
 ramvan	desirefx.me_033_carpaint_0.002|carpaint
 ramvan	desirefx.me_033_carpaint_0|carpaint
@@ -325,6 +335,8 @@ ramvan	desirefx.me_040_black_0|black
 ramvan	desirefx.me_041_interior_0|interior
 sports	Object_100|material
 sports	Object_102|material
+sports	Object_104@mirror|material
+sports	Object_106@mirror|Mirror
 sports	Object_110|Border
 sports	Object_112|Border
 sports	Object_114|Border
@@ -432,6 +444,10 @@ compact	Cube.020_blackkkk_0|blackkkk
 compact	Cube.021_black_0|black
 compact	Cube.022_black_0|black
 compact	Cube.022_main material_0|main_material
+compact	Cube.023_black_0@mirror|black
+compact	Cube.023_main material_0@mirror|main_material
+compact	Cube.024_spion_0@mirror|spion
+compact	Cube.025_kaca lampu depan_0@mirror|kaca_lampu_depan
 compact	Cube_black_0|black
 compact	Cylinder.007_chrom (1)_0|chrom_1
 compact	Cylinder.007_emiter_0|emiter
@@ -495,6 +511,9 @@ compact	Plane.044_blackkkk_0|blackkkk
 compact	Plane.045_kaca kuning_0|kaca_kuning
 compact	Plane.046_black_0|black
 compact	Plane.046_spion_0|spion
+pack_sedan	Sedan Body_Body_0@mirror@glass|Body_5@trim@mid@rest
+pack_sedan	Sedan Body_Body_0@mirror|Body_5@trim@mid@load
+pack_sedan	Sedan Body_Body_0@mirror|Body_5@trim@mid@rest
 pack_sedan	Sedan Body_Body_0|Body_5@paint
 pack_sedan	Sedan Body_Body_0|Body_5@trim@end
 pack_sedan	Sedan Body_Body_0|Body_5@trim@mid@load
@@ -507,6 +526,9 @@ pack_sedan	Sedan Body_Optics_0|Optics_5@clear@rear
 pack_sedan	Sedan Body_Optics_0|Optics_5@dark
 pack_sedan	Sedan Body_Optics_0|Optics_5@red@front
 pack_sedan	Sedan Body_Optics_0|Optics_5@red@rear
+pack_hatchback	Hatchback Body_Body_0@mirror@glass|Body_1@trim@mid@rest
+pack_hatchback	Hatchback Body_Body_0@mirror|Body_1@trim@mid@load
+pack_hatchback	Hatchback Body_Body_0@mirror|Body_1@trim@mid@rest
 pack_hatchback	Hatchback Body_Body_0|Body_1@paint
 pack_hatchback	Hatchback Body_Body_0|Body_1@trim@end
 pack_hatchback	Hatchback Body_Body_0|Body_1@trim@mid@load
@@ -519,6 +541,9 @@ pack_hatchback	Hatchback Body_Optics_0|Optics_1@clear@rear
 pack_hatchback	Hatchback Body_Optics_0|Optics_1@dark
 pack_hatchback	Hatchback Body_Optics_0|Optics_1@red@front
 pack_hatchback	Hatchback Body_Optics_0|Optics_1@red@rear
+pack_wagon	Wagon Body_Body_0@mirror@glass|Body_8@trim@mid@rest
+pack_wagon	Wagon Body_Body_0@mirror|Body_8@trim@mid@load
+pack_wagon	Wagon Body_Body_0@mirror|Body_8@trim@mid@rest
 pack_wagon	Wagon Body_Body_0|Body_8@paint
 pack_wagon	Wagon Body_Body_0|Body_8@trim@end
 pack_wagon	Wagon Body_Body_0|Body_8@trim@mid@load
@@ -531,6 +556,9 @@ pack_wagon	Wagon Body_Optics_0|Optics_8@clear@rear
 pack_wagon	Wagon Body_Optics_0|Optics_8@dark
 pack_wagon	Wagon Body_Optics_0|Optics_8@red@front
 pack_wagon	Wagon Body_Optics_0|Optics_8@red@rear
+pack_pickup	Pickup Body_Body_0@mirror@glass|Body_4@trim@mid@rest
+pack_pickup	Pickup Body_Body_0@mirror|Body_4@trim@mid@load
+pack_pickup	Pickup Body_Body_0@mirror|Body_4@trim@mid@rest
 pack_pickup	Pickup Body_Body_0|Body_4@paint
 pack_pickup	Pickup Body_Body_0|Body_4@trim@end
 pack_pickup	Pickup Body_Body_0|Body_4@trim@mid@load
@@ -543,6 +571,9 @@ pack_pickup	Pickup Body_Optics_0|Optics_4@clear@rear
 pack_pickup	Pickup Body_Optics_0|Optics_4@dark
 pack_pickup	Pickup Body_Optics_0|Optics_4@red@front
 pack_pickup	Pickup Body_Optics_0|Optics_4@red@rear
+pack_coupe	Coupe Body_Body_0@mirror@glass|Body_0@trim@mid@rest
+pack_coupe	Coupe Body_Body_0@mirror|Body_0@trim@mid@load
+pack_coupe	Coupe Body_Body_0@mirror|Body_0@trim@mid@rest
 pack_coupe	Coupe Body_Body_0|Body_0@paint
 pack_coupe	Coupe Body_Body_0|Body_0@trim@end
 pack_coupe	Coupe Body_Body_0|Body_0@trim@mid@load
@@ -567,17 +598,26 @@ pack_sport	Sport body_Optics_0|Optics_6@clear@rear
 pack_sport	Sport body_Optics_0|Optics_6@dark
 pack_sport	Sport body_Optics_0|Optics_6@red@front
 pack_sport	Sport body_Optics_0|Optics_6@red@rear
+ae86	Object_10@mirror@glass|body__env_50_spec
+ae86	Object_10@mirror|body__env_50_spec
 ae86	Object_10|body__env_50_spec
+ae86	Object_11@mirror|body__spec
 ae86	Object_11|body__spec
+ae86	Object_12@mirror@glass|body_black
+ae86	Object_12@mirror|body_black
 ae86	Object_12|body_black
 ae86	Object_20|body_kit__spec
 ae86	Object_21|lights__env_50_spec
 ae86	Object_22|lights_lod0__env_25_spec
 ae86	Object_23|lights_lod0__env_50_trans
 ae86	Object_24|misc__env_19_spec
+ae86	Object_27@mirror|remap
 ae86	Object_27|remap
 ae86	Object_32|tint
+ae86	Object_33|tail_panel__spec
 ae86	Object_37|vehiclelights
 ae86	Object_38|vehiclelights128__FL
 ae86	Object_39|vehiclelights128__FR
 ae86	Object_40|vehiclelights_R
+ae86	Object_8|black
+ae86	Object_9|black__env_50

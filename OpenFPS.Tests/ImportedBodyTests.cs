@@ -65,7 +65,7 @@ public class ImportedBodyTests
         var car = ImportedBodies.Of(name)!;
         var (length, width, height, wheelbase, _) = Cars[name];
         Assert.InRange(car.Length, length * 0.93f, length * 1.05f);
-        // Wider tolerance: the widebody flares and the stalks of mirrors kept on the body are not in the published width.
+        // Wider tolerance: the widebody flares are not in the published width. The mirrors are not in either.
         Assert.InRange(car.Width, width * 0.93f, width * 1.10f);
         // The pack's bodies are low-poly and stylised: the saloon and the estate stand 5 and 7 per cent under the real cars.
         Assert.InRange(car.Height, height * 0.92f, height * 1.05f);
@@ -84,9 +84,36 @@ public class ImportedBodyTests
         Assert.True(Count(MeasuredBody.Slot.Glass) > 0, "no glass");
         Assert.True(Count(MeasuredBody.Slot.Panel) + Count(MeasuredBody.Slot.Door) + Count(MeasuredBody.Slot.Roof) > car.Slots.Length / 3,
                     "under a third of it is paint");
-        Assert.All(car.Slots, s => Assert.InRange(s, (byte)0, (byte)11));
+        Assert.All(car.Slots, s => Assert.InRange(s, (byte)0, (byte)(Enum.GetValues<MeasuredBody.Slot>().Length - 1)));
         Assert.All(car.Indices, i => Assert.InRange(i, 0, car.Positions.Length - 1));
         Assert.All(car.Normals, n => Assert.InRange(n.Length(), 0.9f, 1.1f));
+    }
+
+    // Every model has its own mirrors but the Cadillac's, made without them, and the pack's sports car, whose mirrors
+    // stand inside the width of its flared arches and so were never apart from its body.
+    public static TheoryData<string> Mirrored => new(Cars.Keys.Where(n => n is not ("cadillac" or "pack_sport")));
+
+    [Theory, MemberData(nameof(Mirrored))]
+    public void A_cars_own_mirrors_are_kept_past_its_width_with_their_glass(string name)
+    {
+        var car = ImportedBodies.Of(name)!;
+        foreach (float side in new[] { -1f, 1f })
+        {
+            var glass = new List<Vector3>();
+            for (int t = 0; t < car.Slots.Length; t++)
+                if (car.Slots[t] == (byte)MeasuredBody.Slot.MirrorGlass)
+                    glass.Add((car.Positions[car.Indices[3 * t]] + car.Positions[car.Indices[3 * t + 1]] + car.Positions[car.Indices[3 * t + 2]]) / 3f);
+            glass.RemoveAll(m => MathF.Sign(m.X) != side);
+            Assert.True(glass.Count > 0, $"no mirror glass on the {(side < 0 ? "left" : "right")}");
+            // A mirror stands out past the width the car is measured at, above the wheels and between the axles.
+            float reach = 0f;
+            for (int t = 0; t < car.Slots.Length; t++)
+                if (car.Slots[t] == (byte)MeasuredBody.Slot.MirrorGlass)
+                    for (int k = 0; k < 3; k++) reach = MathF.Max(reach, side * car.Positions[car.Indices[3 * t + k]].X);
+            Assert.True(reach > car.Width / 2f, $"the mirror is inside the width, {reach} m against {car.Width / 2f}");
+            Assert.All(glass, m => Assert.InRange(m.Y, car.HubY + car.TyreRadius, car.Height));
+            Assert.All(glass, m => Assert.InRange(m.Z, car.RearZ, car.FrontZ));
+        }
     }
 
     [Theory, MemberData(nameof(Names))]
