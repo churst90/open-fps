@@ -40,7 +40,7 @@ public class MeasuredBodyTests
     // The new 1980s outlines on a preset each is listed for (the full list is checked once the presets choose from them).
     public static TheoryData<string, string> NewBodies => new()
     {
-        { "v6", "saloon1984" }, { "v6", "landau1984" }, { "i4_economy", "hatch1983" }, { "boxer4", "estate1985" }, { "pickup_v8", "pickup1982" },
+        { "v6", "saloon1984" }, { "v6", "landau1984" }, { "i4_economy", "hatch1983" }, { "boxer4", "estate1985" }, { "pickup_v8", "pickup1982" }, { "police_interceptor", "police1986" },
     };
 
     [Theory, MemberData(nameof(NewBodies))]
@@ -71,6 +71,19 @@ public class MeasuredBodyTests
                                              && v.Y > w.Y + w.Radius && v.Y < w.Y + w.Radius + 0.10f
                                              && MathF.Abs(v.X) > MathF.Abs(w.X) + w.Width / 2f - 0.02f);
         }
+    }
+
+    [Fact]
+    public void The_1980s_police_saloon_keeps_the_police_livery_and_bar()
+    {
+        var (body, fit) = Build("police_interceptor", "police1986");
+        Assert.Equal("white", CoatOf(body, MeasuredBody.Slot.Door));
+        Assert.Equal("gloss black", CoatOf(body, MeasuredBody.Slot.Panel));
+        Assert.Equal("gloss black", CoatOf(body, MeasuredBody.Slot.Roof));
+        Assert.Equal(2, body.Fittings.Lamps.Count(l => l.Kind == CarFittings.LampKind.Head));
+        Assert.Equal(2, body.Fittings.Lamps.Count(l => l.Kind == CarFittings.LampKind.Tail));
+        Assert.InRange(body.Fittings.Roof.Base.Y, MeasuredBody.Bodies["police1986"].Height - 0.03f,
+                       MeasuredBody.Bodies["police1986"].Height + 0.001f);
     }
 
     [Fact]

@@ -531,6 +531,39 @@
         {"slot": "Bumper", "end": "front", "x": [-0.94, 0.94], "y": [0.60, 0.80], "depth": 0.16, "proud": 0.04},
         {"slot": "Bumper", "end": "rear", "x": [-0.94, 0.94], "y": [0.60, 0.80], "depth": 0.16, "proud": 0.04}
       ]
+    },
+    "police1986": {
+      "about": "A 1980s full-size rear-drive police saloon: the period's boxy four-door shell with rectangular sealed beams, amber corner indicators and the police livery and roof light bar; an homage to the period's patrol cars (docs/VEHICLE_OUTLINES.md part A section 5).",
+      "sources": [
+        "docs/VEHICLE_OUTLINES.md part A section 5 chosen figures: length 5.32 m, wheelbase 2.92, rear overhang 1.30, front overhang 1.10, width 1.92, height 1.42, track 1.56/1.55, tyres P205/75R15, ground clearance 0.152 m, rocker 0.28 m, belt 0.99 m, bonnet 1.01/0.87 m, deck 0.99 m, roof 1.42 m length 1.55 s=-0.25 to 1.30, windscreen 56.5 deg s=1.30 to 1.92, back window 58.4 deg s=-0.95 to -0.25, tumblehome sill 0.90/belt 0.92/roof 0.74, nose half 0.89 r 0.07, tail half 0.91 r 0.06",
+        "Rectangular sealed beams 200 x 142 mm at x=+/-0.56..0.76, y=0.68..0.822; amber corner indicators and tail lamps 360 x 140 mm (part A section 5, A41 sizes, positions estimates P1-P5); the livery and light bar are the preset's"
+      ],
+      "year": 1986,
+      "wheelbase": 2.92, "rearTip": -1.30, "frontTip": 4.02, "width": 1.92, "height": 1.42,
+      "top": [[-1.30,0.90],[-1.22,0.96],[-0.95,0.99],[-0.25,1.42],[1.30,1.42],[1.92,1.01],[2.8,0.96],[3.9,0.90],[4.02,0.87]],
+      "belt": [[-1.30,0.88],[-1.22,0.95],[-0.95,0.98],[-0.25,0.99],[1.92,0.99],[2.8,0.95],[3.9,0.91],[4.02,0.88]],
+      "sill": [[-1.30,0.40],[-1.18,0.32],[-0.90,0.28],[0.0,0.28],[2.92,0.28],[3.5,0.30],[4.02,0.36]],
+      "sideHalf": [[-1.30,0.91],[-1.20,0.955],[-0.90,0.96],[3.6,0.96],[3.9,0.92],[4.02,0.89]],
+      "beltHalf": [[-1.30,0.87],[-1.20,0.91],[-0.90,0.92],[3.5,0.92],[3.9,0.90],[4.02,0.88]],
+      "topHalf": [[-1.30,0.80],[-1.20,0.85],[-0.95,0.86],[-0.25,0.74],[1.30,0.74],[1.92,0.85],[3.2,0.86],[4.02,0.85]],
+      "camber": 0.03, "arch": 0.04,
+      "windscreen": [1.30,1.92], "backWindow": [-0.95,-0.25], "roof": [-0.25,1.30],
+      "sideWindows": [
+        [[0.49,1.01],[1.28,1.40],[1.62,1.40],[1.85,1.01]],
+        [[-0.85,1.01],[-0.15,1.40],[0.41,1.40],[0.41,1.01]]
+      ],
+      "doors": [
+        [[0.45,0.27],[1.88,0.27],[1.88,0.99],[1.32,1.40],[0.45,1.40]],
+        [[-0.82,0.27],[0.45,0.27],[0.45,1.40],[-0.18,1.40]]
+      ],
+      "fittings": [
+        {"slot": "Grille", "end": "front", "x": [-0.52, 0.52], "y": [0.60, 0.86], "depth": 0.03, "proud": 0.01},
+        {"slot": "HeadLamp", "end": "front", "x": [0.56, 0.76], "y": [0.68, 0.822], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Indicator", "end": "front", "x": [0.80, 0.88], "y": [0.56, 0.66], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "TailLamp", "end": "rear", "x": [0.54, 0.90], "y": [0.70, 0.84], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Bumper", "end": "front", "x": [-0.92, 0.92], "y": [0.38, 0.54], "depth": 0.18, "proud": 0.04},
+        {"slot": "Bumper", "end": "rear", "x": [-0.92, 0.92], "y": [0.42, 0.58], "depth": 0.18, "proud": 0.04}
+      ]
     }
   },
   "imported": {
