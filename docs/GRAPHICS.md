@@ -2192,6 +2192,96 @@ Picture only: the wire hash does not change.
 **What is left.** A taxi has no preset yet, so nothing is painted taxi yellow. The bus and van liveries are a
 fleet's white until a vehicle's own paint can be set (docs/BACKLOG.md).
 
+### Stage 6, mirrors, handles and trim on the built bodies, as built (2026-12-19)
+
+**Slots, paints and years.** `MeasuredBody.Slot` appended `Chrome`, `Rubber`, `MirrorGlass`, `Plate` and `Trim`
+after `Indicator`, leaving every existing slot number where it was. `MeasuredBodies.json` adds paints `rubber`
+(black, roughness 0.70), `mirror glass` (silver-backed, metallic 1, roughness 0.02), `plate` (plain retroreflective
+white, roughness 0.35, no characters yet) and `trim black` (roughness 0.75, rougher than black plastic), all with
+their `about` source notes; `chrome` keeps its existing figure. Every livery coats all five new slots. Each body
+names its model year and, where its real counterpart differed, a `parts` override with a note: `coupe1969` 1969,
+`saloon2011` 2011 (police saloon, black mirrors and handles), the seven car stand-ins 1990s years, the pickup and
+van black mirrors and handles (the pickup with an aerial), and the two buses `mirror: "bus"`.
+
+**How the parts are built.** `OpenFPS.Graphics/BodyParts.cs` is one parametric shape per part, built from the
+outline's own anchors: door polygons for mirrors, handles and locks; side-window polygons for surrounds (attached
+to the door whose range the window overlaps by at least half); the belt, sill and roof curves for mouldings and
+drip rails; the wheel-arch rise for arch lips; the windscreen range for wipers and the aerial; and the ends and
+bumper fittings for plates. A body's model year selects the period's kind and finish by a single table; its JSON
+override can change the kind or finish. The profile constants at the top of each part's section (`MirrorToeDegrees`,
+the handle distances below the belt, the strip widths and prominences, `AerialHeight`, `AerialCowlBack`) are the
+numbers to turn first.
+
+- **Mirrors.** Before 1968 a round chrome head with 103 mm glass in a 118 mm housing on a short stalk
+  [S10][S11], driver side only unless the body says both; 1968-79 a bullet/rectangular head with 129.5 x 74.8 mm
+  glass [S12] in a 145 x 88 mm housing; 1980s a 155 x 95 mm glass [S15] in a 182 x 112 mm housing, a black
+  sail-panel mirror or body-colour aero housing by body; 1990s rounded 172 x 101 mm glass on cars [T4], 187 x 125 mm
+  on pickups and 184 x 116 mm on vans [T6], glass's inner edge 52 mm outboard [T4], in a body-colour or black
+  housing on a black sail base. Buses have 200 x 320 mm glass in a 230 x 360 mm housing on two tubular arms. The
+  glass sits 4 mm into the housing's open face on `MirrorGlass`; all face rearward and are toed out 5 degrees.
+  Housing, glass and stalk (or base/arms) are separate slots. The non-glass housing sizes, depths, base and arm
+  lengths, and the bus figures are estimates; the head is placed 130 mm below the belt and 90 mm behind the door's
+  front edge on 1960s-70s bodies, 100 mm below on 1980s and 70 mm below on 1990s cars (40 mm on pickups).
+- **Door handles.** One per door, near its rear edge (leading edge 60 mm ahead) just under the belt: a 1960s-70s
+  chrome bar 140 x 25 x 32 mm with a 15 mm push button [S19][S20][S22] or a pull-up flap 120 x 22 x 30 mm on a
+  150 x 40 mm plate; a 1980s flush paddle 165 x 30 x 8 mm; a 1990s pull 150 x 26 x 22 mm [T29], each paddle/pull in
+  a shallow finger recess. The recesses are real geometry: a rim standing 6 mm proud of the panel and a floor 1 mm
+  out, all in dark `Trim` (18 triangles each); the loft is not cut because its rings would have to be split at
+  every station through a door; the recess therefore sits on the skin as a dish rather than cutting into it. Front
+  doors have 16 mm chrome lock discs, below the handle before 1990 and on its face from 1990. Pull-up flap, paddle,
+  recess and lock sizes, and the distances below the belt (150, 120 and 75 mm by period), are estimates.
+- **Bright trim.** A four-point-section strip following the body's surface: 14 mm wide and 7 mm proud window
+  surrounds and belt mouldings, 20 mm wide and 14 mm proud drip rails, a 55 mm tall and 6 mm proud rocker, and
+  14 mm wide, 7 mm proud arch lips. The 1960s-70s bodies are all chrome with drip rails, rockers and arch lips
+  (the rocker and arch-lip figures are Part B's 40-80 mm, 10-20 mm and 5-15 mm ranges); 1980s bodies are black
+  `Trim` with drip rails and no rocker or arch; 1990s bodies have rubber window seals and belt mouldings with no
+  chrome unless their JSON says `chrome: true`. Side-window surrounds ride on their door and swing with it;
+  windscreen and back-window surrounds are fixed to the body.
+- **Plates.** US 12 x 6 in (304.8 x 152.4 mm) [S49][T21][T22] on `Plate`, plain white with no characters, one
+  centred on each end at bumper height or end-panel height, in a `Trim` frame with a 12 mm rim standing 12 mm proud
+  and the plate face 4 mm out. The rear plate has a `Trim` lamp housing 80 x 28 mm with a 45 x 14 mm `Plate` lens
+  above it, in the fittings for the night picture to light later; the housing and lens sizes are estimates.
+- **Wipers.** Two black `Trim` arm-and-blade pieces parked along the windscreen foot, 55 mm inside it, scaled to
+  the screen's own half-width: blade 0.32-0.70 m, pivot disc 26 mm. Part B gives wiper colour, parking and period
+  but no sizes, so both lengths are estimates.
+- **Aerial.** A chrome base cone and tapered mast 0.85 m tall (Part B's estimate 0.7-1.0 m [S48]) on the front
+  right wing, 350 mm ahead of the cowl and 68 % of the half-width out. Present through the 1980s and on 1990s
+  bodies only where their JSON says `aerial: true` (the pickup).
+- **Door swing.** Mounted parts are `PartKind.Mounted` parts carrying a `PartShape` (compared by mesh hash) and a
+  slot. `ClientGraphicsSystem.AddDoors` draws them every frame: a part on a door gets the same per-door angle as
+  the panel (`CarLights.DoorAngle`), through `CarFittings.Swing`, which turns about the same hinge line as
+  `CarFittings.Swung`. Parts on other doors and on the body stay at rest.
+- **Shadows and distance.** All added parts are mounted meshes with `CastsShadow = false`; none is in the body
+  mesh or the shadow proxy, whose budget is unchanged. The picture has no separate far-car body-only mesh, only the
+  400 m body range, so the parts stay with the body wherever it is drawn.
+
+**Triangles gained per built body (all parts together).** Only the nine presets drawn as built bodies in this
+sandbox are counted; the other stand-in outlines take the same rules when imported bodies are switched on:
+- `charger440` (coupe1969): 1,766 — windows 324, mirror housings 352, arch lips 240, wipers 160, handles 128,
+  rocker 104, mirror stalks 96, belt 88, locks 64, aerial 64, drip rails 48, plate frames 48, glass 32, plate
+  lamps 12, plates 4, lamp lenses 2.
+- `police_interceptor` and `police_v8` (saloon2011): 1,494 — windows 396, mirror housings 352, wipers 160,
+  handles 128, belt 128, mirror stalks 96, recesses 72, locks 64, plate frames 48, glass 32, lamp 12, plates 4,
+  lenses 2.
+- `powerstroke73` and `duramax_compound` (pickup): 1,482 — mirror housings 352, windows 328, wipers 160, handles
+  128, belt 120, mirror stalks 96, recesses 72, locks 64, aerial 64, plate frames 48, glass 32, lamp 12, plates 4,
+  lenses 2.
+- `mail_truck` (van): 1,030 — mirror housings 352, windows 236, wipers 160, mirror stalks 96, belt 88, plate
+  frames 48, glass 32, lamp 12, plates 4, lenses 2.
+- `school_bus` and `school_bus_na`: 2,558 — windows 1,356, belt 480, mirror housings 352, wipers 176, mirror
+  stalks 96, plate frames 48, glass 32, lamp 12, plates 4, lenses 2.
+- `transit_bus`: 3,010 — windows 1,608, belt 680, mirror housings 352, wipers 176, mirror stalks 96, plate frames
+  48, glass 32, lamp 12, plates 4, lenses 2.
+The window surrounds and belt mouldings of the buses dominate; the budget check holds every built body under
+4,000 augmented triangles. `BodyPartsTests` covers the new slots and coats, mirror counts/facing/sizes, handles,
+recesses, locks, trim by period, plates and lamp, wipers, aerial, surface fit and winding, determinism, door swing
+and the triangle budget.
+
+**What could not be run here.** Picture tests skip without a graphics card (`--picture` cannot draw): the
+`ImportedBodyTests` stills and `CarShadowPictureTests` skipped, as did the two night-picture `CarLightsTests` and
+one `WorldPictureTests`/`TyreMarksTests` render test as before. No imported body was changed; their bake table and
+`ImportedBodies.cs` must take the new slots after this branch merges.
+
 ### Stage 7, step 1, standing bodies, as built (2026-12-10)
 
 **Where the bodies come from.** `tools/people/bake.py` takes MakeHuman's base mesh, the targets adults are shaped by
