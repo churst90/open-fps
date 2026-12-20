@@ -36,6 +36,19 @@ west end and an east end. Center city is in the middle, around Main Street.
   in stage 1) and sidewalk surface data, not geometry.
 - Most of the crime is here: gangs, car theft, dealing. The lines are in
   `~/npc-lines-2026-09-28/characters.py`.
+- A recycling center (Cody, 2026-12-20), one way for players to make money. A player brings cans,
+  bottles, paper and card, found as litter blowing about or taken from bins, and is paid cash at the
+  counter by what each thing is made of and what it weighs. Every prefab already has both (`Material`,
+  `ItemWeight`), so the price is data, a rate per kilogram by material, and no item needs a price of
+  its own. Among today's prefabs that would be the cola can (aluminium), the ginger beer (glass), the
+  water bottle and milk (plastic) and the cardboard box.
+  - A yard with a weighbridge for loads brought by car or truck, and a counter with a scale inside.
+  - Cages and skips by material, each heard by what lands in it: glass breaking into a skip, cans
+    rattling into a cage, card thudding onto card.
+  - Machines as parts lists like the others: a can crusher, a baler for card and plastic, a forklift
+    moving the bales.
+  - Paid from the center's till, an account in the money ledger (docs/OPEN_WORLD.md 4.6), as the
+    living world's jobs are (docs/LIVING_WORLD.md sections 9 and 10).
 
 **Center city.**
 - High-rise offices with elevators. The elevator is a machine model, with its signals from

@@ -172,23 +172,27 @@ so it can be opened by ear. Players earn by jobs and lose by being robbed, fined
 
 ### Money (Cody, 2026-12-20)
 
-Money comes in two forms: cash you carry and an account you don't. Read 2026-12-20 on main cf4d9a87f: the notes
-($1 to $100) and coins (penny to quarter) are already prefabs, each a thing with its mass, size and material, and
-every prefab carries `ItemWorth` in cents. Nothing buys or sells yet, and no player has a balance.
+Money comes in two forms: cash you carry and an account you don't. Read 2026-12-20 on main cf4d9a87f: the
+ledger is built (docs/OPEN_WORLD.md 4.6), with each player's wallet an account in it, `/wallet`, `/pay` within
+3 m and an administrator's `/mint`; every payment is two entries that sum to zero, written in one transaction.
+The notes ($1 to $100) and coins (penny to quarter) are prefabs, each a thing with its mass, size and material,
+and every prefab carries `ItemWorth` in cents. Nothing is bought or sold yet, and the wallet is a number.
+- The account is the ledger's. Today's wallet account becomes the player's bank account, and "wallet" goes to
+  the thing. It cannot be dropped or picked up; robbing it takes making its owner use an ATM or a card.
 - Cash is things in the world, as section 8 says: a note dropped on a windy day blows away, coins stay put, and
   what a dead or robbed person carried is anyone's who picks it up. A wallet is a small leather container (as
   the backpack is a container) holding notes, coins and a card, so a pickpocket takes a wallet, not a number.
-- The account is a balance saved with the player, not a thing. It cannot be dropped or picked up; robbing it
-  takes making its owner use an ATM or a card. It is written when it changes, not only at shutdown, since a
-  server that dies loses what is carried until the next save (`PlayerStore`) and a balance must not go with it.
+- Cash stays in the ledger's sums: the notes and coins out in the world are one account of the world's, so an
+  ATM withdrawal is a transfer from the player's account to it, made as notes in the drawer, and a deposit is
+  the other way. Losing a note in the wind loses its owner money but makes or destroys none.
 - One currency for the whole server, dollars, as the notes are, so money goes with a player from map to map as
   their inventory does (decision of 2026-12-04).
-- Between the two: an ATM (withdraw and deposit; its keypad, the note counter and the drawer are its sound), and
-  a card at a till, which takes from the account.
+- An ATM: withdraw and deposit; its keypad, card reader and note counter are its sound (docs/OPEN_WORLD.md 5).
+  A card at a till takes from the account.
 - Prices are worth: a thing's price is its `ItemWorth`, a shop marks it up and a pawn shop pays a fraction.
-- Earned by jobs (section 10: a taxi fare in cash, recycling paid in cash, a delivery into the account), by
-  selling, and by crime (cash only). Spent at shops, on fares, on fines, on coming back after death or arrest
-  (decision 7) and on a tow (decision 10).
+- Earned by jobs (section 10: a taxi fare in cash, a delivery into the account), by recycling at the recycling
+  centre (docs/NEXT_CITY_10KM.md), by selling, and by crime (cash only). Spent at shops, on fares, on fines, on
+  coming back after death or arrest (decision 7) and on a tow (decision 10).
 
 ### What a new player carries (proposed 2026-12-20)
 
@@ -198,8 +202,10 @@ that each thing in it does something when used; a thing with no use is only more
 picture: a prefab is its material, mass, shape, size and worth, its sound comes from those, and it is drawn as a
 stand-in until a model batch makes it.
 
-The kit is data, not code: a list of prefabs and a sum of money that the server gives a player on first arrival,
-which a map may add to (decision 12). What it holds, in the order it can be built:
+The kit belongs to the player, not the map (Cody, 2026-12-20): it is data, a list of prefabs and a sum of money,
+given once, the first time the player arrives anywhere, into their inventory and their account. From then on it
+is theirs like anything else they carry, and goes with them from map to map. What it holds, in the order it can
+be built:
 - A watch (the prefab exists). Used, it speaks the time of the world's clock. Using it needs a use key for what
   is in hand or worn, which the game does not have yet; it must not be a screen reader's key (Control, Insert,
   Caps Lock).
@@ -208,7 +214,9 @@ which a map may add to (decision 12). What it holds, in the order it can be buil
   (stage 5), calling the police and a taxi (stage 6 and the taxi job), and mission calls (stage 7). It rings out
   of its own speaker, so a ringing phone can give a hiding player away through the perception query, and it can
   be dropped or stolen like anything else.
-- A wallet with cash and a bank card, and a balance in the account, once money exists (stage 5).
+- A thousand dollars (Cody, 2026-12-20), issued from the mint once. It can go into the ledger now, before
+  anything is sold. When cash is things (stage 5) part of it comes as notes and coins in a wallet with a bank
+  card, and the rest stays in the account (decision 14).
 - A transit card, once fares exist. Boarding is free today, so before fares a card adds nothing; what makes the
   bus worth riding now is hearing its stops called from its own speaker, which is not a kit item.
 
@@ -232,8 +240,8 @@ Each listed by what it already has in the engine; none is a special case.
 - Jobs: taxi or bus driver on the route stops; deliveries; a tow truck; a security guard; races at the speedway
   and on the city's roads; a heist on the freight train.
 - Collect litter for recycling (Cody, 2026-12-01): any player who finds cups, paper and cans blowing about can pick
-  them up and is paid for them at a recycling point by what they are made of. Litter is heard where it skitters, by
-  the same air that moves the leaves.
+  them up and is paid for them at a recycling center (docs/NEXT_CITY_10KM.md) by what they are made of. Litter is
+  heard where it skitters, by the same air that moves the leaves.
 - Services that answer: fire crews to fires, ambulances to the hurt, the police to calls.
 - Places with life: a bar, a diner, a market square, a shop with music on its ceiling speakers (the sound sources
   plan), a pawn shop, an ATM, vending machines.
@@ -504,15 +512,15 @@ kind come before stage 5 (a shop is one) and stage 6 (a station is one).
 
 The new player's kit (section 9, 2026-12-20) comes in three parts. The first needs nothing from the stages and
 may come before them: the use key, the kit as data given on first arrival, the watch, and the phone with
-directions. The second is money with stage 5: cash, the wallet, the account, the card, the ATM, fares and the
-transit card. The third is the phone's calls with stages 6 and 7.
+directions, and the thousand dollars into the ledger. The second is money with stage 5: cash as things, the
+wallet, the card, the ATM, fares and the transit card. The third is the phone's calls with stages 6 and 7.
 
 Open, proposed 2026-12-20:
 11. What the kit holds. Recommended: the watch and the phone now; the wallet, the money and the transit card with
     stage 5; no gun, no car key.
-12. One kit for every new player, or one a map adds to on first arrival there (a race car's key at the
-    speedway). Recommended: one kit, which a map may add to as data.
+12. Decided by Cody, 2026-12-20: the kit is part of the player's inventory, tied to the player and not to a map.
 13. After death: the kit given again, or lost with everything else carried. Recommended: lost (the body's things
     are anyone's, the account stays), with a cheap phone sold at any shop; finding your way never depends on it.
-14. How much money a new player starts with. Recommended: 40 dollars in mixed notes and coins in the wallet and
-    200 in the account: a few fares and meals, not a car.
+14. A new player starts with a thousand dollars (Cody, 2026-12-20). Open: how much of it is cash once cash is
+    things. Recommended: 40 dollars in mixed notes and coins in the wallet, enough for a few fares and a meal,
+    and the rest in the account, so a new player robbed on the first street does not lose it all.
