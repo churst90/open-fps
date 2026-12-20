@@ -48,12 +48,19 @@ NAMES = os.path.join(HERE, "kept_names.tsv")
 VERSION = 1
 MAX_TRIANGLES = 40000
 # MeasuredBody.Slot, by number.
-SLOTS = ["Panel", "Door", "Glass", "Roof", "Floor", "Bumper", "Grille", "HeadLamp", "TailLamp", "Stripe", "Interior", "Indicator"]
+SLOTS = ["Panel", "Door", "Glass", "Roof", "Floor", "Bumper", "Grille", "HeadLamp", "TailLamp", "Stripe", "Interior", "Indicator",
+         "Chrome", "Rubber", "MirrorGlass", "Plate", "Trim"]
 SLOT = {n: i for i, n in enumerate(SLOTS)}
 # Each slot's share of the triangles, at most: a car's paint and glass are seen from everywhere, its seats through a
 # window. A slot with fewer than its share keeps all it has, and the rest goes to the paint.
 BUDGET = {"Panel": 0, "Door": 0, "Roof": 0, "Glass": 3500, "Floor": 2500, "Bumper": 3500, "Grille": 3000, "HeadLamp": 700,
-          "TailLamp": 700, "Stripe": 0, "Interior": 5000, "Indicator": 300}
+          "TailLamp": 700, "Stripe": 0, "Interior": 5000, "Indicator": 300, "Chrome": 3000, "Rubber": 1500, "MirrorGlass": 600,
+          "Plate": 100, "Trim": 3000}
+# A side mirror's part is named with this mark: it is kept and drawn, but the car's size is measured without it, as a
+# published width is.
+MIRROR = "@mirror"
+# A face of a mirror whose normal points further back than this is its glass, where the row names no glass of its own.
+MIRROR_FACING = -0.8
 # Vertices closer than this are one, m.
 WELD = 0.0005
 # A crease sharper than this is kept sharp (the game's own: WorldPicture.Flat.SmoothCosine).
@@ -68,7 +75,9 @@ MAKER = ("dodge", "chrysler", "ram", "srt", "hellcat", "redeye", "charger", "ply
 # `split` regexes cut an object at the middle of the car into its front and rear halves (named "@front", "@rear"); `drop` are regexes on "object|material" removed outright (helpers, badges, lettering, plates); `box` removes faces
 # inside a box in the car's frame (x right, y up from the road, z forward; metres, after scaling) where a mark sits on
 # something that must stay; `tyre` picks the tyre objects (one a wheel), `wheel` everything else that turns with a wheel;
-# `slots` sort what is left, first match wins, on "object|material", and `other` takes the rest.
+# `slots` sort what is left, first match wins, on "object|material", and `other` takes the rest. Side mirrors are kept
+# but left out of the car's size: `mirror` names their parts, `mirror_box` cuts them from a door skin, and `mirror_glass`
+# names their glass (without it, the faces that look back are the glass).
 MODELS = {
     # The widebody Charger: a full interior and named parts, so every mark is dropped by name.
     "hellcat": dict(
@@ -84,6 +93,9 @@ MODELS = {
               # The fender badges are the chrome "hellcat" part; the honeycombs are 170,000 triangles of grille mesh.
               r"EXT_Chrome_hellcat", r"^bumper_f\.00[12]_EXT_Plastic"],
         box=[((0.25, 0.65, 0.55, 0.85, 2.0, 2.7), r"^bumper_f\.004_EXT_Chrome")],
+        # The mirrors are part of the door objects: past the door skin's reach (0.89 m at the mirror's height) in their box.
+        mirror_box=[((0.9, 1.2, 0.97, 1.16, 0.45, 0.85), r"^door_"), ((-1.2, -0.9, 0.97, 1.16, 0.45, 0.85), r"^door_")],
+        mirror_glass=[r"\|Mirror$"],
         tyre=[r"^wheel_..?_SUB0_pzero"],
         wheel=[r"^wheel_", r"^hub_"],
         slots=[("Glass", r"^(window|windscreen|sunroof)"),
@@ -161,6 +173,7 @@ MODELS = {
         figures=dict(length=4.493, width=1.877, height=1.234, wheelbase=2.710),
         drop=[r"\|(Shadow|Logo|Plate)$", r"^Object_(134|138)\|", r"^Object_(93|108)\|"],
         mirror=[r"^Object_(104|106)\|"],
+        mirror_glass=[r"^Object_106"],
         whole=[r"^Object_(81|83|85|110)\|"],
         box=[],
         tyre=[r"^Object_(198|204|210|216)\|"],
@@ -187,7 +200,10 @@ MODELS = {
         tyre=[r"^Cylinder\.0(06|13|20|27)_black_0\|"],
         wheel=[r"^Cylinder(\.0(0[0-6]|1[3-9]|2\d|3[0-3]))?_"],
         mirror=[r"^Cube\.02[345]_"],
-        slots=[("Indicator", r"\|(kaca_kuning|kuning)$"),
+        mirror_glass=[r"^Cube\.024_"],
+        # The clear lens on the mirror (Cube.025) is in the head lamps' material, and is not a head lamp.
+        slots=[("Glass", r"^Cube\.025_"),
+               ("Indicator", r"\|(kaca_kuning|kuning)$"),
                ("HeadLamp", r"\|(kaca_lampu_depan|emiter)$", "front"),
                ("TailLamp", r"\|(kaca_lampu_depan|Lampu_belakang|emiter_Back.*|emiter)$", "rear"),
                ("Glass", r"\|kaca$"),
@@ -268,13 +284,16 @@ MODELS["ae86"] = dict(
     box=[((-0.32, 0.32, 0.2, 1.0, -2.4, -1.5), r"\|(lights__env_50_spec|vehiclelights_R|vehiclelights)$"),
          ((-0.32, 0.32, 0.2, 1.0, 1.5, 2.4), r"\|(lights_lod0__env_(25_spec|50_trans)|vehiclelights|misc__env_19_spec)$"),
          # The maker's name in letters, rear (a cluster of small faces on the lid) and the emblem on the nose.
-         ((-0.12, 0.12, 0.72, 0.92, -2.05, -1.9), r"\|body__env_50_spec$"), ((-0.12, 0.12, 0.4, 0.52, 2.05, 2.15), r"\|kuzov_remap__env_13_spec$"),
-         ((0.74, 1.2, 0.8, 1.15, -0.2, 1.1), r"\|(body_black|body__spec|remap|body__env_50_spec)$"), ((-1.2, -0.74, 0.8, 1.15, -0.2, 1.1), r"\|(body_black|body__spec|remap|body__env_50_spec)$")],
+         ((-0.12, 0.12, 0.72, 0.92, -2.05, -1.9), r"\|body__env_50_spec$"), ((-0.12, 0.12, 0.4, 0.52, 2.05, 2.15), r"\|kuzov_remap__env_13_spec$")],
+    mirror_box=[((0.74, 1.2, 0.8, 1.15, -0.2, 1.1), r"\|(body_black|body__spec|remap|body__env_50_spec)$"),
+                ((-1.2, -0.74, 0.8, 1.15, -0.2, 1.1), r"\|(body_black|body__spec|remap|body__env_50_spec)$")],
     quarters=r"\|wheels_tyre$",
     tyre=[r"^Object_42@q"],
     wheel=[r"^Object_(42|41|29)", r"\|rim__spec$"],
     drop=[r"\|decal_toyota", r"\|digits", r"\|engine__spec", r"\|jzs161", r"\|ae86_(spring|susp)", r"\|Matte__",
-          r"\|(carpet|salon|seat|plastic|under2?|remapnissan200sx|zad_xod|black|black__env_50)(__spec)?$", r"\|trunc__spec", r"\|tail_panel",
+          # The black garnish between the tail lamps (black__env_50), the plate's backing (black) and the panel above them
+          # (tail_panel) stay: without them the boot showed a hole to the spare wheel. Their lettering was texture only.
+          r"\|(carpet|salon|seat|plastic|under2?|remapnissan200sx|zad_xod)(__spec)?$", r"\|trunc__spec",
           r"\|grey__env_14_spec"],
     slots=[("Glass", r"\|tint$"),
            ("Indicator", r"\|misc__env_19_spec$"),
@@ -282,7 +301,8 @@ MODELS["ae86"] = dict(
            ("TailLamp", r"\|(lights__env_50_spec|vehiclelights_R|vehiclelights)$", "rear"),
            ("Panel", r"\|(remap|body__env_50_spec|kuzov_remap__env_13_spec)$"),
            ("Bumper", r"\|body_kit__spec"),
-           ("Grille", r"\|(body_black|body__spec|tail_panel__spec)"),
+           ("Grille", r"\|(body_black|body__spec|tail_panel__spec|black__env_50)"),
+           ("Plate", r"\|black$"),
            ("Interior", r"")],
 )
 
@@ -495,8 +515,17 @@ def compact(p):
 
 
 def bounds(ps):
+    """The box round the parts, without the mirrors: a car's size is published without them."""
+    ps = [p for p in ps if MIRROR not in p.obj] or ps
     v = np.concatenate([p.v[np.unique(p.t.ravel())] for p in ps])
     return v.min(axis=0), v.max(axis=0)
+
+
+def mark(p):
+    """Names a part as a side mirror's."""
+    p.obj += MIRROR
+    p.key = f"{p.obj}|{p.mat}"
+    return p
 
 
 def tyres_of(parts, row):
@@ -735,8 +764,9 @@ def bake_one(key, row, root, root2=None):
     tyres = tyres_of(parts, row)
     assert len(tyres) == 4, f"{key}: {len(tyres)} tyres"
     parts = cull(parts, row)
-    # Side mirrors stick out past the width the game's body has, and the physics body has none, so they come off.
-    parts = [p for p in parts if not match(row.get("mirror", []), p.key)]
+    for p in parts:
+        if match(row.get("mirror", []), p.key):
+            mark(p)
     what, metres, source = row["scale"]
     lo, hi = bounds(parts)
     if what == "length":
@@ -760,16 +790,44 @@ def bake_one(key, row, root, root2=None):
     tyres = [(c - shift, s, n) for c, s, n in tyres]
     if row.get("mirror_trim"):
         # In a pack the mirrors are trim triangles standing out past the paint's width.
+        mirrors = []
         paint = [p for p in parts if re.search(row["mirror_trim"][0], p.key)]
         reach = max(float(np.abs(p.v[np.unique(p.t.ravel())][:, 0]).max()) for p in paint)
         for p in parts:
             if re.search(row["mirror_trim"][1], p.key):
-                p.t = p.t[np.abs(p.v[p.t].mean(axis=1)[:, 0]) <= reach]
-        parts = [compact(p) for p in parts if len(p.t)]
+                out = np.abs(p.v[p.t].mean(axis=1)[:, 0]) > reach
+                if out.any():
+                    mirrors.append(mark(Part(p.obj, p.mat, p.v, p.t[out], p.colour)))
+                p.t = p.t[~out]
+        parts = [compact(p) for p in parts + mirrors if len(p.t)]
     for box, only in row.get("box", []):
         for p in parts:
             if re.search(only, p.key, re.I):
                 p.t = p.t[~inside(p, box)]
+    # Where a mirror is one with the door skin it stands on, a box takes its faces into a part of their own.
+    mirrors = []
+    for box, only in row.get("mirror_box", []):
+        for p in parts:
+            if MIRROR not in p.obj and re.search(only, p.key, re.I):
+                on = inside(p, box)
+                if on.any():
+                    mirrors.append(mark(Part(p.obj, p.mat, p.v, p.t[on], p.colour)))
+                p.t = p.t[~on]
+    parts = [compact(p) for p in parts + mirrors if len(p.t)]
+    # The glass of a mirror the row does not name is the faces of the mirror that look back along the car.
+    if not row.get("mirror_glass"):
+        halves = []
+        for p in parts:
+            if MIRROR not in p.obj:
+                halves.append(p)
+                continue
+            a, b, c = (p.v[p.t[:, i]] for i in range(3))
+            n = np.cross(b - a, c - a)
+            back = n[:, 2] < MIRROR_FACING * np.maximum(np.linalg.norm(n, axis=1), 1e-12)
+            for obj, on in ((p.obj + "@glass", back), (p.obj, ~back)):
+                if on.any():
+                    halves.append(Part(obj, p.mat, p.v, p.t[on], p.colour))
+        parts = halves
     # An object that is a lens at each end (the van's clear lenses, head lamps and reversing lamps) is cut at the middle,
     # each half named for its end, so a slot rule can take them apart.
     for pattern in row.get("split", []):
@@ -824,12 +882,16 @@ def bake_one(key, row, root, root2=None):
     bins = {}
     for p in parts:
         end = float(p.v[np.unique(p.t.ravel())][:, 2].mean())
+        if MIRROR in p.obj and (p.obj.endswith("@glass") or match(row.get("mirror_glass", []), p.key)):
+            bins.setdefault("MirrorGlass", []).append(p)
+            continue
         for slot, pattern, *where in row["slots"]:
             # A rule may name the end of the car it applies to: the same lens material is a head lamp in front, a tail lamp behind.
             if where and (end > 0) != (where[0] == "front"):
                 continue
             if re.search(pattern, p.key, re.I):
-                bins.setdefault(slot, []).append(p)
+                # A mirror's dark housing is trim of its own budget, so ten thousand faces of it do not starve the grille.
+                bins.setdefault("Trim" if slot == "Grille" and MIRROR in p.obj else slot, []).append(p)
                 break
     # The Cadillac's objects are all prefixed with the model's own name ("cadillac.001_Circle.007"), a prefix on its
     # chrome, paint and tyres alike and no mark; it is taken off before the names are checked and kept.
@@ -862,16 +924,17 @@ def bake_one(key, row, root, root2=None):
             t, gone, pieces = drop_threads(v, t)
             print(f"  {key} {slot}: {gone} of {pieces} pieces are threads; {len(t)} triangles left")
         rv, rt, rn = reduce_mesh(v, t, max(target, 50))
-        if slot in ("Grille", "Bumper", "Interior") and not row.get("low_poly"):
+        if slot in ("Grille", "Bumper", "Interior", "Trim") and not row.get("low_poly"):
             # Collapsing thin trim leaves long slivers that read as black spikes; a long, thin triangle is dropped.
             e = [np.linalg.norm(rv[rt[:, a]] - rv[rt[:, b]], axis=1) for a, b in ((0, 1), (1, 2), (2, 0))]
             longest = np.maximum(np.maximum(e[0], e[1]), e[2])
             area = 0.5 * np.linalg.norm(np.cross(rv[rt[:, 1]] - rv[rt[:, 0]], rv[rt[:, 2]] - rv[rt[:, 0]]), axis=1)
             keep = ~((longest > 0.4) | ((longest > 0.2) & (area < 0.1 * longest * longest)))
             # Trim a collapse thinned to under ALTITUDE across is under a pixel at any distance the game draws a car from
-            # and reflects the sky alone, a speck: it goes too (the interior's seats keep theirs).
+            # and reflects the sky alone, a speck: it goes too (the interior's seats keep theirs, and a mirror's housing, made
+            # of small faces all over, would be left in holes).
             alt = 2.0 * area / np.maximum(longest, 1e-9)
-            thin = (alt < ALTITUDE) & (slot != "Interior")
+            thin = (alt < ALTITUDE) & (slot not in ("Interior", "Trim"))
             print(f"  {key} {slot}: after the collapse {len(rt)} triangles, {int((alt < 0.005).sum())} under 5 mm across, "
                   f"{int((~keep).sum())} slivers and {int((thin & keep).sum())} specks dropped")
             keep &= ~thin
@@ -981,7 +1044,9 @@ def write(cars, path):
 SHEETS = None
 COLOURS = {"Panel": (0.15, 0.35, 0.8), "Door": (0.25, 0.5, 0.9), "Glass": (0.55, 0.85, 0.95), "Roof": (0.1, 0.3, 0.7),
            "Floor": (0.25, 0.25, 0.25), "Bumper": (0.85, 0.85, 0.85), "Grille": (0.05, 0.05, 0.05), "HeadLamp": (1.0, 0.95, 0.4),
-           "TailLamp": (0.9, 0.1, 0.1), "Stripe": (1, 1, 1), "Interior": (0.8, 0.45, 0.15), "Indicator": (1.0, 0.6, 0.0)}
+           "TailLamp": (0.9, 0.1, 0.1), "Stripe": (1, 1, 1), "Interior": (0.8, 0.45, 0.15), "Indicator": (1.0, 0.6, 0.0),
+           "Chrome": (0.9, 0.9, 0.95), "Rubber": (0.1, 0.1, 0.1), "MirrorGlass": (0.7, 0.9, 1.0), "Plate": (0.95, 0.95, 0.8),
+           "Trim": (0.15, 0.15, 0.15)}
 # Six views of a car, each a direction (right, up, forward) from the car and how far away, in lengths of its diagonal: the
 # side, both three-quarters, then the front and the back close enough to read what is on them.
 VIEWS = [((1.0, 0.12, 0.0), 1.25), ((0.8, 0.4, 0.8), 1.25), ((0.8, 0.4, -0.8), 1.25),

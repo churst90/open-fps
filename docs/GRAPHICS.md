@@ -2284,8 +2284,8 @@ and the triangle budget.
 
 **What could not be run here.** Picture tests skip without a graphics card (`--picture` cannot draw): 31 skips in
 the full assembled runs (15 `ImportedBodyTests`, 8 `WorldPictureTests`, 4 `CarShadowPictureTests`, 2
-`CarLightsTests`, 1 `BusNightPictureTests` and 1 `TyreMarksTests`), as before. No imported body was changed; their
-bake table and `ImportedBodies.cs` must take the new slots after this branch merges.
+`CarLightsTests`, 1 `BusNightPictureTests` and 1 `TyreMarksTests`), as before. No imported body was changed here;
+they took the new slots on 2026-12-20 ("Stage 6, imported bodies keep their mirrors, as built").
 
 ### Stage 6, the 1980s bodies, as built (2026-12-20)
 
@@ -3911,11 +3911,38 @@ writes `tools/vehicles/kept_names.tsv`, the names of what is kept, which a test 
     texture no longer saw-tooths along a sill. Lamps of an imported body are `Hidden` fittings, drawn only while lit.
   - The AE86 (Raain86, CC BY 4.0) is a whole car with its engine, springs and cabin, one object for all four wheels
     and a wide body kit. Its row drops those by material, cuts the wheels object in quarters (`quarters`), renames
-    the two materials that carry the model's name (`rename`), removes the mirrors with a box, and scales by the
+    the two materials that carry the model's name (`rename`), marks the mirrors with a box, and scales by the
     AE86's 2,400 mm wheelbase (0.915); it bakes to about 15,700 triangles (the first batch's cars are 37,000 to
     39,000), width 1.64 against 1.625. i4_sport and i4_sport_street take it, a warp of 8 % against their 2.6 m.
-    Right-hand drive does not show, since no cabin is kept. Seen: the white rear and nose panels still carry a small
-    TOYOTA lettering that no box on the lamp, trim or paint materials reached, and the pop-up lamps stand open.
+    Right-hand drive does not show, since no cabin is kept. Seen: a dark mark on the tail panel, taken for lettering,
+    and the pop-up lamps stand open. The mark was a hole: the row dropped the black rear garnish and plate backing,
+    and the spare wheel showed through. The model has no lettering geometry; its lettering was in the texture, which
+    the bake does not keep. Both are kept since 2026-12-20 (below). The pop-up lamps still stand open.
+
+### Stage 6, imported bodies keep their mirrors, as built (2026-12-20)
+
+The imported bodies dropped their mirrors, so that the width the bake measures (which `ImportedBodies.Fit` scales
+across by) was the body's and not the mirrors'. They keep them now, outside that measure.
+
+- **Marked, not dropped.** A part named by a row's `mirror` pattern, split off by its `mirror_box` boxes, or past
+  the pack's reach is marked (`@mirror` in its name). It is baked and drawn, but `bounds` leaves it out of the
+  car's length, width and height. Its glass is the faces named by `mirror_glass`, or, where a row names none, the
+  faces looking back past 0.8 of their normal; they go to the `MirrorGlass` slot. The rest of a mirror goes to
+  `Trim` where the rules would have sent it to `Grille`, otherwise to its usual slot (body colour on the cars that
+  have painted housings). The speck filter skips `Trim`, as it skips `Interior`: it took 1,118 of the Hellcat's
+  1,348 mirror faces and left the housing in holes.
+- **Rows.** The Hellcat's mirrors are part of its door skins and come off by two boxes at |x| 0.90 to 1.20 m; at
+  0.95 m long door faces straddled the edge and the width stayed 2.057 m. Its width is now 2.001 m against the
+  published 1.989 m (2.109 m before, with the mirrors), so the Hellcat saloon is drawn about 5 % narrower in the
+  game than it was. The sports car, Civic and AE86 name their glass; the Civic's mirror lens is `Glass`. The van's
+  `mirror` material is its chrome and cabin mirror and is left as it was.
+- **The AE86 rear.** Its row keeps the black rear garnish and plate backing (`Grille`, and the backing `Plate`).
+- **Measured.** Every width but the Hellcat's is unchanged. Mirror glass per car, both sides: Hellcat 64 faces,
+  van 592, sports car 600, Civic 256, AE86 254, the pack's saloon, estate and coupe 30, hatchback 22, pickup 28; the
+  Cadillac was made without mirrors, and the pack's sports car's stand inside its flared width. The AE86 bakes to
+  15,850 triangles (14,977 before). `Vehicles.bin.br` is 1.96 MB.
+- **Tests.** `ImportedBodyTests` requires mirror glass on each side of every mirrored car, reaching past its width,
+  above the wheel tops, under the roof and between the axles; the slot range follows the enum.
 
 ### Stage 9, quality and frame rate settings, as built (2026-12-13)
 

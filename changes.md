@@ -16,6 +16,14 @@
   keep the 1999 generic pickup at 15 %); `diesel_i4` keeps its smaller fit. `MeasuredBodyTests` 152 passed,
   `BodyPartsTests` 632 passed, the sound and render guards 46 passed; wire hash 7a29cb65cacc and door fingerprint
   90de782fe5a3 unchanged; no stored stream or render regenerated; no lab stills could be drawn without a display.
+- **Imported bodies keep their own mirrors, and the AE86's rear is closed (2026-12-20, graphics, docs/GRAPHICS.md
+  "Stage 6, imported bodies keep their mirrors, as built").** `tools/vehicles/bake.py` marks mirror parts instead of
+  dropping them: they are drawn but left out of the measured width, their glass goes to `MirrorGlass` and dark
+  housings to `Trim`. The Hellcat's mirrors come off its door skins by box; its width is now 2.001 m (2.109 m with
+  the mirrors), so it is drawn about 5 % narrower. The AE86's dark mark at the back, taken for TOYOTA lettering,
+  was a hole where the dropped rear garnish let the spare wheel show; the garnish and plate backing are kept.
+  `Vehicles.bin.br` rebaked (1.96 MB; every other width unchanged). `ImportedBodyTests` requires glass on both
+  sides past the width.
 - **The 1980s fleet bodies, and vehicles choosing one of their class (2026-12-20, graphics, docs/GRAPHICS.md
   "Stage 6, the 1980s bodies, as built").** Six built outlines from docs/VEHICLE_OUTLINES.md part A:
   `saloon1984` 5.26 m/2.82 m wheelbase, `landau1984` 5.10/2.745 (two-door formal roof, `Roof` slot `vinyl roof`
