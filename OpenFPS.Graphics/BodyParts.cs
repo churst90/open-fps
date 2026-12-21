@@ -18,11 +18,15 @@ internal static class BodyParts
         MirrorHousing, MirrorGlass, MirrorStalk, Handle, HandleRecess, Lock,
         WindowSurround, DripRail, BeltMoulding, RockerMoulding, ArchLip,
         Plate, PlateFrame, PlateLamp, PlateLampLens, Wiper, Aerial, RoofRail,
+        DoorGap, BonnetGap, BootGap, FuelFlapGap,
+        LampBezel, LampLens, LampReflector, LampRecess,
+        FritBand,
     }
 
     /// <summary>One piece of a body's fittings in the body's frame, one material slot each, with the outward hint of
     /// each of its triangles for the test that checks it is wound out.</summary>
-    internal sealed record Piece(Kind Kind, Slot Slot, int Door, int Side, MeshAsset Shape, Vector3[] Outward);
+    internal sealed record Piece(Kind Kind, Slot Slot, int Door, int Side, MeshAsset Shape, Vector3[] Outward,
+                                 float Width = 0f);
 
     /// <summary>What a body gains: the logical pieces for the tests, their shapes grouped by door and slot for the
     /// picture, and the triangles in all.</summary>
@@ -38,6 +42,9 @@ internal static class BodyParts
         AddWipers(o, fit, pieces);
         AddAerial(o, fit, pieces);
         AddRoofRails(o, fit, pieces);
+        AddGaps(o, fit, doors, pieces);
+        AddLamps(o, fit, pieces);
+        AddFrits(o, fit, pieces);
         return new Made(pieces, Group(pieces), pieces.Sum(p => p.Shape.TriangleCount));
     }
 
@@ -97,12 +104,12 @@ internal static class BodyParts
             Tri(a, c, d, outward);
         }
 
-        public void Into(List<Piece> pieces, Kind kind, Slot slot, int door, int side)
+        public void Into(List<Piece> pieces, Kind kind, Slot slot, int door, int side, float width = 0f)
         {
             if (I.Count == 0) return;
             pieces.Add(new Piece(kind, slot, door, side,
                 new MeshAsset(V.ToArray(), I.ToArray(), new byte[I.Count / 3], closed: false, convex: false),
-                Out.ToArray()));
+                Out.ToArray(), width));
         }
     }
 
@@ -586,7 +593,7 @@ internal static class BodyParts
     }
 
     private sealed record TrimPlan(Slot Window, Slot Drip, Slot Belt, Slot Rocker, Slot Arch, bool DripRail,
-                                   bool RockerTrim, bool ArchLips);
+                                   bool RockerTrim);
 
     // Trim strip dimensions, m: Part B's estimates are 10-20 mm wide and 5-15 mm proud for the belt and window
     // surrounds, 10-20 mm wide and 15-25 mm tall for a drip rail, 40-80 mm tall for a rocker and 10-20 mm wide for
@@ -623,9 +630,15 @@ internal static class BodyParts
             _ => o.Year < 1980 ? Slot.Chrome : o.Year < 1990 ? Slot.Trim : Slot.Rubber,
         };
         Slot rocker = finish == "black" ? Slot.Trim : Slot.Chrome;
-        Slot arch = finish == "black" ? Slot.Trim : Slot.Chrome;
+        Slot arch = finish switch
+        {
+            "chrome" => Slot.Chrome,
+            "black" => Slot.Trim,
+            "rubber" => Slot.Rubber,
+            _ => o.Year < 1980 ? Slot.Chrome : Slot.Trim,
+        };
         bool old = o.Year < 1980;
-        return new TrimPlan(window, drip, belt, rocker, arch, DripRail: o.Year < 1990, RockerTrim: old, ArchLips: old);
+        return new TrimPlan(window, drip, belt, rocker, arch, DripRail: o.Year < 1990, RockerTrim: old);
     }
 
     private static void AddTrim(Outline o, Fit fit, IReadOnlyList<CarFittings.DoorPanel> doors, List<Piece> pieces)
@@ -750,37 +763,53 @@ internal static class BodyParts
             }
         }
 
-        // Chrome wheel-arch lips on the 1960s-70s bodies.
-        if (plan.ArchLips)
-            foreach (int side in new[] { -1, 1 })
-                foreach (var axle in new[] { fit.Front, fit.Rear })
+        // A narrow lip round every wheel arch: chrome on the 1960s and 70s, black trim on the later bodies.
+        foreach (int side in new[] { -1, 1 })
+            foreach (var axle in new[] { fit.Front, fit.Rear })
+            {
+                var b = new MeshBuilder();
+                var run = new List<(Vector3 P, float S, float Y)>();
+                float radius = axle.HubY + o.Arch;
+                int steps = 16;
+                void FlushArch()
                 {
-                    var b = new MeshBuilder();
-                    var path = new List<(Vector3 P, Vector3 N)>();
-                    float radius = axle.HubY + o.Arch;
-                    int steps = 16;
-                    void FlushArch()
+                    if (run.Count > 1)
                     {
-                        if (path.Count > 1) AddStrip(b, path, closed: false, ArchWidth, ArchProud);
-                        path.Clear();
+                        var path = new List<(Vector3 P, Vector3 N)>(run.Count);
+                        for (int i = 0; i < run.Count; i++)
+                        {
+                            var p = run[i].P;
+                            var prev = run[Math.Max(i - 1, 0)].P;
+                            var next = run[Math.Min(i + 1, run.Count - 1)].P;
+                            var t = next - prev;
+                            t = t.LengthSquared() > 1e-10f ? Vector3.Normalize(t) : Vector3.UnitZ;
+                            float above = MathF.Min(run[i].Y + 0.02f, At(o.Belt, run[i].S) - 0.02f);
+                            var up = SidePoint(o, fit, across, side, run[i].S, above) - p;
+                            var n = Vector3.Cross(t, up);
+                            if (n.LengthSquared() < 1e-10f) n = new Vector3(side, 0f, 0f);
+                            n = Vector3.Normalize(n);
+                            if (n.X * side < 0f) n = -n;
+                            path.Add((p, n));
+                        }
+                        AddStrip(b, path, closed: false, ArchWidth, ArchProud);
                     }
-                    for (int i = 0; i <= steps; i++)
-                    {
-                        float dz = -radius + 2f * radius * i / steps;
-                        float z = axle.Z + dz;
-                        float rise = MathF.Sqrt(MathF.Max(radius * radius - dz * dz, 0f));
-                        float archY = axle.HubY + rise;
-                        float s = SOfZ(o, fit, z);
-                        float sill = At(o.Sill, s);
-                        if (MathF.Abs(dz) > radius - 0.03f || archY <= sill + 0.02f) { FlushArch(); continue; }
-                        var r = RightHalf(o, s, z, fit, across);
-                        var radial = Vector3.Normalize(new Vector3(0f, archY - axle.HubY, dz));
-                        var normal = Vector3.Normalize(new Vector3(side * 0.95f, radial.Y * 0.25f, radial.Z * 0.25f));
-                        path.Add((new Vector3(side * r[7].X, r[7].Y, z), normal));
-                    }
-                    FlushArch();
-                    b.Into(pieces, Kind.ArchLip, plan.Arch, -1, side);
+                    run.Clear();
                 }
+                for (int i = 0; i <= steps; i++)
+                {
+                    float dz = -radius + 2f * radius * i / steps;
+                    float z = axle.Z + dz;
+                    float rise = MathF.Sqrt(MathF.Max(radius * radius - dz * dz, 0f));
+                    float archY = axle.HubY + rise;
+                    float s = SOfZ(o, fit, z);
+                    float sill = At(o.Sill, s);
+                    if (MathF.Abs(dz) > radius - 0.03f || archY <= sill + 0.02f) { FlushArch(); continue; }
+                    var r = RightHalf(o, s, z, fit, across);
+                    run.Add((new Vector3(side * r[7].X, r[7].Y, z), s, r[7].Y));
+                }
+                FlushArch();
+                b.Into(pieces, Kind.ArchLip, plan.Arch, -1, side, ArchWidth);
+            }
     }
 
     private static int WindowDoorOwner(Outline o, Vector2[] window, int side, int nDoors)
@@ -1141,6 +1170,462 @@ internal static class BodyParts
             AddStrip(b, path, closed: false, RoofRailWidth, RoofRailHeight);
             b.Into(pieces, Kind.RoofRail, Slot.Chrome, -1, side);
         }
+    }
+
+    // Recessed lamps: each opening in the end cap is a dark pocket with a lens a few millimetres behind the body's
+    // end and a reflector a few centimetres behind the lens, framed by a chrome bezel before 1987 and a body-colour
+    // bezel from 1987 on. The 1990s rounded ends sweep the lens back toward its outer edge with the plan curve.
+    private const float LensDepthEarly = 0.012f, ReflectorDepthEarly = 0.036f;
+    private const float LensDepthLate = 0.008f, ReflectorDepthLate = 0.032f;
+    private const float BezelWidthEarly = 0.018f, BezelProudEarly = 0.006f;
+    private const float BezelWidthLate = 0.012f, BezelProudLate = 0.002f;
+
+    private static void AddLamps(Outline o, Fit fit, List<Piece> pieces)
+    {
+        float across = fit.Width / o.Width;
+        foreach (var face in LampFaces(o, fit))
+        {
+            bool early = o.Year < 1987;
+            float ladder = early ? LensDepthEarly : LensDepthLate;
+            float reflectorDepth = early ? ReflectorDepthEarly : ReflectorDepthLate;
+            float bezelWidth = early ? BezelWidthEarly : BezelWidthLate;
+            float bezelProud = early ? BezelProudEarly : BezelProudLate;
+            float sign = face.Front ? 1f : -1f;
+            float sTip = face.Front ? o.FrontTip : o.RearTip;
+            float zTip = ZOf(o, fit, sTip);
+            float x0 = face.X0, x1 = face.X1, y0 = face.Y0, y1 = face.Y1;
+
+            float ZLens(float x) => zTip - sign * (ladder + LampSag(o, fit, across, face, x));
+            float ZBack(float x) => zTip - sign * (reflectorDepth + LampSag(o, fit, across, face, x));
+
+            // Lens and reflector, each a swept sheet over columns across the opening.
+            const int Columns = 4;
+            var lens = new MeshBuilder();
+            var reflector = new MeshBuilder();
+            for (int c = 0; c < Columns; c++)
+            {
+                float xa = x0 + (x1 - x0) * c / Columns, xb = x0 + (x1 - x0) * (c + 1) / Columns;
+                var l00 = new Vector3(xa, y0, ZLens(xa)); var l10 = new Vector3(xb, y0, ZLens(xb));
+                var l11 = new Vector3(xb, y1, ZLens(xb)); var l01 = new Vector3(xa, y1, ZLens(xa));
+                var n = new Vector3(0f, 0f, sign);
+                int a = lens.Add(l00), b = lens.Add(l10), c2 = lens.Add(l11), d = lens.Add(l01);
+                lens.Quad(a, b, c2, d, n);
+                var r00 = new Vector3(xa, y0, ZBack(xa)); var r10 = new Vector3(xb, y0, ZBack(xb));
+                var r11 = new Vector3(xb, y1, ZBack(xb)); var r01 = new Vector3(xa, y1, ZBack(xa));
+                int ra = reflector.Add(r00), rb = reflector.Add(r10), rc = reflector.Add(r11), rd = reflector.Add(r01);
+                reflector.Quad(ra, rb, rc, rd, n);
+            }
+            lens.Into(pieces, Kind.LampLens, face.Slot, -1, face.Side);
+            reflector.Into(pieces, Kind.LampReflector, Slot.Chrome, -1, face.Side);
+
+            // The pocket walls from the opening's rim in the end face down to the reflector.
+            var pocket = new MeshBuilder();
+            for (int c = 0; c < Columns; c++)
+            {
+                float xa = x0 + (x1 - x0) * c / Columns, xb = x0 + (x1 - x0) * (c + 1) / Columns;
+                void Wall(Vector3 a0, Vector3 a1, Vector3 b1, Vector3 b0, Vector3 hint)
+                {
+                    int ia = pocket.Add(a0), ib = pocket.Add(a1), ic = pocket.Add(b1), id = pocket.Add(b0);
+                    pocket.Quad(ia, ib, ic, id, hint);
+                }
+                Wall(new Vector3(xa, y1, zTip), new Vector3(xb, y1, zTip),
+                     new Vector3(xb, y1, ZBack(xb)), new Vector3(xa, y1, ZBack(xa)), new Vector3(0f, -1f, 0f));
+                Wall(new Vector3(xa, y0, zTip), new Vector3(xb, y0, zTip),
+                     new Vector3(xb, y0, ZBack(xb)), new Vector3(xa, y0, ZBack(xa)), new Vector3(0f, 1f, 0f));
+            }
+            void SideWall(float x, float hintX)
+            {
+                var a = new Vector3(x, y0, zTip); var b = new Vector3(x, y1, zTip);
+                var c = new Vector3(x, y1, ZBack(x)); var d = new Vector3(x, y0, ZBack(x));
+                int ia = pocket.Add(a), ib = pocket.Add(b), ic = pocket.Add(c), id = pocket.Add(d);
+                pocket.Quad(ia, ib, ic, id, new Vector3(hintX, 0f, 0f));
+            }
+            SideWall(x0, 1f);
+            SideWall(x1, -1f);
+            pocket.Into(pieces, Kind.LampRecess, Slot.Trim, -1, face.Side);
+
+            // The bezel frame standing on the end face round the opening.
+            float sEndTop = At(o.Top, sTip), sEndBelt = At(o.Belt, sTip);
+            var end = RightHalf(o, sTip, zTip, fit, across);
+            float topLimit = MathF.Max(end[0].Y, MathF.Max(sEndTop, sEndBelt)) - 0.004f;
+            float bottomLimit = end[7].Y + 0.004f;
+            float yT = MathF.Min(y1 + bezelWidth, topLimit);
+            float yB = MathF.Max(y0 - bezelWidth, bottomLimit);
+            if (yT <= y1 + 0.002f) yT = y1 + 0.002f;
+            if (yB >= y0 - 0.002f) yB = y0 - 0.002f;
+            float wLimit = MathF.Min(EndHalfWidth(o, fit, across, sTip, yT), EndHalfWidth(o, fit, across, sTip, yB)) - 0.004f;
+            float xLo = MathF.Max(x0 - bezelWidth, -MathF.Max(wLimit, 0.02f));
+            float xRo = MathF.Min(x1 + bezelWidth, MathF.Max(wLimit, 0.02f));
+            if (xRo <= x1 + 0.002f) xRo = x1 + 0.002f;
+            if (xLo >= x0 - 0.002f) xLo = x0 - 0.002f;
+            float zFront = zTip + sign * bezelProud;
+            var bezel = new MeshBuilder();
+            rect(bezel, x0, x1, y0, y1, xLo, xRo, yB, yT, zFront, zTip, sign, face.Side);
+            bezel.Into(pieces, Kind.LampBezel, early ? Slot.Chrome : Slot.Panel, -1, face.Side);
+        }
+
+        static void rect(MeshBuilder b, float ix0, float ix1, float iy0, float iy1,
+                         float ox0, float ox1, float oy0, float oy1, float zF, float zB, float sign, int side)
+        {
+            Vector3 P(float x, float y, float z) => new(x, y, z);
+            // Front ring, outer walls and inner walls, each side its own quad.
+            void Q(Vector3 a, Vector3 c, Vector3 d, Vector3 e, Vector3 hint)
+            {
+                int ia = b.Add(a), ic = b.Add(c), id = b.Add(d), ie = b.Add(e);
+                b.Quad(ia, ic, id, ie, hint);
+            }
+            var zHint = new Vector3(0f, 0f, sign);
+            // Top and bottom bars.
+            Q(P(ox0, oy1, zF), P(ox1, oy1, zF), P(ix1, iy1, zF), P(ix0, iy1, zF), zHint);
+            Q(P(ox0, oy0, zF), P(ox1, oy0, zF), P(ix1, iy0, zF), P(ix0, iy0, zF), zHint);
+            Q(P(ox0, oy0, zF), P(ox0, oy1, zF), P(ix0, iy1, zF), P(ix0, iy0, zF), zHint);
+            Q(P(ox1, oy0, zF), P(ox1, oy1, zF), P(ix1, iy1, zF), P(ix1, iy0, zF), zHint);
+            // Outer sides down to the panel.
+            Q(P(ox0, oy1, zF), P(ox1, oy1, zF), P(ox1, oy1, zB), P(ox0, oy1, zB), new Vector3(0f, 1f, 0f));
+            Q(P(ox0, oy0, zF), P(ox1, oy0, zF), P(ox1, oy0, zB), P(ox0, oy0, zB), new Vector3(0f, -1f, 0f));
+            Q(P(ox0, oy0, zF), P(ox0, oy1, zF), P(ox0, oy1, zB), P(ox0, oy0, zB), new Vector3(-1f, 0f, 0f));
+            Q(P(ox1, oy0, zF), P(ox1, oy1, zF), P(ox1, oy1, zB), P(ox1, oy0, zB), new Vector3(1f, 0f, 0f));
+            // Inner sides from the front down into the opening.
+            Q(P(ix0, iy1, zF), P(ix1, iy1, zF), P(ix1, iy1, zB), P(ix0, iy1, zB), new Vector3(0f, -1f, 0f));
+            Q(P(ix0, iy0, zF), P(ix1, iy0, zF), P(ix1, iy0, zB), P(ix0, iy0, zB), new Vector3(0f, 1f, 0f));
+            Q(P(ix0, iy0, zF), P(ix0, iy1, zF), P(ix0, iy1, zB), P(ix0, iy0, zB), new Vector3(1f, 0f, 0f));
+            Q(P(ix1, iy0, zF), P(ix1, iy1, zF), P(ix1, iy1, zB), P(ix1, iy0, zB), new Vector3(-1f, 0f, 0f));
+        }
+    }
+
+    private static float LampSag(Outline o, Fit fit, float across, LampFace face, float x)
+    {
+        if (o.Year < 1990) return 0f;
+        float sign = face.Front ? 1f : -1f;
+        float sTip = face.Front ? o.FrontTip : o.RearTip;
+        float zTip = ZOf(o, fit, sTip);
+        float yMid = (face.Y0 + face.Y1) * 0.5f;
+        float wTip = EndHalfWidth(o, fit, across, sTip, yMid);
+        float sBack = SOfZ(o, fit, zTip - sign * 0.04f);
+        float wBack = EndHalfWidth(o, fit, across, sBack, yMid);
+        float extra = MathF.Max(0f, wBack - wTip);
+        if (extra < 0.01f) return 0f;
+        float a0 = MathF.Min(MathF.Abs(face.X0), MathF.Abs(face.X1));
+        float a1 = MathF.Max(MathF.Abs(face.X0), MathF.Abs(face.X1));
+        if (a1 - a0 < 1e-4f) return 0f;
+        float t = Math.Clamp((MathF.Abs(x) - a0) / (a1 - a0), 0f, 1f);
+        return MathF.Min(extra * 0.6f, 0.03f) * t * t;
+    }
+
+    private static float EndHalfWidth(Outline o, Fit fit, float across, float s, float y)
+    {
+        float z = ZOf(o, fit, s);
+        var right = RightHalf(o, s, z, fit, across);
+        float best = 0f;
+        for (int i = 0; i < right.Length - 1; i++)
+        {
+            var a = right[i]; var c = right[i + 1];
+            if (MathF.Abs(c.Y - a.Y) < 1e-5f || y < MathF.Min(a.Y, c.Y) || y > MathF.Max(a.Y, c.Y)) continue;
+            float t = (y - a.Y) / (c.Y - a.Y);
+            best = MathF.Max(best, a.X + (c.X - a.X) * t);
+        }
+        if (best > 0f) return best;
+        float nearest = float.MaxValue;
+        for (int i = 0; i <= 7 && i < right.Length; i++)
+        {
+            float d = MathF.Abs(right[i].Y - y);
+            if (d < nearest) { nearest = d; best = right[i].X; }
+        }
+        return best;
+    }
+
+    // Black ceramic frit fired onto the 1990s flush glass in a band 40-60 mm wide round the windscreen and back
+    // window, inside the rubber surround: a dark border that hides the glue line and reads at a distance.
+    private const float FritProud = 0.001f;
+
+    private static void AddFrits(Outline o, Fit fit, List<Piece> pieces)
+    {
+        if (o.Year < 1990) return;
+        float across = fit.Width / o.Width;
+        AddFrit(o, fit, across, o.Windscreen, pieces);
+        if (o.BackWindow.Y - o.BackWindow.X > 0.02f)
+            AddFrit(o, fit, across, o.BackWindow, pieces);
+    }
+
+    private static void AddFrit(Outline o, Fit fit, float across, Vector2 range, List<Piece> pieces)
+    {
+        float length = range.Y - range.X;
+        float width = Math.Clamp(length * 0.25f, 0.040f, 0.060f);
+        float edge = 0.010f + width * 0.5f;
+        float s0 = range.X + edge, s1 = range.Y - edge;
+        if (s1 - s0 < 0.01f)
+        {
+            edge = length * 0.25f;
+            s0 = range.X + edge;
+            s1 = range.Y - edge;
+        }
+        float Half(float s) => MathF.Max(TopHalf(o, s, across) - edge, 0.03f);
+        var loop = new List<(Vector3 P, Vector3 N)>();
+        void Across(float s, bool fromLeft)
+        {
+            float half = Half(s);
+            int steps = Math.Max(2, (int)MathF.Ceiling(2f * half / 0.22f));
+            for (int i = 0; i < steps; i++)
+            {
+                float t = i / (float)steps;
+                float x = fromLeft ? -half + 2f * half * t : half - 2f * half * t;
+                loop.Add((TopPoint(o, fit, across, s, x), TopNormal(o, fit, across, s, x)));
+            }
+        }
+        void Along(float sFrom, float sTo, float sideX)
+        {
+            int steps = Math.Max(2, (int)MathF.Ceiling((sTo - sFrom) / 0.22f));
+            for (int i = 0; i < steps; i++)
+            {
+                float s = sFrom + (sTo - sFrom) * i / steps;
+                float x = Half(s) * sideX;
+                loop.Add((TopPoint(o, fit, across, s, x), TopNormal(o, fit, across, s, x)));
+            }
+        }
+        Across(s0, fromLeft: true);
+        Along(s0, s1, 1f);
+        Across(s1, fromLeft: false);
+        Along(s1, s0, -1f);
+        var b = new MeshBuilder();
+        AddStrip(b, loop, closed: true, width, FritProud);
+        b.Into(pieces, Kind.FritBand, Slot.Trim, -1, 0, width);
+    }
+
+    // Shut lines are dark strips lying on the skin along each panel's edge: 4 mm wide, a few millimetres of shadow
+    // in the dark trim paint. The loft is not cut for them because the outlines' door and lid polygons cross many
+    // rings and the strip follows any panel edge, as the handle dishes do.
+    private const float GapWidth = 0.004f, GapProud = 0.0015f;
+    private const float GapStep = 0.11f, GapArchStep = 0.03f;
+
+    private static void AddGaps(Outline o, Fit fit, IReadOnlyList<CarFittings.DoorPanel> doors, List<Piece> pieces)
+    {
+        float across = fit.Width / o.Width;
+        int nDoors = o.Doors.Length;
+        for (int sideIndex = 0; sideIndex < 2; sideIndex++)
+        {
+            int side = sideIndex == 0 ? -1 : 1;
+            for (int d = 0; d < nDoors; d++)
+            {
+                int doorIndex = (side < 0 ? 0 : nDoors) + d;
+                var b = new MeshBuilder();
+                AddSideGap(b, o, fit, across, side, o.Doors[d], GapStep);
+                b.Into(pieces, Kind.DoorGap, Slot.Trim, doorIndex, side, GapWidth);
+            }
+        }
+        AddBonnetGap(o, fit, across, pieces);
+        AddBootGap(o, fit, across, pieces);
+        AddFuelFlapGap(o, fit, across, pieces);
+    }
+
+    private static void AddBonnetGap(Outline o, Fit fit, float across, List<Piece> pieces)
+    {
+        float s0 = o.Windscreen.Y + 0.015f, s1 = o.FrontTip - 0.025f;
+        if (s1 - s0 < 0.10f) return;
+        var b = new MeshBuilder();
+        var loop = new List<Vector3>();
+        var normals = new List<Vector3>();
+        void Point(float s, float x)
+        {
+            loop.Add(TopPoint(o, fit, across, s, x));
+            normals.Add(TopNormal(o, fit, across, s, x));
+        }
+        void Across(float s, bool leftToRight)
+        {
+            float half = MathF.Max(TopHalf(o, s, across) - 0.018f, 0.04f);
+            int steps = Math.Max(2, (int)MathF.Ceiling(2f * half / GapStep));
+            for (int i = 0; i < steps; i++)
+            {
+                float t = i / (float)steps;
+                float x = leftToRight ? -half + 2f * half * t : half - 2f * half * t;
+                Point(s, x);
+            }
+        }
+        void Side(float sA, float sB, float sideX)
+        {
+            int steps = Math.Max(2, (int)MathF.Ceiling(MathF.Abs(sB - sA) / GapStep));
+            for (int i = 0; i < steps; i++)
+            {
+                float s = sA + (sB - sA) * i / steps;
+                float half = MathF.Max(TopHalf(o, s, across) - 0.018f, 0.04f);
+                Point(s, sideX * half);
+            }
+        }
+        // Rear edge across the cowl, right side forward, front edge back, left side rearward.
+        Across(s0, leftToRight: true);
+        Side(s0, s1, 1f);
+        Across(s1, leftToRight: false);
+        Side(s1, s0, -1f);
+        AddStrip(b, Zip(loop, normals), closed: true, GapWidth, GapProud);
+        b.Into(pieces, Kind.BonnetGap, Slot.Trim, -1, 0, GapWidth);
+    }
+
+    private static void AddBootGap(Outline o, Fit fit, float across, List<Piece> pieces)
+    {
+        float deck = o.BackWindow.X - o.RearTip;
+        if (o.Bed == null && deck >= 0.22f)
+        {
+            float s0 = o.RearTip + 0.025f, s1 = o.BackWindow.X - 0.015f;
+            if (s1 - s0 < 0.08f) return;
+            var bootBuilder = new MeshBuilder();
+            var loop = new List<Vector3>();
+            var normals = new List<Vector3>();
+            void Point(float s, float x)
+            {
+                loop.Add(TopPoint(o, fit, across, s, x));
+                normals.Add(TopNormal(o, fit, across, s, x));
+            }
+            void Across(float s, bool leftToRight)
+            {
+                float half = MathF.Max(TopHalf(o, s, across) - 0.018f, 0.04f);
+                int steps = Math.Max(2, (int)MathF.Ceiling(2f * half / GapStep));
+                for (int i = 0; i < steps; i++)
+                {
+                    float t = i / (float)steps;
+                    Point(s, leftToRight ? -half + 2f * half * t : half - 2f * half * t);
+                }
+            }
+            void Side(float sA, float sB, float sideX)
+            {
+                int steps = Math.Max(2, (int)MathF.Ceiling(MathF.Abs(sB - sA) / GapStep));
+                for (int i = 0; i < steps; i++)
+                {
+                    float s = sA + (sB - sA) * i / steps;
+                    float half = MathF.Max(TopHalf(o, s, across) - 0.018f, 0.04f);
+                    Point(s, sideX * half);
+                }
+            }
+            Across(s0, leftToRight: true);
+            Side(s0, s1, 1f);
+            Across(s1, leftToRight: false);
+            Side(s1, s0, -1f);
+            AddStrip(bootBuilder, Zip(loop, normals), closed: true, GapWidth, GapProud);
+            bootBuilder.Into(pieces, Kind.BootGap, Slot.Trim, -1, 0, GapWidth);
+            return;
+        }
+        // A hatch, tailgate, van's rear doors or a pickup's tailgate: the loop is on the rear end face.
+        float z = ZOf(o, fit, o.RearTip);
+        var right = RightHalf(o, o.RearTip, z, fit, across);
+        float low = At(o.Sill, o.RearTip) + 0.06f, high = MathF.Max(At(o.Top, o.RearTip) - 0.035f, low + 0.12f);
+        if (high - low < 0.20f) return;
+        float mid = (low + high) * 0.5f;
+        float wLow = EndHalfWidth(right, low) - 0.04f, wHigh = EndHalfWidth(right, high) - 0.04f;
+        float w = MathF.Max(MathF.Min(wLow, wHigh), 0.10f);
+        var pts = new List<Vector3>();
+        var ns = new List<Vector3>();
+        void EndPoint(float x, float y)
+        {
+            pts.Add(new Vector3(x, y, z));
+            ns.Add(new Vector3(0f, 0f, -1f));
+        }
+        int nx = Math.Max(2, (int)MathF.Ceiling(2f * w / GapStep));
+        int ny = Math.Max(2, (int)MathF.Ceiling((high - low) / GapStep));
+        for (int i = 0; i < nx; i++) EndPoint(-w + 2f * w * i / nx, low);
+        for (int i = 0; i < ny; i++) EndPoint(w, low + (high - low) * i / ny);
+        for (int i = 0; i < nx; i++) EndPoint(w - 2f * w * i / nx, high);
+        for (int i = 0; i < ny; i++) EndPoint(-w, high - (high - low) * i / ny);
+        var b = new MeshBuilder();
+        AddStrip(b, Zip(pts, ns), closed: true, GapWidth, GapProud);
+        b.Into(pieces, Kind.BootGap, Slot.Trim, -1, 0, GapWidth);
+    }
+
+    private static void AddFuelFlapGap(Outline o, Fit fit, float across, List<Piece> pieces)
+    {
+        float sC = o.RearTip * 0.45f;
+        float belt = At(o.Belt, sC);
+        float z = ZOf(o, fit, sC);
+        var right = RightHalf(o, sC, z, fit, across);
+        float low = right[7].Y;
+        float yC = Math.Clamp(belt - 0.16f, low + 0.11f, MathF.Max(low + 0.11f, belt - 0.08f));
+        const float halfS = 0.08f, halfY = 0.06f;
+        var corners = new[]
+        {
+            new Vector2(sC - halfS, yC - halfY), new Vector2(sC + halfS, yC - halfY),
+            new Vector2(sC + halfS, yC + halfY), new Vector2(sC - halfS, yC + halfY),
+        };
+        var b = new MeshBuilder();
+        AddSideGap(b, o, fit, across, 1, corners, 0.055f);
+        b.Into(pieces, Kind.FuelFlapGap, Slot.Trim, -1, 1, GapWidth);
+    }
+
+    // A shut-line loop on the side. Where a door's foot crosses a wheel arch's cut its edge stops at the arch and
+    // starts again past it, so the strip is cut into runs that lie on the skin.
+    private static void AddSideGap(MeshBuilder b, Outline o, Fit fit, float across, int side, Vector2[] polygon, float step)
+    {
+        var all = new List<(Vector2 At, bool Valid)>();
+        bool Clamped(Vector2 p)
+        {
+            var r = RightHalf(o, p.X, ZOf(o, fit, p.X), fit, across);
+            return p.Y < r[7].Y;
+        }
+        for (int e = 0; e < polygon.Length; e++)
+        {
+            var a = polygon[e]; var c = polygon[(e + 1) % polygon.Length];
+            float len = Vector2.Distance(a, c);
+            int steps = Math.Max(1, (int)MathF.Ceiling(len / step));
+            for (int i = 0; i < steps; i++)
+            {
+                Vector2 p = Vector2.Lerp(a, c, i / (float)steps), q = Vector2.Lerp(a, c, (i + 1) / (float)steps);
+                // A stretch lifted onto the arch's curve takes short chords, or they cut across the curve into the body.
+                int fine = Clamped(p) || Clamped(q) ? Math.Max(1, (int)MathF.Ceiling(len / steps / GapArchStep)) : 1;
+                for (int f = 0; f < fine; f++) all.Add((Vector2.Lerp(p, q, f / (float)fine), true));
+            }
+        }
+        var runs = new List<List<(Vector3 P, Vector3 N)>>();
+        var current = new List<(Vector3 P, Vector3 N)>();
+        void Flush()
+        {
+            if (current.Count >= 2) runs.Add(current);
+            current = new List<(Vector3 P, Vector3 N)>();
+        }
+        bool anyInvalid = false;
+        foreach (var (p, _) in all)
+        {
+            float z = ZOf(o, fit, p.X);
+            var r = RightHalf(o, p.X, z, fit, across);
+            bool inBed = o.Bed is { } bed && p.X > bed.From && p.X < bed.To;
+            float low = r[7].Y, rail = inBed ? r[5].Y : r[3].Y;
+            if (p.Y < low - 0.02f || p.Y > rail + 0.05f) { anyInvalid = true; Flush(); continue; }
+            float y = Math.Clamp(p.Y, low, rail);
+            current.Add((SidePoint(o, fit, across, side, p.X, y),
+                         SideNormal(o, fit, across, side, p.X, y)));
+        }
+        if (anyInvalid)
+        {
+            Flush();
+            if (runs.Count > 1 && current.Count >= 2)
+            {
+                // The run crossing the polygon's start joins the last run through the loop's seam.
+                runs[0].InsertRange(0, current);
+                current = new List<(Vector3 P, Vector3 N)>();
+            }
+        }
+        if (runs.Count == 0)
+        {
+            if (current.Count >= 2) AddStrip(b, current, closed: true, GapWidth, GapProud);
+            return;
+        }
+        if (current.Count >= 2) runs.Add(current);
+        foreach (var run in runs) AddStrip(b, run, closed: false, GapWidth, GapProud);
+    }
+
+    private static List<(Vector3 P, Vector3 N)> Zip(List<Vector3> points, List<Vector3> normals)
+    {
+        var path = new List<(Vector3 P, Vector3 N)>(points.Count);
+        for (int i = 0; i < points.Count; i++) path.Add((points[i], normals[i]));
+        return path;
+    }
+
+    private static float EndHalfWidth(Vector2[] right, float y)
+    {
+        float best = 0f;
+        for (int i = 0; i + 1 < right.Length; i++)
+        {
+            var a = right[i]; var c = right[i + 1];
+            if ((a.Y > y) == (c.Y > y)) continue;
+            float x = a.X + (c.X - a.X) * (y - a.Y) / (c.Y - a.Y);
+            best = MathF.Max(best, x);
+        }
+        return best > 0f ? best : right[0].X;
     }
 
     private static Vector3 SideAlong(Outline o, Fit fit, float across, int side, float s, float y)

@@ -76,6 +76,19 @@ public class MeasuredBodyTests
         }
     }
 
+    public static TheoryData<string, string> AllBuiltBodies
+    {
+        get
+        {
+            var data = new TheoryData<string, string>();
+            foreach (string preset in MeasuredBody.Presets)
+                foreach (string body in MeasuredBody.BodiesOf(preset))
+                    if (!MeasuredBody.IsImported(preset, body)) data.Add(preset, body);
+            data.Add("v6", "minivan1995");
+            return data;
+        }
+    }
+
     // The 1990s bodies' class bounds: boot or bed length, back window length and rake (degrees from vertical),
     // roof, bonnet, front door and rear door (single door where the car has one).
     public static IEnumerable<object[]> Proportions => new[]
@@ -600,8 +613,9 @@ public class MeasuredBodyTests
     public void Every_triangle_faces_out(string preset)
     {
         // The loft is closed, so a point just off a triangle's front is outside it (its winding number 0) and one
-        // just behind is inside (1). The fittings are boxes of their own, and the inside faces the other way; both
-        // are left out.
+        // just behind is inside (1). The step is a fifth of a millimetre: a pickup's tailgate is less than 2 mm
+        // thick near its top, so a 2 mm step behind the end cap lands in the open bed. The fittings are boxes of
+        // their own, and the inside faces the other way; both are left out.
         var (body, _) = Build(preset);
         var m = body.Mesh;
         var loft = Enumerable.Range(0, m.TriangleCount).Where(t => !IsFitting(m.TriangleSurface[t]))
@@ -615,7 +629,7 @@ public class MeasuredBodyTests
             if (n.LengthSquared() < 1e-12f) continue;
             n = Vector3.Normalize(n);
             var centre = (a + b + c) / 3f;
-            double outside = Winding(loft, centre + n * 0.002f), inside = Winding(loft, centre - n * 0.002f);
+            double outside = Winding(loft, centre + n * 0.0002f), inside = Winding(loft, centre - n * 0.0002f);
             if (outside > 0.5 || inside < 0.5) wrong.Add($"{centre} n {n}: {outside:F2} / {inside:F2}");
         }
         Assert.True(wrong.Count == 0, $"{wrong.Count} faced inward, first {string.Join("; ", wrong.Take(4))}");
@@ -669,8 +683,11 @@ public class MeasuredBodyTests
         var (body, _) = Build("charger440");
         var slots = body.Mesh.TriangleSurface.Select(s => (MeasuredBody.Slot)s).ToHashSet();
         foreach (var slot in new[] { MeasuredBody.Slot.Panel, MeasuredBody.Slot.Door, MeasuredBody.Slot.Glass, MeasuredBody.Slot.Roof,
-                                     MeasuredBody.Slot.Floor, MeasuredBody.Slot.Stripe, MeasuredBody.Slot.Bumper, MeasuredBody.Slot.TailLamp })
+                                     MeasuredBody.Slot.Floor, MeasuredBody.Slot.Stripe, MeasuredBody.Slot.Bumper })
             Assert.Contains(slot, slots);
+        Assert.Contains(body.PartPieces, p => p.Kind == BodyParts.Kind.LampLens && p.Slot == MeasuredBody.Slot.TailLamp);
+        Assert.DoesNotContain(slots, s => s is MeasuredBody.Slot.TailLamp or MeasuredBody.Slot.Indicator);
+        Assert.Equal("red lens", CoatOf(body, MeasuredBody.Slot.TailLamp));
         Assert.Equal("orange", CoatOf(body, MeasuredBody.Slot.Door));
         Assert.Equal("orange", CoatOf(body, MeasuredBody.Slot.Panel));
         Assert.Equal("gloss black", CoatOf(body, MeasuredBody.Slot.Stripe));
@@ -827,34 +844,127 @@ public class MeasuredBodyTests
         }
     }
 
-    [Theory, MemberData(nameof(Presets))]
-    public void No_lamp_box_stands_out_of_the_body(string preset)
+    [Theory, MemberData(nameof(AllBuiltBodies))]
+    public void Shoulder_and_belt_vertices_carry_split_normals(string preset, string choice)
     {
-        // Every corner of a lamp box inside the body's ends is under the loft: straight down from above it, the loft
-        // is met before the corner is.
-        var (body, fit) = Build(preset);
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
+        if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
         var m = body.Mesh;
-        var tris = Enumerable.Range(0, m.TriangleCount)
-                             .Select(t => (Slot: m.TriangleSurface[t], A: m.Vertices[m.Indices[t * 3]], B: m.Vertices[m.Indices[t * 3 + 1]], C: m.Vertices[m.Indices[t * 3 + 2]]))
-                             .ToList();
-        var loft = tris.Where(t => !IsFitting(t.Slot)).ToList();
-        var corners = tris.Where(t => t.Slot is (byte)MeasuredBody.Slot.HeadLamp or (byte)MeasuredBody.Slot.TailLamp)
-                          .SelectMany(t => new[] { t.A, t.B, t.C }).Where(v => MathF.Abs(v.Z) < fit.Length / 2f - 0.001f).Distinct().ToList();
-        Assert.NotEmpty(corners);
-        foreach (var v in corners)
-        {
-            float over = loft.Select(t => Over(t.A, t.B, t.C, v.X, v.Z)).Max();
-            Assert.True(over > v.Y, $"{preset}: a lamp's corner at {v} stands over the body ({over:F3} m)");
-        }
+        float across = fit.Width / outline.Width;
+        float z = MeasuredBody.ZOf(outline, fit, 0f);
+        var right = MeasuredBody.RightHalf(outline, 0f, z, fit, across);
+        var normals = WorldPicture.Flat.CornerNormals(m);
+        // The station at s=0 is always one of the loft's stations whichever body is worn.
+        foreach (int j in new[] { 3, 5 })
+            foreach (int side in new[] { 1, -1 })
+            {
+                var expected = new Vector3(side * right[j].X, right[j].Y, z);
+                var ids = Enumerable.Range(0, m.Vertices.Length)
+                                    .Where(i => (m.Vertices[i] - expected).LengthSquared() < 1e-8f).ToList();
+                Assert.True(ids.Count >= 2, $"{preset}/{choice}: the {j} point at s=0 is not duplicated");
+                var ns = new List<Vector3>();
+                for (int t = 0; t < m.TriangleCount; t++)
+                    for (int k = 0; k < 3; k++)
+                        if (ids.Contains(m.Indices[t * 3 + k])) ns.Add(normals[t * 3 + k]);
+                float most = 0f;
+                foreach (var a in ns)
+                    foreach (var b in ns)
+                        most = MathF.Max(most, 1f - Vector3.Dot(a, b));
+                Assert.True(most > 1e-5f, $"{preset}/{choice}: the {j} point's normals are not split ({most:E1})");
+            }
+    }
 
-        // The height of triangle a, b, c over (x, z), or minus infinity where it is not over it.
-        static float Over(Vector3 a, Vector3 b, Vector3 c, float x, float z)
+    [Theory, MemberData(nameof(AllBuiltBodies))]
+    public void Frit_bands_lie_on_the_glass_of_1990s_bodies(string preset, string choice)
+    {
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
+        var frits = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.FritBand).ToList();
+        if (outline.Year < 1990)
         {
-            float d = (b.Z - c.Z) * (a.X - c.X) + (c.X - b.X) * (a.Z - c.Z);
-            if (MathF.Abs(d) < 1e-9f) return float.NegativeInfinity;
-            float u = ((b.Z - c.Z) * (x - c.X) + (c.X - b.X) * (z - c.Z)) / d;
-            float w = ((c.Z - a.Z) * (x - c.X) + (a.X - c.X) * (z - c.Z)) / d;
-            return u < 0f || w < 0f || u + w > 1f ? float.NegativeInfinity : u * a.Y + w * b.Y + (1f - u - w) * c.Y;
+            Assert.Empty(frits);
+            return;
+        }
+        Assert.NotEmpty(frits);
+        var m = body.Mesh;
+        var glass = Enumerable.Range(0, m.TriangleCount)
+                              .Where(t => m.TriangleSurface[t] == (byte)MeasuredBody.Slot.Glass)
+                              .Select(t => (A: m.Vertices[m.Indices[t * 3]], B: m.Vertices[m.Indices[t * 3 + 1]], C: m.Vertices[m.Indices[t * 3 + 2]]))
+                              .ToList();
+        Assert.NotEmpty(glass);
+        foreach (var piece in frits)
+            foreach (var v in piece.Shape.Vertices)
+            {
+                float best = float.MaxValue;
+                foreach (var (a, b, c) in glass)
+                    best = MathF.Min(best, PointTriangleDistance(v, a, b, c));
+                Assert.True(best < 0.006f, $"{preset}/{choice}: a frit vertex at {v} is {best * 1000f:F1} mm off the glass");
+            }
+    }
+
+    private static float PointTriangleDistance(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
+    {
+        var ab = b - a; var ac = c - a; var ap = p - a;
+        float d1 = Vector3.Dot(ab, ap), d2 = Vector3.Dot(ac, ap);
+        if (d1 <= 0f && d2 <= 0f) return (p - a).Length();
+        var bp = p - b; float d3 = Vector3.Dot(ab, bp), d4 = Vector3.Dot(ac, bp);
+        if (d3 >= 0f && d4 <= d3) return (p - b).Length();
+        float vc = d1 * d4 - d3 * d2;
+        if (vc <= 0f && d1 >= 0f && d3 <= 0f) return (p - (a + ab * (d1 / (d1 - d3)))).Length();
+        var cp = p - c; float d5 = Vector3.Dot(ab, cp), d6 = Vector3.Dot(ac, cp);
+        if (d6 >= 0f && d5 <= d6) return (p - c).Length();
+        float vb = d5 * d2 - d1 * d6;
+        if (vb <= 0f && d2 >= 0f && d6 <= 0f) return (p - (a + ac * (d2 / (d2 - d6)))).Length();
+        float va = d3 * d6 - d5 * d4;
+        if (va <= 0f && d4 - d3 >= 0f && d5 - d6 >= 0f)
+            return (p - (b + (c - b) * ((d4 - d3) / (d4 - d3 + d5 - d6)))).Length();
+        float denom = 1f / (va + vb + vc);
+        return (p - (a + ab * (vb * denom) + ac * (vc * denom))).Length();
+    }
+
+    [Theory, MemberData(nameof(AllBuiltBodies))]
+    public void Lamp_openings_are_cut_in_the_end_caps_and_no_lamp_box_stands_out(string preset, string choice)
+    {
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
+        if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
+        var faces = MeasuredBody.LampFaces(outline, fit);
+        var m = body.Mesh;
+        float half = fit.Length / 2f;
+        // No lamp slot is drawn as a box in the body: the ends' caps are cut at each lamp face.
+        Assert.DoesNotContain(m.TriangleSurface, s => s is (byte)MeasuredBody.Slot.HeadLamp or (byte)MeasuredBody.Slot.TailLamp
+                                                          or (byte)MeasuredBody.Slot.Indicator);
+        var capTris = Enumerable.Range(0, m.TriangleCount)
+                                .Where(t => m.TriangleSurface[t] == (byte)MeasuredBody.Slot.Panel)
+                                .Select(t => new
+                                {
+                                    A = m.Vertices[m.Indices[t * 3]], B = m.Vertices[m.Indices[t * 3 + 1]], C = m.Vertices[m.Indices[t * 3 + 2]],
+                                })
+                                .Where(t => MathF.Abs(MathF.Abs(t.A.Z) - half) < 1e-4f && MathF.Abs(MathF.Abs(t.B.Z) - half) < 1e-4f
+                                            && MathF.Abs(MathF.Abs(t.C.Z) - half) < 1e-4f)
+                                .ToList();
+        Assert.NotEmpty(capTris);
+        foreach (var face in faces)
+        {
+            var c = new Vector2((face.X0 + face.X1) * 0.5f, (face.Y0 + face.Y1) * 0.5f);
+            bool inFace(Vector3 v) => (face.Front ? v.Z > 0f : v.Z < 0f) && v.X >= face.X0 - 1e-4f && v.X <= face.X1 + 1e-4f
+                                      && v.Y >= face.Y0 - 1e-4f && v.Y <= face.Y1 + 1e-4f;
+            Assert.DoesNotContain(capTris, t =>
+            {
+                var q = (t.A + t.B + t.C) / 3f;
+                return inFace(q);
+            });
+            // And the lens over that opening is behind the end surface.
+            var lens = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.LampLens && p.Slot == face.Slot).ToList();
+            Assert.NotEmpty(lens);
+            Assert.Contains(lens, l =>
+            {
+                var avg = l.Shape.Vertices.Aggregate(Vector3.Zero, (s, v) => s + v) / l.Shape.Vertices.Length;
+                return (face.Front ? avg.Z > 0f : avg.Z < 0f) && avg.X * face.Side > 0f
+                       && MathF.Abs(avg.X - c.X) < 0.03f && MathF.Abs(avg.Y - c.Y) < 0.03f
+                       && l.Shape.Vertices.All(v => MathF.Abs(v.Z) < half - 0.003f);
+            });
         }
     }
 
@@ -887,15 +997,19 @@ public class MeasuredBodyTests
     {
         var (body, _) = Build("charger440");
         Assert.All(body.Fittings.Lamps.Where(l => l.Kind == CarFittings.LampKind.Head), l => Assert.True(l.Hidden));
-        int Faces(bool lit)
+        int Heads(bool lit)
         {
             var parts = new List<Part>();
             CarLights.Faces(body.Fittings, new CarLights.State(lit, false, false, null), 0, parts);
-            return parts.Count;
+            var headKeys = body.Fittings.Lamps.Select((l, i) => (l, i))
+                                   .Where(x => x.l.Kind == CarFittings.LampKind.Head).Select(x => x.i).ToHashSet();
+            return parts.Count(p => headKeys.Contains(p.Key));
         }
-        Assert.Equal(Faces(true) - 2, Faces(false));
-        // No lamp box is built where they hide: the grille is all that is there.
+        Assert.Equal(2, Heads(true));
+        Assert.Equal(0, Heads(false));
+        // No lamp box or lens is built where they hide: the grille is all that is there.
         Assert.DoesNotContain(body.Mesh.TriangleSurface, t => t == (byte)MeasuredBody.Slot.HeadLamp);
+        Assert.DoesNotContain(body.PartPieces, p => p.Kind == BodyParts.Kind.LampLens && p.Slot == MeasuredBody.Slot.HeadLamp);
     }
 
     private static string CoatOf(MeasuredBody.Built body, MeasuredBody.Slot slot)

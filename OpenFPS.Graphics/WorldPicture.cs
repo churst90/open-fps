@@ -910,7 +910,8 @@ public sealed partial class WorldPicture
             string mountedMaterial = part.Slot < b.Materials.Count ? b.Materials[part.Slot] ?? "Metal" : "Metal";
             var mountedCard = LightCards.Of(mountedMaterial);
             scene.CensusKind = "part";
-            int mountedMesh = scene.Mesh(shape.Vertices, Flat.CornerNormals(shape), shape.Indices, mountedCard.Color,
+            var (cornerAt, cornerNormal, cornerOrder) = Flat.Corners(shape);
+            int mountedMesh = scene.Mesh(cornerAt, cornerNormal, cornerOrder, mountedCard.Color,
                                          mountedCard.Roughness, mountedCard.Metallic, part.CastsShadow);
             if (mountedMesh != 0 && CoatOf(part.Slot, b.Paint, b.PaintedSurfaces, b.Coats) is { } mountedCoat)
                 scene.Paint(mountedMesh, mountedCoat.Color, mountedCoat.Roughness, mountedCoat.Metallic, Paints.ClearCoatRoughness);
@@ -1451,6 +1452,22 @@ public sealed partial class WorldPicture
 
         // Each triangle corner's normal: the area-weighted normals of the triangles on that vertex that face within
         // SmoothCosine of this one's.
+        /// <summary>A shape laid out three vertices a triangle with <see cref="CornerNormals"/>, which are a corner's,
+        /// not a shared vertex's: given against the shared vertices, a vertex took another corner's normal and the
+        /// winding that follows the normals turned triangles away, so a mounted part lost half its faces.</summary>
+        internal static (Vector3[] Positions, Vector3[] Normals, int[] Indices) Corners(MeshAsset shape)
+        {
+            var normals = CornerNormals(shape);
+            var positions = new Vector3[shape.Indices.Length];
+            var indices = new int[shape.Indices.Length];
+            for (int c = 0; c < indices.Length; c++)
+            {
+                positions[c] = shape.Vertices[shape.Indices[c]];
+                indices[c] = c;
+            }
+            return (positions, normals, indices);
+        }
+
         internal static Vector3[] CornerNormals(MeshAsset shape)
         {
             var v = shape.Vertices;

@@ -241,14 +241,15 @@ public static partial class MeasuredBody
                 if (f.Slot is Slot.HeadLamp or Slot.Indicator)
                 {
                     var kind = f.Slot == Slot.HeadLamp ? CarFittings.LampKind.Head : CarFittings.LampKind.Indicator;
-                    lamps.Add(new CarFittings.Lamp(kind, side, new Vector3(at, y, z), width, height, f.Hidden));
+                    lamps.Add(new CarFittings.Lamp(kind, side, new Vector3(at, y, z), width, height, f.Hidden, !f.Hidden));
                     continue;
                 }
-                lamps.Add(new CarFittings.Lamp(CarFittings.LampKind.Tail, side, new Vector3(at, y, z), width, height, f.Hidden));
+                lamps.Add(new CarFittings.Lamp(CarFittings.LampKind.Tail, side, new Vector3(at, y, z), width, height,
+                                               f.Hidden, !f.Hidden));
                 float inner = MathF.Max(MathF.Abs(at) - width / 2f - 0.02f - CarFittings.ReverseWidth / 2f,
                                         CarFittings.ReverseWidth / 2f + 0.005f);
                 lamps.Add(new CarFittings.Lamp(CarFittings.LampKind.Reverse, side, new Vector3(side * inner, y, z),
-                                               CarFittings.ReverseWidth, CarFittings.ReverseHeight));
+                                               CarFittings.ReverseWidth, CarFittings.ReverseHeight, false, true));
             }
         }
 
@@ -346,11 +347,78 @@ public static partial class MeasuredBody
         return (MathF.Min(outer, belt.X + (widest.X - belt.X) * t - 0.01f), top);
     }
 
+    /// <summary>A lamp opening in a body's end: the fitting's face clipped by the end's outline and inset a little
+    /// inside the bezel, with its side (+1 right, -1 left).</summary>
+    internal readonly record struct LampFace(Slot Slot, bool Front, int Side, float X0, float X1, float Y0, float Y1);
+
+    /// <summary>The opening each built lamp lens fills, in the body's frame, at the ends of <paramref name="o"/>.</summary>
+    internal const float LampOpeningInset = 0.0015f;
+
+    internal static List<LampFace> LampFaces(Outline o, Fit fit)
+    {
+        float across = fit.Width / o.Width;
+        var faces = new List<LampFace>();
+        foreach (var f in o.Fittings)
+        {
+            if (f.Slot is not (Slot.HeadLamp or Slot.TailLamp or Slot.Indicator) || f.Hidden) continue;
+            var (outer, top) = Within(o, fit, f);
+            bool front = f.End == "front";
+            float sTip = front ? o.FrontTip : o.RearTip;
+            float zTip = ZOf(o, fit, sTip);
+            var endRight = RightHalf(o, sTip, zTip, fit, across);
+            float low = endRight[7].Y, high = MathF.Max(endRight[0].Y, endRight[5].Y);
+            float y0 = MathF.Max(f.Y.X, low + 0.003f), y1 = MathF.Min(top, high - 0.003f);
+            if (y1 - y0 < 0.02f) continue;
+            float width = float.MaxValue;
+            for (int k = 0; k <= 4; k++)
+                width = MathF.Min(width, EndWidth(o, fit, across, sTip, y0 + (y1 - y0) * k / 4f));
+            width = MathF.Min(width - 0.002f, outer) ;
+            // Keep the opening wholly inside the end outline: clip its outer edge to the narrowest side across
+            // its height, as the old lamp box's corners could stick past a tapered end.
+            float x0 = MathF.Max(f.X.X * across, -width), x1 = MathF.Min(f.X.Y * across, width);
+            x1 = MathF.Min(x1, outer);
+            if (x1 - x0 < 0.02f) continue;
+            if (f.Pair)
+            {
+                Add(f.Slot, front, 1, x0 + LampOpeningInset, x1 - LampOpeningInset, y0 + LampOpeningInset, y1 - LampOpeningInset);
+                Add(f.Slot, front, -1, -x1 + LampOpeningInset, -x0 - LampOpeningInset, y0 + LampOpeningInset, y1 - LampOpeningInset);
+            }
+            else
+            {
+                int side = (x0 + x1) < 0f ? -1 : 1;
+                Add(f.Slot, front, side, x0 + LampOpeningInset, x1 - LampOpeningInset, y0 + LampOpeningInset, y1 - LampOpeningInset);
+            }
+        }
+        return faces;
+
+        void Add(Slot slot, bool front, int side, float x0, float x1, float y0, float y1)
+        {
+            if (x1 - x0 >= 0.02f && y1 - y0 >= 0.02f) faces.Add(new LampFace(slot, front, side, x0, x1, y0, y1));
+        }
+    }
+
+    // The end ring's width at height y (within the side's outline), used to keep lamp openings inside it.
+    private static float EndWidth(Outline o, Fit fit, float across, float s, float y)
+    {
+        float z = ZOf(o, fit, s);
+        var right = RightHalf(o, s, z, fit, across);
+        float best = 0f;
+        for (int i = 0; i < right.Length - 1; i++)
+        {
+            var a = right[i]; var c = right[i + 1];
+            if (MathF.Abs(c.Y - a.Y) < 1e-5f || y < MathF.Min(a.Y, c.Y) || y > MathF.Max(a.Y, c.Y)) continue;
+            float t = (y - a.Y) / (c.Y - a.Y);
+            best = MathF.Max(best, a.X + (c.X - a.X) * t);
+        }
+        return best;
+    }
+
     /// <summary>The body <paramref name="o"/> as a mesh at <paramref name="fit"/>.</summary>
     internal static MeshAsset Build(Outline o, Fit fit)
     {
         float half = fit.Length * 0.5f;
         float across = fit.Width / o.Width;
+        var lampFaces = LampFaces(o, fit);
 
         // The stations: every point the outline names, and no step longer than Step between them.
         var named = new SortedSet<float> { o.RearTip, o.FrontTip, 0f, o.Wheelbase };
@@ -382,10 +450,11 @@ public static partial class MeasuredBody
             rings.Add(vertices.Count);
             float z = ZOf(o, fit, s);
             var right = RightHalf(o, s, z, fit, across);
-            vertices.Add(new Vector3(0f, right[0].Y, z));
-            for (int j = 1; j < RingSide; j++) vertices.Add(new Vector3(right[j].X, right[j].Y, z));
-            vertices.Add(new Vector3(0f, right[RingSide].Y, z));
-            for (int j = RingSide - 1; j >= 1; j--) vertices.Add(new Vector3(-right[j].X, right[j].Y, z));
+            foreach (var (j, side) in RingPoints)
+            {
+                float x = j == 0 || j == RingSide ? 0f : side * right[j].X;
+                vertices.Add(new Vector3(x, right[j].Y, z));
+            }
         }
 
         int ring = RingLength;
@@ -394,6 +463,7 @@ public static partial class MeasuredBody
             float s = 0.5f * (stations[i] + stations[i + 1]);
             for (int k = 0; k < ring; k++)
             {
+                if (RingEdges[k] is not { } band) continue;
                 int a = rings[i] + k, b = rings[i] + (k + 1) % ring;
                 int c = rings[i + 1] + (k + 1) % ring, d = rings[i + 1] + k;
                 float y = 0.25f * (vertices[a].Y + vertices[b].Y + vertices[c].Y + vertices[d].Y);
@@ -402,7 +472,7 @@ public static partial class MeasuredBody
                     MathF.Max(MathF.Max(vertices[a].Y, vertices[b].Y), MathF.Max(vertices[c].Y, vertices[d].Y)));
                 // A band that has closed to nothing here (the wheel well's wall outside an arch) draws nothing.
                 if (Vector3.DistanceSquared(vertices[a], vertices[b]) < 1e-10f && Vector3.DistanceSquared(vertices[c], vertices[d]) < 1e-10f) continue;
-                byte slot = (byte)SlotOf(o, Edge(k), s, y, span, InBed(o, stations[i]), InBed(o, stations[i + 1]));
+                byte slot = (byte)SlotOf(o, band, s, y, span, InBed(o, stations[i]), InBed(o, stations[i + 1]));
                 // The loop runs down the right side and up the left, and ring i + 1 is ahead: a, d, c is outward. A
                 // quad whose two halves would face opposite ways (a pickup's bed wall meeting its cab) folds over that
                 // diagonal, so it is split along the other.
@@ -417,8 +487,8 @@ public static partial class MeasuredBody
                 }
             }
         }
-        Cap(rings[0], -1f);
-        Cap(rings[^1], 1f);
+        EndCap(rings[0], -1f, lampFaces.Where(f => !f.Front).ToList());
+        EndCap(rings[^1], 1f, lampFaces.Where(f => f.Front).ToList());
         // The cabin's walls to the boot and the engine bay, at the feet of the back window and the windscreen: through
         // the glass nothing behind them shows. A cab with no back window (a pickup's, at its bed) has its wall already.
         if (o.BackWindow.X < o.BackWindow.Y) Wall(o.BackWindow.X, -1f);
@@ -426,8 +496,9 @@ public static partial class MeasuredBody
 
         foreach (var f in o.Fittings)
         {
-            // A lamp behind a cover that opens only to light it is drawn by CarLights while lit, and not here.
-            if (f.Hidden) continue;
+            // A lamp behind a cover that opens only to light it is drawn by CarLights while lit, and not here. A visible
+            // lamp is recessed by BodyParts in a hole cut in the end cap.
+            if (f.Hidden || f.Slot is Slot.HeadLamp or Slot.TailLamp or Slot.Indicator) continue;
             bool front = f.End == "front";
             float tip = front ? half : -half;
             float zIn = front ? tip - f.Depth : tip - f.Proud;
@@ -448,15 +519,58 @@ public static partial class MeasuredBody
             if (at > 0 && at < stations.Count - 1) Cap(rings[at], outward, wall: true);
         }
 
+        // A closed end face: the end ring's outline cut by each lamp opening, triangulated in its plane. The opening
+        // leaves room for the lens and reflector BodyParts sets in it.
+        void EndCap(int start, float outward, List<LampFace> holes)
+        {
+            var outline = new List<Point2>(ring);
+            for (int k = 0; k < ring; k++)
+            {
+                var v = vertices[start + k];
+                var p = new Point2(v.X, v.Y);
+                if (outline.Count > 0 && (outline[^1] - p).Length < 1e-6) continue;
+                outline.Add(p);
+            }
+            if (outline.Count > 1 && (outline[0] - outline[^1]).Length < 1e-6) outline.RemoveAt(outline.Count - 1);
+            outline = Polygons.CounterClockwise(outline);
+            var holeRings = new List<IReadOnlyList<Point2>>();
+            foreach (var h in holes)
+            {
+                var pts = new List<Point2>
+                {
+                    new(h.X0, h.Y0), new(h.X0, h.Y1), new(h.X1, h.Y1), new(h.X1, h.Y0),
+                };
+                if (pts.All(p => Polygons.Contains(outline, p))) holeRings.Add(pts);
+            }
+            var tris = Polygons.Triangulate(outline, holeRings);
+            var pts2 = new List<Point2>(outline);
+            foreach (var h in holeRings) pts2.AddRange(h);
+            float z = vertices[start].Z;
+            var map = new int[pts2.Count];
+            for (int i = 0; i < pts2.Count; i++)
+            {
+                map[i] = vertices.Count;
+                vertices.Add(new Vector3((float)pts2[i].X, (float)pts2[i].Y, z));
+            }
+            for (int i = 0; i + 2 < tris.Count; i += 3)
+            {
+                var p0 = pts2[tris[i]]; var p1 = pts2[tris[i + 1]]; var p2 = pts2[tris[i + 2]];
+                if (Math.Abs((p1.X - p0.X) * (p2.Y - p0.Y) - (p1.Y - p0.Y) * (p2.X - p0.X)) < 1e-9) continue;
+                int a = map[tris[i]], b = map[tris[i + 1]], c = map[tris[i + 2]];
+                if (outward < 0f) (b, c) = (c, b);
+                Tri(a, b, c, (byte)Slot.Panel);
+                Tri(a, c, b, (byte)Slot.Interior);
+            }
+        }
+
         // An end of the body, as strips across it between the two sides' points at each height, wound to face along
         // the body (outward is +z at the front, -z at the back). A wall inside is the interior on both faces.
         void Cap(int start, float outward, bool wall = false)
         {
-            int Left(int j) => start + ring - j;
             for (int j = 0; j < RingSide; j++)
             {
-                int r0 = start + j, r1 = start + j + 1;
-                int l0 = j == 0 ? start : Left(j), l1 = j + 1 == RingSide ? start + RingSide : Left(j + 1);
+                int r0 = start + RingRight[j], r1 = start + RingRight[j + 1];
+                int l0 = start + RingLeft[j], l1 = start + RingLeft[j + 1];
                 Faced(r0, r1, l1); Faced(r0, l1, l0);
             }
 
@@ -487,12 +601,30 @@ public static partial class MeasuredBody
     // window frame, the belt, the widest, the lower edge, the wheel well's inner wall at the lower edge and at the
     // floor, and the floor's centre.
     private const int RingSide = 10;
-    private const int RingLength = 2 * RingSide;
+    private const int RingLength = 24;
 
     private enum Band { TopCentre, Stripe, TopOuter, Frame, Window, Upper, Lower, WellTop, WellWall, Floor }
 
-    // Which band a loop edge is, mirrored on the left.
-    private static Band Edge(int k) => (Band)(k < RingSide ? k : RingLength - 1 - k);
+    // The ring duplicates the shoulder (right point 3) and the belt (right point 5) on each side: the top and
+    // frame bands meet the shoulder without sharing its vertex, and the window and upper bands meet the belt
+    // without sharing theirs, so the loft splits its normals at both creases instead of averaging them away.
+    private static readonly (int J, int Side)[] RingPoints =
+    {
+        (0, 1), (1, 1), (2, 1), (3, 1), (3, 1), (4, 1), (5, 1), (5, 1), (6, 1), (7, 1), (8, 1), (9, 1), (10, 1),
+        (9, -1), (8, -1), (7, -1), (6, -1), (5, -1), (5, -1), (4, -1), (3, -1), (3, -1), (2, -1), (1, -1),
+    };
+
+    private static readonly Band?[] RingEdges =
+    {
+        Band.TopCentre, Band.Stripe, Band.TopOuter, null, Band.Frame, Band.Window, null, Band.Upper, Band.Lower,
+        Band.WellTop, Band.WellWall, Band.Floor,
+        Band.Floor, Band.WellWall, Band.WellTop, Band.Lower, Band.Upper, null, Band.Window, Band.Frame, null,
+        Band.TopOuter, Band.Stripe, Band.TopCentre,
+    };
+
+    // The ring vertices at each logical right point (0..10) and its left mirror, used by the inside walls' caps.
+    private static readonly int[] RingRight = { 0, 1, 2, 3, 5, 6, 8, 9, 10, 11, 12 };
+    private static readonly int[] RingLeft = { 0, 23, 22, 20, 19, 17, 16, 15, 14, 13, 12 };
 
     internal static Vector2[] RightHalf(Outline o, float s, float z, Fit fit, float across)
     {

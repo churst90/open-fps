@@ -2447,6 +2447,73 @@ coupe, pickup and aero saloon's notchback read as their classes. The minivan rea
 `v6`: its length is stretched to that saloon's 4.90 m, so its cab-forward glass looks short; it waits for a minivan
 preset with its own fit. The lamps are still flat boxes; recesses, bezels and wraparound are step 2.
 
+### Stage 6, the finer shape, as built (2026-12-20)
+
+**Panel gaps.** Every built body now has shut lines as 4 mm wide dark `Trim` strips standing 1.5 mm proud of the
+skin: a shallow strip in the panel's shadow rather than a loft step, so the shell stays closed, no outline moves
+and no triangles go into cut walls. They follow the outline's door polygons on each side (cut back where a door
+foot crosses a wheel arch), the bonnet from the windscreen foot to the nose (skipped where the bonnet is shorter
+than 0.10 m, as on `transitbus`), the boot lid on the deck or the tailgate on the rear end face, and a small fuel
+flap on the right rear wing. `Trim` is not in any livery's popular paint slots and carries `trim black`, so paint
+never covers a gap. Door gaps are attached to `CarFittings.DoorPanel`'s door index, so the open-door police car
+carries its shut lines with the door.
+
+**Recessed lamps.** The outer end caps are now cut with the lamp openings (`Polygons.Triangulate` on the end ring
+with one hole per visible lamp face, the opening clipped inside the end outline) and no lamp box is drawn on the
+body. Each opening is a dark `Trim` pocket, a lens 8 mm (1990 and later) or 12 mm (before 1990) behind the body's
+end in its head/tail/indicator slot, and a `Chrome` reflector 32 mm (late) or 36 mm (early) behind the end, 24 mm
+behind the lens. A bezel frames the opening: 18 mm wide and 6 mm proud in `Chrome` before 1987, 12 mm wide and
+2 mm proud in body colour (`Panel`) from 1987. Hidden pop-up headlamps on `coupe1995` still draw no lens or
+opening, and their night face still leaves from the bonnet anchor. The 1990s rounded ends sweep the lens back
+toward its outer edge with the plan curve (up to 30 mm sag on the aero saloon and compact, zero on flat ends).
+`CarFittings.Lamp` carries a `Recessed` flag; `CarLights.Faces` draws those lamps only while lit, so by day the
+body's own lens shows and the night face stays at its old anchor. All lamp anchors moved 0 mm (limit 1 cm).
+
+**Creases and arch lips.** The loft ring now has 24 vertices instead of 20: each side duplicates the shoulder
+and belt points, so those bands do not share a vertex and `CornerNormals` splits the light at the belt and
+shoulder instead of averaging across them. Each wheel arch carries a 14 mm wide lip standing up to 8 mm proud
+(1 mm at its edges, 8 mm at the crease of the strip), in `Chrome` on the 1960s and 70s bodies and `Trim` on later
+ones, following the side skin's own slope around the cut. No extra feature lines were added to
+`MeasuredBodies.json`.
+
+**Glass frit.** From model year 1990 each built body gets a black ceramic frit band on the glass at the edge of
+the windscreen and, where the back window is deeper than 20 mm, the back window. The band is `Trim` (`trim black`),
+40 to 60 mm wide (60 mm on all windscreens and larger back windows, 40-50 mm on the short minivan and pickup
+back windows), laid inside the rubber surround on the crown with `TopPoint`/`TopNormal`. Pre-1990 bodies get no
+frit and keep their step-1 chrome or rubber surrounds. No new slot was added. The glass material is unchanged:
+clear white sheet, index 1.52, about 4 % Fresnel reflection per face, no faint green tint drawn; the cabin view is
+unchanged too: the shell's dark inner skin and the front/rear bulkhead walls, with no seats or dashboard yet.
+
+**Triangles and tests.** Total drawn triangles (mesh plus parts) before -> after on one preset per new outline:
+`saloon1984` on `i6` 11,880 -> 13,594; `landau1984` on `i6` 11,158 -> 12,678; `hatch1983` on `i4_compact`
+9,394 -> 10,994; `estate1985` on `boxer4` 11,296 -> 12,886; `pickup1982` on `powerstroke73` 11,930 -> 13,362;
+`police1986` on `police_v8` 11,676 -> 13,402; `aero1995` on `i6` 11,188 -> 13,074; `compact1995` on `i4_compact`
+9,956 -> 11,738; `coupe1995` on `i4_sport_street` 9,668 -> 11,094; `minivan1995` on `v6` 10,852 -> 12,882;
+`pickup1995` on `powerstroke73` 12,148 -> 13,760. All are 1.12 to 1.19 times their old counts, under the 1.6
+limit. `BodyPartsTests` passed 968 and `MeasuredBodyTests` 287, covering every built body on every preset that
+lists it plus `minivan1995` on `v6`: gap counts and widths, lamp recesses/bezels/depths/plan curves and anchors,
+split crease normals, arch lips and tyre clearance, frit bands only from 1990 and on the glass, and triangle
+limits. Other classes using the changed types passed: `CarLightsTests` 14 (2 skipped), `BusNightPictureTests` 3
+(1 skipped), `ImportedBodyTests` 178 (15 skipped), `RimStylesTests` 98, `LampFittingsTests` 4,
+`ModelKindTableTests` 26, `PictureHandoffTests` 2, `ClientGraphicsTests` 18 (1 skipped), `DoorShadowTests` 5
+(1 skipped), `WorldPictureTests` 24 (8 skipped); the sound and render guards passed 46. The parts triangle guard
+was raised from 4,000 to 4,200 because the transit bus parts reached 4,018; its total stays far below 1.6 times
+the old count. Server, GTK client, AudioLab, Tests and Windows client build with 0 warnings; wire hash
+`7a29cb65cacc` and door fingerprint `90de782fe5a3` are unchanged and no stored stream or render was regenerated.
+No graphics card is present here, so stills could not be drawn and picture tests stayed skipped; the added shape
+has not yet been seen in the lab.
+
+**Seen in stills (2026-12-20).** The shut lines drew as dashes, one wedge each 11 cm segment. The mesh held both
+triangles of every quad facing out; the picture lost the second. `WorldPicture.MakePart` gave the mounted parts'
+shared vertices `CornerNormals`, which are a triangle corner's, and `Scene.Mesh` winds each triangle by its
+vertices' normals, so a triangle whose borrowed normals disagreed with it was turned away. Every mounted part since
+step 1 had drawn with faces missing: mirrors, handles, wipers and bezels as well as the gaps. Mounted parts are now
+laid out three vertices a triangle (`Flat.Corners`) and the lines draw whole at 4 mm, as built. Two smaller fixes:
+the bonnet and boot loops' left side took two points whatever its length (a negative span gave a negative step
+count), and where a door foot is lifted onto a wheel arch's curve its stretch is now cut into 3 cm chords: tried
+at 8 cm steps, a chord across the arch sank 14 mm into the 1980s police car, and the 11 cm steps missed it only by
+where their points fell. Every body's parts stay under the 4,200 triangle guard.
+
 ### Stage 7, step 1, standing bodies, as built (2026-12-10)
 
 **Where the bodies come from.** `tools/people/bake.py` takes MakeHuman's base mesh, the targets adults are shaped by
