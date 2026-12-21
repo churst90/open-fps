@@ -212,10 +212,11 @@ public class BodyPartsTests
     }
 
     [Theory, MemberData(nameof(Presets))]
-    public void Trim_follows_the_period_and_never_puts_chrome_on_1990s_bodies(string preset, string choice)
+    public void Trim_follows_the_make_within_its_era(string preset, string choice)
     {
         var (body, fit) = Build(preset, choice);
         var outline = MeasuredBody.Bodies[choice];
+        var make = MeasuredBody.Makes[body.Make];
         var pieces = body.PartPieces;
         var trimKinds = new HashSet<BodyParts.Kind>
         {
@@ -238,25 +239,123 @@ public class BodyPartsTests
                     Assert.True(MathF.Min(rear, front) >= MathF.Min(fit.Rear.HubY, fit.Front.HubY) - 0.005f,
                                 $"{preset}: an arch lip reaches into a tyre");
                 }
+            return;
         }
-        else if (outline.Year < 1990)
+        var makeKinds = new HashSet<BodyParts.Kind>
         {
-            Assert.DoesNotContain(trim, p => p.Slot == MeasuredBody.Slot.Chrome);
-            Assert.All(trim, p => Assert.Equal(MeasuredBody.Slot.Trim, p.Slot));
+            BodyParts.Kind.WindowSurround, BodyParts.Kind.DripRail, BodyParts.Kind.BeltMoulding,
+        };
+        var expected = make.Trim(outline.Year) == "chrome" ? MeasuredBody.Slot.Chrome : MeasuredBody.Slot.Trim;
+        Assert.All(trim.Where(p => makeKinds.Contains(p.Kind)), p => Assert.Equal(expected, p.Slot));
+        Assert.Equal(4, trim.Count(p => p.Kind == BodyParts.Kind.ArchLip));
+        Assert.All(trim.Where(p => p.Kind == BodyParts.Kind.ArchLip), p => Assert.Equal(MeasuredBody.Slot.Trim, p.Slot));
+        if (outline.Year < 1990)
+        {
             Assert.Equal(2, trim.Count(p => p.Kind == BodyParts.Kind.DripRail));
             Assert.DoesNotContain(trim, p => p.Kind == BodyParts.Kind.RockerMoulding);
-            Assert.Equal(4, trim.Count(p => p.Kind == BodyParts.Kind.ArchLip));
-            Assert.All(trim.Where(p => p.Kind == BodyParts.Kind.ArchLip), p => Assert.Equal(MeasuredBody.Slot.Trim, p.Slot));
         }
         else
         {
-            Assert.DoesNotContain(trim, p => p.Slot == MeasuredBody.Slot.Chrome);
             Assert.DoesNotContain(trim, p => p.Kind == BodyParts.Kind.DripRail);
             Assert.DoesNotContain(trim, p => p.Kind == BodyParts.Kind.RockerMoulding);
-            Assert.Equal(4, trim.Count(p => p.Kind == BodyParts.Kind.ArchLip));
-            Assert.All(trim.Where(p => p.Kind == BodyParts.Kind.ArchLip), p => Assert.Equal(MeasuredBody.Slot.Trim, p.Slot));
-            var rubberKinds = new HashSet<BodyParts.Kind> { BodyParts.Kind.WindowSurround, BodyParts.Kind.BeltMoulding };
-            Assert.All(trim.Where(p => rubberKinds.Contains(p.Kind)), p => Assert.Equal(MeasuredBody.Slot.Rubber, p.Slot));
+            if (!make.Ornament) Assert.NotEqual(MeasuredBody.Slot.Chrome, expected);
+        }
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_makes_trim_habits_reach_its_trim_bumpers_and_luxury_ornament(string preset, string choice)
+    {
+        var vehicle = MachineRegistry.VehicleFor(preset);
+        var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle))!.Value;
+        string panelMaterial = MachineRegistry.Shell(preset).MaterialOf(BodyFace.Panel);
+        var baseOutline = MeasuredBody.Bodies[choice];
+        var candidates = MeasuredBody.Makes.Values
+            .Where(m => m.Builds(baseOutline.Class) && m.Sells(baseOutline.Year)).ToList();
+        foreach (var make in candidates)
+        {
+            var body = MeasuredBody.For(preset, choice, fit, panelMaterial, make.Name)!;
+            var outline = baseOutline;
+            if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
+            float across = fit.Width / outline.Width;
+            var trimKinds = new HashSet<BodyParts.Kind>
+            {
+                BodyParts.Kind.WindowSurround, BodyParts.Kind.DripRail, BodyParts.Kind.BeltMoulding,
+            };
+            var expectedTrim = make.Trim(outline.Year) == "chrome" ? MeasuredBody.Slot.Chrome : MeasuredBody.Slot.Trim;
+            Assert.All(body.PartPieces.Where(p => trimKinds.Contains(p.Kind)), p => Assert.Equal(expectedTrim, p.Slot));
+            if (outline.Fittings.Any(f => f.Slot == MeasuredBody.Slot.Grille && f.End == "front"))
+            {
+                var surround = Assert.Single(body.PartPieces, p => p.Kind == BodyParts.Kind.GrilleSurround);
+                var surroundSlot = make.Surround switch
+                {
+                    "chrome" => MeasuredBody.Slot.Chrome, "black" => MeasuredBody.Slot.Trim, _ => MeasuredBody.Slot.Panel,
+                };
+                Assert.Equal(surroundSlot, surround.Slot);
+            }
+            bool hasBumper = outline.Fittings.Any(f => f.Slot == MeasuredBody.Slot.Bumper);
+            bool bodyPaints = outline.Painted?.Contains(MeasuredBody.Slot.Bumper) ?? false;
+            uint bumperBit = 1u << (int)MeasuredBody.Slot.Bumper;
+            if (hasBumper)
+            {
+                if (bodyPaints)
+                {
+                    Assert.NotEqual(0u, body.PopularSlots & bumperBit);
+                    Assert.DoesNotContain(body.Coats, c => (c.Surfaces & bumperBit) != 0);
+                }
+                else
+                {
+                    string finish = make.Bumper(outline.Year);
+                    if (finish == "body")
+                    {
+                        Assert.NotEqual(0u, body.PopularSlots & bumperBit);
+                        Assert.DoesNotContain(body.Coats, c => (c.Surfaces & bumperBit) != 0);
+                    }
+                    else
+                    {
+                        Assert.Equal(finish == "chrome" ? "chrome" : "black plastic", CoatOf(body, MeasuredBody.Slot.Bumper));
+                        Assert.Equal(0u, body.PopularSlots & bumperBit);
+                    }
+                }
+            }
+            if (outline.Year >= 1990 && !make.Ornament)
+            {
+                Assert.NotEqual(MeasuredBody.Slot.Chrome, expectedTrim);
+                if (hasBumper && !bodyPaints) Assert.NotEqual("chrome", make.Bumper(outline.Year));
+            }
+            var ornaments = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.BonnetOrnament).ToList();
+            if (make.Ornament)
+            {
+                Assert.Equal("chrome", make.Trim(1985));
+                Assert.Equal("chrome", make.Trim(1995));
+                Assert.Equal(MeasuredBody.Slot.Chrome, expectedTrim);
+                if (hasBumper && !bodyPaints) Assert.Equal("chrome", CoatOf(body, MeasuredBody.Slot.Bumper));
+                var ornament = Assert.Single(ornaments);
+                Assert.Equal(MeasuredBody.Slot.Chrome, ornament.Slot);
+                Assert.Equal(-1, ornament.Door);
+                Assert.Equal(0, ornament.Side);
+                float low = float.MaxValue, high = 0f;
+                for (int t = 0; t < ornament.Shape.TriangleCount; t++)
+                {
+                    var a = ornament.Shape.Vertices[ornament.Shape.Indices[t * 3]];
+                    var b = ornament.Shape.Vertices[ornament.Shape.Indices[t * 3 + 1]];
+                    var c = ornament.Shape.Vertices[ornament.Shape.Indices[t * 3 + 2]];
+                    var n = Vector3.Cross(b - a, c - a);
+                    Assert.True(n.Length() > 1e-8f);
+                    Assert.True(Vector3.Dot(Vector3.Normalize(n), ornament.Outward[t]) > 0f);
+                }
+                foreach (var v in ornament.Shape.Vertices)
+                {
+                    var (dist, _) = ToBodySurface(outline, fit, across, v);
+                    Assert.True(dist >= -0.0005f, $"{preset}/{choice}/{make.Name}: ornament sinks {dist:F4} m into the body");
+                    Assert.True(dist <= 0.12f, $"{preset}/{choice}/{make.Name}: ornament floats {dist:F3} m off the body");
+                    low = MathF.Min(low, dist);
+                    high = MathF.Max(high, dist);
+                }
+                Assert.True(low <= 0.010f, $"{preset}/{choice}/{make.Name}: ornament base does not meet the bonnet ({low:F3} m)");
+                Assert.True(high >= 0.05f, $"{preset}/{choice}/{make.Name}: ornament does not stand up ({high:F3} m)");
+            }
+            else
+                Assert.Empty(ornaments);
         }
     }
 
@@ -582,6 +681,7 @@ public class BodyPartsTests
             Assert.Equal(strokes * 6, words[0].Shape.TriangleCount);
             var all = bases.Concat(enamels).Concat(words).Concat(wingBases).Concat(wingEnamels).ToList();
             int badgeTriangles = all.Sum(p => p.Shape.TriangleCount);
+            _out.WriteLine($"BADGE {preset} {choice} {make.Name} {badgeTriangles}");
             Assert.InRange(badgeTriangles, 1, 1200);
             foreach (var piece in all)
             {
@@ -673,6 +773,7 @@ public class BodyPartsTests
                 BodyParts.Kind.MirrorHousing or BodyParts.Kind.MirrorGlass or BodyParts.Kind.MirrorStalk => 0.60f,
                 BodyParts.Kind.Plate or BodyParts.Kind.PlateFrame or BodyParts.Kind.PlateLamp
                     or BodyParts.Kind.PlateLampLens => 0.18f,
+                BodyParts.Kind.BonnetOrnament => 0.12f,
                 _ => 0.07f,
             };
             float nearest = float.MaxValue;
@@ -905,6 +1006,7 @@ public class BodyPartsTests
     {
         var (body, _) = Build(preset, choice);
         int total = body.Mesh.TriangleCount + body.PartPieces.Sum(p => p.Shape.TriangleCount);
+        _out.WriteLine($"TOTAL {preset} {choice} {total}");
         Assert.True(TriangleBaseline.TryGetValue(choice, out int baseline), $"{choice} has no baseline");
         Assert.True(total <= baseline * 1.6, $"{preset}/{choice}: {total} triangles against {baseline} before");
     }

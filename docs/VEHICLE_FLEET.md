@@ -40,6 +40,42 @@ Badges are drawn as geometry (a raised chrome or enamel shape on a base), not te
 real badge does; each make has one emblem and one wordmark style, and a model name on the boot lid where the era
 put one.
 
+**Emblems, checks and model names (2026-12-21).** The 17 emblems are our own simple geometric shapes, carried in
+`MeasuredBodies.json` as a shape name and an enamel paint; none copies a real maker's badge. The checks below are
+the shapes built for each make and the enamel in its `Badge` slot, then proposed model names chosen to fit each
+make's kind of car. Each proposed name was searched for a real vehicle maker or model and found unused; the
+collisions met in the search were rejected (Bramble Motors, Renault Ondine, Saker, Bellwether, Bellamy, Kaminari,
+Cairn, Rook Design, STRiX eMotors and Citroën Squall), and Kumo and Sorairo appear only in an enthusiast game and
+a caravan rental's name, not as a real vehicle maker or model.
+
+| make | emblem (all on a chrome base) | enamel | wordmark | ornament | proposed model names |
+|---|---|---|---|---|---|
+| Hartwell | heart with a centre bar | red | standard | no | Ockham, Tarrow |
+| Larkspur | wing with three feather steps | blue | wide | no | Quillon, Serein |
+| Brightwater | rising half-sun over two horizon bars | gold | spaced | no | Tarn, Brume |
+| Ironhawk | hawk head in profile with a beak point | red | narrow | no | Redoubt, Provost |
+| Hellbender | flame with an inner tongue | orange | wide | no | Pyre, Kilnmark |
+| Stormcrow | storm bolt with a folded wing | silver | narrow | no | Balefire, Skyshard |
+| Ashcombe | ash leaf with a stem | green | spaced | yes | Eldergrove, Thornwick |
+| Kingsmere | five-point crown with a base band | purple | standard | yes | Alderney, Ormolu |
+| Whitlock | keyhole with a stem | white | wide | yes | Hearthstone, Thackeray |
+| Anvil | anvil with a horn and feet | black | standard | no | Ballast, Shearwater |
+| Bulwark | crenellated battlement | blue | narrow | no | Brindle, Redan |
+| Ridgeback | three-peak ridge | green | wide | no | Coulter, Fell |
+| Kazeno | three wind lines | teal | wide | no | Yumori, Suzuri |
+| Hoshida | four-point star | gold | narrow | no | Tsukimi, Yugure |
+| Aozora | cloud over a flat base | blue | spaced | no | Kumo, Sorairo |
+| Lindholm | two-leaf sprig with a stem | green | standard | no | Skerry, Mellan |
+| Valtora | V valley with a sun above it | red | wide | no | Vermiglia, Monteluce |
+
+The checks against real badges: the heart is a plain heart, not a marque's; the wing is a stepped feather fan, not
+Bentley's or Aston Martin's; the sun is a half-disc with two straight bars, not Nissan's or Datsun's; the hawk is
+a side silhouette, not Pontiac's or Ford's bird; the flame is a two-tongued shape; the bolt is a single angular
+zigzag, not Opel's; the leaf and sprig are single and paired pointed leaves; the crown, keyhole, anvil,
+battlement, ridge, wind lines, four-point star, cloud and valley-sun are plain geometric marks with no ring,
+letter or heraldic copy of a real maker's. Enamel colours are glossy paints in the paints table, with roughness
+0.16 so a badge reads as glassy enamel beside the chrome.
+
 ## 3. The fleet mix
 
 The city's traffic chooses a vehicle's body from the bodies that fit its preset's size class, by the vehicle's id,
@@ -115,7 +151,9 @@ guards and a note in changes.md. A sighted look (Sean) is welcome at any step.
 3. The five 1980s bodies (done 2026-12-20, seen in stills and corrected 2026-12-20): the boxy saloon (with and
    without the landau roof), the small hatch, the woodgrain estate, the square-body pickup, the 1980s police
    saloon. Body chosen per vehicle by class.
-4. The makes: names, badges, each make's grille and trim habits.
+4. The makes (done 2026-12-21, not yet seen in stills: no display; `MeasuredBody` makes table, per-vehicle make
+   choice and police fleet make, grilles, emblems and stroke-font wordmarks, make trim and bumper habits, luxury
+   bonnet ornament; docs/GRAPHICS.md "Stage 6, the makes, as built").
 5. The 1990s bodies (done 2026-12-20, seen in stills 2026-12-20: aero saloon and compact rounded in plan): the aero saloon, the minivan
    (outline only, listed on no preset), the compact, the sports coupe with pop-up lamps, the rounded pickup.
    Body chosen per vehicle by class; bumpers take the vehicle's paint.

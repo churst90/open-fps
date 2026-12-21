@@ -813,7 +813,7 @@
       "emblem": {"shape": "rising-sun", "enamel": "enamel gold"}, "wordmark": "spaced", "ornament": false},
     "Ironhawk": {"group": "Openfield Motors", "classes": ["coupe", "coupe1969", "supercar"], "years": [1966, 1971],
       "grille": {"pattern": "vertical", "bars": 6, "depth": 0.014}, "surround": "black",
-      "trim": {"1980s": "black", "1990s": "black"}, "bumper": {"1980s": "chrome", "1990s": "black"},
+      "trim": {"1980s": "chrome", "1990s": "black"}, "bumper": {"1980s": "chrome", "1990s": "black"},
       "emblem": {"shape": "hawk-head", "enamel": "enamel red"}, "wordmark": "narrow", "ornament": false},
     "Hellbender": {"group": "Openfield Motors", "classes": ["coupe", "coupe1969", "supercar"], "years": [1968, 1998],
       "grille": {"pattern": "split", "bars": 4, "depth": 0.014}, "surround": "chrome",

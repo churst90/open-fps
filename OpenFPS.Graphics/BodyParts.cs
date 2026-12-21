@@ -22,7 +22,7 @@ internal static class BodyParts
         LampBezel, LampLens, LampReflector, LampRecess,
         FritBand,
         GrilleBar, GrilleSurround, GrillePanel,
-        BadgeBase, BadgeEnamel, Wordmark, WingBadgeBase, WingBadgeEnamel,
+        BadgeBase, BadgeEnamel, Wordmark, WingBadgeBase, WingBadgeEnamel, BonnetOrnament,
     }
 
     /// <summary>One piece of a body's fittings in the body's frame, one material slot each, with the outward hint of
@@ -39,7 +39,7 @@ internal static class BodyParts
         var pieces = new List<Piece>();
         AddMirrors(o, fit, doors, pieces);
         AddHandles(o, fit, pieces);
-        AddTrim(o, fit, doors, pieces);
+        AddTrim(o, fit, doors, pieces, make);
         AddPlates(o, fit, pieces);
         AddWipers(o, fit, pieces);
         AddAerial(o, fit, pieces);
@@ -51,6 +51,7 @@ internal static class BodyParts
         {
             AddGrilles(o, fit, make, pieces);
             AddBadges(o, fit, make, pieces);
+            if (make.Ornament) AddBonnetOrnament(o, fit, pieces);
         }
         return new Made(pieces, Group(pieces), pieces.Sum(p => p.Shape.TriangleCount));
     }
@@ -611,25 +612,26 @@ internal static class BodyParts
     private const float RockerWidth = 0.055f, RockerProud = 0.006f;
     private const float ArchWidth = 0.014f, ArchProud = 0.007f;
 
-    private static TrimPlan TrimFor(Outline o)
+    private static TrimPlan TrimFor(Outline o, Make? make)
     {
         string? finish = o.Parts?.TrimFinish?.ToLowerInvariant();
         if (o.Parts?.Chrome == true) finish = "chrome";
-        Slot window = finish switch
+        string? makeFinish = finish ?? make?.Trim(o.Year);
+        Slot window = makeFinish switch
         {
             "chrome" => Slot.Chrome,
             "black" => Slot.Trim,
             "rubber" => Slot.Rubber,
             _ => o.Year < 1980 ? Slot.Chrome : o.Year < 1990 ? Slot.Trim : Slot.Rubber,
         };
-        Slot drip = finish switch
+        Slot drip = makeFinish switch
         {
             "chrome" => Slot.Chrome,
             "black" => Slot.Trim,
             "rubber" => Slot.Rubber,
             _ => o.Year < 1980 ? Slot.Chrome : Slot.Trim,
         };
-        Slot belt = finish switch
+        Slot belt = makeFinish switch
         {
             "chrome" => Slot.Chrome,
             "black" => Slot.Trim,
@@ -648,9 +650,10 @@ internal static class BodyParts
         return new TrimPlan(window, drip, belt, rocker, arch, DripRail: o.Year < 1990, RockerTrim: old);
     }
 
-    private static void AddTrim(Outline o, Fit fit, IReadOnlyList<CarFittings.DoorPanel> doors, List<Piece> pieces)
+    private static void AddTrim(Outline o, Fit fit, IReadOnlyList<CarFittings.DoorPanel> doors, List<Piece> pieces,
+                                Make? make = null)
     {
-        var plan = TrimFor(o);
+        var plan = TrimFor(o, make);
         float across = fit.Width / o.Width;
         int nDoors = o.Doors.Length;
 
@@ -1717,6 +1720,30 @@ internal static class BodyParts
         b.Quad(b0, b1, c1, c0, normal - side);
         b.Tri(a0, b0, c0, -d + normal);
         b.Tri(a1, b1, c1, d + normal);
+    }
+
+    private static void AddBonnetOrnament(Outline o, Fit fit, List<Piece> pieces)
+    {
+        float across = fit.Width / o.Width;
+        float s = MathF.Max(o.Windscreen.Y + 0.25f, o.FrontTip - 0.35f);
+        if (s > o.FrontTip - 0.12f) s = (o.Windscreen.Y + o.FrontTip) * 0.5f;
+        if (s <= o.Windscreen.Y + 0.05f) return;
+        var p = TopPoint(o, fit, across, s, 0f);
+        var n = TopNormal(o, fit, across, s, 0f);
+        var acrossAxis = Vector3.Normalize(Vector3.UnitX - n * n.X);
+        var alongAxis = Vector3.Normalize(Vector3.Cross(acrossAxis, n));
+        var b = new MeshBuilder();
+        var baseCentre = p + n * 0.0015f;
+        AddOvalDisc(b, baseCentre, n, acrossAxis, alongAxis, 0.030f, 0.022f, 0.007f, 8);
+        var top = baseCentre + n * 0.007f;
+        var tip = top + n * 0.040f - alongAxis * 0.006f;
+        AddTube(b, top, tip, 0.007f, 0.0045f, 6);
+        Vector2[] wing = P(-1f, 0.35f, -0.3f, -0.25f, 0.25f, -0.4f, 1f, 0.15f, 0.4f, 0.1f, 0.15f, 0.65f,
+                           -0.15f, 0.25f, -0.55f, 0.5f);
+        var origin = tip + n * 0.012f;
+        AddBadgePrism(b, new BadgeFrame(origin, alongAxis, n, acrossAxis), wing, 0.055f, 0.026f, 0.001f, 0.0055f);
+        AddBadgePrism(b, new BadgeFrame(origin, alongAxis, n, -acrossAxis), wing, 0.055f, 0.026f, 0.001f, 0.0055f);
+        b.Into(pieces, Kind.BonnetOrnament, Slot.Chrome, -1, 0);
     }
 
     internal static IReadOnlyDictionary<char, (float X0, float Y0, float X1, float Y1)[]> Glyphs => LetterStrokes;
