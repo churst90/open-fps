@@ -1016,6 +1016,38 @@ public class MeasuredBodyTests
         Assert.DoesNotContain(body.PartPieces, p => p.Kind == BodyParts.Kind.LampLens && p.Slot == MeasuredBody.Slot.HeadLamp);
     }
 
+    [Fact]
+    public void The_1995_coupes_pop_ups_stand_in_body_colour_pods_only_while_lit()
+    {
+        var (body, _) = Build("i4_sport_street", "coupe1995");
+        var heads = body.Fittings.Lamps.Where(l => l.Kind == CarFittings.LampKind.Head).ToList();
+        Assert.Equal(2, heads.Count);
+        // The face stands clear of the closed cover, as the sheet's raised lamp does, a pod's height above the bonnet.
+        Assert.All(heads, l => Assert.InRange(l.Raised, 0.04f, 0.12f));
+        List<Part> Pods(bool lit)
+        {
+            var parts = new List<Part>();
+            CarLights.Faces(body.Fittings, new CarLights.State(lit, false, false, null), 0, parts);
+            return parts.Where(p => p.Kind == PartKind.Door).ToList();
+        }
+        Assert.Empty(Pods(false));
+        var pods = Pods(true);
+        Assert.Equal(2, pods.Count);
+        foreach (var (pod, lamp) in pods.OrderBy(p => p.At.X).Zip(heads.OrderBy(l => l.At.X)))
+        {
+            // Its foot is in the bonnet, its head over the face, the face's back in its front, its length behind.
+            float foot = pod.At.Y - pod.Size.Y / 2f;
+            Assert.True(foot < lamp.At.Y - lamp.Height / 2f - lamp.Raised, $"pod foot {foot:F3} stands off the bonnet");
+            Assert.True(pod.At.Y + pod.Size.Y / 2f > lamp.At.Y + lamp.Height / 2f);
+            Assert.True(pod.At.Z + pod.Size.Z / 2f < lamp.At.Z + CarFittings.FaceDepth / 2f);
+            Assert.True(pod.At.Z + pod.Size.Z / 2f > lamp.At.Z - CarFittings.FaceDepth / 2f);
+            Assert.True(pod.Size.X > lamp.Width);
+        }
+        // The 1969 coupe's lamps hide behind its grille doors, not under a cover: no pod there.
+        var (charger, _) = Build("charger440");
+        Assert.All(charger.Fittings.Lamps, l => Assert.Equal(0f, l.Raised));
+    }
+
     private static string CoatOf(MeasuredBody.Built body, MeasuredBody.Slot slot)
         => body.Coats.First(c => (c.Surfaces & (1u << (int)slot)) != 0).Paint.Name;
 }
