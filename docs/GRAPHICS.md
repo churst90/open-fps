@@ -2503,6 +2503,17 @@ the old count. Server, GTK client, AudioLab, Tests and Windows client build with
 No graphics card is present here, so stills could not be drawn and picture tests stayed skipped; the added shape
 has not yet been seen in the lab.
 
+**Seen in stills (2026-12-20).** The shut lines drew as dashes, one wedge each 11 cm segment. The mesh held both
+triangles of every quad facing out; the picture lost the second. `WorldPicture.MakePart` gave the mounted parts'
+shared vertices `CornerNormals`, which are a triangle corner's, and `Scene.Mesh` winds each triangle by its
+vertices' normals, so a triangle whose borrowed normals disagreed with it was turned away. Every mounted part since
+step 1 had drawn with faces missing: mirrors, handles, wipers and bezels as well as the gaps. Mounted parts are now
+laid out three vertices a triangle (`Flat.Corners`) and the lines draw whole at 4 mm, as built. Two smaller fixes:
+the bonnet and boot loops' left side took two points whatever its length (a negative span gave a negative step
+count), and where a door foot is lifted onto a wheel arch's curve its stretch is now cut into 3 cm chords: tried
+at 8 cm steps, a chord across the arch sank 14 mm into the 1980s police car, and the 11 cm steps missed it only by
+where their points fell. Every body's parts stay under the 4,200 triangle guard.
+
 ### Stage 7, step 1, standing bodies, as built (2026-12-10)
 
 **Where the bodies come from.** `tools/people/bake.py` takes MakeHuman's base mesh, the targets adults are shaped by

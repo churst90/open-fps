@@ -13,7 +13,9 @@
   `saloon1984` 11,880 -> 13,594, `aero1995` 11,188 -> 13,074, `pickup1995` 12,148 -> 13,760); `BodyPartsTests` 968
   and `MeasuredBodyTests` 287 passed, other changed-type classes passed, guards 46 passed; wire hash
   7a29cb65cacc and door fingerprint 90de782fe5a3 unchanged; no stored stream or render regenerated; no stills
-  possible without a display.
+  possible without a display. Seen in stills: mounted parts lost half their faces in the picture (a corner's
+  normals given to shared vertices); drawn three vertices a triangle now, so shut lines, mirrors, handles and bezels
+  are whole.
 - **The 1990s fleet bodies, body-colour bumpers and the era mix (2026-12-20, graphics, docs/GRAPHICS.md
   "Stage 6, the 1990s bodies, as built").** Five built outlines from docs/VEHICLE_OUTLINES.md part A:
   `aero1995` 5.00 m/2.78 m wheelbase, `minivan1995` 4.85/2.92 (listed on no preset; `v6` previews it in the lab),

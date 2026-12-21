@@ -641,6 +641,29 @@ public class BodyPartsTests
         }
     }
 
+    // The picture drew the mounted parts' shared vertices with a corner's normals, and turned away every triangle whose
+    // borrowed normals disagreed with it: shut lines drew as one wedge a segment (stills, 2026-12-20).
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_mounted_part_is_drawn_with_a_normal_a_corner_and_no_face_turned_away(string preset, string choice)
+    {
+        var (body, _) = Build(preset, choice);
+        Assert.NotNull(body.Fittings.Mounted);
+        foreach (var part in body.Fittings.Mounted!)
+        {
+            var (at, normals, order) = WorldPicture.Flat.Corners(part.Shape);
+            Assert.Equal(part.Shape.Indices.Length, at.Length);
+            Assert.Equal(at.Length, normals.Length);
+            for (int t = 0; t + 2 < order.Length; t += 3)
+            {
+                Vector3 a = at[order[t]], b = at[order[t + 1]], c = at[order[t + 2]];
+                var face = Vector3.Cross(b - a, c - a);
+                if (face.LengthSquared() < 1e-14f) continue;
+                Assert.True(Vector3.Dot(face, normals[order[t]] + normals[order[t + 1]] + normals[order[t + 2]]) >= 0f,
+                            $"{preset}/{choice}: slot {part.Slot} triangle {t / 3} would be turned away");
+            }
+        }
+    }
+
     [Theory, MemberData(nameof(Presets))]
     public void All_the_parts_fit_a_few_thousand_triangles(string preset, string choice)
     {

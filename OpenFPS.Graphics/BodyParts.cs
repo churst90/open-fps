@@ -1395,7 +1395,7 @@ internal static class BodyParts
     // in the dark trim paint. The loft is not cut for them because the outlines' door and lid polygons cross many
     // rings and the strip follows any panel edge, as the handle dishes do.
     private const float GapWidth = 0.004f, GapProud = 0.0015f;
-    private const float GapStep = 0.11f;
+    private const float GapStep = 0.11f, GapArchStep = 0.03f;
 
     private static void AddGaps(Outline o, Fit fit, IReadOnlyList<CarFittings.DoorPanel> doors, List<Piece> pieces)
     {
@@ -1442,7 +1442,7 @@ internal static class BodyParts
         }
         void Side(float sA, float sB, float sideX)
         {
-            int steps = Math.Max(2, (int)MathF.Ceiling((sB - sA) / GapStep));
+            int steps = Math.Max(2, (int)MathF.Ceiling(MathF.Abs(sB - sA) / GapStep));
             for (int i = 0; i < steps; i++)
             {
                 float s = sA + (sB - sA) * i / steps;
@@ -1486,7 +1486,7 @@ internal static class BodyParts
             }
             void Side(float sA, float sB, float sideX)
             {
-                int steps = Math.Max(2, (int)MathF.Ceiling((sB - sA) / GapStep));
+                int steps = Math.Max(2, (int)MathF.Ceiling(MathF.Abs(sB - sA) / GapStep));
                 for (int i = 0; i < steps; i++)
                 {
                     float s = sA + (sB - sA) * i / steps;
@@ -1552,6 +1552,11 @@ internal static class BodyParts
     private static void AddSideGap(MeshBuilder b, Outline o, Fit fit, float across, int side, Vector2[] polygon, float step)
     {
         var all = new List<(Vector2 At, bool Valid)>();
+        bool Clamped(Vector2 p)
+        {
+            var r = RightHalf(o, p.X, ZOf(o, fit, p.X), fit, across);
+            return p.Y < r[7].Y;
+        }
         for (int e = 0; e < polygon.Length; e++)
         {
             var a = polygon[e]; var c = polygon[(e + 1) % polygon.Length];
@@ -1559,8 +1564,10 @@ internal static class BodyParts
             int steps = Math.Max(1, (int)MathF.Ceiling(len / step));
             for (int i = 0; i < steps; i++)
             {
-                var p = Vector2.Lerp(a, c, i / (float)steps);
-                all.Add((p, true));
+                Vector2 p = Vector2.Lerp(a, c, i / (float)steps), q = Vector2.Lerp(a, c, (i + 1) / (float)steps);
+                // A stretch lifted onto the arch's curve takes short chords, or they cut across the curve into the body.
+                int fine = Clamped(p) || Clamped(q) ? Math.Max(1, (int)MathF.Ceiling(len / steps / GapArchStep)) : 1;
+                for (int f = 0; f < fine; f++) all.Add((Vector2.Lerp(p, q, f / (float)fine), true));
             }
         }
         var runs = new List<List<(Vector3 P, Vector3 N)>>();
