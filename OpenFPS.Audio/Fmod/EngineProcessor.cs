@@ -614,8 +614,14 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         if (silent >= 0 && at + mono.Length >= silent) FadedOut = true;
         if (take == mono.Length) return;
 
-        // Not yet primed is silence, as it always was: a voice's start is its own fade-in.
-        if (!_primed) { mono[take..].Clear(); return; }
+        // Not yet primed is silence, as it always was: a voice's start is its own fade-in. Let go then, it has played
+        // nothing and has nothing to fade; waiting for its producer to pass its warm-up held it as long as that took.
+        if (!_primed)
+        {
+            mono[take..].Clear();
+            if (TargetEnvelope <= 0f) FadedOut = true;
+            return;
+        }
         // Short: the engine's last cycle held where there is one, eased out of the last sample either way. Starved
         // again in the middle of coming back, the hold goes on, eased in from where the crossfade had got to.
         if (!_starveHold) BeginHold(at + take, cabin);

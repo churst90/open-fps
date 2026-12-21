@@ -300,4 +300,20 @@ public class TapHandBackTests
         heard.Render(new float[64]);
         Assert.False(heard.FadedOut, "a sounding tap stopped without its fade");
     }
+
+    /// <summary>The engine's own voice the same: let go before its producer filled it, it is done at the next block.</summary>
+    [Fact]
+    public void An_engine_let_go_before_it_primed_is_done_at_once()
+    {
+        var engine = Engine(7, 20f);
+        var block = new float[Block];
+        engine.Consume(block);
+        Assert.False(engine.Primed);
+        Assert.False(engine.FadedOut);
+        engine.TargetEnvelope = 0f;
+        engine.Consume(block);
+        Assert.True(engine.FadedOut, "an engine playing silence waits for its producer before it can go");
+        engine.Revive();
+        Assert.False(engine.FadedOut);
+    }
 }
