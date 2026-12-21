@@ -500,6 +500,27 @@ naming its body); the following driver's patch was taken, taken out of 0.8.0, an
 - Tests (2.5): the idling car's test misses its margin by 0.1 dB on Windows.
 - Sounds the library lacks that his game made itself (item 11): later.
 
+### A host's own sound at a place (Cody, 2026-12-21)
+
+docs/SOUND_LIBRARY_BOUNDARY.md section 24: a buffer of samples handed in by name and played at a place with a level at
+a metre, so Sean's made nature is heard on the library's engine. Asked by Sean on 2026-10-24 and 2026-12-20.
+
+### Made nature, Sean's work (Cody, 2026-12-21: backlog, credited to Sean)
+
+Built on Sean's own engine (inbox/resonance-traffic-2026-12-20), to take for the library when its turn comes, with
+credit to Sean in changes.md, LIBRARY_CHANGES.md and the sounds' notes:
+- Birds traced from real recordings (`NoteTrace`): each note read every 2 ms and made again as tones and banded breath,
+  about 2 MB of tables for four birds. Sean heard them as "so so soooo much better" than modelled tones.
+- Insects and frogs that call in their season, from degree-days on the climate table (ERA5); where each kind lives
+  from GBIF's occurrence counts; calling months fitted to GBIF's recordings (made and recorded months agree 0.67 to
+  0.80). Resonance's `tools/nature/`.
+- Levels for made calls from their loudest 125 ms, not their full scale: real levels rose 7 to 14 dB. Check whether
+  our BirdLife declares by full scale.
+- Farm animals as map data: a map lists its herds, each with day and night ground and water as named zones; their day
+  follows local sunrise and sunset, they reach their night ground by the people's route map, and they react to
+  someone near.
+Needs section 24 first for any of it made by Sean's code rather than ours.
+
 ### Boats (Cody, 2026-12-09)
 
 A rowing boat, a canoe and a small motor boat. They float, so they wait for buoyancy on the water bodies and a
