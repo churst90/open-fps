@@ -76,6 +76,14 @@ public static class FlushToZero
     /// </summary>
     public static Task<T> Ahead<T>(string what, Func<T> work) => WorkPool.Current.Run(JobClass.Build, () => Run(what, work), name: what);
 
+    /// <summary>
+    /// Work a voice is waiting on before it can sound (its model, made when it is first asked for), as a Query job:
+    /// ahead of the traces and of the loaders, tables and meshes a map load queues, and still off the floor that feeds
+    /// the mixer. As a Build job it waited behind all of them: cars given 3 s after a load had no voice for 8 s
+    /// (Resonance's traffic report 1.11). Flushed as <see cref="Ahead{T}"/> is; the callers poll.
+    /// </summary>
+    public static Task<T> Awaited<T>(string what, Func<T> work) => WorkPool.Current.Run(JobClass.Query, () => Run(what, work), name: what);
+
     /// <inheritdoc cref="Ahead{T}(string, Func{T})"/>
     public static Task Ahead(string what, Action work) => WorkPool.Current.Run(JobClass.Build, () => Run<bool>(what, () => { work(); return true; }), name: what);
 
