@@ -5,6 +5,8 @@ using OpenFPS.Server.Core;
 using OpenFPS.Server.Repositories;
 using Xunit.Abstractions;
 using OpenFPS.Sound;
+using OpenFPS.Audio.Acoustics;
+using OpenFPS.Audio.SteamAudio;
 
 namespace OpenFPS.Tests;
 
@@ -307,5 +309,97 @@ public class VehicleBodyShellTests
             new BodySection(-2f, -1f, 0.9f, false), new BodySection(-0.9f, 1f, 1.5f, true),
         })));
         Assert.Throws<ArgumentException>(() => BodyShell.Build(new BodyShellSpec(1.8f, 0.2f, 0.9f, Array.Empty<BodySection>())));
+    }
+
+    /// <summary>Where the line from a point to an ear last leaves a body of three unequal lengths: from the bonnet
+    /// to an ear low behind it, the line leaves the bonnet, crosses the cabin and leaves that, and the cabin's back
+    /// is where it is clear; a line that misses the body never meets it.</summary>
+    [Fact]
+    public void ALineLastLeavesTheShellWhereItIsClearOfIt()
+    {
+        var shell = BodyShell.Build(new BodyShellSpec(1.8f, 0.2f, 0.9f, new[]
+        {
+            new BodySection(-2.2f, -1.1f, 0.9f, false), new BodySection(-1.1f, 0.9f, 1.5f, true), new BodySection(0.9f, 2.3f, 0.9f, false),
+        }));
+        var engine = new Vector3(0f, 0.8f, 1.6f);
+        var ear = new Vector3(0f, 1.7f, -2.0f);
+        float t = VehicleShells.LastExit(shell, engine, ear);
+        var leaves = Vector3.Lerp(engine, ear, t);
+        Assert.Equal(-1.1f, leaves.Z, 3);
+        Assert.False(shell.Contains(Vector3.Lerp(engine, ear, t + 0.01f)));
+        Assert.True(shell.Contains(Vector3.Lerp(engine, ear, t - 0.01f)));
+        Assert.Equal(-1f, VehicleShells.LastExit(shell, new Vector3(3f, 1f, 0f), new Vector3(3f, 1f, 20f)));
+        Assert.Equal(-1f, VehicleShells.LastExit(shell, new Vector3(0f, 2f, 0f), new Vector3(0f, 2f, 20f)));
+    }
+
+    /// <summary>
+    /// A vehicle's own sound is never behind its own shell (VehicleShells.Outside), from any side and any height,
+    /// over every vehicle there is, wherever the sound sits: in the body, or past it (a stack over the roof, a
+    /// tailpipe past the bumper, a side pipe). Sean found a lorry going away heard through its own body
+    /// (Resonance's traffic report 1.12): its stack is 10 cm over its roof, and a point outside was left where it was.
+    /// </summary>
+    /// <summary>How far round a vehicle's own source the worker probes (AsyncAcousticWorker).</summary>
+    private const float Probe = 0.8f * OpenFPS.Geometry.BodyShell.SourceClearance;
+
+    [Fact]
+    public void AVehiclesOwnSoundIsNeverBehindItsOwnShell()
+    {
+        var wrong = new List<string>();
+        int asked = 0, past = 0;
+        var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0.7f);
+        var at = new Vector3(30f, 0f, -12f);
+        foreach (string id in EveryVehicle())
+        {
+            var v = MachineRegistry.VehicleFor(id);
+            var body = MachineRegistry.Shell(id);
+            var shell = body.Shell;
+            var snap = new VehicleShells.Snapshot(new[] { new TileSceneSet.VehiclePose(5, id, body, at, turn) });
+            var points = new List<Vector3> { v.ExhaustOffset, v.ExhaustSlot, new(0f, v.FrontTapHeight, v.FrontTapZ) };
+            points.AddRange(body.Sources.Select(s => s.At));
+            foreach (var point in points)
+            {
+                if (!shell.Contains(point)) past++;
+                for (int b = 0; b < 16; b++)
+                    foreach (float far in new[] { 4f, 20f })
+                        foreach (float high in new[] { 0.3f, 1.6f, 6f })
+                        {
+                            float a = b * MathF.PI / 8f;
+                            var earLocal = new Vector3(MathF.Sin(a) * far, high, MathF.Cos(a) * far);
+                            if (shell.Contains(earLocal)) continue;
+                            asked++;
+                            var ear = at + Vector3.Transform(earLocal, turn);
+                            Assert.True(VehicleShells.Outside(snap, 5, at + Vector3.Transform(point, turn), ear, out _, out var local));
+                            // Clear by as much as the worker probes round it, not only on the line.
+                            if (shell.Contains(local) || VehicleShells.LastExit(shell, local, earLocal, Probe) >= 0f)
+                                wrong.Add($"{id}: {point} heard from {earLocal} is put at {local}, behind or against its own shell");
+                        }
+            }
+        }
+        _o.WriteLine($"{asked} asked, {past} of the points past their shells, {wrong.Count} behind it");
+        Assert.True(past > 0, "no point sits past its shell: the stack and the tailpipes are not checked");
+        Assert.True(wrong.Count == 0, string.Join("\n", wrong.Take(10)));
+    }
+
+    /// <summary>The lorry of the traffic report: its stack heard from 20 m behind it comes out over the back of the
+    /// cab toward the ear; heard from above, where the body is not in the way, it stays where it is.</summary>
+    [Fact]
+    public void ALorrysStackHeardFromBehindComesOutTowardTheEar()
+    {
+        MachineRegistry.EnsureLoaded(Path.Combine(AppContext.BaseDirectory, "machines"));
+        var body = MachineRegistry.Shell("diesel_truck");
+        var snap = new VehicleShells.Snapshot(new[] { new TileSceneSet.VehiclePose(5, "diesel_truck", body, Vector3.Zero, Quaternion.Identity) });
+        var stack = MachineRegistry.VehicleFor("diesel_truck").ExhaustOffset;
+        var behind = new Vector3(0f, 1.6f, -20f);
+        Assert.False(body.Shell.Contains(stack), "the stack is in the body: this checks nothing");
+        Assert.True(VehicleShells.LastExit(body.Shell, stack, behind) >= 0f, "the body is not between the stack and the ear: this checks nothing");
+
+        Assert.True(VehicleShells.Outside(snap, 5, stack, behind, out var outside, out _));
+        _o.WriteLine($"stack {stack} heard from {behind}: put at {outside}");
+        Assert.True(outside.Z < stack.Z, $"put at {outside}, not toward the ear behind");
+        Assert.Equal(-1f, VehicleShells.LastExit(body.Shell, outside, behind));
+
+        var above = new Vector3(0f, 30f, 0.6f);
+        Assert.True(VehicleShells.Outside(snap, 5, stack, above, out var stays, out _));
+        Assert.Equal(stack, stays);
     }
 }

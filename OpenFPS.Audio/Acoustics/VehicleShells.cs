@@ -111,9 +111,15 @@ public static class VehicleShells
     /// the outside of the shell and <see cref="OpenFPS.Geometry.BodyShell.SourceClearance"/> past it. A voice is
     /// the whole vehicle's, from its engine bay, its pipes and its tyres, and each of those has its own way out;
     /// the way toward the ear is the one it is heard by, so the shell takes nothing off its own voice from any side
-    /// (what is behind the body is still behind it for every other source). A point already outside stays. The
-    /// point in the vehicle's own frame comes with it: the worker places it from the pose it traces, which is not
-    /// this frame's.
+    /// (what is behind the body is still behind it for every other source). It is carried from where the line
+    /// last leaves the shell, so a point already outside with the body in the way (a truck's stack over its roof,
+    /// heard from behind) comes round as one inside does, and a line that leaves the bonnet and crosses the cabin
+    /// is not stopped by the cabin. A line that only passes near the body is carried as one that crosses it: the
+    /// worker probes round the point (<see cref="AsyncAcousticWorker"/>, 0.8 of the clearance), and a tailpipe
+    /// whose line grazed the back corner was heard 0.81 through its own body at that bearing and clear a degree
+    /// either side, which is how Sean's pickup flipped (Resonance's traffic report 1.3). A point outside with the
+    /// body not near the way stays. The point in the vehicle's own frame comes with it: the worker places it from
+    /// the pose it traces, which is not this frame's.
     /// </summary>
     public static bool Outside(Snapshot snap, int id, Vector3 at, Vector3 ear, out Vector3 outside, out Vector3 local)
     {
@@ -124,33 +130,57 @@ public static class VehicleShells
         var to = Vector3.Transform(ear - pos, turn);
         var shell = body.Shell;
         local = from;
-        if (shell.Contains(from))
+        if (shell.Contains(to))
         {
-            var way = to - from;
-            float length = way.Length();
-            if (length < 1e-3f) local = shell.Outside(from);
-            else
-            {
-                way /= length;
-                // Out of the shell by the way to the ear: a step at a time (the body is under 20 m), then bisected.
-                float lo = 0f, hi = -1f;
-                for (float t = 0.1f; t <= MathF.Min(length, 24f); t += 0.1f)
-                {
-                    if (shell.Contains(from + way * t)) lo = t; else { hi = t; break; }
-                }
-                if (hi < 0f) local = shell.Outside(from);
-                else
-                {
-                    for (int i = 0; i < 8; i++)
-                    {
-                        float mid = 0.5f * (lo + hi);
-                        if (shell.Contains(from + way * mid)) lo = mid; else hi = mid;
-                    }
-                    local = from + way * (hi + OpenFPS.Geometry.BodyShell.SourceClearance);
-                }
-            }
+            // An ear in the body has no outside way to it; a point in the body comes out by the nearest.
+            if (shell.Contains(from)) local = shell.Outside(from);
+        }
+        else
+        {
+            // Where the line last leaves the shell grown by the clearance is the clearance off every face of it.
+            float t = LastExit(shell, from, to, OpenFPS.Geometry.BodyShell.SourceClearance);
+            if (t >= 0f) local = from + (to - from) * t;
         }
         outside = pos + Vector3.Transform(local, rot);
         return true;
+    }
+
+    /// <summary>
+    /// How far along the straight line from <paramref name="p"/> to <paramref name="q"/> (shell's own frame) it last
+    /// leaves <paramref name="shell"/> grown by <paramref name="margin"/> on every side, 0 at <paramref name="p"/> and
+    /// 1 at <paramref name="q"/>, or -1 when it never meets it. With <paramref name="q"/> outside, the line is that
+    /// clear of the body from there on, wherever
+    /// <paramref name="p"/> is: inside, or outside with the body between it and <paramref name="q"/> (a stack over the
+    /// roof heard from behind). Kept here rather than on the shell: Geometry is among the wire hash's sources, and
+    /// this is the client's alone.
+    /// </summary>
+    public static float LastExit(OpenFPS.Geometry.BodyShell shell, Vector3 p, Vector3 q, float margin = 0f)
+    {
+        var spec = shell.Spec;
+        var d = q - p;
+        float w = spec.Width * 0.5f + margin;
+        float last = -1f;
+        // The shell is its lengths' boxes together, and grown it is their grown boxes together, so the line last
+        // leaves it where it last leaves any of them.
+        foreach (var sec in spec.Sections)
+        {
+            float t0 = 0f, t1 = 1f;
+            if (Slab(p.X, d.X, -w, w, ref t0, ref t1) && Slab(p.Y, d.Y, spec.Underside - margin, sec.Top + margin, ref t0, ref t1)
+                && Slab(p.Z, d.Z, sec.FromZ - margin, sec.ToZ + margin, ref t0, ref t1))
+                last = MathF.Max(last, t1);
+        }
+        return last;
+    }
+
+    /// <summary>Narrows [t0, t1] to where the line is between <paramref name="lo"/> and <paramref name="hi"/> on one
+    /// axis; false if it never is.</summary>
+    private static bool Slab(float from, float d, float lo, float hi, ref float t0, ref float t1)
+    {
+        if (MathF.Abs(d) < 1e-9f) return from >= lo && from <= hi;
+        float a = (lo - from) / d, b = (hi - from) / d;
+        if (a > b) (a, b) = (b, a);
+        t0 = MathF.Max(t0, a);
+        t1 = MathF.Min(t1, b);
+        return t0 <= t1;
     }
 }
