@@ -461,6 +461,87 @@ public class BodyPartsTests
     }
 
     [Theory, MemberData(nameof(Presets))]
+    public void Every_makes_grille_sits_inside_its_opening_and_outside_the_body(string preset, string choice)
+    {
+        var vehicle = MachineRegistry.VehicleFor(preset);
+        var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle))!.Value;
+        string panelMaterial = MachineRegistry.Shell(preset).MaterialOf(BodyFace.Panel);
+        var baseOutline = MeasuredBody.Bodies[choice];
+        var candidates = MeasuredBody.Makes.Values
+            .Where(m => m.Builds(baseOutline.Class) && m.Sells(baseOutline.Year)).ToList();
+        Assert.NotEmpty(candidates);
+        foreach (var make in candidates)
+        {
+            var body = MeasuredBody.For(preset, choice, fit, panelMaterial, make.Name)!;
+            Assert.Equal(make.Name, body.Make);
+            var outline = baseOutline;
+            if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
+            var grille = outline.Fittings.FirstOrDefault(f => f.Slot == MeasuredBody.Slot.Grille && f.End == "front");
+            var bars = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.GrilleBar).ToList();
+            var surrounds = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.GrilleSurround).ToList();
+            var slots = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.GrillePanel).ToList();
+            if (grille == null)
+            {
+                Assert.Empty(bars);
+                Assert.Empty(surrounds);
+                Assert.Empty(slots);
+                continue;
+            }
+            Assert.Single(surrounds);
+            var surroundSlot = make.Surround switch
+            {
+                "chrome" => MeasuredBody.Slot.Chrome, "black" => MeasuredBody.Slot.Trim, _ => MeasuredBody.Slot.Panel,
+            };
+            Assert.Equal(surroundSlot, surrounds[0].Slot);
+            int expected = make.Grille switch
+            {
+                MeasuredBody.GrillePattern.Horizontal or MeasuredBody.GrillePattern.Vertical
+                    or MeasuredBody.GrillePattern.Slot => make.GrilleBars,
+                MeasuredBody.GrillePattern.EggCrate or MeasuredBody.GrillePattern.FineMesh => 2 * make.GrilleBars,
+                MeasuredBody.GrillePattern.Split => make.GrilleBars + 1,
+                _ => 0,
+            };
+            Assert.Equal(expected, bars.Count);
+            Assert.Equal(make.Grille == MeasuredBody.GrillePattern.Slot ? 1 : 0, slots.Count);
+            if (slots.Count == 1) Assert.Equal(MeasuredBody.Slot.Panel, slots[0].Slot);
+            float across = fit.Width / outline.Width, half = fit.Length / 2f;
+            float x0 = grille.X.X * across, x1 = grille.X.Y * across, y0 = grille.Y.X, y1 = grille.Y.Y;
+            foreach (var piece in bars.Concat(surrounds).Concat(slots))
+            {
+                Assert.Equal(-1, piece.Door);
+                Assert.Equal(0, piece.Side);
+                foreach (var v in piece.Shape.Vertices)
+                {
+                    Assert.InRange(v.X, x0 - 1e-4f, x1 + 1e-4f);
+                    Assert.InRange(v.Y, y0 - 1e-4f, y1 + 1e-4f);
+                    Assert.True(v.Z > half, $"{preset}/{choice}/{make.Name}: grille vertex {v} is inside the body");
+                    var (dist, inside) = ToBodySurface(outline, fit, across, v);
+                    Assert.False(inside && dist < -0.0005f, $"{preset}/{choice}/{make.Name}: grille sinks into the body");
+                }
+            }
+            Assert.Contains(body.Mesh.TriangleSurface, s => s == (byte)MeasuredBody.Slot.Grille);
+        }
+    }
+
+    [Fact]
+    public void All_six_grille_patterns_are_built_and_placed_on_a_saloon()
+    {
+        var vehicle = MachineRegistry.VehicleFor("v6");
+        var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle))!.Value;
+        var outline = MeasuredBody.Bodies["saloon1984"];
+        var seen = new HashSet<MeasuredBody.GrillePattern>();
+        string panel = MachineRegistry.Shell("v6").MaterialOf(BodyFace.Panel);
+        foreach (var make in MeasuredBody.Makes.Values.Where(m => m.Builds(outline.Class) && m.Sells(outline.Year)))
+        {
+            var body = MeasuredBody.For("v6", "saloon1984", fit, panel, make.Name)!;
+            Assert.Contains(body.PartPieces, p => p.Kind == BodyParts.Kind.GrilleSurround);
+            Assert.Contains(body.PartPieces, p => p.Kind == BodyParts.Kind.GrilleBar);
+            seen.Add(make.Grille);
+        }
+        Assert.Equal(Enum.GetValues<MeasuredBody.GrillePattern>().Order(), seen.Order());
+    }
+
+    [Theory, MemberData(nameof(Presets))]
     public void Every_new_part_face_faces_outward_and_is_outside_the_body(string preset, string choice)
     {
         var (body, fit) = Build(preset, choice);

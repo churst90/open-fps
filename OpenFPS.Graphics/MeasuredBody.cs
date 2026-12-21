@@ -185,7 +185,7 @@ public static partial class MeasuredBody
         if (body.FitHeight && fit.Height > 0f) body = body.Scaled(fit.Height / body.Height);
         var made = Coated(v, panel, body.Coats, body.Painted);
         var fittings = FittingsOf(body, fit);
-        var parts = BodyParts.Build(body, fit, fittings.Doors);
+        var parts = BodyParts.Build(body, fit, fittings.Doors, FindMake(make));
         return new Built(Build(body, fit), made.Materials, made.Coats, fittings with { Mounted = parts.Mounted }, made.Popular,
                          v.Livery.Rims)
         { PartPieces = parts.Pieces, Make = make };
@@ -857,6 +857,7 @@ public static partial class MeasuredBody
     internal static IReadOnlyDictionary<string, Make> Makes => Data.Makes;
     internal static string PoliceMake => Data.PoliceMake;
     internal static IReadOnlyDictionary<string, Paint> PaintTable => Data.Paints;
+    internal static Make? FindMake(string name) => Data.Makes.TryGetValue(name, out var make) ? make : null;
     internal static bool IsPolicePreset(string preset) => Data.Vehicles.TryGetValue(preset, out var v) && v.Police;
 
     /// <summary>The name of the outline <paramref name="preset"/> is drawn with.</summary>

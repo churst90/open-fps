@@ -21,6 +21,7 @@ internal static class BodyParts
         DoorGap, BonnetGap, BootGap, FuelFlapGap,
         LampBezel, LampLens, LampReflector, LampRecess,
         FritBand,
+        GrilleBar, GrilleSurround, GrillePanel,
     }
 
     /// <summary>One piece of a body's fittings in the body's frame, one material slot each, with the outward hint of
@@ -32,7 +33,7 @@ internal static class BodyParts
     /// picture, and the triangles in all.</summary>
     internal sealed record Made(IReadOnlyList<Piece> Pieces, IReadOnlyList<MountedPart> Mounted, int Triangles);
 
-    internal static Made Build(Outline o, Fit fit, IReadOnlyList<CarFittings.DoorPanel> doors)
+    internal static Made Build(Outline o, Fit fit, IReadOnlyList<CarFittings.DoorPanel> doors, Make? make = null)
     {
         var pieces = new List<Piece>();
         AddMirrors(o, fit, doors, pieces);
@@ -45,6 +46,7 @@ internal static class BodyParts
         AddGaps(o, fit, doors, pieces);
         AddLamps(o, fit, pieces);
         AddFrits(o, fit, pieces);
+        if (make != null) AddGrilles(o, fit, make, pieces);
         return new Made(pieces, Group(pieces), pieces.Sum(p => p.Shape.TriangleCount));
     }
 
@@ -1332,6 +1334,101 @@ internal static class BodyParts
             if (d < nearest) { nearest = d; best = right[i].X; }
         }
         return best;
+    }
+
+    // The grille of a make: bars or a lattice in the opening the body already names in its Grille fitting, standing
+    // proud of the dark grille box, inside a surround frame in the make's surround finish. The bar count and depth
+    // come from the make's data; the bar thickness is squeezed to the opening's size so every body's own grille fits.
+    private static void AddGrilles(Outline o, Fit fit, Make make, List<Piece> pieces)
+    {
+        Fitting? grille = null;
+        foreach (var f in o.Fittings)
+            if (f.Slot == Slot.Grille && f.End == "front") { grille = f; break; }
+        if (grille is not { } g) return;
+        float across = fit.Width / o.Width, half = fit.Length * 0.5f;
+        float x0 = g.X.X * across + 0.0005f, x1 = g.X.Y * across - 0.0005f;
+        float y0 = g.Y.X + 0.0005f, y1 = g.Y.Y - 0.0005f;
+        float w = x1 - x0, h = y1 - y0;
+        if (w <= 0.01f || h <= 0.01f) return;
+        float zFace = half + g.Proud, depth = make.GrilleDepth;
+        Slot surroundSlot = make.Surround switch
+        {
+            "chrome" => Slot.Chrome, "black" => Slot.Trim, _ => Slot.Panel,
+        };
+        Slot barSlot = surroundSlot;
+        float sw = MathF.Min(0.014f, MathF.Min(0.18f * h, 0.12f * w));
+        float proud = Math.Clamp(depth * 0.7f, 0.004f, 0.010f);
+        float ix0 = x0 + sw, ix1 = x1 - sw, iy0 = y0 + sw, iy1 = y1 - sw;
+        if (ix1 - ix0 <= 0.005f || iy1 - iy0 <= 0.005f) return;
+        float z0 = zFace + 0.0005f;
+
+        var surround = new MeshBuilder();
+        AddAxisBox(surround, new Vector3(x0, y0, z0), new Vector3(x1, y0 + sw, z0 + proud));
+        AddAxisBox(surround, new Vector3(x0, y1 - sw, z0), new Vector3(x1, y1, z0 + proud));
+        AddAxisBox(surround, new Vector3(x0, iy0, z0), new Vector3(x0 + sw, iy1, z0 + proud));
+        AddAxisBox(surround, new Vector3(x1 - sw, iy0, z0), new Vector3(x1, iy1, z0 + proud));
+        surround.Into(pieces, Kind.GrilleSurround, surroundSlot, -1, 0);
+
+        float innerW = ix1 - ix0, innerH = iy1 - iy0;
+        int n = Math.Max(1, make.GrilleBars);
+        void Bar(float bx0, float bx1, float by0, float by1, float zFront)
+        {
+            var b = new MeshBuilder();
+            AddAxisBox(b, new Vector3(bx0, by0, z0), new Vector3(bx1, by1, zFront));
+            b.Into(pieces, Kind.GrilleBar, barSlot, -1, 0);
+        }
+        void Horizontals(int count, float thicknessScale, float zFront)
+        {
+            float step = innerH / count, th = MathF.Min(step * thicknessScale, 0.012f);
+            for (int i = 0; i < count; i++)
+            {
+                float cy = iy0 + step * (i + 0.5f);
+                Bar(ix0, ix1, cy - th / 2f, cy + th / 2f, zFront);
+            }
+        }
+        void Verticals(int count, float thicknessScale, float zFront)
+        {
+            float step = innerW / count, th = MathF.Min(step * thicknessScale, 0.012f);
+            for (int i = 0; i < count; i++)
+            {
+                float cx = ix0 + step * (i + 0.5f);
+                Bar(cx - th / 2f, cx + th / 2f, iy0, iy1, zFront);
+            }
+        }
+        switch (make.Grille)
+        {
+            case GrillePattern.Horizontal:
+                Horizontals(n, 0.38f, z0 + depth);
+                break;
+            case GrillePattern.Vertical:
+                Verticals(n, 0.38f, z0 + depth);
+                break;
+            case GrillePattern.EggCrate:
+                Horizontals(n, 0.34f, z0 + depth);
+                Verticals(n, 0.34f, z0 + depth * 0.8f);
+                break;
+            case GrillePattern.FineMesh:
+                Horizontals(n, 0.24f, z0 + depth);
+                Verticals(n, 0.24f, z0 + depth * 0.85f);
+                break;
+            case GrillePattern.Split:
+                Horizontals(n, 0.32f, z0 + depth * 0.75f);
+                {
+                    float centre = (x0 + x1) * 0.5f;
+                    float cw = Math.Clamp(w * 0.05f, 0.016f, 0.032f);
+                    Bar(centre - cw / 2f, centre + cw / 2f, iy0, iy1, z0 + depth + 0.002f);
+                }
+                break;
+            case GrillePattern.Slot:
+                {
+                    var panel = new MeshBuilder();
+                    float panelDepth = MathF.Min(depth * 0.5f, 0.003f);
+                    AddAxisBox(panel, new Vector3(ix0, iy0, z0), new Vector3(ix1, iy1, z0 + panelDepth));
+                    panel.Into(pieces, Kind.GrillePanel, Slot.Panel, -1, 0);
+                    Horizontals(n, 0.30f, z0 + depth);
+                }
+                break;
+        }
     }
 
     // Black ceramic frit fired onto the 1990s flush glass in a band 40-60 mm wide round the windscreen and back
