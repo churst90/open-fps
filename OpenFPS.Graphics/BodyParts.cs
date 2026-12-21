@@ -1442,6 +1442,8 @@ internal static class BodyParts
     private const float BadgeHalfWidth = 0.042f, BadgeHalfHeight = 0.038f;
     private const float BadgeChromeBack = 0.0012f, BadgeChromeFront = 0.0045f, BadgeEnamelFront = 0.0058f;
     private const float WordmarkHeight = 0.032f, WordmarkProud = 0.0035f, WordmarkBaseProud = 0.0008f;
+    // A stroke about a sixth of the letter's height, as the block capitals on period boot lids (ESTIMATE from photographs).
+    private const float WordmarkStroke = 0.16f;
 
     private readonly record struct BadgeFrame(Vector3 Origin, Vector3 Right, Vector3 Up, Vector3 Normal)
     {
@@ -1694,14 +1696,16 @@ internal static class BodyParts
             {
                 var p0 = frame.At(ox + x0 * w, y0 * h, 0f);
                 var p1 = frame.At(ox + x1 * w, y1 * h, 0f);
-                AddRidge(b, frame.Normal, p0, p1, h * 0.11f, WordmarkProud, WordmarkBaseProud);
+                AddLetterStroke(b, frame.Normal, p0, p1, h * WordmarkStroke, WordmarkProud, WordmarkBaseProud);
             }
         }
         b.Into(pieces, Kind.Wordmark, Slot.Chrome, -1, 0);
     }
 
-    private static void AddRidge(MeshBuilder b, Vector3 normal, Vector3 p0, Vector3 p1, float width, float proud,
-                                 float baseProud)
+    // A letter's face is flat, as a stamped chrome letter's is: a peaked ridge tilts both faces to the street and
+    // reads as the panel's own grey, where a flat face catches the sky the way the emblem's does.
+    private static void AddLetterStroke(MeshBuilder b, Vector3 normal, Vector3 p0, Vector3 p1, float width, float proud,
+                                        float baseProud)
     {
         var d = p1 - p0;
         if (d.LengthSquared() < 1e-10f) return;
@@ -1710,16 +1714,21 @@ internal static class BodyParts
         if (side.LengthSquared() < 1e-8f) side = Vector3.Cross(Vector3.UnitX, d);
         if (side.LengthSquared() < 1e-8f) return;
         side = Vector3.Normalize(side);
-        float hw = width * 0.5f;
+        // The stroke runs half its width past each end, so strokes meeting at a corner close it.
+        p0 -= d * (width * 0.5f);
+        p1 += d * (width * 0.5f);
+        float hw = width * 0.5f, tw = hw * 0.7f;
         var bn = normal * baseProud;
         var an = normal * (baseProud + proud);
         int a0 = b.Add(p0 + side * hw + bn), a1 = b.Add(p1 + side * hw + bn);
         int b0 = b.Add(p0 - side * hw + bn), b1 = b.Add(p1 - side * hw + bn);
-        int c0 = b.Add(p0 + an), c1 = b.Add(p1 + an);
+        int c0 = b.Add(p0 + side * tw + an), c1 = b.Add(p1 + side * tw + an);
+        int e0 = b.Add(p0 - side * tw + an), e1 = b.Add(p1 - side * tw + an);
+        b.Quad(c0, c1, e1, e0, normal);
         b.Quad(a0, a1, c1, c0, normal + side);
-        b.Quad(b0, b1, c1, c0, normal - side);
-        b.Tri(a0, b0, c0, -d + normal);
-        b.Tri(a1, b1, c1, d + normal);
+        b.Quad(b0, b1, e1, e0, normal - side);
+        b.Quad(a0, b0, e0, c0, normal - d);
+        b.Quad(a1, b1, e1, c1, normal + d);
     }
 
     private static void AddBonnetOrnament(Outline o, Fit fit, List<Piece> pieces)

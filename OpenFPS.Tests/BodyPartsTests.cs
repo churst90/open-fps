@@ -678,7 +678,8 @@ public class BodyPartsTests
                 Assert.Equal(new[] { -1, 1 }, wingEnamels.Select(p => p.Side).Order());
             }
             int strokes = make.Name.Sum(c => BodyParts.Glyphs[char.ToUpperInvariant(c)].Length);
-            Assert.Equal(strokes * 6, words[0].Shape.TriangleCount);
+            // A flat-faced stroke: its face, two sides and two ends.
+            Assert.Equal(strokes * 10, words[0].Shape.TriangleCount);
             var all = bases.Concat(enamels).Concat(words).Concat(wingBases).Concat(wingEnamels).ToList();
             int badgeTriangles = all.Sum(p => p.Shape.TriangleCount);
             _out.WriteLine($"BADGE {preset} {choice} {make.Name} {badgeTriangles}");
@@ -953,7 +954,8 @@ public class BodyPartsTests
         _out.WriteLine($"TRI {preset} {total} " + string.Join(" ",
             body.PartPieces.GroupBy(p => p.Kind).OrderByDescending(g => g.Sum(p => p.Shape.TriangleCount))
                 .Select(g => $"{g.Key}={g.Sum(p => p.Shape.TriangleCount)}")));
-        Assert.InRange(total, 1, 4400);
+        // The transit bus is the most: 4,466 with RIDGEBACK in flat-faced letters (2026-12-21).
+        Assert.InRange(total, 1, 4600);
     }
 
     [Theory, MemberData(nameof(Presets))]
