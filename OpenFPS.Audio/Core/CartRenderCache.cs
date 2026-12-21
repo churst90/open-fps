@@ -72,6 +72,13 @@ public sealed class CartRenderCache
         RenderFiles.Store(dir, key, Version, take.Pcm, take.FullScaleDb);
     }
 
+    /// <summary>Clears the player's takes for other builds, as the world starts (AudioEngineFacade): a build that reads
+    /// every one it plays from the shipped folder stores none, and its store is where they were cleared before.</summary>
+    public void ClearOldBuilds()
+    {
+        if (Folder is { } dir) PruneOtherBuilds(dir);
+    }
+
     /// <summary>The player's takes for other builds of the cart model are stale: removed, once a run.</summary>
     private void PruneOtherBuilds(string dir)
     {

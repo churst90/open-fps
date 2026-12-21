@@ -77,6 +77,13 @@ public sealed class DoorRenderCache
         RenderFiles.Store(dir, key, Version, pcm, fullScaleDb);
     }
 
+    /// <summary>Clears the player's renders for other builds, as the world starts (AudioEngineFacade): a build that reads
+    /// every one it plays from the shipped folder stores none, and its store is where they were cleared before.</summary>
+    public void ClearOldBuilds()
+    {
+        if (Folder is { } dir) PruneOtherBuilds(dir);
+    }
+
     /// <summary>The player's renders for other door models are stale: removed, once a run (once a cache: the
     /// game makes one).</summary>
     private void PruneOtherBuilds(string dir)

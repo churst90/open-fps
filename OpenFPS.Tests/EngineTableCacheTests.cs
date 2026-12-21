@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using OpenFPS.Audio.Core;
 using OpenFPS.Models;
 using OpenFPS.Native.Platform;
 using OpenFPS.Sound;
@@ -95,6 +96,49 @@ public class EngineTableCacheTests
         {
             EngineTables.Folder = null;
             dir.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>
+    /// Each kind clears its other builds as the world starts, with nothing stored: Sean's last build's tables (194 MB)
+    /// stayed because they were only cleared at the first table stored. Each clears its own kind and keeps this build's,
+    /// and tables are cleared only from a folder named rendercache.
+    /// </summary>
+    [Fact]
+    public void OtherBuildsAreClearedWithNothingStored()
+    {
+        var top = Directory.CreateTempSubdirectory("openfps-sweep-");
+        string root = Path.Combine(top.FullName, "rendercache");
+        string Make(string under, string name)
+        {
+            string d = Path.Combine(under, name);
+            Directory.CreateDirectory(d);
+            File.WriteAllText(Path.Combine(d, "x.pcm"), "x");
+            return d;
+        }
+        try
+        {
+            string oldDoor = Make(root, "000000000000-v1"), oldCart = Make(root, "cart-000000000000-v0"),
+                   oldEngine = Make(root, "engine-000000000000-v0");
+            string[] current = { Make(root, DoorRenderCache.Name), Make(root, CartRenderCache.Name), Make(root, EngineTables.Name) };
+            new DoorRenderCache(current[0], shippedFolder: null).ClearOldBuilds();
+            Assert.False(Directory.Exists(oldDoor));
+            Assert.True(Directory.Exists(oldCart) && Directory.Exists(oldEngine), "the doors' sweep cleared another kind");
+            new CartRenderCache(current[1], shippedFolder: null).ClearOldBuilds();
+            Assert.False(Directory.Exists(oldCart));
+            Assert.True(Directory.Exists(oldEngine), "the carts' sweep cleared the tables");
+            AudioEngineFacade.ClearOldTables(current[2]);
+            Assert.False(Directory.Exists(oldEngine));
+            Assert.All(current, d => Assert.True(File.Exists(Path.Combine(d, "x.pcm")), d + " was cleared"));
+
+            // A folder of tables the lab or a test names is not in the render cache: its neighbours stay.
+            string beside = Make(top.FullName, "engine-000000000000-v0");
+            AudioEngineFacade.ClearOldTables(Path.Combine(top.FullName, "tables", EngineTables.Name));
+            Assert.True(Directory.Exists(beside));
+        }
+        finally
+        {
+            top.Delete(recursive: true);
         }
     }
 
