@@ -3261,3 +3261,38 @@ Only this design. Nothing in the tag's interfaces stands in its way: the types i
 takes code out of `OpenFPS.Audio` without changing what a host of `AudioWorld` calls. The tag after stage 2 adds
 `Hearing`, `SourceLevel` and `Heard` to docs/LIBRARY_CHANGES.md.
 
+
+## 24. A host's own sound at a place (asked 2026-10-24 and 2026-12-20; Cody: yes, 2026-12-21)
+
+Sean's made birds, insects, frogs and farm animals are buffers his game makes, and they are heard only on his own
+engine: Resonance's join throws for a buffer that is neither an outlet nor a game recording, and now passes it over,
+silent (inbox/resonance-traffic-2026-12-20, `QUESTIONS-FOR-CODY.md`). Cody said to add a door for them to the plan.
+
+### 24.1 What the library has today
+
+- `AudioEngineFacade.AddSound(id, byte[])` and `AddSound(id, Stream)` take an encoded sound under an id, and
+  `AudioWorld.Play(id, at, gainDb, loop, minDistance, range)` places any id with the path every recording takes and
+  returns a `PlacedSound` (library/v0.2.0).
+- The ear stage measures a sample voice by its id at its first play (`FmodAudioProvider.Ear.cs`, `RequestTimbre`), a
+  sound handed in as bytes among them (read in the code: the loader it asks is built over the same `Sounds`; no test
+  yet). So the gap Sean found on his engine, a buffer with no name taken for a speech
+  line, does not open here.
+- What is missing: a hosted play declares no level at a metre (`EarLevelDb` stays 0), so the ear stage has no real
+  level to place it by, and the gain is decibels over the buffer as authored. A host also has to encode its buffer
+  before handing it in.
+
+### 24.2 What to build
+
+1. `AddSound(id, ReadOnlySpan<float> samples, int rate, int channels)`: the samples copied at the call into a PCM
+   float sound, the same as bytes in every other way (replaces the sound for later plays, freed at `Dispose`, not from
+   the thread that places sounds).
+2. A level for a hosted play: `Play(..., SourceLevel? level)` or a `PlayAt` beside it, the level at a metre as the
+   library's own sources declare it, so the ear stage places it by its measured timbre as it does a bird of its own.
+   Sean's rule for a made call goes with it: the level is the meter's fast reading at its peak, the RMS of the
+   loudest 125 ms, not the buffer's full scale (his birds sat 9 to 20 dB under full scale there).
+3. A test: a buffer handed in by samples or bytes and played at a place is measured under its name, and heard at its
+   declared level within the ear stage's tolerance; one with no level plays as today.
+4. A docs/LIBRARY_CHANGES.md entry, and a note to Sean so his join hands its buffers in by name.
+
+The wire hash does not move (`OpenFPS.Audio` is not among its sources). It sits beside the three asks of 2026-10-24
+(sounds with no occlusion, the listener's own sounds, a shop's speakers), checked against the library before building.
