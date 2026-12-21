@@ -2416,8 +2416,15 @@ public sealed class EngineTapState : IGuardedUnit
         float wanted = TargetGain;
         float gTarget = moving ? 0f : wanted;
 
-        // Silence until primed: synthesizing on demand would be on the mixer thread.
-        if (!source.Primed) { mono.Clear(); return; }
+        // Silence until primed: synthesizing on demand would be on the mixer thread. Playing silence, a tap let go
+        // has nothing to fade: waiting for the engine to prime held it, unplaced, as long as the engine took
+        // (Resonance's traffic report 1.11: an intake standing in the road for 8.8 and 12.7 s).
+        if (!source.Primed)
+        {
+            mono.Clear();
+            if (wanted <= 0f) { _gain = 0f; FadedOut = true; }
+            return;
+        }
 
         // A cabin path: exactly the samples the engine's voice plays at this moment. Rider and vehicle
         // move together, so neither channel is pitched.
