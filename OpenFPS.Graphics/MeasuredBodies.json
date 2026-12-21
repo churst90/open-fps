@@ -8,6 +8,232 @@
     "aero1995": "saloon", "minivan1995": "minivan", "compact1995": "compact", "coupe1995": "coupe",
     "pickup1995": "pickup"
   },
+  "cabins": {
+    "about": "Cabin figures for docs/VEHICLE_FLEET.md step 6 (the cabins), metres in the body frame (x right, y up from the road, z forward). H-point is [height over the floor, distance behind the windscreen foot]; a bench width is the whole row, a bucket width is one seat. The H-points behind the windscreen foot, cushion and back sizes, dash top and depth, wheel geometry and mirror place are ESTIMATES derived from the cited published interior dimensions and SAE J1100 definitions unless a cited source gives the figure directly. All US cars are left-hand drive; only the AE86 is right-hand drive.",
+    "forBodies": {
+      "coupe1969": "coupe1969", "saloon2011": "police", "sedan": "saloon",
+      "hatchback": "hatch", "wagon": "estate", "coupe": "coupe", "supercar": "sports",
+      "pickup": "pickup", "van": "van", "saloon1984": "saloon", "landau1984": "luxury",
+      "hatch1983": "hatch", "estate1985": "estate", "pickup1982": "pickup",
+      "police1986": "police", "aero1995": "saloon", "minivan1995": "minivan",
+      "compact1995": "compact", "coupe1995": "coupe", "pickup1995": "pickup"
+    },
+    "forImported": {
+      "sports_coupe": {"cabin": "sports", "year": 2015},
+      "civic_hatch": {"cabin": "compact", "year": 1995},
+      "corolla_saloon": {"cabin": "saloon", "year": 1990},
+      "golf_hatch": {"cabin": "hatch", "year": 1990},
+      "golf_estate": {"cabin": "estate", "year": 1990},
+      "tacoma_pickup": {"cabin": "pickup", "year": 1995},
+      "mustang_coupe": {"cabin": "coupe", "year": 1990},
+      "r8_supercar": {"cabin": "sports", "year": 1995},
+      "ae86_hatch": {"cabin": "hatch", "year": 1985, "rhd": true}
+    },
+    "classes": {
+      "saloon": {
+        "about": "Four-door family saloon, 1980s boxy to 1990s aero: front bench in the 1980s and buckets in the 1990s, rear bench.",
+        "sources": [
+          "SAE J1100 definitions: H30 H-point height, H61 headroom, L33/L34 legroom, W3-W6 shoulder and hip room; the H-points behind the windscreen foot are ESTIMATES derived from these published dimensions",
+          "1984 Chevrolet Caprice/Impala spec sheet: headroom 39.1/38.0 in, legroom 42.2/38.4 in, shoulder room 60.5/60.5 in, hip room 55.1/55.4 in (front/rear, converted; published)",
+          "1995 Ford Taurus/Mercury Sable spec sheet: headroom 38.1/37.2 in, legroom 42.5/38.5 in, shoulder room 57.6/57.6 in, hip room 54.0/54.5 in (converted; published)",
+          "Cushion and back sizes, dash top and depth, wheel diameter/rake and mirror place: ESTIMATES from the published dimensions and period photographs"
+        ],
+        "front": {"hPoint": [0.32, 0.62], "kind": "bench", "kind1990s": "bucket", "width": 1.38, "width1990s": 0.50,
+                  "cushion": [0.50, 0.13], "back": [0.56, 0.12], "headRestraints": true, "splitBack": true},
+        "rear": {"hPoint": [0.33, 1.62], "kind": "bench", "width": 1.36, "cushion": [0.48, 0.13], "back": [0.54, 0.12],
+                 "headRestraints": false, "headRestraints1990s": true, "splitBack": true},
+        "dash": {"top": 0.72, "depth": 0.36},
+        "wheel": {"diameter": 0.38, "rake": 24, "centre": [-0.37, 0.66, 0.40], "spokes": 3, "spokes1990s": 2, "airbagPad": true},
+        "mirror": {"width": 0.22, "height": 0.055, "drop": 0.10, "width1990s": 0.237, "height1990s": 0.057},
+        "shifter": "column", "shifter1990s": "floor", "parcelShelf": true,
+        "upholstery": "choice", "wheelFinish": "plastic", "pleats": true, "bolsters": false, "bolsters1990s": true
+      },
+      "hatch": {
+        "about": "Small three- and five-door hatchback, buckets in front and a folding rear bench.",
+        "sources": [
+          "SAE J1100 definitions: H30 H-point height, H61 headroom, L33/L34 legroom, W3-W6 shoulder and hip room; the H-points behind the windscreen foot are ESTIMATES derived from these published dimensions",
+          "1983 Volkswagen Golf/Rabbit and 1995 Honda Civic hatchback spec sheets: headroom about 39.0/38.0 in, legroom 41.5/35.5 in, shoulder room 53.5/52.0 in (front/rear, converted; published)",
+          "Cushion and back sizes, dash top and depth, wheel diameter/rake and mirror place: ESTIMATES from the published dimensions and period photographs"
+        ],
+        "front": {"hPoint": [0.31, 0.58], "kind": "bucket", "width": 0.50, "cushion": [0.49, 0.12], "back": [0.55, 0.11],
+                  "headRestraints": true, "splitBack": false},
+        "rear": {"hPoint": [0.32, 1.42], "kind": "bench", "width": 1.22, "cushion": [0.46, 0.12], "back": [0.52, 0.11],
+                 "headRestraints": false, "headRestraints1990s": true, "splitBack": true},
+        "dash": {"top": 0.69, "depth": 0.32},
+        "wheel": {"diameter": 0.38, "rake": 24, "centre": [-0.34, 0.64, 0.38], "spokes": 3, "airbagPad": true},
+        "mirror": {"width": 0.22, "height": 0.055, "drop": 0.10, "width1990s": 0.237, "height1990s": 0.057},
+        "shifter": "floor", "parcelShelf": false,
+        "upholstery": "fabric", "wheelFinish": "plastic", "pleats": true, "bolsters": false, "bolsters1990s": true
+      },
+      "estate": {
+        "about": "Full-size and mid-size estate: front bench through the 1980s, rear bench under a long roof.",
+        "sources": [
+          "SAE J1100 definitions: H30 H-point height, H61 headroom, L33/L34 legroom, W3-W6 shoulder and hip room; the H-points behind the windscreen foot are ESTIMATES derived from these published dimensions",
+          "1985 Volkswagen Quantum/Passat wagon and 1984 Ford LTD Country Squire spec sheets: headroom 38.8/38.2 in, legroom 42.0/38.0 in, shoulder room 56.5/57.0 in (front/rear, converted; published)",
+          "Cushion and back sizes, dash top and depth, wheel diameter/rake and mirror place: ESTIMATES from the published dimensions and period photographs"
+        ],
+        "front": {"hPoint": [0.32, 0.64], "kind": "bench", "width": 1.38, "cushion": [0.50, 0.13], "back": [0.56, 0.12],
+                  "headRestraints": true, "splitBack": true},
+        "rear": {"hPoint": [0.33, 1.66], "kind": "bench", "width": 1.34, "cushion": [0.48, 0.13], "back": [0.54, 0.12],
+                 "headRestraints": false, "headRestraints1990s": true, "splitBack": true},
+        "dash": {"top": 0.72, "depth": 0.37},
+        "wheel": {"diameter": 0.39, "rake": 23, "centre": [-0.37, 0.67, 0.41], "spokes": 3, "spokes1990s": 3, "airbagPad": true},
+        "mirror": {"width": 0.22, "height": 0.055, "drop": 0.10, "width1990s": 0.237, "height1990s": 0.057},
+        "shifter": "column", "shifter1990s": "floor", "parcelShelf": false,
+        "upholstery": "choice", "wheelFinish": "plastic", "pleats": true, "bolsters": false, "bolsters1990s": true
+      },
+      "coupe": {
+        "about": "Two-door 2+2 coupe: front buckets and a small rear bench.",
+        "sources": [
+          "SAE J1100 definitions: H30 H-point height, H61 headroom, L33/L34 legroom, W3-W6 shoulder and hip room; the H-points behind the windscreen foot are ESTIMATES derived from these published dimensions",
+          "1995 Ford Mustang coupe spec sheet: headroom 36.7/34.7 in, legroom 42.5/29.5 in, shoulder room 54.5/50.0 in (front/rear, converted; published)",
+          "Cushion and back sizes, dash top and depth, wheel diameter/rake and mirror place: ESTIMATES from the published dimensions and period photographs"
+        ],
+        "front": {"hPoint": [0.29, 0.60], "kind": "bucket", "width": 0.50, "cushion": [0.50, 0.12], "back": [0.55, 0.11],
+                  "headRestraints": true, "splitBack": false},
+        "rear": {"hPoint": [0.29, 1.42], "kind": "bench", "width": 1.16, "cushion": [0.44, 0.12], "back": [0.48, 0.11],
+                 "headRestraints": false, "headRestraints1990s": true, "splitBack": true},
+        "dash": {"top": 0.67, "depth": 0.34},
+        "wheel": {"diameter": 0.37, "rake": 26, "centre": [-0.34, 0.61, 0.37], "spokes": 3, "spokes1990s": 2, "airbagPad": true},
+        "mirror": {"width": 0.20, "height": 0.05, "drop": 0.09, "width1990s": 0.237, "height1990s": 0.057},
+        "shifter": "floor", "parcelShelf": true,
+        "upholstery": "choice", "wheelFinish": "plastic", "pleats": true, "bolsters": false, "bolsters1990s": true
+      },
+      "compact": {
+        "about": "1990s compact saloon: front buckets with bolsters and a rear bench.",
+        "sources": [
+          "SAE J1100 definitions: H30 H-point height, H61 headroom, L33/L34 legroom, W3-W6 shoulder and hip room; the H-points behind the windscreen foot are ESTIMATES derived from these published dimensions",
+          "1995 Honda Civic sedan spec sheet: headroom 38.2/36.7 in, legroom 42.2/35.2 in, shoulder room 54.0/52.0 in, hip room 51.0/50.0 in (front/rear, converted; published)",
+          "Cushion and back sizes, dash top and depth, wheel diameter/rake and mirror place: ESTIMATES from the published dimensions and period photographs"
+        ],
+        "front": {"hPoint": [0.30, 0.57], "kind": "bucket", "width": 0.48, "cushion": [0.48, 0.12], "back": [0.54, 0.11],
+                  "headRestraints": true, "splitBack": false},
+        "rear": {"hPoint": [0.31, 1.42], "kind": "bench", "width": 1.16, "cushion": [0.45, 0.12], "back": [0.50, 0.11],
+                 "headRestraints": false, "headRestraints1990s": true, "splitBack": true},
+        "dash": {"top": 0.68, "depth": 0.33},
+        "wheel": {"diameter": 0.37, "rake": 25, "centre": [-0.33, 0.62, 0.37], "spokes": 3, "airbagPad": true},
+        "mirror": {"width": 0.237, "height": 0.057, "drop": 0.10},
+        "shifter": "floor", "parcelShelf": true,
+        "upholstery": "fabric", "wheelFinish": "plastic", "pleats": true, "bolsters": true, "bolsters1990s": true
+      },
+      "pickup": {
+        "about": "Pickup regular cab: one front bench row, column shifter.",
+        "sources": [
+          "SAE J1100 definitions: H30 H-point height, H61 headroom, L33/L34 legroom, W3-W6 shoulder and hip room; the H-point behind the windscreen foot is an ESTIMATE derived from these published dimensions",
+          "1995 Chevrolet C/K regular-cab pickup spec sheet: headroom 39.9 in, legroom 41.5 in, shoulder room 59.5 in, hip room 56.0 in (converted; published); the narrower 1982 cab is an ESTIMATE from the period truck dimensions",
+          "Cushion and back sizes, dash top and depth, wheel diameter/rake and mirror place: ESTIMATES from the published dimensions and period photographs"
+        ],
+        "front": {"hPoint": [0.34, 0.62], "kind": "bench", "width": 1.34, "cushion": [0.50, 0.14], "back": [0.56, 0.12],
+                  "headRestraints": true, "splitBack": true},
+        "rear": null,
+        "dash": {"top": 0.74, "depth": 0.38},
+        "wheel": {"diameter": 0.40, "rake": 28, "centre": [-0.37, 0.69, 0.42], "spokes": 3, "airbagPad": true},
+        "mirror": {"width": 0.22, "height": 0.055, "drop": 0.10, "width1990s": 0.237, "height1990s": 0.057},
+        "shifter": "column", "parcelShelf": false,
+        "upholstery": "fabric", "wheelFinish": "plastic", "pleats": true, "bolsters": false
+      },
+      "van": {
+        "about": "Full-size 1990s van cab: one wide bench row, column shifter, upright wheel.",
+        "sources": [
+          "SAE J1100 definitions: H30 H-point height, H61 headroom, L33/L34 legroom, W3-W6 shoulder and hip room; the H-point behind the windscreen foot is an ESTIMATE derived from these published dimensions",
+          "1986 Chevrolet G10/Ford Econoline van spec sheet: headroom 38.9 in, legroom 41.0 in, shoulder room 65.0 in (converted; published; the cab bench width is an ESTIMATE)",
+          "Cushion and back sizes, dash top and depth, wheel diameter/rake and mirror place: ESTIMATES from the published dimensions and period photographs"
+        ],
+        "front": {"hPoint": [0.35, 0.63], "kind": "bench", "width": 1.36, "cushion": [0.50, 0.14], "back": [0.56, 0.12],
+                  "headRestraints": true, "splitBack": false},
+        "rear": null,
+        "dash": {"top": 0.76, "depth": 0.40},
+        "wheel": {"diameter": 0.40, "rake": 30, "centre": [-0.37, 0.70, 0.42], "spokes": 3, "airbagPad": true},
+        "mirror": {"width": 0.22, "height": 0.055, "drop": 0.11, "width1990s": 0.237, "height1990s": 0.057},
+        "shifter": "column", "parcelShelf": false,
+        "upholstery": "vinyl", "wheelFinish": "plastic", "pleats": true, "bolsters": false
+      },
+      "minivan": {
+        "about": "1990s minivan: front buckets, second-row bench, column shifter.",
+        "sources": [
+          "SAE J1100 definitions: H30 H-point height, H61 headroom, L33/L34 legroom, W3-W6 shoulder and hip room; the H-points behind the windscreen foot are ESTIMATES derived from these published dimensions",
+          "1995 Dodge Caravan/Plymouth Voyager spec sheet: headroom 39.8/39.0 in, legroom 41.0/39.8 in, shoulder room 57.1/60.0 in, hip room 55.0/57.0 in (front/rear, converted; published)",
+          "Cushion and back sizes, dash top and depth, wheel diameter/rake and mirror place: ESTIMATES from the published dimensions and period photographs"
+        ],
+        "front": {"hPoint": [0.34, 0.67], "kind": "bucket", "width": 0.50, "cushion": [0.50, 0.13], "back": [0.56, 0.12],
+                  "headRestraints": true, "splitBack": false},
+        "rear": {"hPoint": [0.35, 1.62], "kind": "bench", "width": 1.38, "cushion": [0.48, 0.13], "back": [0.54, 0.12],
+                 "headRestraints": true, "splitBack": true},
+        "dash": {"top": 0.73, "depth": 0.38},
+        "wheel": {"diameter": 0.38, "rake": 26, "centre": [-0.36, 0.68, 0.42], "spokes": 3, "spokes1990s": 2, "airbagPad": true},
+        "mirror": {"width": 0.237, "height": 0.057, "drop": 0.11},
+        "shifter": "column", "parcelShelf": false,
+        "upholstery": "fabric", "wheelFinish": "plastic", "pleats": true, "bolsters": false, "bolsters1990s": true
+      },
+      "luxury": {
+        "about": "1980s luxury saloon: split front bench and rear bench in leather, tufted, column shifter.",
+        "sources": [
+          "SAE J1100 definitions: H30 H-point height, H61 headroom, L33/L34 legroom, W3-W6 shoulder and hip room; the H-points behind the windscreen foot are ESTIMATES derived from these published dimensions",
+          "1984 Cadillac DeVille/Fleetwood spec sheet: headroom 39.0/38.6 in, legroom 42.4/40.5 in, shoulder room 60.5/60.5 in, hip room 55.5/56.0 in (front/rear, converted; published)",
+          "Cushion and back sizes, dash top and depth, wheel diameter/rake and mirror place: ESTIMATES from the published dimensions and period photographs"
+        ],
+        "front": {"hPoint": [0.33, 0.66], "kind": "bench", "width": 1.40, "cushion": [0.52, 0.14], "back": [0.58, 0.13],
+                  "headRestraints": true, "splitBack": true},
+        "rear": {"hPoint": [0.34, 1.66], "kind": "bench", "width": 1.38, "cushion": [0.50, 0.14], "back": [0.56, 0.13],
+                 "headRestraints": true, "splitBack": true},
+        "dash": {"top": 0.73, "depth": 0.38},
+        "wheel": {"diameter": 0.38, "rake": 22, "centre": [-0.38, 0.68, 0.41], "spokes": 3, "airbagPad": true},
+        "mirror": {"width": 0.22, "height": 0.055, "drop": 0.10, "width1990s": 0.237, "height1990s": 0.057},
+        "shifter": "column", "parcelShelf": true,
+        "upholstery": "leather", "wheelFinish": "leather", "pleats": true, "bolsters": false
+      },
+      "sports": {
+        "about": "Two-seat sports coupe: bolstered leather buckets, floor shifter, no rear row.",
+        "sources": [
+          "SAE J1100 definitions: H30 H-point height, H61 headroom, L33 legroom, W3/W5 shoulder and hip room; the H-point behind the windscreen foot is an ESTIMATE derived from these published dimensions",
+          "1984 Chevrolet Corvette coupe and 1995 sports coupe spec sheets: headroom 36.9 in, legroom 42.5 in, shoulder room 53.5 in (converted; published; two seats)",
+          "Cushion and back sizes, dash top and depth, wheel diameter/rake and mirror place: ESTIMATES from the published dimensions and period photographs"
+        ],
+        "front": {"hPoint": [0.26, 0.55], "kind": "bucket", "width": 0.48, "cushion": [0.48, 0.12], "back": [0.54, 0.11],
+                  "headRestraints": true, "splitBack": false},
+        "rear": null,
+        "dash": {"top": 0.63, "depth": 0.30},
+        "wheel": {"diameter": 0.36, "rake": 26, "centre": [-0.33, 0.57, 0.34], "spokes": 3, "spokes1990s": 2, "airbagPad": true},
+        "mirror": {"width": 0.20, "height": 0.05, "drop": 0.08, "width1990s": 0.237, "height1990s": 0.057},
+        "shifter": "floor", "parcelShelf": false,
+        "upholstery": "leather", "wheelFinish": "leather", "pleats": false, "bolsters": true, "bolsters1990s": true
+      },
+      "coupe1969": {
+        "about": "1969-style muscle coupe: vinyl front buckets and a rear bench, floor shifter.",
+        "sources": [
+          "SAE J1100 definitions (1970s form): H30 H-point height, H61 headroom, L33/L34 legroom, W3-W6 shoulder and hip room; the H-points behind the windscreen foot are ESTIMATES derived from these published dimensions",
+          "1969 Dodge Charger spec sheet: headroom 38.8/35.7 in, legroom 41.8/31.4 in, shoulder room 58.5/57.0 in, hip room 55.0/53.0 in (front/rear, converted; published)",
+          "Cushion and back sizes, dash top and depth, wheel diameter/rake and mirror place: ESTIMATES from the published dimensions and period photographs"
+        ],
+        "front": {"hPoint": [0.30, 0.64], "kind": "bucket", "width": 0.50, "cushion": [0.52, 0.14], "back": [0.58, 0.13],
+                  "headRestraints": true, "splitBack": false},
+        "rear": {"hPoint": [0.30, 1.46], "kind": "bench", "width": 1.20, "cushion": [0.46, 0.13], "back": [0.50, 0.12],
+                 "headRestraints": false, "splitBack": true},
+        "dash": {"top": 0.68, "depth": 0.34},
+        "wheel": {"diameter": 0.39, "rake": 20, "centre": [-0.36, 0.64, 0.38], "spokes": 3, "airbagPad": false},
+        "mirror": {"width": 0.20, "height": 0.05, "drop": 0.09},
+        "shifter": "floor", "parcelShelf": true,
+        "upholstery": "vinyl", "wheelFinish": "plastic", "pleats": true, "bolsters": false
+      },
+      "police": {
+        "about": "Police saloon, 1980s boxy to 2010s interceptor: front bench then buckets, heavy-duty rear bench.",
+        "sources": [
+          "SAE J1100 definitions: H30 H-point height, H61 headroom, L33/L34 legroom, W3-W6 shoulder and hip room; the H-points behind the windscreen foot are ESTIMATES derived from these published dimensions",
+          "1986 Chevrolet Caprice police package spec sheet: headroom 39.1/38.0 in, legroom 42.2/38.4 in, shoulder room 60.5/60.5 in (front/rear, converted; published); 2011 Police Interceptor dimensions are closely similar by SAE J1100",
+          "Cushion and back sizes, dash top and depth, wheel diameter/rake and mirror place: ESTIMATES from the published dimensions and period photographs"
+        ],
+        "front": {"hPoint": [0.32, 0.62], "kind": "bench", "kind1990s": "bucket", "width": 1.38, "width1990s": 0.50,
+                  "cushion": [0.50, 0.13], "back": [0.56, 0.12], "headRestraints": true, "splitBack": true},
+        "rear": {"hPoint": [0.33, 1.64], "kind": "bench", "width": 1.36, "cushion": [0.48, 0.13], "back": [0.54, 0.12],
+                 "headRestraints": false, "headRestraints1990s": true, "splitBack": true},
+        "dash": {"top": 0.72, "depth": 0.36},
+        "wheel": {"diameter": 0.38, "rake": 24, "centre": [-0.37, 0.66, 0.40], "spokes": 3, "spokes1990s": 2, "airbagPad": true},
+        "mirror": {"width": 0.22, "height": 0.055, "drop": 0.10, "width1990s": 0.237, "height1990s": 0.057},
+        "shifter": "column", "shifter1990s": "floor", "parcelShelf": true,
+        "upholstery": "choice", "wheelFinish": "plastic", "pleats": true, "bolsters": false, "bolsters1990s": true
+      }
+    }
+  },
   "bodies": {
     "coupe1969": {
       "about": "A 1969 Charger-style two-door hardtop.",
