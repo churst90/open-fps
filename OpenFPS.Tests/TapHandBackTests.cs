@@ -268,4 +268,52 @@ public class TapHandBackTests
         foreach (float x in block) e += x * (double)x;
         return e / block.Length;
     }
+
+    /// <summary>
+    /// A front outlet started on an engine that has not primed yet (a far car's first sound waiting on its tables)
+    /// and let go before it did: it plays silence, so it has nothing to fade and is done at once. It waited for the
+    /// engine instead, and its voice stayed where it was let go as long as the engine took (Resonance's traffic report
+    /// 1.11: an intake standing in the road, "placed at a position 12681 ms old"). Once its engine has primed, a tap
+    /// let go fades as before.
+    /// </summary>
+    [Fact]
+    public void A_tap_let_go_before_its_engine_primed_is_done_at_once()
+    {
+        var waiting = Engine(7, 20f);
+        var tap = new EngineTapState(waiting);
+        tap.Take();
+        var block = new float[Block];
+        tap.Render(block);
+        Assert.False(waiting.Primed);
+        Assert.False(tap.FadedOut);
+        tap.TargetGain = 0f;
+        tap.HandBack();
+        tap.Render(block);
+        Assert.True(tap.FadedOut, "a tap playing silence waits for its engine to prime before it can go");
+
+        var running = Engine(7, 20f);
+        var heard = new EngineTapState(running);
+        heard.Take();
+        for (int k = 0; k < 20; k++) { running.Produce(); running.Consume(block); heard.Render(block); }
+        Assert.True(running.Primed);
+        heard.TargetGain = 0f;
+        heard.Render(new float[64]);
+        Assert.False(heard.FadedOut, "a sounding tap stopped without its fade");
+    }
+
+    /// <summary>The engine's own voice the same: let go before its producer filled it, it is done at the next block.</summary>
+    [Fact]
+    public void An_engine_let_go_before_it_primed_is_done_at_once()
+    {
+        var engine = Engine(7, 20f);
+        var block = new float[Block];
+        engine.Consume(block);
+        Assert.False(engine.Primed);
+        Assert.False(engine.FadedOut);
+        engine.TargetEnvelope = 0f;
+        engine.Consume(block);
+        Assert.True(engine.FadedOut, "an engine playing silence waits for its producer before it can go");
+        engine.Revive();
+        Assert.False(engine.FadedOut);
+    }
 }
