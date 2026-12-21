@@ -110,7 +110,7 @@ guards and a note in changes.md. A sighted look (Sean) is welcome at any step.
 1. Parts on the bodies we have (built on the built bodies 2026-12-19, seen in stills 2026-12-20: `MeasuredBody`
    bodies have mirrors, handles, window chrome/black trim, plates, wipers and aerials; imported bodies keep their own
    mirrors and are still to come). The new slots and coats.
-2. The builder's finer shape (done 2026-12-20, built and tested; lab stills still to draw): panel gaps, recessed
+2. The builder's finer shape (done 2026-12-20, seen in stills 2026-12-21: mounted parts had drawn half their faces, fixed): panel gaps, recessed
    lamps, creases, arch lips and 1990s glass frit bands; docs/GRAPHICS.md "Stage 6, the finer shape, as built".
 3. The five 1980s bodies (done 2026-12-20, seen in stills and corrected 2026-12-20): the boxy saloon (with and
    without the landau roof), the small hatch, the woodgrain estate, the square-body pickup, the 1980s police
