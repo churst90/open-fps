@@ -865,7 +865,8 @@ public static partial class MeasuredBody
         {
             var c = p.Value.GetProperty("color").EnumerateArray().Select(x => x.GetSingle()).ToArray();
             paints[p.Name] = new Paint(p.Name, new Vector3(c[0], c[1], c[2]), p.Value.GetProperty("roughness").GetSingle(),
-                                       p.Value.GetProperty("metallic").GetSingle(), 0f);
+                                       p.Value.GetProperty("metallic").GetSingle(), 0f,
+                                       p.Value.TryGetProperty("surface", out var surface) ? surface.GetString() : null);
         }
         // Named sets of rims a livery or a vehicle may list by name; a rim's share is how many times it is listed.
         var rimSets = new Dictionary<string, IReadOnlyList<Rim>>(StringComparer.Ordinal);

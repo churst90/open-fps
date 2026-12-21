@@ -325,6 +325,10 @@ public class MeasuredBodyTests
     {
         var (body, _) = Build("boxer4", "estate1985");
         Assert.Equal("woodgrain", CoatOf(body, MeasuredBody.Slot.Stripe));
+        // The film is printed with grain: it names a material with a texture set, so it is drawn patterned, not flat.
+        var film = body.Coats.First(c => (c.Surfaces & (1u << (int)MeasuredBody.Slot.Stripe)) != 0).Paint;
+        Assert.NotNull(film.Surface);
+        Assert.True(OpenFPS.Materials.SurfaceSets.TryGet(film.Surface!, out _));
         Assert.Contains(body.Mesh.TriangleSurface, s => s == (byte)MeasuredBody.Slot.Stripe);
         var rails = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.RoofRail).ToList();
         Assert.Equal(2, rails.Count);
