@@ -4,6 +4,10 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- Cars and lorries passing on Main Street (2026-12-21, changes.md). Update the client; the server is unchanged.
+  Stand on Main Street's pavement (`/tp 7.5 108.0 0.2`) or Foundry Street's (`/tp 30.0 122.0 0.2`) and let traffic pass: a lorry or pickup going away should
+  stay heard from behind, its stack and tailpipe clear, not muffled "as if inside it or in a tunnel", and a car
+  near 40 to 50 m should not jump quiet and back as it passes. Cars on the map as it loads should sound sooner.
 - City Hall's sliding doors and the login's footsteps (2026-12-16, changes.md). Update the client; the server is
   unchanged. Stand in the lobby (`/tp 60.0 109.6 0.1`) and walk out through the entrance to the street
   (`/tp 60.0 122.0 0.2`) and back: the leaves' run should stay even from start to end, with no jump in level partway

@@ -4,6 +4,29 @@ What each tagged version of open-fps's sound library holds, and what a host usin
 library is a set of projects inside this repository; a host takes the repository as a git submodule pinned to a
 tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the projects it needs.
 
+## Not yet tagged (since library/v0.10.1)
+
+Answers to Resonance's traffic notes of 2026-12-20. The wire hash (7a29cb65cacc), the door, cart and engine table
+fingerprints and every render are unchanged.
+
+- **A vehicle's own sound is never heard through its own body.** `VehicleShells.Outside` carries a vehicle's own
+  source from where the straight line to the ear last leaves its shell, grown by the source clearance, whether the
+  point starts inside the shell or outside it. A lorry's stack above its roof, heard from behind, was held 0.91 to
+  0.95 (report 1.12), and a pickup's tailpipe whose line grazed the back corner read 0.81 at one bearing and clear
+  a degree either side, which was the 0.17, 0.89, 0.17 flip (report 1.3). Every vehicle's outlets, front tap and
+  body sources are tested from 16 bearings, two distances and three heights. `LibraryVehicle.Within` can go once a
+  host takes this.
+- **An intake let go before its engine primed is done at once** (report 1.11, intake voices left standing in the
+  road for 8.8 and 12.7 s). The engine's own voice had the same hole and is closed too.
+- **A voice waiting on its model is built ahead of a load's queue.** An engine, horn or train a voice is waiting on
+  is a Query job now, not a Build job behind the load (report 1.11, 7.9 to 8.7 s silent). A model made ahead of
+  its signal (`VoiceBuilds.Prepare`) still waits its turn as a Build job.
+- **Old builds' renders, takes and tables are cleared as the world starts,** not only at the first one stored. A
+  build that reads every door render from the shipped folder, or records no new table, kept the last build's.
+
+What a host must act on: nothing. A host that kept an older `engine-*`, `cart-*` or door folder in its render cache
+finds it gone at the next start; only folders in a folder named `rendercache` are cleared.
+
 ## library/v0.10.1 (2026-12-19)
 
 One fix: `lib/fmod.dll`, `fmodL.dll`, `fmodstudio.dll` and `fmodstudioL.dll` are FMOD 2.03.16 instead of 2.03.09.
