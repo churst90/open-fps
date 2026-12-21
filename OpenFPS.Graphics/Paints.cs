@@ -4,8 +4,10 @@ using OpenFPS.Geometry;
 namespace OpenFPS.Graphics;
 
 /// <summary>One paint: its colour (linear), the roughness and metalness of its base under the clear coat (a metallic
-/// or pearl paint's flakes reflect as a rough metal), and its share of new cars.</summary>
-public readonly record struct Paint(string Name, Vector3 Color, float Roughness, float Metallic, float Share);
+/// or pearl paint's flakes reflect as a rough metal), and its share of new cars. A finish printed with a pattern, as
+/// a woodgrain film is, names the material whose texture set it is drawn with, at its colour and roughness.</summary>
+public readonly record struct Paint(string Name, Vector3 Color, float Roughness, float Metallic, float Share,
+                                    string? Surface = null);
 
 /// <summary>One coat of a livery: a paint and the surfaces it covers, a bit for each surface index.</summary>
 public readonly record struct Coat(Paint Paint, uint Surfaces);

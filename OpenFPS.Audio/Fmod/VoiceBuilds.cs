@@ -136,7 +136,7 @@ public sealed class VoiceBuilds
             _forVoice[emitter.EntityId] = ahead;
             return Taken.Making;
         }
-        _forVoice[emitter.EntityId] = new Build { Recipe = recipe, Task = Start(recipe), AskedAt = now };
+        _forVoice[emitter.EntityId] = new Build { Recipe = recipe, Task = Start(recipe, awaited: true), AskedAt = now };
         return Taken.Making;
     }
 
@@ -176,7 +176,7 @@ public sealed class VoiceBuilds
         bool cabinPaths = _options?.CabinPathsOn ?? true;
         _engines[emitter.EntityId] = new EngineBuild
         {
-            Task = OpenFPS.Native.Platform.FlushToZero.Ahead("a voice's build", () =>
+            Task = OpenFPS.Native.Platform.FlushToZero.Awaited("a voice's build", () =>
             {
                 var voice = new EngineVoiceState(MachineRegistry.VehicleFor(key), rate, seed, cabinPaths);
                 // A carburetted engine's screws are set on a bench here, once per part set and lever print, so the
@@ -236,10 +236,14 @@ public sealed class VoiceBuilds
     /// <summary>Models being made or made and waiting: for voices (engines among them), ahead, and trains.</summary>
     public (int ForVoices, int Ahead, int Trains) Counts => (_forVoice.Count + _engines.Count, _ahead.Count, _trains.Count);
 
-    private Task<PhysicalVoiceState?> Start(Recipe r)
+    /// <summary>Starts making a model: one a voice waits on (<paramref name="awaited"/>) goes ahead of the map's
+    /// loaders and tables, one made ahead of its signal behind them.</summary>
+    private Task<PhysicalVoiceState?> Start(Recipe r, bool awaited = false)
     {
         var clock = _clock;
-        return OpenFPS.Native.Platform.FlushToZero.Ahead("a voice's build", () => Make(r.Kind, r.Key, r.Seed, r.Lever, r.Rate, clock, _atmosphere, _mix));
+        Func<PhysicalVoiceState?> make = () => Make(r.Kind, r.Key, r.Seed, r.Lever, r.Rate, clock, _atmosphere, _mix);
+        return awaited ? OpenFPS.Native.Platform.FlushToZero.Awaited("a voice's build", make)
+                       : OpenFPS.Native.Platform.FlushToZero.Ahead("a voice's build", make);
     }
 
     /// <summary>
@@ -249,7 +253,7 @@ public sealed class VoiceBuilds
     public TrainVoiceState? Train(string preset, string train, int rate)
     {
         var clock = _clock;
-        var task = _trains.GetOrAdd(preset + "/" + train, shared => OpenFPS.Native.Platform.FlushToZero.Ahead("a voice's build", () =>
+        var task = _trains.GetOrAdd(preset + "/" + train, shared => OpenFPS.Native.Platform.FlushToZero.Awaited("a voice's build", () =>
         {
             // The seed from the name's characters, not string.GetHashCode (randomised per process): every
             // client and every run hears the same train.

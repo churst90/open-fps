@@ -21,6 +21,26 @@
   other changed-type classes passed; the parts triangle guard rises from 4,200 to 4,400 because the transit bus
   parts reach 4,346. Wire hash 7a29cb65cacc and door fingerprint 90de782fe5a3 unchanged; no stored stream or
   render regenerated; no stills drawn without a display.
+- **Sean's traffic notes of 2026-12-20 answered (2026-12-21, sound; docs/LIBRARY_CHANGES.md "Not yet tagged").**
+  A vehicle's own sound is carried out of its body from where its line to the ear last leaves the shell grown by
+  the source clearance (`VehicleShells.Outside`): the lorry's stack heard through its back from behind and the
+  pickup's grazing tailpipe (0.81 at one bearing, clear a degree either side) are clear from every bearing
+  (`VehicleBodyShellTests`, `VehicleShellSceneTests` with Steam Audio: worst 1.00 over 180 bearings). An intake or
+  engine voice let go before it primed is done at once (`TapHandBackTests`), a voice's model is built as a Query
+  job ahead of a load's queue (`VoiceBuildQueueTests`), and the render cache clears other builds' door, cart and
+  engine folders as the world starts (`EngineTableCacheTests`). The plan gains
+  a host's own sound at a place (docs/SOUND_LIBRARY_BOUNDARY.md section 24) and the backlog Sean's made nature.
+  The whole-mix drops (report Part 1) did not show on the busy street with these fixes: 120 s, no drop of 10 dB
+  within 0.1 s after warming and 0 late blocks in 5,626; Sean's 0.10.1 replay log is asked for. The one dip there
+  (the mix about 10 dB down for some seconds, none with shells off) is the lab's ear inside a bus: the ear (x 7,
+  z 121) is 0.5 m into the Main Street and Foundry Street junction, a bus turning right drives over it, and an ear
+  in a body hears the street through its panels. The ear has no body for traffic to stop for. Wire hash
+  7a29cb65cacc and the door, cart and engine table fingerprints unchanged; no stream or render regenerated.
+- **Woodgrain and pop-up lamps (2026-12-21, graphics, docs/GRAPHICS.md "Stage 6, woodgrain and pop-up lamps").**
+  The 1980s estate's woodgrain is drawn with the Wood texture's grain in its own colour. The 1995 coupe's and the
+  AE86's pop-up lamps lie closed by day and rise in body-colour pods when lit; the AE86's model stood them open and
+  the bake now closes them (Vehicles.bin.br format 2). The imported-body pictures force their imported body, which
+  five presets no longer chose for the pictures' ids.
 
 ## 2026-12-20
 - **The builder's finer shape: gaps, recessed lamps, creases, arch lips and frit bands (2026-12-20, graphics,

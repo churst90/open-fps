@@ -88,7 +88,16 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
         // Far engines' tables are kept beside the door renders when this world keeps those (the client's; a test's
         // world keeps none, and records none).
         if (Paths.RenderCache != null && Directory.GetParent(Paths.RenderCache) is { } renders)
+        {
             EngineTables.Folder = Path.Combine(renders.FullName, EngineTables.Name);
+            // Other builds' renders, takes and tables are cleared now, not at the first one stored: a build may store none.
+            BackgroundWork.Build(() =>
+            {
+                DoorRenders.ClearOldBuilds();
+                CartRenders.ClearOldBuilds();
+                ClearOldTables(EngineTables.Folder);
+            });
+        }
         // The tables are recorded as the pool's lowest class (Build), a slice a step: no thread of their own, and below
         // everything else because the pool's floor never serves Build and its other workers are niced.
         EngineTables.RunSteps = step => OpenFPS.Native.Platform.WorkPool.Current.SubmitSteps(
@@ -166,6 +175,28 @@ public class AudioEngineFacade : IDisposable, IVoiceSink
 
     /// <summary>Where this world's data is, as the host said (or what ships beside the program).</summary>
     public AudioDataPaths Paths { get; }
+
+    /// <summary>
+    /// Clears far engines' tables kept for other builds beside <paramref name="folder"/>, as the world starts. They were
+    /// cleared only at the first table stored, so a build that stores none kept the last one's (Sean's 194 MB,
+    /// Resonance's traffic notes of 2026-12-20). Only from the render cache (a folder named rendercache, as the doors'
+    /// and carts' prunes are), and kept here, not on EngineTables, whose file is among the sources the tables are
+    /// named by. Any failure leaves them for the next run.
+    /// </summary>
+    internal static void ClearOldTables(string? folder)
+    {
+        try
+        {
+            if (folder == null || Directory.GetParent(folder) is not { } parent
+                || !string.Equals(parent.Name, "rendercache", StringComparison.OrdinalIgnoreCase)) return;
+            foreach (var other in parent.GetDirectories())
+                if (EngineTables.IsTableFolder(other.Name) && !string.Equals(other.Name, EngineTables.Name, StringComparison.OrdinalIgnoreCase))
+                    other.Delete(recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
 
     /// <summary>The door models' renders kept on disk for this world, in the folders <see cref="Paths"/> names.</summary>
     public DoorRenderCache DoorRenders { get; }

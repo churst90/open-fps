@@ -16,7 +16,8 @@ public enum JobClass
     Mix,
     /// <summary>The helpers of the placement pass, which has a frame to meet.</summary>
     Placement,
-    /// <summary>Acoustic queries: a source is answered a little later, carried meanwhile.</summary>
+    /// <summary>Acoustic queries: a source is answered a little later, carried meanwhile. And a voice's model that
+    /// the voice waits on to sound (FlushToZero.Awaited).</summary>
     Query,
     /// <summary>Reverb, echo and late-field traces and the step tracer: each holds a core lease while it runs.</summary>
     Trace,

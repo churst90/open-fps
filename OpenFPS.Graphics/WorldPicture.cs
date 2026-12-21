@@ -354,6 +354,14 @@ public sealed partial class WorldPicture
 
     // Draws a mesh with its set, which has arrived. One repeat is the set's size across, and as high as its picture
     // is tall for its width.
+    // Patterns a mesh now if its set is in, else once it arrives; it keeps its flat look until then.
+    private void PatternOrWait(Scene scene, int mesh, LightCard card, SurfaceSet set)
+    {
+        if (_sets.ContainsKey(set.Id)) { Pattern(scene, mesh, card, set); return; }
+        if (!_flatUntil.TryGetValue(set.Id, out var waiting)) _flatUntil[set.Id] = waiting = new();
+        waiting.Add((mesh, card, set));
+    }
+
     private void Pattern(Scene scene, int mesh, LightCard card, SurfaceSet set)
     {
         var (color, normal, tier) = _sets[set.Id];
@@ -1011,6 +1019,11 @@ public sealed partial class WorldPicture
         foreach (var p in parts)
         {
             var (color, rough, metal) = Look(p.Card);
+            // A printed finish (a woodgrain film) is drawn flat in its own colour until its set is in, then patterned.
+            var printed = CoatOf(p.Surface, paint, painted, coats) is { Surface: { } named } printedCoat
+                          && Textures != null && SurfaceSets.TryGet(named, out var printedSet) && Textures.Want(printedSet.Id)
+                ? (Coat: printedCoat, Set: printedSet) : ((Paint Coat, SurfaceSet Set)?)null;
+            if (printed is { } pc) (color, rough, metal) = (pc.Coat.Color, pc.Coat.Roughness, pc.Coat.Metallic);
             // A body's skin is skinned on the GPU where the library has the call; an older library keeps the standing
             // mesh, so its people stand rather than vanish.
             scene.CensusKind = owner != null ? owner.Moves ? "mover" : "world" : p.Skinned ? "person" : "body";
@@ -1031,6 +1044,12 @@ public sealed partial class WorldPicture
                     _waters[m] = new Water(p, owner);
                     continue;
             }
+            if (printed is { } film)
+            {
+                PatternOrWait(scene, m, p.Card with { Color = film.Coat.Color, Roughness = film.Coat.Roughness,
+                                                      Metallic = film.Coat.Metallic }, film.Set);
+                continue;
+            }
             if (CoatOf(p.Surface, paint, painted, coats) is { } coat)
             {
                 scene.Paint(m, coat.Color, coat.Roughness, coat.Metallic, Paints.ClearCoatRoughness);
@@ -1038,12 +1057,7 @@ public sealed partial class WorldPicture
             }
             if (dress is { } d && p.Skinned && p.Surface <= (int)Human.Surface.Bottoms && DressMesh(scene, m, p.Surface, d, p.Uvs, p.UvMetres)) continue;
             if (Textures == null || !SurfaceSets.TryGet(p.Material, out var set) || !Textures.Want(set.Id)) continue;
-            if (_sets.ContainsKey(set.Id)) Pattern(scene, m, p.Card, set);
-            else
-            {
-                if (!_flatUntil.TryGetValue(set.Id, out var waiting)) _flatUntil[set.Id] = waiting = new();
-                waiting.Add((m, p.Card, set));
-            }
+            PatternOrWait(scene, m, p.Card, set);
         }
         if (shadow != null)
         {

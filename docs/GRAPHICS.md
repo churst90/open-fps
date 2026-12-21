@@ -4106,7 +4106,7 @@ writes `tools/vehicles/kept_names.tsv`, the names of what is kept, which a test 
     Right-hand drive does not show, since no cabin is kept. Seen: a dark mark on the tail panel, taken for lettering,
     and the pop-up lamps stand open. The mark was a hole: the row dropped the black rear garnish and plate backing,
     and the spare wheel showed through. The model has no lettering geometry; its lettering was in the texture, which
-    the bake does not keep. Both are kept since 2026-12-20 (below). The pop-up lamps still stand open.
+    the bake does not keep. Both are kept since 2026-12-20 (below). The pop-up lamps are closed since 2026-12-21 (below).
 
 ### Stage 6, imported bodies keep their mirrors, as built (2026-12-20)
 
@@ -4132,6 +4132,34 @@ across by) was the body's and not the mirrors'. They keep them now, outside that
   15,850 triangles (14,977 before). `Vehicles.bin.br` is 1.96 MB.
 - **Tests.** `ImportedBodyTests` requires mirror glass on each side of every mirrored car, reaching past its width,
   above the wheel tops, under the roof and between the axles; the slot range follows the enum.
+
+### Stage 6, woodgrain and pop-up lamps, as built (2026-12-21)
+
+The exterior's last open items before the makes and the cabins.
+
+- **Woodgrain.** A paint may name a surface (`"surface"` in `MeasuredBodies.json` "paints"): the 1980s estate's
+  woodgrain names `Wood`, as the real vinyl film is printed with oak grain. `WorldPicture` draws a coat that names
+  one with that material's texture set at the coat's colour and roughness, flat in that colour until the set
+  arrives. Every other paint names none.
+- **The 1995 coupe's pop-ups.** Lit, they glowed through their closed covers. A lamp now carries `Raised`, the
+  height of its face over the bonnet when up, from the face's foot down to the crowned bonnet (`BonnetAt`).
+  `CarLights` draws, only while the lamp is lit, a pod of the body's colour from 2 cm into the bonnet to 1 cm over
+  the face and 0.22 m long behind it. By day the covers lie closed.
+- **The AE86's pop-ups.** The model's lamps stand open. Its bake row names a box round them (`popups`), and
+  `close_popups` turns each pod (the pieces wholly in the box) down by the difference between its cover's slope and
+  the bonnet line fitted either side of the box: -57.9 degrees about the cover's rear edge at z 1.830 m, then 7 and
+  3 mm down to 3 mm under that line. The baked file's format is version 2, a lamp carrying its `Raised`, so the
+  game raises the AE86's lamps in pods as it does the coupe's. Seen in stills: by day the covers lie flush with a
+  shut line round them and the side profile is a clean wedge; at night the lamps are lit, the pods hard to see in
+  their glare. Every other car's bake is unchanged.
+- **The sports coupe's cabin.** What looked like a tyre behind its windscreen is its own front wheel seen through
+  an empty cabin: the model has no interior, and the road shows through the glass from above. It waits for the
+  cabins (docs/VEHICLE_FLEET.md step 6).
+- **Tests.** `MeasuredBodyTests`: the woodgrain names a surface with a texture set; the coupe's lamps rise 0.04 to
+  0.12 m and have pods only while lit. `ImportedBodyTests`: nothing over the AE86's lamp holes stands above the
+  bonnet's crown, its head lamps rise 0.01 to 0.12 m and no other car's do; its pictures force each preset's
+  imported body for their id, since presets choose among bodies by id and five of them had drawn a built body
+  and timed out.
 
 ### Stage 9, quality and frame rate settings, as built (2026-12-13)
 

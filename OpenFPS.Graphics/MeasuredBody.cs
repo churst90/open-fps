@@ -273,7 +273,7 @@ public static partial class MeasuredBody
             // The face as CarFittings puts one: a centimetre into the box's outer face and the rest proud of it.
             float reach = f.Proud + CarFittings.FaceDepth / 2f - 0.01f;
             float z = front ? half + reach : -half - reach;
-            float x, y, width, height;
+            float x, y, width, height, raised = 0f;
             if (f.Hidden && f.At is { } atS)
             {
                 // A lamp under a bonnet cover keeps its place on the body for its night beam though the cover is closed.
@@ -282,6 +282,8 @@ public static partial class MeasuredBody
                 y = (f.Y.X + f.Y.Y) * 0.5f;
                 width = (f.X.Y - f.X.X) * across;
                 height = f.Y.Y - f.Y.X;
+                // Lit, it stands in its pod on the bonnet: the drop from its foot to the crowned bonnet under it.
+                raised = MathF.Max(f.Y.X - BonnetAt(o, atS, x, across), 0f);
             }
             else
             {
@@ -297,7 +299,7 @@ public static partial class MeasuredBody
                 if (f.Slot is Slot.HeadLamp or Slot.Indicator)
                 {
                     var kind = f.Slot == Slot.HeadLamp ? CarFittings.LampKind.Head : CarFittings.LampKind.Indicator;
-                    lamps.Add(new CarFittings.Lamp(kind, side, new Vector3(at, y, z), width, height, f.Hidden, !f.Hidden));
+                    lamps.Add(new CarFittings.Lamp(kind, side, new Vector3(at, y, z), width, height, f.Hidden, !f.Hidden, raised));
                     continue;
                 }
                 lamps.Add(new CarFittings.Lamp(CarFittings.LampKind.Tail, side, new Vector3(at, y, z), width, height,
@@ -379,6 +381,15 @@ public static partial class MeasuredBody
 
     // Where s along the outline is along the vehicle: each overhang and the wheelbase stretched to the vehicle's, so
     // the arches meet its axles.
+    // The shell's top at s and x across, as RightHalf crowns it between the rails.
+    private static float BonnetAt(Outline o, float s, float x, float across)
+    {
+        float top = At(o.Top, s), rail = MathF.Max(top - o.Camber, At(o.Belt, s)), half = At(o.TopHalf, s) * across;
+        top = MathF.Max(top, rail);
+        float k = MathF.Min(MathF.Abs(x) / half, 1f);
+        return top - (top - rail) * k * k;
+    }
+
     internal static float ZOf(Outline o, Fit fit, float s)
     {
         float half = fit.Length * 0.5f, zr = fit.Rear.Z, zf = fit.Front.Z;
@@ -953,7 +964,8 @@ public static partial class MeasuredBody
         {
             var c = p.Value.GetProperty("color").EnumerateArray().Select(x => x.GetSingle()).ToArray();
             paints[p.Name] = new Paint(p.Name, new Vector3(c[0], c[1], c[2]), p.Value.GetProperty("roughness").GetSingle(),
-                                       p.Value.GetProperty("metallic").GetSingle(), 0f);
+                                       p.Value.GetProperty("metallic").GetSingle(), 0f,
+                                       p.Value.TryGetProperty("surface", out var surface) ? surface.GetString() : null);
         }
         // Named sets of rims a livery or a vehicle may list by name; a rim's share is how many times it is listed.
         var rimSets = new Dictionary<string, IReadOnlyList<Rim>>(StringComparer.Ordinal);

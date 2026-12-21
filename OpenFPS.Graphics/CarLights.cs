@@ -163,6 +163,25 @@ public static class CarLights
     /// <see cref="LinerAlbedo"/>, as a diffuse wall shines it back.</summary>
     public static float LinerLuminance => 108f * LinerAlbedo / MathF.PI;
 
+    /// <summary>A pop-up pod's length behind its face, m: the cover's 0.30 m along the bonnet less the face's set-back
+    /// (docs/VEHICLE_OUTLINES.md part A section 9, cover s=2.85..3.15).</summary>
+    public const float PodLength = 0.22f;
+
+    // Pods' keys stand clear of the lamps', the bar's, the saloon's and the doors'.
+    private const int PodKey = 5_000;
+
+    // A raised pop-up lamp's pod: a box of the body's colour (a door part takes the door's paint) from a little under
+    // the bonnet to just over the face, the face's back half in its front.
+    private static Part Pod(CarFittings.Lamp lamp, int key)
+    {
+        const float sunk = 0.02f, lip = 0.01f, side = 0.015f;
+        float foot = lamp.At.Y - lamp.Height / 2f - lamp.Raised - sunk, head = lamp.At.Y + lamp.Height / 2f + lip;
+        float front = lamp.At.Z - Math.Sign(lamp.At.Z) * 0.005f;
+        var size = new Vector3(lamp.Width + 2f * side, head - foot, PodLength);
+        var at = new Vector3(lamp.At.X, (head + foot) / 2f, front - Math.Sign(lamp.At.Z) * PodLength / 2f);
+        return new Part(key, PartKind.Door, size, at, Quaternion.Identity, default, 0f);
+    }
+
     /// <summary>A lamp face's luminance, cd/m²: its intensity over its area, as a face that glows evenly does.</summary>
     public static float Luminance(float candela, float area) => area > 0f ? candela / area : 0f;
 
@@ -198,6 +217,7 @@ public static class CarLights
             // A light's own lens casts no shadow, as a street lamp's does not: it lies on the shell, whose shadow it is.
             into.Add(new Part(key + i, PartKind.Lamp, size, lamp.At, Quaternion.Identity, lens, LensRoughness, glow,
                               Luminance(candela, lamp.Width * lamp.Height), CastsShadow: false));
+            if (lamp.Raised > 0f) into.Add(Pod(lamp, key + PodKey + i));
         }
         if (!LabNoSaloon && fit.Saloon is { } saloon)
         {

@@ -614,8 +614,14 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
         if (silent >= 0 && at + mono.Length >= silent) FadedOut = true;
         if (take == mono.Length) return;
 
-        // Not yet primed is silence, as it always was: a voice's start is its own fade-in.
-        if (!_primed) { mono[take..].Clear(); return; }
+        // Not yet primed is silence, as it always was: a voice's start is its own fade-in. Let go then, it has played
+        // nothing and has nothing to fade; waiting for its producer to pass its warm-up held it as long as that took.
+        if (!_primed)
+        {
+            mono[take..].Clear();
+            if (TargetEnvelope <= 0f) FadedOut = true;
+            return;
+        }
         // Short: the engine's last cycle held where there is one, eased out of the last sample either way. Starved
         // again in the middle of coming back, the hold goes on, eased in from where the crossfade had got to.
         if (!_starveHold) BeginHold(at + take, cabin);
@@ -2416,8 +2422,15 @@ public sealed class EngineTapState : IGuardedUnit
         float wanted = TargetGain;
         float gTarget = moving ? 0f : wanted;
 
-        // Silence until primed: synthesizing on demand would be on the mixer thread.
-        if (!source.Primed) { mono.Clear(); return; }
+        // Silence until primed: synthesizing on demand would be on the mixer thread. Playing silence, a tap let go
+        // has nothing to fade: waiting for the engine to prime held it, unplaced, as long as the engine took
+        // (Resonance's traffic report 1.11: an intake standing in the road for 8.8 and 12.7 s).
+        if (!source.Primed)
+        {
+            mono.Clear();
+            if (wanted <= 0f) { _gain = 0f; FadedOut = true; }
+            return;
+        }
 
         // A cabin path: exactly the samples the engine's voice plays at this moment. Rider and vehicle
         // move together, so neither channel is pitched.

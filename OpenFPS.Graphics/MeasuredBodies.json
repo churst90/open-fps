@@ -786,7 +786,7 @@
     "wheel gunmetal":     {"color": [0.11, 0.115, 0.12], "roughness": 0.35, "metallic": 1.0, "about": "a dark grey alloy wheel's paint"},
     "wheel gold":         {"color": [0.30, 0.22, 0.07], "roughness": 0.35, "metallic": 1.0, "about": "an anodised gold of the 1970s, darkened"},
     "vinyl roof":         {"color": [0.018, 0.018, 0.020], "roughness": 0.88, "metallic": 0.0, "about": "dark grained vinyl roof covering: asphalt-black with a high roughness to read as textured (ESTIMATE)"},
-    "woodgrain":          {"color": [0.145, 0.070, 0.028], "roughness": 0.55, "metallic": 0.0, "about": "1980s simulated woodgrain side trim: dark warm brown, satin (ESTIMATE)"},
+    "woodgrain":          {"color": [0.145, 0.070, 0.028], "roughness": 0.55, "metallic": 0.0, "surface": "Wood", "about": "1980s simulated woodgrain side trim: a vinyl film printed with oak grain, dark warm brown, satin (ESTIMATE); drawn with the Wood set's grain at this colour"},
     "enamel red":         {"color": [0.45, 0.025, 0.02], "roughness": 0.16, "metallic": 0.0, "about": "badge enamel inlay: a saturated gloss red (ESTIMATE)"},
     "enamel blue":        {"color": [0.02, 0.06, 0.32], "roughness": 0.16, "metallic": 0.0, "about": "badge enamel inlay: a deep gloss blue (ESTIMATE)"},
     "enamel green":       {"color": [0.025, 0.17, 0.05], "roughness": 0.16, "metallic": 0.0, "about": "badge enamel inlay: a dark gloss green (ESTIMATE)"},
