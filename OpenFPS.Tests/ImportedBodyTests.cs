@@ -249,7 +249,7 @@ public class ImportedBodyTests
     private static void Draw(string name, string view)
     {
         string preset = Drawn[name];
-        var graphics = new ClientGraphicsSystem(new LocalPlayerState());
+        var graphics = new ClientGraphicsSystem(new LocalPlayerState()) { ForcedBodies = Wearing(preset, 9) };
         var snap = new WorldSnapshot();
         snap.DynamicEntities.Add(Car(9, "engine:" + preset));
         var vehicle = MachineRegistry.VehicleFor(preset);
@@ -304,11 +304,15 @@ public class ImportedBodyTests
     public void The_ids_the_pictures_use_give_a_light_a_dark_and_a_colour_paint()
         => Assert.All(Paintings, p => Assert.Equal(p.Paint, Paints.Of(p.Id).Name));
 
+    // A preset chooses among several bodies by the vehicle's id, so the pictures force its imported one, as the lab's park= does.
+    private static Dictionary<int, string> Wearing(string preset, int id)
+        => new() { [id] = MeasuredBody.BodiesOf(preset).Single(b => MeasuredBody.IsImported(preset, b)) };
+
     /// <summary>One picture of <paramref name="preset"/> as entity <paramref name="id"/> on a lot, by day or at night with
     /// its lamps on (CarLightsTests' patrol car: light at 0 hours, exposure 4, no glare).</summary>
     internal static byte[] Photo(string preset, int id, Vector3 eye, Vector3 target, bool night, string keep, int w = 800, int h = 500)
     {
-        var graphics = new ClientGraphicsSystem(new LocalPlayerState()) { LampsOn = night };
+        var graphics = new ClientGraphicsSystem(new LocalPlayerState()) { LampsOn = night, ForcedBodies = Wearing(preset, id) };
         var snap = new WorldSnapshot();
         snap.DynamicEntities.Add(Car(id, "engine:" + preset));
         var world = new TriangleWorldBuilder(250f).Build(new[] { Box(1, new Vector3(0f, -0.05f, 0f), new Vector3(60f, 0.1f, 60f), "Concrete") },
