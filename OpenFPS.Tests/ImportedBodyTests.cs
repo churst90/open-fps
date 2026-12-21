@@ -93,6 +93,34 @@ public class ImportedBodyTests
     // stand inside the width of its flared arches and so were never apart from its body.
     public static TheoryData<string> Mirrored => new(Cars.Keys.Where(n => n is not ("cadillac" or "pack_sport")));
 
+    [Fact]
+    public void The_trueno_parks_with_its_pop_ups_down_and_raises_them_only_when_lit()
+    {
+        var car = ImportedBodies.Of("ae86")!;
+        // The model's pods stood open; closed, nothing over the lamp holes stands above the bonnet's crown inboard of them.
+        float Top(float inner, float outer)
+        {
+            float top = 0f;
+            for (int t = 0; t < car.Slots.Length; t++)
+            {
+                if (car.Slots[t] != (byte)MeasuredBody.Slot.Panel) continue;
+                for (int k = 0; k < 3; k++)
+                {
+                    var p = car.Positions[car.Indices[3 * t + k]];
+                    if (MathF.Abs(p.X) > inner && MathF.Abs(p.X) < outer && p.Z > 1.85f) top = MathF.Max(top, p.Y);
+                }
+            }
+            return top;
+        }
+        float crown = Top(0.20f, 0.34f), pods = Top(0.40f, 0.60f);
+        Assert.True(pods < crown + 0.01f, $"the pods stand {pods} m up against the bonnet's {crown}");
+        var heads = car.Lamps.Where(l => l.Kind == 0).ToList();
+        Assert.Equal(2, heads.Count);
+        Assert.All(heads, l => Assert.InRange(l.Raised, 0.01f, 0.12f));
+        foreach (var other in ImportedBodies.Names.Where(n => n != "ae86"))
+            Assert.All(ImportedBodies.Of(other)!.Lamps, l => Assert.Equal(0f, l.Raised));
+    }
+
     [Theory, MemberData(nameof(Mirrored))]
     public void A_cars_own_mirrors_are_kept_past_its_width_with_their_glass(string name)
     {
