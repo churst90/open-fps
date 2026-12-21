@@ -46,6 +46,8 @@ public static partial class MeasuredBody
         /// <summary>The small parts built for the body, each with its own slot and door, for the tests; the picture
         /// draws their grouped shapes through <see cref="CarFittings.Fit.Mounted"/>.</summary>
         internal IReadOnlyList<BodyParts.Piece> PartPieces { get; init; } = Array.Empty<BodyParts.Piece>();
+        /// <summary>The make this body was built as, or empty for an imported body or a stand-in without one.</summary>
+        public string Make { get; init; } = "";
     }
 
     /// <summary>The space kept between a tyre's inner wall and the wheel well's, m.</summary>
@@ -99,6 +101,30 @@ public static partial class MeasuredBody
         => Data.Vehicles.TryGetValue(preset, out var v) ? v.Bodies.Select(b => b.Body).ToArray() : Array.Empty<string>();
 
     /// <summary>
+    /// The make of <paramref name="body"/> for vehicle id <paramref name="id"/> on <paramref name="preset"/>: from the
+    /// makes that build the body's class and sell in its year, picked by the id as the paint is, so the same id is
+    /// always the same make; every police preset takes the fleet's one make. Empty for an imported body or none.
+    /// </summary>
+    public static string MakeFor(string preset, string body, int id)
+    {
+        if (!Data.Vehicles.TryGetValue(preset, out var v) || !Data.Bodies.TryGetValue(body, out var o)) return "";
+        if (v.Police) return Data.PoliceMake;
+        return PickMake(o.Class, o.Year, id);
+    }
+
+    /// <summary>The make of the body <paramref name="preset"/> wears for vehicle id <paramref name="id"/>.</summary>
+    public static string MakeFor(string preset, int id)
+        => Data.Vehicles.ContainsKey(preset) ? MakeFor(preset, BodyFor(preset, id), id) : "";
+
+    private static string PickMake(string bodyClass, int year, int id)
+    {
+        var candidates = Data.Makes.Values.Where(m => m.Builds(bodyClass) && m.Sells(year)).ToList();
+        if (candidates.Count == 0) return "";
+        int at = Math.Min((int)(Paints.Unit(id) * candidates.Count), candidates.Count - 1);
+        return candidates[at].Name;
+    }
+
+    /// <summary>
     /// The measured body of <paramref name="preset"/> at <paramref name="fit"/>, with <paramref name="panel"/> the
     /// material of its panels; null if it has none. This is the preset's own (first) body; the picture picks a
     /// vehicle's body with <see cref="BodyFor"/> and <see cref="For(string, string, Fit, string)"/>.
@@ -106,17 +132,18 @@ public static partial class MeasuredBody
     public static Built? For(string preset, Fit fit, string panel)
     {
         if (!Data.Vehicles.TryGetValue(preset, out var v)) return null;
-        return BuiltOf(v, v.Body, fit, panel);
+        return BuiltOf(v, v.Body, fit, panel, MakeFor(preset, v.Body, 0));
     }
 
     /// <summary>
-    /// The measured body named <paramref name="body"/> on <paramref name="preset"/> at <paramref name="fit"/>; null if
-    /// either is unknown.
+    /// The measured body named <paramref name="body"/> on <paramref name="preset"/> at <paramref name="fit"/>, built as
+    /// <paramref name="make"/> (the make for id 0 when omitted); null if either is unknown.
     /// </summary>
-    public static Built? For(string preset, string body, Fit fit, string panel)
-        => Data.Vehicles.TryGetValue(preset, out var v) ? BuiltOf(v, body, fit, panel) : null;
+    public static Built? For(string preset, string body, Fit fit, string panel, string? make = null)
+        => Data.Vehicles.TryGetValue(preset, out var v)
+            ? BuiltOf(v, body, fit, panel, make ?? MakeFor(preset, body, 0)) : null;
 
-    private static Built? BuiltOf(Vehicle v, string body, Fit fit, string panel)
+    private static Built? BuiltOf(Vehicle v, string body, Fit fit, string panel, string make)
     {
         if (Data.Imported.TryGetValue(body, out var imported))
         {
@@ -126,7 +153,7 @@ public static partial class MeasuredBody
             return new Built(fitted.Mesh, made.Materials, made.Coats, fitted.Fittings, made.Popular, v.Livery.Rims,
                              WorldPicture.Ready.Of(fitted.Mesh, fitted.Normals, made.Materials));
         }
-        return Data.Bodies.TryGetValue(body, out var outline) ? Outlined(v, outline, fit, panel) : null;
+        return Data.Bodies.TryGetValue(body, out var outline) ? Outlined(v, outline, fit, panel, make) : null;
     }
 
     /// <summary>Whether <paramref name="preset"/>'s own body is an imported one (<see cref="ImportedBodies"/>), whose
@@ -144,16 +171,16 @@ public static partial class MeasuredBody
     /// </summary>
     public static Built? StandIn(string preset, Fit fit, string panel)
         => Data.Vehicles.TryGetValue(preset, out var v) && Data.Imported.TryGetValue(v.Body, out var i)
-            ? Outlined(v, Data.Bodies[i.StandIn], fit, panel) : null;
+            ? Outlined(v, Data.Bodies[i.StandIn], fit, panel, MakeFor(preset, i.StandIn, 0)) : null;
 
     /// <summary>What an imported <paramref name="body"/> on <paramref name="preset"/> is drawn as until it is made;
     /// null for a body built from an outline or not in the preset's list.</summary>
     public static Built? StandIn(string preset, string body, Fit fit, string panel)
         => Data.Vehicles.TryGetValue(preset, out var v) && v.Bodies.Any(b => b.Body == body)
            && Data.Imported.TryGetValue(body, out var i)
-            ? Outlined(v, Data.Bodies[i.StandIn], fit, panel) : null;
+            ? Outlined(v, Data.Bodies[i.StandIn], fit, panel, MakeFor(preset, i.StandIn, 0)) : null;
 
-    private static Built Outlined(Vehicle v, Outline body, Fit fit, string panel)
+    private static Built Outlined(Vehicle v, Outline body, Fit fit, string panel, string make)
     {
         if (body.FitHeight && fit.Height > 0f) body = body.Scaled(fit.Height / body.Height);
         var made = Coated(v, panel, body.Coats, body.Painted);
@@ -161,7 +188,7 @@ public static partial class MeasuredBody
         var parts = BodyParts.Build(body, fit, fittings.Doors);
         return new Built(Build(body, fit), made.Materials, made.Coats, fittings with { Mounted = parts.Mounted }, made.Popular,
                          v.Livery.Rims)
-        { PartPieces = parts.Pieces };
+        { PartPieces = parts.Pieces, Make = make };
     }
 
     // Each slot's material by number, the livery's coats, and the slots that take the paint a vehicle's id picks. A
