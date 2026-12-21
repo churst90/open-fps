@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-21
+- **Woodgrain and pop-up lamps (2026-12-21, graphics, docs/GRAPHICS.md "Stage 6, woodgrain and pop-up lamps").**
+  The 1980s estate's woodgrain is drawn with the Wood texture's grain in its own colour. The 1995 coupe's and the
+  AE86's pop-up lamps lie closed by day and rise in body-colour pods when lit; the AE86's model stood them open and
+  the bake now closes them (Vehicles.bin.br format 2). The imported-body pictures force their imported body, which
+  five presets no longer chose for the pictures' ids.
+
 ## 2026-12-20
 - **The builder's finer shape: gaps, recessed lamps, creases, arch lips and frit bands (2026-12-20, graphics,
   docs/GRAPHICS.md "Stage 6, the finer shape, as built").** Every built body gains: 4 mm dark `Trim` shut lines
