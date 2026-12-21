@@ -754,7 +754,8 @@ public static partial class MeasuredBody
         float Camber, float Arch, Vector2 Windscreen, Vector2 BackWindow, Vector2 Roof,
         Vector2[][] SideWindows, Vector2[][] Doors, IReadOnlyList<Fitting> Fittings, Bed? Bed = null, bool FitHeight = false,
         int Year = 1995, PartOverrides? Parts = null, Vector2? SideStripe = null,
-        IReadOnlyList<(Slot Slot, string Paint)>? Coats = null, IReadOnlyList<Slot>? Painted = null)
+        IReadOnlyList<(Slot Slot, string Paint)>? Coats = null, IReadOnlyList<Slot>? Painted = null,
+        string Class = "")
     {
         /// <summary>The outline <paramref name="k"/> times as tall: every height in it, its arches' clearance aside.</summary>
         public Outline Scaled(float k)
@@ -781,6 +782,25 @@ public static partial class MeasuredBody
     /// walls.</summary>
     internal sealed record Bed(float From, float To, float Floor, float Inside);
 
+    /// <summary>The six grille patterns a make may wear in the body's grille opening.</summary>
+    internal enum GrillePattern { Horizontal, Vertical, EggCrate, FineMesh, Split, Slot }
+
+    /// <summary>A make's wordmark letter style.</summary>
+    internal enum WordmarkStyle { Standard, Wide, Narrow, Spaced }
+
+    /// <summary>A make of our own (docs/VEHICLE_FLEET.md section 2): the body classes it builds in its years, and the
+    /// grille, trim, bumper, emblem and wordmark habits that tell its cars apart.</summary>
+    internal sealed record Make(string Name, string Group, IReadOnlyList<string> Classes, int From, int To,
+                                GrillePattern Grille, int GrilleBars, float GrilleDepth, string Surround,
+                                string Trim1980s, string Trim1990s, string Bumper1980s, string Bumper1990s,
+                                string Emblem, string Enamel, WordmarkStyle Wordmark, bool Ornament)
+    {
+        public bool Builds(string bodyClass) => Classes.Contains(bodyClass, StringComparer.Ordinal);
+        public bool Sells(int year) => year >= From && year <= To;
+        public string Trim(int year) => year < 1990 ? Trim1980s : Trim1990s;
+        public string Bumper(int year) => year < 1990 ? Bumper1980s : Bumper1990s;
+    }
+
     /// <summary>A box on an end of the body: across and up as given, running <c>Depth</c> into the body from its
     /// tip and standing <c>Proud</c> out of it; with <c>Pair</c>, again mirrored. A <c>Hidden</c> lamp is behind a
     /// cover (the grille's doors over a 1969 coupe's head lamps), so it is not built and shows only while lit.</summary>
@@ -790,19 +810,27 @@ public static partial class MeasuredBody
     /// <summary>A livery: the paint on each slot, the slots that take the paint the vehicle's id picks, and its rims.</summary>
     private sealed record Livery(IReadOnlyList<(Slot Slot, string Paint)> Coats, IReadOnlyList<Slot> Popular, IReadOnlyList<Rim> Rims);
 
-    private sealed record Vehicle(string Body, Livery Livery, IReadOnlyList<(string Body, float Weight)> Bodies);
+    private sealed record Vehicle(string Body, Livery Livery, IReadOnlyList<(string Body, float Weight)> Bodies,
+                                  bool Police = false);
 
     /// <summary>A body imported from a baked car (<see cref="ImportedBodies"/>) and the outline drawn in its place until
     /// it is made.</summary>
     private sealed record Imported(string Car, string StandIn);
 
     private sealed record Catalogue(IReadOnlyDictionary<string, Outline> Bodies, IReadOnlyDictionary<string, Paint> Paints,
-                                    IReadOnlyDictionary<string, Vehicle> Vehicles, IReadOnlyDictionary<string, Imported> Imported);
+                                    IReadOnlyDictionary<string, Vehicle> Vehicles, IReadOnlyDictionary<string, Imported> Imported,
+                                    IReadOnlyDictionary<string, Make> Makes, string PoliceMake);
 
     /// <summary>The presets drawn as a measured body or a stand-in.</summary>
     public static IEnumerable<string> Presets => Data.Vehicles.Keys;
 
     internal static IReadOnlyDictionary<string, Outline> Bodies => Data.Bodies;
+
+    /// <summary>The makes table and the one make the police fleet buys.</summary>
+    internal static IReadOnlyDictionary<string, Make> Makes => Data.Makes;
+    internal static string PoliceMake => Data.PoliceMake;
+    internal static IReadOnlyDictionary<string, Paint> PaintTable => Data.Paints;
+    internal static bool IsPolicePreset(string preset) => Data.Vehicles.TryGetValue(preset, out var v) && v.Police;
 
     /// <summary>The name of the outline <paramref name="preset"/> is drawn with.</summary>
     internal static string BodyOf(string preset) => Data.Vehicles[preset].Body;
@@ -816,6 +844,9 @@ public static partial class MeasuredBody
                            ?? throw new InvalidOperationException("MeasuredBodies.json is not built into OpenFPS.Graphics");
         using var doc = JsonDocument.Parse(stream);
         var root = doc.RootElement;
+        var bodyClasses = root.TryGetProperty("bodyClasses", out var classMap)
+            ? classMap.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal)
+            : new Dictionary<string, string>(StringComparer.Ordinal);
         var bodies = new Dictionary<string, Outline>(StringComparer.Ordinal);
         foreach (var b in root.GetProperty("bodies").EnumerateObject())
         {
@@ -858,7 +889,7 @@ public static partial class MeasuredBody
                 e.TryGetProperty("year", out var yr) ? yr.GetInt32() : 1995,
                 parts,
                 e.TryGetProperty("sideStripe", out var sideStripe) ? Pair(sideStripe) : null,
-                ownCoats, painted);
+                ownCoats, painted, bodyClasses.TryGetValue(b.Name, out var cls) ? cls : "");
         }
         var paints = new Dictionary<string, Paint>(StringComparer.Ordinal);
         foreach (var p in root.GetProperty("paints").EnumerateObject())
@@ -885,13 +916,48 @@ public static partial class MeasuredBody
                     choices.Add((b.GetProperty("body").GetString()!, b.GetProperty("weight").GetSingle()));
             string main = v.Value.TryGetProperty("body", out var one) ? one.GetString()! : choices[0].Body;
             if (choices.Count == 0) choices.Add((main, 1f));
-            vehicles[v.Name] = new Vehicle(main, livery, choices);
+            bool police = v.Value.TryGetProperty("police", out var pol) && pol.GetBoolean();
+            vehicles[v.Name] = new Vehicle(main, livery, choices, police);
         }
         var imported = new Dictionary<string, Imported>(StringComparer.Ordinal);
         if (root.TryGetProperty("imported", out var made))
             foreach (var i in made.EnumerateObject().Where(o => o.Value.ValueKind == JsonValueKind.Object))
                 imported[i.Name] = new Imported(i.Value.GetProperty("car").GetString()!, i.Value.GetProperty("standIn").GetString()!);
-        return new Catalogue(bodies, paints, vehicles, imported);
+        var makes = new Dictionary<string, Make>(StringComparer.Ordinal);
+        foreach (var m in root.GetProperty("makes").EnumerateObject())
+        {
+            var e = m.Value;
+            var grille = e.GetProperty("grille");
+            var trim = e.GetProperty("trim");
+            var bumper = e.GetProperty("bumper");
+            var emblem = e.GetProperty("emblem");
+            string pattern = grille.GetProperty("pattern").GetString()!;
+            GrillePattern grillePattern = pattern switch
+            {
+                "horizontal" => GrillePattern.Horizontal, "vertical" => GrillePattern.Vertical,
+                "egg-crate" => GrillePattern.EggCrate, "fine-mesh" => GrillePattern.FineMesh,
+                "split" => GrillePattern.Split, "slot" => GrillePattern.Slot,
+                _ => throw new InvalidOperationException($"{m.Name} has grille pattern {pattern}"),
+            };
+            string style = e.GetProperty("wordmark").GetString()!;
+            WordmarkStyle wordmark = style switch
+            {
+                "standard" => WordmarkStyle.Standard, "wide" => WordmarkStyle.Wide,
+                "narrow" => WordmarkStyle.Narrow, "spaced" => WordmarkStyle.Spaced,
+                _ => throw new InvalidOperationException($"{m.Name} has wordmark style {style}"),
+            };
+            makes[m.Name] = new Make(m.Name, e.GetProperty("group").GetString()!,
+                e.GetProperty("classes").EnumerateArray().Select(c => c.GetString()!).ToList(),
+                e.GetProperty("years")[0].GetInt32(), e.GetProperty("years")[1].GetInt32(),
+                grillePattern, grille.GetProperty("bars").GetInt32(), grille.GetProperty("depth").GetSingle(),
+                e.GetProperty("surround").GetString()!,
+                trim.GetProperty("1980s").GetString()!, trim.GetProperty("1990s").GetString()!,
+                bumper.GetProperty("1980s").GetString()!, bumper.GetProperty("1990s").GetString()!,
+                emblem.GetProperty("shape").GetString()!, emblem.GetProperty("enamel").GetString()!,
+                wordmark, e.GetProperty("ornament").GetBoolean());
+        }
+        string policeMake = root.TryGetProperty("policeMake", out var pm) ? pm.GetString()! : "";
+        return new Catalogue(bodies, paints, vehicles, imported, makes, policeMake);
 
         Livery LiveryOf(JsonElement e)
         {

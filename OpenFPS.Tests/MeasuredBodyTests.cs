@@ -1012,6 +1012,95 @@ public class MeasuredBodyTests
         Assert.DoesNotContain(body.PartPieces, p => p.Kind == BodyParts.Kind.LampLens && p.Slot == MeasuredBody.Slot.HeadLamp);
     }
 
+    [Fact]
+    public void The_makes_table_has_the_17_names_of_the_plan_with_their_groups_and_habits()
+    {
+        string[] expected =
+        {
+            "Hartwell", "Larkspur", "Brightwater", "Ironhawk", "Hellbender", "Stormcrow", "Ashcombe",
+            "Kingsmere", "Whitlock", "Anvil", "Bulwark", "Ridgeback", "Kazeno", "Hoshida", "Aozora",
+            "Lindholm", "Valtora",
+        };
+        Assert.Equal(expected.Order(), MeasuredBody.Makes.Keys.Order());
+        var patterns = new HashSet<MeasuredBody.GrillePattern>();
+        var marks = new HashSet<string>();
+        foreach (var make in MeasuredBody.Makes.Values)
+        {
+            Assert.Equal("Openfield Motors", make.Group);
+            Assert.NotEmpty(make.Classes);
+            Assert.True(make.From < make.To, $"{make.Name} sells for no years");
+            Assert.InRange(make.GrilleBars, 1, 20);
+            Assert.InRange(make.GrilleDepth, 0.004f, 0.040f);
+            Assert.Contains(make.Surround, new[] { "chrome", "black", "body" });
+            foreach (string trim in new[] { make.Trim1980s, make.Trim1990s })
+                Assert.Contains(trim, new[] { "chrome", "black" });
+            foreach (string bumper in new[] { make.Bumper1980s, make.Bumper1990s })
+                Assert.Contains(bumper, new[] { "chrome", "black", "body" });
+            Assert.False(string.IsNullOrWhiteSpace(make.Emblem));
+            Assert.True(marks.Add(make.Emblem), $"{make.Name} repeats emblem {make.Emblem}");
+            Assert.True(MeasuredBody.PaintTable.ContainsKey(make.Enamel), $"{make.Name} enamel {make.Enamel} is not a paint");
+            Assert.True(MeasuredBody.PaintTable[make.Enamel].Roughness <= 0.25f, $"{make.Enamel} is not a gloss enamel");
+            patterns.Add(make.Grille);
+        }
+        Assert.Equal(Enum.GetValues<MeasuredBody.GrillePattern>().Order(), patterns.Order());
+        // The three luxury makes keep chrome in both eras and stand a bonnet ornament; no other make does.
+        string[] luxury = { "Ashcombe", "Kingsmere", "Whitlock" };
+        foreach (var make in MeasuredBody.Makes.Values)
+        {
+            bool isLuxury = luxury.Contains(make.Name);
+            Assert.Equal(isLuxury, make.Ornament);
+            if (!isLuxury) continue;
+            Assert.Equal("chrome", make.Trim1980s);
+            Assert.Equal("chrome", make.Trim1990s);
+            Assert.Equal("chrome", make.Bumper1980s);
+            Assert.Equal("chrome", make.Bumper1990s);
+        }
+    }
+
+    [Fact]
+    public void The_makes_build_the_classes_the_plan_gives_them_and_every_body_class_is_covered()
+    {
+        string[] everyday = { "Hartwell", "Larkspur", "Brightwater" };
+        string[] muscle = { "Ironhawk", "Hellbender", "Stormcrow" };
+        string[] luxury = { "Ashcombe", "Kingsmere", "Whitlock" };
+        string[] trucks = { "Anvil", "Bulwark", "Ridgeback" };
+        string[] imports = { "Kazeno", "Hoshida", "Aozora", "Lindholm", "Valtora" };
+        string[] classes = MeasuredBody.Bodies.Values.Select(b => b.Class).Distinct().Order().ToArray();
+        foreach (var b in MeasuredBody.Bodies)
+            Assert.Contains(b.Value.Class, classes);
+        foreach (string name in everyday)
+            foreach (string cls in new[] { "saloon", "hatch", "estate", "minivan", "compact" })
+                Assert.True(MeasuredBody.Makes[name].Builds(cls), $"{name} does not build {cls}");
+        foreach (string name in muscle)
+            foreach (string cls in new[] { "coupe", "coupe1969" })
+                Assert.True(MeasuredBody.Makes[name].Builds(cls), $"{name} does not build {cls}");
+        foreach (string name in luxury)
+            foreach (string cls in new[] { "landau", "saloon" })
+                Assert.True(MeasuredBody.Makes[name].Builds(cls), $"{name} does not build {cls}");
+        foreach (string name in trucks)
+            foreach (string cls in new[] { "pickup", "van" })
+                Assert.True(MeasuredBody.Makes[name].Builds(cls), $"{name} does not build {cls}");
+        foreach (string name in imports)
+            foreach (string cls in new[] { "hatch", "compact", "saloon", "coupe", "estate" })
+                Assert.True(MeasuredBody.Makes[name].Builds(cls), $"{name} does not build {cls}");
+        // Every built body class has at least one make that builds it and sells in the body's year.
+        foreach (var body in MeasuredBody.Bodies.Values)
+            Assert.Contains(MeasuredBody.Makes.Values, m => m.Builds(body.Class) && m.Sells(body.Year));
+    }
+
+    [Fact]
+    public void The_police_fleet_make_is_named_in_data_and_builds_saloons_in_its_years()
+    {
+        var make = MeasuredBody.Makes[MeasuredBody.PoliceMake];
+        Assert.Equal("Openfield Motors", make.Group);
+        Assert.True(make.Builds("saloon"));
+        Assert.True(make.Sells(1986));
+        Assert.True(make.Sells(2011));
+        Assert.True(MeasuredBody.IsPolicePreset("police_interceptor"));
+        Assert.True(MeasuredBody.IsPolicePreset("police_v8"));
+        Assert.False(MeasuredBody.IsPolicePreset("v6"));
+    }
+
     private static string CoatOf(MeasuredBody.Built body, MeasuredBody.Slot slot)
         => body.Coats.First(c => (c.Surfaces & (1u << (int)slot)) != 0).Paint.Name;
 }
