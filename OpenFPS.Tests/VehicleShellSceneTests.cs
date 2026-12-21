@@ -4,6 +4,7 @@ using OpenFPS.Audio.Acoustics;
 using OpenFPS.Audio.SteamAudio;
 using OpenFPS.Materials;
 using OpenFPS.Models;
+using OpenFPS.Sound;
 using Box = OpenFPS.Acoustics.AcousticBox;
 using Xunit.Abstractions;
 
@@ -153,6 +154,39 @@ public class VehicleShellSceneTests
             Assert.True(own.Visibility > 0.95f, $"the stack is occluded by its own body from {ear} ({own.Visibility:F2})");
             Assert.True(left.Visibility < 0.5f, $"the stack left where it is is not behind the body from {ear}: this checks nothing");
         }
+    }
+
+    /// <summary>
+    /// A pickup's tailpipe sits past the back of its shell. Left where it was, the line from it to an ear ahead of the
+    /// pickup grazed the bed or missed it as the pickup moved: Sean's powerstroke73 at 49 and 43 m went -27.9, -45.3,
+    /// -27.7 dB inside 0.3 s as its blocking went 0.17, 0.89, 0.17 (Resonance's traffic report 1.3 and 1.11). Carried
+    /// out along the line to the ear, it is clear from every bearing, 45 m off at ear height, the one where the line
+    /// only grazes the back corner among them.
+    /// </summary>
+    [SteamAudioEmbreeFact]
+    public void A_pickups_tailpipe_is_clear_of_its_own_body_from_every_bearing()
+    {
+        using var rig = new Rig();
+        var pickup = Pose(4, "powerstroke73", Vector3.Zero);
+        rig.Set.SyncVehicles(new[] { pickup });
+        var snap = new VehicleShells.Snapshot(new[] { pickup });
+        var pipe = MachineRegistry.Shell("powerstroke73").Sources.First(s => s.Part == MachineModels.Exhaust).At;
+        int blockedLeft = 0;
+        float worst = 1f;
+        for (int deg = 0; deg < 360; deg += 2)
+        {
+            float a = deg * MathF.PI / 180f;
+            var ear = new Vector3(MathF.Sin(a) * 45f, 1.52f, MathF.Cos(a) * 45f);
+            Assert.True(VehicleShells.Outside(snap, 4, pipe, ear, out var outside, out _));
+            float own = rig.Trace(ear, outside, 0.04f).Visibility;
+            float left = rig.Trace(ear, pipe, 0.04f).Visibility;
+            worst = MathF.Min(worst, own);
+            if (left < 0.5f) blockedLeft++;
+            if (own < 0.95f) _o.WriteLine($"{deg} degrees: put at {outside}, visibility {own:F2} (left where it was {left:F2})");
+        }
+        _o.WriteLine($"worst visibility {worst:F2}; left where it was, blocked from {blockedLeft} of 180 bearings");
+        Assert.True(blockedLeft > 0, "the pipe left where it is is never behind the body: this checks nothing");
+        Assert.True(worst > 0.95f, $"the tailpipe is occluded by its own body from some bearing ({worst:F2})");
     }
 
     [SteamAudioEmbreeFact]

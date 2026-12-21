@@ -338,6 +338,9 @@ public class VehicleBodyShellTests
     /// tailpipe past the bumper, a side pipe). Sean found a lorry going away heard through its own body
     /// (Resonance's traffic report 1.12): its stack is 10 cm over its roof, and a point outside was left where it was.
     /// </summary>
+    /// <summary>How far round a vehicle's own source the worker probes (AsyncAcousticWorker).</summary>
+    private const float Probe = 0.8f * OpenFPS.Geometry.BodyShell.SourceClearance;
+
     [Fact]
     public void AVehiclesOwnSoundIsNeverBehindItsOwnShell()
     {
@@ -366,8 +369,9 @@ public class VehicleBodyShellTests
                             asked++;
                             var ear = at + Vector3.Transform(earLocal, turn);
                             Assert.True(VehicleShells.Outside(snap, 5, at + Vector3.Transform(point, turn), ear, out _, out var local));
-                            if (shell.Contains(local) || VehicleShells.LastExit(shell, local, earLocal) >= 0f)
-                                wrong.Add($"{id}: {point} heard from {earLocal} is put at {local}, behind its own shell");
+                            // Clear by as much as the worker probes round it, not only on the line.
+                            if (shell.Contains(local) || VehicleShells.LastExit(shell, local, earLocal, Probe) >= 0f)
+                                wrong.Add($"{id}: {point} heard from {earLocal} is put at {local}, behind or against its own shell");
                         }
             }
         }
