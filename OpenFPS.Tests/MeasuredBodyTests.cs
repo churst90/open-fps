@@ -544,7 +544,10 @@ public class MeasuredBodyTests
         const string preset = "v6";
         int a = Enumerable.Range(1, 3000).First(id => MeasuredBody.BodyFor(preset, id) == "saloon1984");
         int b = Enumerable.Range(1, 3000).First(id => MeasuredBody.BodyFor(preset, id) == "landau1984");
-        int c = Enumerable.Range(1, 3000).First(id => id != a && id != b && MeasuredBody.BodyFor(preset, id) == "saloon1984");
+        string makeOfA = MeasuredBody.MakeFor(preset, a);
+        int c = Enumerable.Range(1, 30000).First(id => id != a && id != b
+                                                      && MeasuredBody.BodyFor(preset, id) == "saloon1984"
+                                                      && MeasuredBody.MakeFor(preset, id) == makeOfA);
         var graphics = new ClientGraphicsSystem(new LocalPlayerState());
         var snap = new WorldSnapshot();
         snap.DynamicEntities.Add(Car(a, "engine:" + preset));
@@ -554,25 +557,98 @@ public class MeasuredBodyTests
         var vehicle = MachineRegistry.VehicleFor(preset);
         var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle))!.Value;
         string panel = MachineRegistry.Shell(preset).MaterialOf(BodyFace.Panel);
-        var saloon = MeasuredBody.For(preset, "saloon1984", fit, panel)!;
-        var landau = MeasuredBody.For(preset, "landau1984", fit, panel)!;
+        var saloon = MeasuredBody.For(preset, "saloon1984", fit, panel, makeOfA)!;
+        var landau = MeasuredBody.For(preset, "landau1984", fit, panel, MeasuredBody.MakeFor(preset, b))!;
         Assert.Equal(saloon.Mesh.Hash, bodies.Single(x => x.Id == a).Shape.Hash);
         Assert.Equal(landau.Mesh.Hash, bodies.Single(x => x.Id == b).Shape.Hash);
         Assert.NotEqual(saloon.Mesh.Hash, landau.Mesh.Hash);
-        // Another id picking the same body shares the built mesh, while the other body stays its own.
+        // Another id picking the same body and make shares the built mesh; a different make builds its own.
         snap.DynamicEntities.Add(Car(c, "engine:" + preset));
         var more = graphics.BodiesOf(snap, -1, new Vector3(0f, 1.5f, 10f));
         Assert.Same(bodies.Single(x => x.Id == a).Shape, more.Single(x => x.Id == c).Shape);
         Assert.Same(bodies.Single(x => x.Id == b).Shape, more.Single(x => x.Id == b).Shape);
-        // The lab's park=PRESET:BODY forces a body over the id's own pick.
+        // The lab's park=PRESET:BODY[:MAKE] forces a body or make over the id's own picks.
         var forced = new ClientGraphicsSystem(new LocalPlayerState())
         {
             ForcedBodies = new Dictionary<int, string> { [a] = "landau1984" },
+            ForcedMakes = new Dictionary<int, string> { [a] = "Kingsmere" },
         };
         var forcedSnap = new WorldSnapshot();
         forcedSnap.DynamicEntities.Add(Car(a, "engine:" + preset));
         var forcedBody = Assert.Single(forced.BodiesOf(forcedSnap, -1, new Vector3(0f, 1.5f, 10f)));
-        Assert.Equal(landau.Mesh.Hash, forcedBody.Shape.Hash);
+        var kingsmere = MeasuredBody.For(preset, "landau1984", fit, panel, "Kingsmere")!;
+        Assert.Equal(kingsmere.Mesh.Hash, forcedBody.Shape.Hash);
+        Assert.Equal("Kingsmere", MeasuredBody.For(preset, "landau1984", fit, panel, "Kingsmere")!.Make);
+    }
+
+    [Theory, MemberData(nameof(AllBuiltBodies))]
+    public void Every_built_body_gets_a_make_that_builds_its_class_and_sells_in_its_year(string preset, string choice)
+    {
+        var outline = MeasuredBody.Bodies[choice];
+        var vehicle = MachineRegistry.VehicleFor(preset);
+        var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle))!.Value;
+        string panel = MachineRegistry.Shell(preset).MaterialOf(BodyFace.Panel);
+        var seen = new HashSet<string>();
+        for (int id = 0; id < 200; id++)
+        {
+            string make = MeasuredBody.MakeFor(preset, choice, id);
+            Assert.NotEmpty(make);
+            var m = MeasuredBody.Makes[make];
+            Assert.True(m.Builds(outline.Class), $"{preset}/{choice}: {make} does not build {outline.Class}");
+            Assert.True(m.Sells(outline.Year), $"{preset}/{choice}: {make} does not sell in {outline.Year}");
+            Assert.Equal(make, MeasuredBody.MakeFor(preset, choice, id));
+            seen.Add(make);
+            if (id < 5)
+            {
+                var built = MeasuredBody.For(preset, choice, fit, panel, make)!;
+                Assert.Equal(make, built.Make);
+            }
+        }
+        Assert.NotEmpty(seen);
+    }
+
+    [Fact]
+    public void Every_vehicles_make_follows_its_chosen_body_and_police_cars_take_the_fleet_make()
+    {
+        foreach (string preset in MeasuredBody.Presets)
+            for (int id = 0; id < 200; id++)
+            {
+                string body = MeasuredBody.BodyFor(preset, id);
+                string make = MeasuredBody.MakeFor(preset, id);
+                Assert.Equal(make, MeasuredBody.MakeFor(preset, body, id));
+                if (!MeasuredBody.Bodies.TryGetValue(body, out var outline))
+                {
+                    Assert.Equal("", make);
+                    continue;
+                }
+                Assert.NotEmpty(make);
+                if (MeasuredBody.IsPolicePreset(preset))
+                    Assert.Equal(MeasuredBody.PoliceMake, make);
+                else
+                {
+                    Assert.True(MeasuredBody.Makes[make].Builds(outline.Class));
+                    Assert.True(MeasuredBody.Makes[make].Sells(outline.Year));
+                }
+            }
+        foreach (string preset in new[] { "police_interceptor", "police_v8" })
+        {
+            var vehicle = MachineRegistry.VehicleFor(preset);
+            var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle))!.Value;
+            string panel = MachineRegistry.Shell(preset).MaterialOf(BodyFace.Panel);
+            foreach (string choice in MeasuredBody.BodiesOf(preset))
+                if (MeasuredBody.Bodies.TryGetValue(choice, out _))
+                    Assert.Equal(MeasuredBody.PoliceMake, MeasuredBody.For(preset, choice, fit, panel)!.Make);
+        }
+    }
+
+    [Fact]
+    public void Every_make_in_the_table_is_reachable_by_some_preset_and_id()
+    {
+        var seen = new HashSet<string>();
+        foreach (string preset in MeasuredBody.Presets)
+            for (int id = 0; id < 1000; id++)
+                if (MeasuredBody.MakeFor(preset, id) is { Length: > 0 } make) seen.Add(make);
+        Assert.Equal(MeasuredBody.Makes.Keys.Order(), seen.Order());
     }
 
     private static EntitySnapshot Car(int id, string sound)
@@ -1014,6 +1090,112 @@ public class MeasuredBodyTests
         // No lamp box or lens is built where they hide: the grille is all that is there.
         Assert.DoesNotContain(body.Mesh.TriangleSurface, t => t == (byte)MeasuredBody.Slot.HeadLamp);
         Assert.DoesNotContain(body.PartPieces, p => p.Kind == BodyParts.Kind.LampLens && p.Slot == MeasuredBody.Slot.HeadLamp);
+    }
+
+    [Fact]
+    public void The_makes_table_has_the_17_names_of_the_plan_with_their_groups_and_habits()
+    {
+        string[] expected =
+        {
+            "Hartwell", "Larkspur", "Brightwater", "Ironhawk", "Hellbender", "Stormcrow", "Ashcombe",
+            "Kingsmere", "Whitlock", "Anvil", "Bulwark", "Ridgeback", "Kazeno", "Hoshida", "Aozora",
+            "Lindholm", "Valtora",
+        };
+        Assert.Equal(expected.Order(), MeasuredBody.Makes.Keys.Order());
+        var patterns = new HashSet<MeasuredBody.GrillePattern>();
+        var marks = new HashSet<string>();
+        foreach (var make in MeasuredBody.Makes.Values)
+        {
+            Assert.Equal("Openfield Motors", make.Group);
+            Assert.NotEmpty(make.Classes);
+            Assert.True(make.From < make.To, $"{make.Name} sells for no years");
+            Assert.InRange(make.GrilleBars, 1, 20);
+            Assert.InRange(make.GrilleDepth, 0.004f, 0.040f);
+            Assert.Contains(make.Surround, new[] { "chrome", "black", "body" });
+            foreach (string trim in new[] { make.Trim1980s, make.Trim1990s })
+                Assert.Contains(trim, new[] { "chrome", "black" });
+            foreach (string bumper in new[] { make.Bumper1980s, make.Bumper1990s })
+                Assert.Contains(bumper, new[] { "chrome", "black", "body" });
+            Assert.False(string.IsNullOrWhiteSpace(make.Emblem));
+            Assert.True(marks.Add(make.Emblem), $"{make.Name} repeats emblem {make.Emblem}");
+            Assert.True(MeasuredBody.PaintTable.ContainsKey(make.Enamel), $"{make.Name} enamel {make.Enamel} is not a paint");
+            Assert.True(MeasuredBody.PaintTable[make.Enamel].Roughness <= 0.25f, $"{make.Enamel} is not a gloss enamel");
+            patterns.Add(make.Grille);
+        }
+        Assert.Equal(Enum.GetValues<MeasuredBody.GrillePattern>().Order(), patterns.Order());
+        // The three luxury makes keep chrome in both eras and stand a bonnet ornament; no other make does.
+        string[] luxury = { "Ashcombe", "Kingsmere", "Whitlock" };
+        foreach (var make in MeasuredBody.Makes.Values)
+        {
+            bool isLuxury = luxury.Contains(make.Name);
+            Assert.Equal(isLuxury, make.Ornament);
+            if (!isLuxury) continue;
+            Assert.Equal("chrome", make.Trim1980s);
+            Assert.Equal("chrome", make.Trim1990s);
+            Assert.Equal("chrome", make.Bumper1980s);
+            Assert.Equal("chrome", make.Bumper1990s);
+        }
+    }
+
+    [Fact]
+    public void The_makes_build_the_classes_the_plan_gives_them_and_every_body_class_is_covered()
+    {
+        string[] everyday = { "Hartwell", "Larkspur", "Brightwater" };
+        string[] muscle = { "Ironhawk", "Hellbender", "Stormcrow" };
+        string[] luxury = { "Ashcombe", "Kingsmere", "Whitlock" };
+        string[] trucks = { "Anvil", "Bulwark", "Ridgeback" };
+        string[] imports = { "Kazeno", "Hoshida", "Aozora", "Lindholm", "Valtora" };
+        string[] classes = MeasuredBody.Bodies.Values.Select(b => b.Class).Distinct().Order().ToArray();
+        foreach (var b in MeasuredBody.Bodies)
+            Assert.Contains(b.Value.Class, classes);
+        foreach (string name in everyday)
+            foreach (string cls in new[] { "saloon", "hatch", "estate", "minivan", "compact" })
+                Assert.True(MeasuredBody.Makes[name].Builds(cls), $"{name} does not build {cls}");
+        foreach (string name in muscle)
+            foreach (string cls in new[] { "coupe", "coupe1969" })
+                Assert.True(MeasuredBody.Makes[name].Builds(cls), $"{name} does not build {cls}");
+        foreach (string name in luxury)
+            foreach (string cls in new[] { "landau", "saloon" })
+                Assert.True(MeasuredBody.Makes[name].Builds(cls), $"{name} does not build {cls}");
+        foreach (string name in trucks)
+            foreach (string cls in new[] { "pickup", "van" })
+                Assert.True(MeasuredBody.Makes[name].Builds(cls), $"{name} does not build {cls}");
+        foreach (string name in imports)
+            foreach (string cls in new[] { "hatch", "compact", "saloon", "coupe", "estate" })
+                Assert.True(MeasuredBody.Makes[name].Builds(cls), $"{name} does not build {cls}");
+        // Every built body class has at least one make that builds it and sells in the body's year.
+        foreach (var body in MeasuredBody.Bodies.Values)
+            Assert.Contains(MeasuredBody.Makes.Values, m => m.Builds(body.Class) && m.Sells(body.Year));
+    }
+
+    [Fact]
+    public void The_police_fleet_make_is_named_in_data_and_builds_saloons_in_its_years()
+    {
+        var make = MeasuredBody.Makes[MeasuredBody.PoliceMake];
+        Assert.Equal("Openfield Motors", make.Group);
+        Assert.True(make.Builds("saloon"));
+        Assert.True(make.Sells(1986));
+        Assert.True(make.Sells(2011));
+        Assert.True(MeasuredBody.IsPolicePreset("police_interceptor"));
+        Assert.True(MeasuredBody.IsPolicePreset("police_v8"));
+        Assert.False(MeasuredBody.IsPolicePreset("v6"));
+    }
+
+    [Theory, MemberData(nameof(AllBuiltBodies))]
+    public void Every_built_body_takes_its_makes_enamel_on_the_badge_slot_and_no_livery_paints_it(string preset, string choice)
+    {
+        var vehicle = MachineRegistry.VehicleFor(preset);
+        var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle))!.Value;
+        string panel = MachineRegistry.Shell(preset).MaterialOf(BodyFace.Panel);
+        string makeName = MeasuredBody.MakeFor(preset, choice, 0);
+        var make = MeasuredBody.Makes[makeName];
+        var body = MeasuredBody.For(preset, choice, fit, panel, makeName)!;
+        uint badgeBit = 1u << (int)MeasuredBody.Slot.Badge;
+        Assert.Equal("Metal", body.Materials[(int)MeasuredBody.Slot.Badge]);
+        Assert.Equal(make.Enamel, CoatOf(body, MeasuredBody.Slot.Badge));
+        var coat = Assert.Single(body.Coats, c => (c.Surfaces & badgeBit) != 0);
+        Assert.Equal(make.Enamel, coat.Paint.Name);
+        Assert.Equal(0u, body.PopularSlots & badgeBit);
     }
 
     [Fact]

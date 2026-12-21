@@ -2514,6 +2514,117 @@ count), and where a door foot is lifted onto a wheel arch's curve its stretch is
 at 8 cm steps, a chord across the arch sank 14 mm into the 1980s police car, and the 11 cm steps missed it only by
 where their points fell. Every body's parts stay under the 4,200 triangle guard.
 
+### Stage 6, the makes, as built (2026-12-21)
+
+**Where the data lives.** The 17 makes of docs/VEHICLE_FLEET.md section 2 are a `makes` table in
+`MeasuredBodies.json`, beside the bodies and paints they name, with `bodyClasses` beside them and `policeMake`
+and the `police` flags on the two police presets. One catalogue file already loaded once and embedded once was
+preferred to a second resource: the makes refer to the same paints, bodies and colours, a make cannot arrive
+without the bodies it builds, and no boundary survey or list of embedded resources changes. Each make carries its
+group (all Openfield Motors), the body classes it builds, its sale years, its grille pattern with bar count and
+depth and surround finish, its window/belt trim and bumper finish for the 1980s and 1990s, its emblem shape and
+enamel paint, its wordmark style, and its luxury bonnet-ornament flag. The classes were chosen to cover every
+built body: everyday makes build saloon, hatch, estate, minivan and compact; muscle makes build coupe, the 1969
+coupe and supercar; luxury makes build landau and saloon; truck makes build pickup, van and bus; the import-
+feeling makes build hatch, compact, saloon, coupe and estate. Years cover every body year from 1969 to 2011; the
+fleet make is Hartwell, which builds saloons from 1946 to 2012, so both police bodies (1986 and 2011) take it.
+Ten glossy enamel paints (`enamel red` through `enamel silver`) join the paints table at roughness 0.16.
+
+| make | grille | surround | trim 80s/90s | bumper 80s/90s | emblem / enamel | wordmark | ornament |
+|---|---|---|---|---|---|---|---|
+| Hartwell | horizontal 4, 12 mm | chrome | chrome / black | chrome / black | heart / red | standard | no |
+| Larkspur | egg-crate 4, 10 mm | chrome | chrome / black | chrome / black | lark wing / blue | wide | no |
+| Brightwater | slot 1, 8 mm | body | chrome / black | black / body | rising sun / gold | spaced | no |
+| Ironhawk | vertical 6, 14 mm | black | chrome / black | chrome / black | hawk head / red | narrow | no |
+| Hellbender | split 4, 14 mm | chrome | chrome / black | chrome / black | flame / orange | wide | no |
+| Stormcrow | horizontal 5, 16 mm | black | black / black | black / black | storm bird / silver | narrow | no |
+| Ashcombe | vertical 7, 12 mm | chrome | chrome / chrome | chrome / chrome | ash leaf / green | spaced | yes |
+| Kingsmere | egg-crate 5, 12 mm | chrome | chrome / chrome | chrome / chrome | crown / purple | standard | yes |
+| Whitlock | horizontal 3, 12 mm | chrome | chrome / chrome | chrome / chrome | keyhole / white | wide | yes |
+| Anvil | split 5, 14 mm | chrome | chrome / black | chrome / black | anvil / black | standard | no |
+| Bulwark | vertical 5, 14 mm | black | black / black | black / black | battlement / blue | narrow | no |
+| Ridgeback | egg-crate 4, 12 mm | black | black / black | chrome / black | ridge / green | wide | no |
+| Kazeno | slot 1, 8 mm | black | chrome / black | chrome / black | wind lines / teal | wide | no |
+| Hoshida | fine-mesh 8, 12 mm | body | black / black | black / black | four-point star / gold | narrow | no |
+| Aozora | vertical 6, 12 mm | chrome | chrome / black | chrome / black | cloud / blue | spaced | no |
+| Lindholm | fine-mesh 10, 10 mm | chrome | chrome / black | chrome / black | sprig / green | standard | no |
+| Valtora | split 3, 12 mm | black | chrome / black | chrome / body | valley / red | wide | no |
+
+**Choosing a make.** `MeasuredBody.MakeFor` picks from the makes that build the body's class and sell in its
+year, by the vehicle id with `Paints.Unit` as the body and paint are picked, in the table's order, so the same id
+always gives the same make and the picture alone changes. Police presets always take `policeMake`. `MakeFor`
+also takes a body name for a forced body; `ClientGraphicsSystem` caches by `(preset, body, make)` and the lab's
+`park=PRESET:BODY:MAKE` forces a make (checked against the make's classes and years). Every make is reached by
+some preset and id; every built body on every preset listing it, plus `minivan1995` on `v6`, has a make that
+builds its class and sells in its year.
+
+**Grilles.** `BodyParts.AddGrilles` builds the make's pattern in the front `Grille` fitting's opening, on the
+front of the dark grille box: horizontal bars, vertical bars, egg-crate lattice (bars both ways), fine mesh (a
+finer lattice), a split grille (horizontal bars behind a wider, prouder centre bar) or the body-colour slot (a
+shallow panel in `Panel` with one bar). Bar count and stand-off depth come from the make's data; bar and
+surround thickness are clamped to the opening so every body's own grille fits, all edges stay inside the opening
+bounds and outside the body, and the surround frame uses chrome, black `Trim` or body-colour `Panel` as the make
+says. The opening, lamps and bumpers are not moved. Each bar is its own piece so the tests count them against the
+data: horizontal 4, egg-crate 8, fine mesh 20, split 11 (with the centre bar), slot 1 plus its panel, and so on.
+
+**Emblems and wordmarks.** Slot `Badge` is appended after `Trim` (value 17, material `Metal`). Its coat is the
+make's enamel paint, added before the livery and stripped from the livery's coats and popular slots, so no
+livery or vehicle paint can cover it. The raised chrome silhouette and enamel inlay use the existing `Chrome`
+slot and the new `Badge` slot: the chrome base is extruded 1.2 to 4.5 mm off the skin, the enamel is a 0.64-scaled
+copy of each polygon sitting on it at 4.5 to 5.8 mm. The 17 emblem shapes are compositions of simple convex
+polygons triangulated with `Polygons.Triangulate` (heart, wing, sun and horizon, hawk head, flame, storm bolt,
+leaf, crown, keyhole, anvil, battlement, ridge, three bars, four-point star, cloud, sprig and valley with sun);
+each is its own silhouette. The front emblem sits on the grille when the opening is at least 114 mm wide and
+96 mm tall (the grille's front is passed by the make's depth), otherwise on the nose above the grille; the rear
+emblem sits high on the boot/tailgate face and the wordmark directly below it. Pre-1980 bodies (the 1969 coupe)
+get two small front-wing badges in the same shape, mirrored on the body's side surface. The wordmark is drawn in
+a 26-letter block stroke font written in `BodyParts.cs` (A to Z, one to eight straight strokes a letter) and
+built as a six-triangle chrome ridge per stroke; letter width and spacing follow the make's style (narrow/standard/
+wide/spaced). Emblems and wordmarks together come to at most 458 triangles a car (Hellbender on the 1969 coupe with
+its two wing badges), under the 1,200 limit, and every face of them passes the outward-face and outside-skin
+checks.
+
+**Trim, bumpers and the ornament.** `TrimFor` reads the make's 1980s/1990s trim habit for the window surrounds,
+drip rails and belt mouldings: chrome makes get `Chrome`, black makes get `Trim` (black plastic), on both the
+1980s and 1990s bodies, with the 1990s non-luxury makes all black and the three luxury makes chrome in both eras.
+Wheel-arch lips and the pre-1980 rocker mouldings keep the era's chrome/black rule, and a body's own trim override
+still wins. The grille surround already follows the make. `Coated` finishes a bumper from the make only where the
+body leaves it to the make: a body whose own `painted` list names `Bumper` keeps the vehicle's paint (the 1990s
+sport/compact/minivan/pickup bodies), a make's `body` finish adds the bumper to the id's popular paint, and chrome
+or black adds that paint as a make coat that the livery's bumper coat no longer duplicates. Ironhawk's 1980s trim
+is chrome so the 1969 coupe stays all chrome as its era expects. A luxury make (Ashcombe, Kingsmere, Whitlock)
+stands a bonnet ornament: a chrome oval plinth 60 x 44 mm, a tapered stalk and a thin double-sided swept-wing
+figurine in the fore-aft plane, about 75 mm tall, centred on the bonnet crown ahead of the windscreen, in `Chrome`.
+No other make has one.
+
+**Triangles and tests.** Total drawn triangles (mesh plus parts) before -> after on one preset per new outline,
+before being the totals after the finer-shape step recorded above: `saloon1984` on `i6` 13,594 -> 14,304;
+`landau1984` on `i6` 12,678 -> 13,226; `hatch1983` on `i4_compact` 10,994 -> 11,876; `estate1985` on `boxer4`
+12,886 -> 13,344; `pickup1982` on `powerstroke73` 13,362 -> 13,794; `police1986` on `police_v8` 13,402 ->
+14,304; `aero1995` on `i6` 13,074 -> 13,832; `compact1995` on `i4_compact` 11,738 -> 12,176; `coupe1995` on
+`i4_sport_street` 11,094 -> 11,532; `minivan1995` on `v6` 12,882 -> 13,366; `pickup1995` on `powerstroke73`
+13,760 -> 14,268. The body meshes are unchanged; the parts guard rises from 4,200 to 4,400 because the transit
+bus parts reach 4,346 (school bus 4,314, police saloons 4,288) with grilles, emblems and text now on every body.
+`BodyPartsTests` passed 1,162 and `MeasuredBodyTests` 388, covering the makes table, reachability, every make's
+grille pattern and bar count inside its opening, every make's emblems, wordmarks, font strokes, wing badges and
+ornament outside the body and in the right slots, livery immunity of `Badge`, make trim reaching windows, belts,
+surrounds and bumpers, luxury chrome and ornament, and the triangle limits. Other classes using the changed types
+passed: `BusNightPictureTests` 3 (1 skipped), `CarLightsTests` 14 (2 skipped), `CarShadowPictureTests` 0 (4
+skipped), `ClientGraphicsTests` 18 (1 skipped), `DoorShadowTests` 5 (1 skipped), `ExposureTests` 14,
+`FireFlamesTests` 7 (2 skipped), `GraphicsPictureTests` 0 (16 skipped), `HumanPictureTests` 0 (3 skipped),
+`ImportedBodyTests` 178 (15 skipped), `LampFittingsTests` 4, `LampsTests` 18, `ModelKindTableTests` 26,
+`NightColourPictureTests` 0 (3 skipped), `NightColourTests` 6, `PaintsTests` 5, `PeopleGarmentsStillsTests` 0 (2
+skipped), `PeopleLodPictureTests` 3 (1 skipped), `PeopleLookStillsTests` 0 (8 skipped), `PeopleStillsTests` 0 (1
+skipped), `PeopleWeaveStillsTests` 0 (4 skipped), `PictureHandoffTests` 2, `RainFallTests` 22 (2 skipped),
+`RimStylesTests` 98, `SkyLightPictureTests` 1 (1 skipped), `SoilingTests` 7 (3 skipped),
+`SunAureolePictureTests` 0 (2 skipped), `SunMoonLightTests` 13, `TestConfigIsolationTests` 4, `TyreMarksTests` 7
+(1 skipped), `VehicleWheelsTests` 12, `WallUnderBoxPictureTests` 0 (1 skipped), `WetnessTests` 8 (2 skipped),
+`WinterNoonPictureTests` 0 (1 skipped), `WorldPictureTests` 24 (8 skipped); the sound and render guards passed 46
+(`EmitterStreamReplayTests` 20, `SpokenLinesReplayTests` 7, `RenderFingerprintTests` 19). Server, GTK client,
+AudioLab, Tests and the Windows client build with 0 warnings; wire hash `7a29cb65cacc` and door fingerprint
+`90de782fe5a3` are unchanged and no stored stream or render was regenerated. No graphics card is present here, so
+no stills could be drawn or seen; the makes' fit and look in the lab remain to be checked with a display.
+
 ### Stage 7, step 1, standing bodies, as built (2026-12-10)
 
 **Where the bodies come from.** `tools/people/bake.py` takes MakeHuman's base mesh, the targets adults are shaped by

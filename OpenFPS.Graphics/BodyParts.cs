@@ -21,6 +21,8 @@ internal static class BodyParts
         DoorGap, BonnetGap, BootGap, FuelFlapGap,
         LampBezel, LampLens, LampReflector, LampRecess,
         FritBand,
+        GrilleBar, GrilleSurround, GrillePanel,
+        BadgeBase, BadgeEnamel, Wordmark, WingBadgeBase, WingBadgeEnamel, BonnetOrnament,
     }
 
     /// <summary>One piece of a body's fittings in the body's frame, one material slot each, with the outward hint of
@@ -32,12 +34,12 @@ internal static class BodyParts
     /// picture, and the triangles in all.</summary>
     internal sealed record Made(IReadOnlyList<Piece> Pieces, IReadOnlyList<MountedPart> Mounted, int Triangles);
 
-    internal static Made Build(Outline o, Fit fit, IReadOnlyList<CarFittings.DoorPanel> doors)
+    internal static Made Build(Outline o, Fit fit, IReadOnlyList<CarFittings.DoorPanel> doors, Make? make = null)
     {
         var pieces = new List<Piece>();
         AddMirrors(o, fit, doors, pieces);
         AddHandles(o, fit, pieces);
-        AddTrim(o, fit, doors, pieces);
+        AddTrim(o, fit, doors, pieces, make);
         AddPlates(o, fit, pieces);
         AddWipers(o, fit, pieces);
         AddAerial(o, fit, pieces);
@@ -45,6 +47,12 @@ internal static class BodyParts
         AddGaps(o, fit, doors, pieces);
         AddLamps(o, fit, pieces);
         AddFrits(o, fit, pieces);
+        if (make != null)
+        {
+            AddGrilles(o, fit, make, pieces);
+            AddBadges(o, fit, make, pieces);
+            if (make.Ornament) AddBonnetOrnament(o, fit, pieces);
+        }
         return new Made(pieces, Group(pieces), pieces.Sum(p => p.Shape.TriangleCount));
     }
 
@@ -604,25 +612,26 @@ internal static class BodyParts
     private const float RockerWidth = 0.055f, RockerProud = 0.006f;
     private const float ArchWidth = 0.014f, ArchProud = 0.007f;
 
-    private static TrimPlan TrimFor(Outline o)
+    private static TrimPlan TrimFor(Outline o, Make? make)
     {
         string? finish = o.Parts?.TrimFinish?.ToLowerInvariant();
         if (o.Parts?.Chrome == true) finish = "chrome";
-        Slot window = finish switch
+        string? makeFinish = finish ?? make?.Trim(o.Year);
+        Slot window = makeFinish switch
         {
             "chrome" => Slot.Chrome,
             "black" => Slot.Trim,
             "rubber" => Slot.Rubber,
             _ => o.Year < 1980 ? Slot.Chrome : o.Year < 1990 ? Slot.Trim : Slot.Rubber,
         };
-        Slot drip = finish switch
+        Slot drip = makeFinish switch
         {
             "chrome" => Slot.Chrome,
             "black" => Slot.Trim,
             "rubber" => Slot.Rubber,
             _ => o.Year < 1980 ? Slot.Chrome : Slot.Trim,
         };
-        Slot belt = finish switch
+        Slot belt = makeFinish switch
         {
             "chrome" => Slot.Chrome,
             "black" => Slot.Trim,
@@ -641,9 +650,10 @@ internal static class BodyParts
         return new TrimPlan(window, drip, belt, rocker, arch, DripRail: o.Year < 1990, RockerTrim: old);
     }
 
-    private static void AddTrim(Outline o, Fit fit, IReadOnlyList<CarFittings.DoorPanel> doors, List<Piece> pieces)
+    private static void AddTrim(Outline o, Fit fit, IReadOnlyList<CarFittings.DoorPanel> doors, List<Piece> pieces,
+                                Make? make = null)
     {
-        var plan = TrimFor(o);
+        var plan = TrimFor(o, make);
         float across = fit.Width / o.Width;
         int nDoors = o.Doors.Length;
 
@@ -1333,6 +1343,471 @@ internal static class BodyParts
         }
         return best;
     }
+
+    // The grille of a make: bars or a lattice in the opening the body already names in its Grille fitting, standing
+    // proud of the dark grille box, inside a surround frame in the make's surround finish. The bar count and depth
+    // come from the make's data; the bar thickness is squeezed to the opening's size so every body's own grille fits.
+    private static void AddGrilles(Outline o, Fit fit, Make make, List<Piece> pieces)
+    {
+        Fitting? grille = null;
+        foreach (var f in o.Fittings)
+            if (f.Slot == Slot.Grille && f.End == "front") { grille = f; break; }
+        if (grille is not { } g) return;
+        float across = fit.Width / o.Width, half = fit.Length * 0.5f;
+        float x0 = g.X.X * across + 0.0005f, x1 = g.X.Y * across - 0.0005f;
+        float y0 = g.Y.X + 0.0005f, y1 = g.Y.Y - 0.0005f;
+        float w = x1 - x0, h = y1 - y0;
+        if (w <= 0.01f || h <= 0.01f) return;
+        float zFace = half + g.Proud, depth = make.GrilleDepth;
+        Slot surroundSlot = make.Surround switch
+        {
+            "chrome" => Slot.Chrome, "black" => Slot.Trim, _ => Slot.Panel,
+        };
+        Slot barSlot = surroundSlot;
+        float sw = MathF.Min(0.014f, MathF.Min(0.18f * h, 0.12f * w));
+        float proud = Math.Clamp(depth * 0.7f, 0.004f, 0.010f);
+        float ix0 = x0 + sw, ix1 = x1 - sw, iy0 = y0 + sw, iy1 = y1 - sw;
+        if (ix1 - ix0 <= 0.005f || iy1 - iy0 <= 0.005f) return;
+        float z0 = zFace + 0.0005f;
+
+        var surround = new MeshBuilder();
+        AddAxisBox(surround, new Vector3(x0, y0, z0), new Vector3(x1, y0 + sw, z0 + proud));
+        AddAxisBox(surround, new Vector3(x0, y1 - sw, z0), new Vector3(x1, y1, z0 + proud));
+        AddAxisBox(surround, new Vector3(x0, iy0, z0), new Vector3(x0 + sw, iy1, z0 + proud));
+        AddAxisBox(surround, new Vector3(x1 - sw, iy0, z0), new Vector3(x1, iy1, z0 + proud));
+        surround.Into(pieces, Kind.GrilleSurround, surroundSlot, -1, 0);
+
+        float innerW = ix1 - ix0, innerH = iy1 - iy0;
+        int n = Math.Max(1, make.GrilleBars);
+        void Bar(float bx0, float bx1, float by0, float by1, float zFront)
+        {
+            var b = new MeshBuilder();
+            AddAxisBox(b, new Vector3(bx0, by0, z0), new Vector3(bx1, by1, zFront));
+            b.Into(pieces, Kind.GrilleBar, barSlot, -1, 0);
+        }
+        void Horizontals(int count, float thicknessScale, float zFront)
+        {
+            float step = innerH / count, th = MathF.Min(step * thicknessScale, 0.012f);
+            for (int i = 0; i < count; i++)
+            {
+                float cy = iy0 + step * (i + 0.5f);
+                Bar(ix0, ix1, cy - th / 2f, cy + th / 2f, zFront);
+            }
+        }
+        void Verticals(int count, float thicknessScale, float zFront)
+        {
+            float step = innerW / count, th = MathF.Min(step * thicknessScale, 0.012f);
+            for (int i = 0; i < count; i++)
+            {
+                float cx = ix0 + step * (i + 0.5f);
+                Bar(cx - th / 2f, cx + th / 2f, iy0, iy1, zFront);
+            }
+        }
+        switch (make.Grille)
+        {
+            case GrillePattern.Horizontal:
+                Horizontals(n, 0.38f, z0 + depth);
+                break;
+            case GrillePattern.Vertical:
+                Verticals(n, 0.38f, z0 + depth);
+                break;
+            case GrillePattern.EggCrate:
+                Horizontals(n, 0.34f, z0 + depth);
+                Verticals(n, 0.34f, z0 + depth * 0.8f);
+                break;
+            case GrillePattern.FineMesh:
+                Horizontals(n, 0.24f, z0 + depth);
+                Verticals(n, 0.24f, z0 + depth * 0.85f);
+                break;
+            case GrillePattern.Split:
+                Horizontals(n, 0.32f, z0 + depth * 0.75f);
+                {
+                    float centre = (x0 + x1) * 0.5f;
+                    float cw = Math.Clamp(w * 0.05f, 0.016f, 0.032f);
+                    Bar(centre - cw / 2f, centre + cw / 2f, iy0, iy1, z0 + depth + 0.002f);
+                }
+                break;
+            case GrillePattern.Slot:
+                {
+                    var panel = new MeshBuilder();
+                    float panelDepth = MathF.Min(depth * 0.5f, 0.003f);
+                    AddAxisBox(panel, new Vector3(ix0, iy0, z0), new Vector3(ix1, iy1, z0 + panelDepth));
+                    panel.Into(pieces, Kind.GrillePanel, Slot.Panel, -1, 0);
+                    Horizontals(n, 0.30f, z0 + depth);
+                }
+                break;
+        }
+    }
+
+    private const float BadgeHalfWidth = 0.042f, BadgeHalfHeight = 0.038f;
+    private const float BadgeChromeBack = 0.0012f, BadgeChromeFront = 0.0045f, BadgeEnamelFront = 0.0058f;
+    private const float WordmarkHeight = 0.032f, WordmarkProud = 0.0035f, WordmarkBaseProud = 0.0008f;
+    // A stroke about a sixth of the letter's height, as the block capitals on period boot lids (ESTIMATE from photographs).
+    private const float WordmarkStroke = 0.16f;
+    // The smallest letters a period tail carried (ESTIMATE: 20 mm script and block names on 1960s tail panels), and
+    // the paint left between a letter and a lamp's bezel.
+    private const float WordmarkMinHeight = 0.02f, WordmarkLampClearance = 0.012f;
+
+    private readonly record struct BadgeFrame(Vector3 Origin, Vector3 Right, Vector3 Up, Vector3 Normal)
+    {
+        public Vector3 At(float u, float v, float proud) => Origin + Right * u + Up * v + Normal * proud;
+    }
+
+    private static BadgeFrame MakeFrame(Vector3 origin, Vector3 normal)
+    {
+        normal = Vector3.Normalize(normal);
+        var right = Vector3.Cross(normal, Vector3.UnitY);
+        if (right.LengthSquared() < 1e-6f) right = Vector3.Cross(normal, Vector3.UnitX);
+        right = Vector3.Normalize(right);
+        var up = Vector3.Normalize(Vector3.Cross(right, normal));
+        return new BadgeFrame(origin, right, up, normal);
+    }
+
+    // Emblems on the grille (when the opening is tall enough) or nose and on the boot lid or tailgate, the make's
+    // wordmark below the rear emblem, and two small front-wing badges on cars sold before 1980. The chrome shape is
+    // the Chrome slot, the enamel inlay the new Badge slot (the make's enamel, never a livery's), and wordmark
+    // letters are the Chrome slot raised from a stroke font in code.
+    private static void AddBadges(Outline o, Fit fit, Make make, List<Piece> pieces)
+    {
+        float across = fit.Width / o.Width, half = fit.Length * 0.5f;
+        Fitting? grille = null;
+        foreach (var f in o.Fittings)
+            if (f.Slot == Slot.Grille && f.End == "front") { grille = f; break; }
+        bool onGrille = false;
+        if (grille is { } g)
+        {
+            float gw = (g.X.Y - g.X.X) * across, gh = g.Y.Y - g.Y.X;
+            onGrille = gw >= 2f * BadgeHalfWidth + 0.03f && gh >= 2f * BadgeHalfHeight + 0.02f;
+        }
+        if (onGrille && grille is { } gr)
+        {
+            float gx = (gr.X.X + gr.X.Y) * 0.5f * across;
+            float gy = (gr.Y.X + gr.Y.Y) * 0.5f;
+            float z = half + gr.Proud + make.GrilleDepth + 0.0035f;
+            AddEmblem(MakeFrame(new Vector3(gx, gy, z), Vector3.UnitZ), BadgeHalfWidth, BadgeHalfHeight, make, pieces, 0, false);
+        }
+        else
+        {
+            float top = At(o.Top, o.FrontTip), sill = At(o.Sill, o.FrontTip);
+            float y;
+            if (grille is { } gs)
+            {
+                float minY = gs.Y.Y + BadgeHalfHeight + 0.008f;
+                float maxY = top - BadgeHalfHeight - 0.008f;
+                y = maxY >= minY ? (minY + maxY) * 0.5f
+                                 : MathF.Min(top - BadgeHalfHeight * 0.6f, MathF.Max(gs.Y.Y + BadgeHalfHeight * 0.4f, sill + 0.1f));
+            }
+            else
+            {
+                y = MathF.Max(sill + 0.2f, top - 0.14f);
+                y = MathF.Min(y, top - BadgeHalfHeight - 0.008f);
+            }
+            AddEmblem(MakeFrame(new Vector3(0f, y, half), Vector3.UnitZ), BadgeHalfWidth, BadgeHalfHeight, make, pieces, 0, false);
+        }
+
+        float topR = At(o.Top, o.RearTip), beltR = At(o.Belt, o.RearTip), sillR = At(o.Sill, o.RearTip);
+        float yRear = MathF.Min(topR - BadgeHalfHeight - 0.025f, beltR + 0.11f);
+        yRear = MathF.Max(yRear, sillR + BadgeHalfHeight + 0.08f);
+        AddEmblem(MakeFrame(new Vector3(0f, yRear, -half), -Vector3.UnitZ), BadgeHalfWidth, BadgeHalfHeight, make, pieces, 0, false);
+        // The name fits between the tail lamps at its height: a tail panel lit across its width (the 1969 coupe) takes
+        // smaller letters, and one too narrow even for those carries the emblem alone, as such tails did.
+        float wordTop = yRear - BadgeHalfHeight - 0.012f, clear = float.MaxValue;
+        foreach (var f in o.Fittings)
+        {
+            if (f.End != "rear" || f.Hidden || f.Slot is not (Slot.TailLamp or Slot.Indicator)) continue;
+            if (f.Y.Y < wordTop - WordmarkHeight || f.Y.X > wordTop) continue;
+            float inner = f.Pair ? f.X.X * across
+                        : f.X.X < 0f && f.X.Y > 0f ? 0f : MathF.Min(MathF.Abs(f.X.X), MathF.Abs(f.X.Y)) * across;
+            clear = MathF.Min(clear, inner - WordmarkLampClearance);
+        }
+        float h = MathF.Min(WordmarkHeight, WordmarkHeight * clear / (WordmarkWidth(make, WordmarkHeight) * 0.5f));
+        if (h >= WordmarkMinHeight)
+            AddWordmark(MakeFrame(new Vector3(0f, wordTop - h, -half), -Vector3.UnitZ), make, h, pieces);
+
+        if (o.Year < 1980)
+        {
+            bool any = false;
+            float frontDoor = 0f;
+            foreach (var door in o.Doors)
+                foreach (var p in door) { frontDoor = MathF.Max(frontDoor, p.X); any = true; }
+            float sWing = any ? MathF.Min(frontDoor + 0.22f, o.Wheelbase - 0.5f) : o.FrontTip - 0.7f;
+            sWing = MathF.Max(sWing, (o.RearTip + o.FrontTip) * 0.5f);
+            float belt = At(o.Belt, sWing), sill = At(o.Sill, sWing);
+            float yWing = Math.Clamp(belt - 0.13f, sill + 0.12f, belt - 0.05f);
+            foreach (int side in new[] { -1, 1 })
+            {
+                var p = SidePoint(o, fit, across, side, sWing, yWing);
+                var right = SideNormal(o, fit, across, 1, sWing, yWing);
+                var n = new Vector3(side * right.X, right.Y, right.Z);
+                AddEmblem(MakeFrame(p + n * 0.002f, n), 0.026f, 0.023f, make, pieces, side, true);
+            }
+        }
+    }
+
+    private static void AddEmblem(BadgeFrame f, float halfW, float halfH, Make make, List<Piece> pieces, int side, bool wing)
+    {
+        var (chrome, enamel) = EmblemShape(make.Emblem);
+        var cb = new MeshBuilder();
+        foreach (var poly in chrome) AddBadgePrism(cb, f, poly, halfW, halfH, BadgeChromeBack, BadgeChromeFront);
+        cb.Into(pieces, wing ? Kind.WingBadgeBase : Kind.BadgeBase, Slot.Chrome, -1, side);
+        var eb = new MeshBuilder();
+        foreach (var poly in enamel) AddBadgePrism(eb, f, poly, halfW, halfH, BadgeChromeFront, BadgeEnamelFront);
+        eb.Into(pieces, wing ? Kind.WingBadgeEnamel : Kind.BadgeEnamel, Slot.Badge, -1, side);
+    }
+
+    private static void AddBadgePrism(MeshBuilder b, BadgeFrame f, Vector2[] poly, float halfW, float halfH,
+                                      float zBack, float zFront)
+    {
+        int n = poly.Length;
+        if (n < 3) return;
+        var pts = new Vector2[n];
+        float area = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            pts[i] = new Vector2(poly[i].X * halfW, poly[i].Y * halfH);
+            var c = poly[(i + 1) % n];
+            area += poly[i].X * c.Y - c.X * poly[i].Y;
+        }
+        if (area < 0f) Array.Reverse(pts);
+        var outline = pts.Select(p => new Point2(p.X, p.Y)).ToList();
+        var tris = Polygons.Triangulate(outline);
+        var front = new int[n];
+        var back = new int[n];
+        for (int i = 0; i < n; i++)
+        {
+            var p = f.Origin + f.Right * pts[i].X + f.Up * pts[i].Y;
+            front[i] = b.Add(p + f.Normal * zFront);
+            back[i] = b.Add(p + f.Normal * zBack);
+        }
+        for (int t = 0; t + 2 < tris.Count; t += 3)
+            b.Tri(front[tris[t]], front[tris[t + 1]], front[tris[t + 2]], f.Normal);
+        for (int i = 0; i < n; i++)
+        {
+            int j = (i + 1) % n;
+            var e = pts[j] - pts[i];
+            var hint = Vector3.Normalize(f.Right * e.Y - f.Up * e.X + f.Normal * 0.05f);
+            b.Quad(back[i], back[j], front[j], front[i], hint);
+        }
+    }
+
+    private static (Vector2[][] Chrome, Vector2[][] Enamel) EmblemShape(string name)
+    {
+        Vector2[][] chrome = name switch
+        {
+            "heart" => new[] { P(0, 0.55f, 0.32f, 0.9f, 0.72f, 0.95f, 0.96f, 0.62f, 0.95f, 0.16f, 0.55f, -0.35f, 0, -1f,
+                                 -0.55f, -0.35f, -0.95f, 0.16f, -0.96f, 0.62f, -0.72f, 0.95f, -0.32f, 0.9f) },
+            "lark-wing" => new[] { P(-1f, -0.55f, 0.2f, -0.7f, 1f, -0.32f, 0.45f, -0.12f, 0.95f, 0.12f, 0.25f, 0.16f,
+                                     0.55f, 0.58f, -0.15f, 0.36f, -1f, 0.45f, -0.75f, -0.05f) },
+            "rising-sun" => new[] { Arch(0f, -0.12f, 0.78f, 6), Rect(-0.95f, -0.62f, 0.95f, -0.38f) },
+            "hawk-head" => new[] { P(-0.5f, -0.85f, -0.7f, 0.1f, -0.4f, 0.75f, 0.1f, 0.85f, 0.3f, 0.45f, 1f, 0.08f,
+                                     0.25f, -0.12f, 0.35f, -0.85f) },
+            "flame" => new[] { P(0, -1f, 0.45f, -0.5f, 0.6f, 0f, 0.4f, 0.45f, 0.25f, 0.9f, 0.05f, 0.5f, -0.05f, 0.15f,
+                                 -0.35f, 0.55f, -0.55f, 0.1f, -0.5f, -0.45f) },
+            "storm-bird" => new[] { P(0.45f, 1f, -0.55f, 0f, -0.05f, 0f, -0.45f, -1f, 0.55f, 0.1f, 0.05f, 0.1f) },
+            "ash-leaf" => new[] { P(0, -1f, 0.35f, -0.55f, 0.5f, 0f, 0.35f, 0.55f, 0f, 1f, -0.35f, 0.55f, -0.5f, 0f,
+                                     -0.35f, -0.55f), Rect(-0.055f, -1.1f, 0.055f, -0.85f) },
+            "crown" => new[] { P(-1f, -0.85f, 1f, -0.85f, 1f, -0.55f, 0.9f, 0.15f, 0.5f, -0.1f, 0.3f, 0.8f, 0f, 0.15f,
+                                  -0.3f, 0.8f, -0.5f, -0.1f, -0.9f, 0.15f, -1f, -0.55f) },
+            "keyhole" => new[] { Circle(0f, 0.38f, 0.42f, 8), P(-0.22f, 0.25f, 0.22f, 0.25f, 0.36f, -0.9f, -0.36f, -0.9f) },
+            "anvil" => new[] { P(-1f, 0.55f, 0.45f, 0.55f, 0.95f, 0.25f, 0.45f, 0.15f, 0.45f, -0.05f, 0.25f, -0.05f,
+                                 0.45f, -0.65f, 0.7f, -0.95f, -0.7f, -0.95f, -0.45f, -0.65f, -0.25f, -0.05f, -0.45f, -0.05f,
+                                 -0.45f, 0.15f, -1f, 0.15f) },
+            "battlement" => new[] { P(-1f, -0.8f, 1f, -0.8f, 1f, 0.2f, 0.6f, 0.2f, 0.6f, 0.8f, 0.2f, 0.8f, 0.2f, 0.2f,
+                                      -0.2f, 0.2f, -0.2f, 0.8f, -0.6f, 0.8f, -0.6f, 0.2f, -1f, 0.2f) },
+            "ridge" => new[] { P(-1f, -0.6f, 1f, -0.6f, 1f, -0.1f, 0.6f, 0.7f, 0.25f, 0.1f, 0f, 0.95f, -0.25f, 0.1f,
+                                 -0.6f, 0.7f, -1f, -0.1f) },
+            "wind-lines" => new[] { Rect(-0.8f, 0.42f, 1f, 0.62f), Rect(-1f, 0.02f, 0.6f, 0.22f),
+                                    Rect(-0.5f, -0.38f, 1f, -0.18f) },
+            "four-point-star" => new[] { P(0f, 1f, 0.32f, 0.32f, 1f, 0f, 0.32f, -0.32f, 0f, -1f, -0.32f, -0.32f,
+                                           -1f, 0f, -0.32f, 0.32f) },
+            "cloud" => new[] { P(-1f, -0.5f, 1f, -0.5f, 1f, -0.05f, 0.75f, 0.25f, 0.4f, 0.3f, 0.2f, 0.75f, -0.1f, 0.8f,
+                                 -0.35f, 0.4f, -0.7f, 0.35f, -0.95f, 0.05f) },
+            "sprig" => new[] { Rect(-0.06f, -0.95f, 0.06f, 0.55f), Leaf(-0.32f, 0.3f, 0.45f, 0.2f, -28f),
+                               Leaf(0.32f, 0.3f, 0.45f, 0.2f, 28f) },
+            "valley" => new[] { P(-0.95f, 0.85f, -0.65f, 0.85f, 0f, -0.5f, -0.3f, -0.5f),
+                                P(0.95f, 0.85f, 0.65f, 0.85f, 0f, -0.5f, 0.3f, -0.5f), Circle(0f, 0.55f, 0.28f, 8) },
+            _ => throw new InvalidOperationException($"no emblem shape named {name}"),
+        };
+        var enamel = chrome.Select(p => ScaleAbout(p, 0.64f)).ToArray();
+        return (chrome, enamel);
+    }
+
+    private static Vector2[] ScaleAbout(Vector2[] poly, float s)
+    {
+        float cx = 0f, cy = 0f;
+        foreach (var p in poly) { cx += p.X; cy += p.Y; }
+        cx /= poly.Length; cy /= poly.Length;
+        return poly.Select(p => new Vector2(cx + (p.X - cx) * s, cy + (p.Y - cy) * s)).ToArray();
+    }
+
+    private static Vector2[] P(params float[] xy)
+    {
+        var p = new Vector2[xy.Length / 2];
+        for (int i = 0; i < p.Length; i++) p[i] = new Vector2(xy[i * 2], xy[i * 2 + 1]);
+        return p;
+    }
+
+    private static Vector2[] Rect(float x0, float y0, float x1, float y1)
+        => new[] { new Vector2(x0, y0), new Vector2(x1, y0), new Vector2(x1, y1), new Vector2(x0, y1) };
+
+    private static Vector2[] Circle(float cx, float cy, float r, int n)
+    {
+        var p = new Vector2[n];
+        for (int i = 0; i < n; i++)
+        {
+            float a = 2f * MathF.PI * i / n;
+            p[i] = new Vector2(cx + MathF.Cos(a) * r, cy + MathF.Sin(a) * r);
+        }
+        return p;
+    }
+
+    private static Vector2[] Arch(float cx, float cy, float r, int segments)
+    {
+        var p = new Vector2[segments + 1];
+        for (int i = 0; i <= segments; i++)
+        {
+            float a = MathF.PI * i / segments;
+            p[i] = new Vector2(cx + MathF.Cos(a) * r, cy + MathF.Sin(a) * r);
+        }
+        return p;
+    }
+
+    private static Vector2[] Leaf(float cx, float cy, float rx, float ry, float degrees)
+    {
+        float a = degrees * MathF.PI / 180f, ca = MathF.Cos(a), sa = MathF.Sin(a);
+        float[] xs = { -1f, -0.35f, 0.35f, 1f, 0.35f, -0.35f };
+        float[] ys = { 0f, -0.75f, -0.75f, 0f, 0.75f, 0.75f };
+        var p = new Vector2[xs.Length];
+        for (int i = 0; i < p.Length; i++)
+        {
+            float x = xs[i] * rx, y = ys[i] * ry;
+            p[i] = new Vector2(cx + x * ca - y * sa, cy + x * sa + y * ca);
+        }
+        return p;
+    }
+
+    // A letter's width and the gap after it, by the make's style, for letters h high.
+    private static (float Width, float Gap) LetterPitch(Make make, float h) => make.Wordmark switch
+    {
+        WordmarkStyle.Wide => (h * 0.66f, h * 0.42f), WordmarkStyle.Narrow => (h * 0.48f, h * 0.26f),
+        WordmarkStyle.Spaced => (h * 0.56f, h * 0.78f), _ => (h * 0.58f, h * 0.36f),
+    };
+
+    private static float WordmarkWidth(Make make, float h)
+    {
+        var (w, gap) = LetterPitch(make, h);
+        return make.Name.Length * w + (make.Name.Length - 1) * gap;
+    }
+
+    private static void AddWordmark(BadgeFrame frame, Make make, float h, List<Piece> pieces)
+    {
+        string text = make.Name.ToUpperInvariant();
+        var (w, gap) = LetterPitch(make, h);
+        float total = WordmarkWidth(make, h);
+        float start = -total * 0.5f;
+        var b = new MeshBuilder();
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (!LetterStrokes.TryGetValue(text[i], out var strokes)) continue;
+            float ox = start + i * (w + gap);
+            foreach (var (x0, y0, x1, y1) in strokes)
+            {
+                var p0 = frame.At(ox + x0 * w, y0 * h, 0f);
+                var p1 = frame.At(ox + x1 * w, y1 * h, 0f);
+                AddLetterStroke(b, frame.Normal, p0, p1, h * WordmarkStroke, WordmarkProud, WordmarkBaseProud);
+            }
+        }
+        b.Into(pieces, Kind.Wordmark, Slot.Chrome, -1, 0);
+    }
+
+    // A letter's face is flat, as a stamped chrome letter's is: a peaked ridge tilts both faces to the street and
+    // reads as the panel's own grey, where a flat face catches the sky the way the emblem's does.
+    private static void AddLetterStroke(MeshBuilder b, Vector3 normal, Vector3 p0, Vector3 p1, float width, float proud,
+                                        float baseProud)
+    {
+        var d = p1 - p0;
+        if (d.LengthSquared() < 1e-10f) return;
+        d = Vector3.Normalize(d);
+        var side = Vector3.Cross(normal, d);
+        if (side.LengthSquared() < 1e-8f) side = Vector3.Cross(Vector3.UnitX, d);
+        if (side.LengthSquared() < 1e-8f) return;
+        side = Vector3.Normalize(side);
+        // The stroke runs half its width past each end, so strokes meeting at a corner close it.
+        p0 -= d * (width * 0.5f);
+        p1 += d * (width * 0.5f);
+        float hw = width * 0.5f, tw = hw * 0.7f;
+        var bn = normal * baseProud;
+        var an = normal * (baseProud + proud);
+        int a0 = b.Add(p0 + side * hw + bn), a1 = b.Add(p1 + side * hw + bn);
+        int b0 = b.Add(p0 - side * hw + bn), b1 = b.Add(p1 - side * hw + bn);
+        int c0 = b.Add(p0 + side * tw + an), c1 = b.Add(p1 + side * tw + an);
+        int e0 = b.Add(p0 - side * tw + an), e1 = b.Add(p1 - side * tw + an);
+        b.Quad(c0, c1, e1, e0, normal);
+        b.Quad(a0, a1, c1, c0, normal + side);
+        b.Quad(b0, b1, e1, e0, normal - side);
+        b.Quad(a0, b0, e0, c0, normal - d);
+        b.Quad(a1, b1, e1, c1, normal + d);
+    }
+
+    private static void AddBonnetOrnament(Outline o, Fit fit, List<Piece> pieces)
+    {
+        float across = fit.Width / o.Width;
+        float s = MathF.Max(o.Windscreen.Y + 0.25f, o.FrontTip - 0.35f);
+        if (s > o.FrontTip - 0.12f) s = (o.Windscreen.Y + o.FrontTip) * 0.5f;
+        if (s <= o.Windscreen.Y + 0.05f) return;
+        var p = TopPoint(o, fit, across, s, 0f);
+        var n = TopNormal(o, fit, across, s, 0f);
+        var acrossAxis = Vector3.Normalize(Vector3.UnitX - n * n.X);
+        var alongAxis = Vector3.Normalize(Vector3.Cross(acrossAxis, n));
+        var b = new MeshBuilder();
+        var baseCentre = p + n * 0.0015f;
+        AddOvalDisc(b, baseCentre, n, acrossAxis, alongAxis, 0.030f, 0.022f, 0.007f, 8);
+        var top = baseCentre + n * 0.007f;
+        var tip = top + n * 0.040f - alongAxis * 0.006f;
+        AddTube(b, top, tip, 0.007f, 0.0045f, 6);
+        Vector2[] wing = P(-1f, 0.35f, -0.3f, -0.25f, 0.25f, -0.4f, 1f, 0.15f, 0.4f, 0.1f, 0.15f, 0.65f,
+                           -0.15f, 0.25f, -0.55f, 0.5f);
+        var origin = tip + n * 0.012f;
+        AddBadgePrism(b, new BadgeFrame(origin, alongAxis, n, acrossAxis), wing, 0.055f, 0.026f, 0.001f, 0.0055f);
+        AddBadgePrism(b, new BadgeFrame(origin, alongAxis, n, -acrossAxis), wing, 0.055f, 0.026f, 0.001f, 0.0055f);
+        b.Into(pieces, Kind.BonnetOrnament, Slot.Chrome, -1, 0);
+    }
+
+    internal static IReadOnlyDictionary<char, (float X0, float Y0, float X1, float Y1)[]> Glyphs => LetterStrokes;
+
+    private static readonly Dictionary<char, (float X0, float Y0, float X1, float Y1)[]> LetterStrokes = new()
+    {
+        ['A'] = new[] { (0f, 0f, 0.5f, 1f), (0.5f, 1f, 1f, 0f), (0.15f, 0.38f, 0.85f, 0.38f) },
+        ['B'] = new[] { (0f, 0f, 0f, 1f), (0f, 1f, 0.8f, 1f), (0.8f, 1f, 0.8f, 0.55f), (0f, 0.55f, 0.8f, 0.55f),
+                        (0.8f, 0.55f, 0.8f, 0f), (0f, 0f, 0.8f, 0f) },
+        ['C'] = new[] { (0f, 1f, 1f, 1f), (0f, 1f, 0f, 0f), (0f, 0f, 1f, 0f) },
+        ['D'] = new[] { (0f, 0f, 0f, 1f), (0f, 1f, 0.7f, 1f), (0.7f, 1f, 1f, 0.8f), (1f, 0.8f, 1f, 0.2f),
+                        (1f, 0.2f, 0.7f, 0f), (0f, 0f, 0.7f, 0f) },
+        ['E'] = new[] { (0f, 0f, 0f, 1f), (0f, 1f, 1f, 1f), (0f, 0.55f, 0.75f, 0.55f), (0f, 0f, 1f, 0f) },
+        ['F'] = new[] { (0f, 0f, 0f, 1f), (0f, 1f, 1f, 1f), (0f, 0.55f, 0.75f, 0.55f) },
+        ['G'] = new[] { (0f, 1f, 1f, 1f), (0f, 1f, 0f, 0f), (0f, 0f, 1f, 0f), (1f, 0f, 1f, 0.5f), (0.5f, 0.5f, 1f, 0.5f) },
+        ['H'] = new[] { (0f, 0f, 0f, 1f), (1f, 0f, 1f, 1f), (0f, 0.55f, 1f, 0.55f) },
+        ['I'] = new[] { (0.5f, 0f, 0.5f, 1f), (0.25f, 1f, 0.75f, 1f), (0.25f, 0f, 0.75f, 0f) },
+        ['J'] = new[] { (0.8f, 1f, 0.8f, 0.2f), (0.8f, 0.2f, 0.6f, 0f), (0.6f, 0f, 0.2f, 0f), (0.2f, 0f, 0f, 0.2f) },
+        ['K'] = new[] { (0f, 0f, 0f, 1f), (1f, 1f, 0.1f, 0.55f), (0.35f, 0.55f, 1f, 0f) },
+        ['L'] = new[] { (0f, 0f, 0f, 1f), (0f, 0f, 1f, 0f) },
+        ['M'] = new[] { (0f, 0f, 0f, 1f), (1f, 0f, 1f, 1f), (0f, 1f, 0.5f, 0.45f), (0.5f, 0.45f, 1f, 1f) },
+        ['N'] = new[] { (0f, 0f, 0f, 1f), (1f, 0f, 1f, 1f), (0f, 1f, 1f, 0f) },
+        ['O'] = new[] { (0f, 1f, 1f, 1f), (1f, 1f, 1f, 0f), (1f, 0f, 0f, 0f), (0f, 0f, 0f, 1f) },
+        ['P'] = new[] { (0f, 0f, 0f, 1f), (0f, 1f, 0.8f, 1f), (0.8f, 1f, 0.8f, 0.5f), (0f, 0.5f, 0.8f, 0.5f) },
+        ['Q'] = new[] { (0f, 1f, 1f, 1f), (1f, 1f, 1f, 0f), (1f, 0f, 0f, 0f), (0f, 0f, 0f, 1f), (0.6f, 0.25f, 1f, 0f) },
+        ['R'] = new[] { (0f, 0f, 0f, 1f), (0f, 1f, 0.8f, 1f), (0.8f, 1f, 0.8f, 0.5f), (0f, 0.5f, 0.8f, 0.5f),
+                        (0.45f, 0.5f, 1f, 0f) },
+        ['S'] = new[] { (0f, 1f, 1f, 1f), (0f, 1f, 0f, 0.55f), (0f, 0.55f, 1f, 0.55f), (1f, 0.55f, 1f, 0f),
+                        (0f, 0f, 1f, 0f) },
+        ['T'] = new[] { (0f, 1f, 1f, 1f), (0.5f, 1f, 0.5f, 0f) },
+        ['U'] = new[] { (0f, 1f, 0f, 0f), (0f, 0f, 1f, 0f), (1f, 0f, 1f, 1f) },
+        ['V'] = new[] { (0f, 1f, 0.5f, 0f), (0.5f, 0f, 1f, 1f) },
+        ['W'] = new[] { (0f, 1f, 0.25f, 0f), (0.25f, 0f, 0.5f, 0.65f), (0.5f, 0.65f, 0.75f, 0f), (0.75f, 0f, 1f, 1f) },
+        ['X'] = new[] { (0f, 1f, 1f, 0f), (0f, 0f, 1f, 1f) },
+        ['Y'] = new[] { (0f, 1f, 0.5f, 0.5f), (1f, 1f, 0.5f, 0.5f), (0.5f, 0.5f, 0.5f, 0f) },
+        ['Z'] = new[] { (0f, 1f, 1f, 1f), (1f, 1f, 0f, 0f), (0f, 0f, 1f, 0f) },
+    };
 
     // Black ceramic frit fired onto the 1990s flush glass in a band 40-60 mm wide round the windscreen and back
     // window, inside the rubber surround: a dark border that hides the glue line and reads at a distance.

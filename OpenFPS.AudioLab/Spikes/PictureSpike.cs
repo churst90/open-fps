@@ -16,7 +16,7 @@ namespace OpenFPS.AudioLab.Spikes;
 /// <summary>
 /// --picture [map=city] at=E,N,H [heading=DEG[,DEG...]] [pitch=DEG] [size=WxH] [hour=H] [day=D] [full] [opengl]
 /// [flat] [scale=S] [frames=N] [wind=SPEED,FROM] [rain=MM_PER_HOUR] [falling=KIND] [still] [sweep=N] [walk=N] [walkstep=M] [hold=N] [resky] [unlanded]
-/// [shot=DIR] [run=N] [glow=X,Z,HEIGHT] [lamps] [park=PRESET[:BODY]@E,N,H,HEADING[;...]] [siren] [signal=left|right] [unshadowed] [probe=E,N[,E,N...]] out=FILE.png
+/// [shot=DIR] [run=N] [glow=X,Z,HEIGHT] [lamps] [park=PRESET[:BODY[:MAKE]]@E,N,H,HEADING[;...]] [siren] [signal=left|right] [unshadowed] [probe=E,N[,E,N...]] out=FILE.png
 ///
 /// The camera instrument (docs/GRAPHICS.md section 6): what a player standing at a /tp spot sees, drawn off screen
 /// the way the client draws it, to a PNG. at= is in player coordinates (east, north, height of the feet), heading
@@ -45,8 +45,9 @@ namespace OpenFPS.AudioLab.Spikes;
 /// run=N draws N frames one after another as the game's render loop does, none waited for, each read back when the GPU has
 /// drawn it and saved, with the rain falling and, with glow=x,z,height, a fire's light there changing every frame. lamps
 /// lists the lamps drawn from the eye: where each hangs, where its axis lands and the light of its pool. park= parks
-/// each preset named (or PRESET:BODY, to draw one of the preset's bodies) at its spot and heading, as a copy of the
-/// first vehicle the map has with the preset changed, so a car on no map can be seen (a measured body, stage 6);
+/// each preset named (or PRESET:BODY, to draw one of the preset's bodies, and PRESET:BODY:MAKE to draw that body as a
+/// chosen make) at its spot and heading, as a copy of the first vehicle the map has with the preset changed, so a car
+/// on no map can be seen (a measured body, stage 6);
 /// siren turns their sirens on, so a patrol car's bar flashes;
 /// signal= puts their indicators on, caught lit. Cars' lamps are lit when the client would light them (at night, or
 /// while rain or snow falls), and the nearest cars' beams and bars are drawn as the client draws them, the nearest
@@ -126,7 +127,8 @@ public static class PictureSpike
         }
         int signal = Arg(args, "signal") switch { "left" => -1, "right" => 1, _ => 0 };
         var forcedBodies = new Dictionary<int, string>();
-        if (Arg(args, "park") is { } parkArg) Park(ecs, parkArg, defs, states, args.Contains("siren"), signal, forcedBodies);
+        var forcedMakes = new Dictionary<int, string>();
+        if (Arg(args, "park") is { } parkArg) Park(ecs, parkArg, defs, states, args.Contains("siren"), signal, forcedBodies, forcedMakes);
         var clock = Stopwatch.StartNew();
         var (_, snap) = GeometryParitySpike.ClientSnapshots(defs, data.TileMetres, states);
         Console.WriteLine($"  {defs.Count:N0} definitions; triangle world {(snap.Geometry?.TriangleCount ?? 0):N0} triangles "
@@ -138,6 +140,7 @@ public static class PictureSpike
         {
             LampsOn = ClientGraphicsSystem.LampsWanted(sky, falling),
             ForcedBodies = forcedBodies,
+            ForcedMakes = forcedMakes,
         };
         drawing.UseLamps(lamps);
         drawing.FittingLight(ClientGraphicsSystem.AmbientLux(sky), hour < 12f);
@@ -663,7 +666,7 @@ public static class PictureSpike
 
     // Each preset of park= at its spot: the map's first vehicle with the preset changed, under a new id.
     private static void Park(Arch.Core.World ecs, string parkArg, List<EntityDefinition> defs, List<EntityState> states,
-                             bool siren, int signal, Dictionary<int, string> forcedBodies)
+                             bool siren, int signal, Dictionary<int, string> forcedBodies, Dictionary<int, string> forcedMakes)
     {
         Arch.Core.Entity? some = null;
         string? was = null;
@@ -678,9 +681,10 @@ public static class PictureSpike
         foreach (string one in parkArg.Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             var (named, spot) = (one[..one.IndexOf('@')], one[(one.IndexOf('@') + 1)..].Split(','));
-            int colon = named.IndexOf(':');
-            string preset = colon >= 0 ? named[..colon] : named;
-            string? body = colon >= 0 ? named[(colon + 1)..] : null;
+            string[] nameParts = named.Split(':');
+            string preset = nameParts[0];
+            string? body = nameParts.Length > 1 && nameParts[1].Length > 0 ? nameParts[1] : null;
+            string? make = nameParts.Length > 2 && nameParts[2].Length > 0 ? nameParts[2] : null;
             if (body != null && !MeasuredBody.BodiesOf(preset).Contains(body))
             {
                 // An outline on no preset list (the minivan) can still be drawn on a preset's fit for the picture only.
@@ -691,12 +695,23 @@ public static class PictureSpike
                 }
                 Console.WriteLine($"  park=: drawing {body} on {preset}'s fit for the picture only (not listed on it)");
             }
+            if (make != null)
+            {
+                if (!MeasuredBody.Makes.TryGetValue(make, out var chosen) || body == null
+                    || !MeasuredBody.Bodies.TryGetValue(body, out var outline)
+                    || !chosen.Builds(outline.Class) || !chosen.Sells(outline.Year))
+                {
+                    Console.Error.WriteLine($"  park=: {preset} {body} is not built as {make}");
+                    continue;
+                }
+            }
             var def = EntityDefinitionFactory.From(ecs, vehicle);
             def.EntityId = ++id;
             var emitter = def.SoundEmitter;
             emitter.SoundId = emitter.SoundId[..^was.Length] + preset;
             def.SoundEmitter = emitter;
             if (body != null) forcedBodies[def.EntityId] = body;
+            if (make != null) forcedMakes[def.EntityId] = make;
             var f = spot.Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
             var transform = def.Transform;
             transform.Position = PlayerCoordinates.ToWorld(f[0], f[1], f[2]);

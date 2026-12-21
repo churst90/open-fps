@@ -1,6 +1,26 @@
 # Changes
 
 ## 2026-12-21
+- **The makes: 17 names, grilles, emblems, wordmarks, trim and bonnet ornament (2026-12-21, graphics,
+  docs/GRAPHICS.md "Stage 6, the makes, as built"; docs/VEHICLE_FLEET.md section 2 with emblem checks and model
+  names).** `MeasuredBodies.json` gains `makes` (17 makes in Openfield Motors with body classes, sale years,
+  grille pattern/bars/depth/surround, 1980s/1990s trim and bumper habits, emblem shape, enamel paint, wordmark
+  style and luxury ornament flag), `bodyClasses`, `policeMake` and `police` preset flags, plus ten enamel paints.
+  Each vehicle picks a make from those that build its body's class and sell in its year, by `Paints.Unit(id)`,
+  the same id always the same make; police presets use Hartwell; `park=PRESET:BODY:MAKE` forces a make and the
+  client caches by `(preset, body, make)`. `BodyParts` builds six grille patterns in the existing opening with
+  bar count and depth from data; chrome emblems with enamel inlays in the new `Badge` slot appended after `Trim`
+  (never livery-painted), on the grille or nose and the rear plus pre-1980 wing badges; raised chrome wordmarks
+  from a 26-letter stroke font in code; make chrome/black trim on windows, belts, grille surround and bumpers
+  where the body leaves them, luxury chrome plus a bonnet ornament; emblems and wordmarks are at most 458 triangles
+  a car. The 11 new bodies' totals rise from 13,594 to 14,304 (`saloon1984`), 12,678 to 13,226 (`landau1984`),
+  10,994 to 11,876 (`hatch1983`), 12,886 to 13,344 (`estate1985`), 13,362 to 13,794 (`pickup1982`), 13,402 to
+  14,304 (`police1986`), 13,074 to 13,832 (`aero1995`), 11,738 to 12,176 (`compact1995`), 11,094 to 11,532
+  (`coupe1995`), 12,882 to 13,366 (`minivan1995`), 13,760 to 14,268 (`pickup1995`); body meshes unchanged.
+  `MeasuredBodyTests` 388 passed, `BodyPartsTests` 1,162 passed, the sound and render guards 46 passed and the
+  other changed-type classes passed; the parts triangle guard rises from 4,200 to 4,400 because the transit bus
+  parts reach 4,346. Wire hash 7a29cb65cacc and door fingerprint 90de782fe5a3 unchanged; no stored stream or
+  render regenerated; no stills drawn without a display.
 - **Sean's traffic notes of 2026-12-20 answered (2026-12-21, sound; docs/LIBRARY_CHANGES.md "Not yet tagged").**
   A vehicle's own sound is carried out of its body from where its line to the ear last leaves the shell grown by
   the source clearance (`VehicleShells.Outside`): the lorry's stack heard through its back from behind and the

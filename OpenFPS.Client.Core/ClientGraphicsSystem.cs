@@ -62,8 +62,8 @@ public sealed class ClientGraphicsSystem
     public Func<int, OtherBodies.Walk?>? Walks { get; set; }
     // Whether each vehicle preset is painted in the popular colours.
     private readonly Dictionary<string, bool> _painted = new(StringComparer.Ordinal);
-    private readonly Dictionary<(string Preset, string Body), MeasuredBody.Built?> _measured = new();
-    private readonly Dictionary<(string Preset, string Body), Task<MeasuredBody.Built?>> _importing = new();
+    private readonly Dictionary<(string Preset, string Body, string Make), MeasuredBody.Built?> _measured = new();
+    private readonly Dictionary<(string Preset, string Body, string Make), Task<MeasuredBody.Built?>> _importing = new();
     // Each vehicle kind's wheels, and the angle each drawn wheel has been carried through between states.
     private readonly Dictionary<VehicleProfile, VehicleWheels.Fit[]> _fits = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<int, Turning> _turning = new();
@@ -86,9 +86,13 @@ public sealed class ClientGraphicsSystem
     /// weather, and by hand for a picture.</summary>
     public bool LampsOn { get; set; }
 
-    /// <summary>Bodies the lab forces for some entity ids (the picture's <c>park=PRESET:BODY</c>), overriding the
-    /// body the id would pick.</summary>
+    /// <summary>Bodies the lab forces for some entity ids (the picture's <c>park=PRESET:BODY[:MAKE]</c>), overriding
+    /// the body the id would pick.</summary>
     public IReadOnlyDictionary<int, string>? ForcedBodies { get; init; }
+
+    /// <summary>Makes the lab forces for some entity ids (the picture's <c>park=PRESET:BODY:MAKE</c>), overriding the
+    /// make the id would pick.</summary>
+    public IReadOnlyDictionary<int, string>? ForcedMakes { get; init; }
 
     // A car door heard opening: the vehicle, where its latch was, when it opened and how long until it shut.
     private readonly record struct DoorHeard(int Car, Vector3 Latch, double At, double CloseAfter);
@@ -2057,7 +2061,9 @@ public sealed class ClientGraphicsSystem
                 vehicle = OpenFPS.Models.MachineRegistry.VehicleFor(preset);
                 string body = ForcedBodies != null && ForcedBodies.TryGetValue(id, out var forced)
                     ? forced : MeasuredBody.BodyFor(preset, id);
-                if (MeasuredOf(preset, body, vehicle, shell) is { } measured)
+                string make = ForcedMakes != null && ForcedMakes.TryGetValue(id, out var forcedMake)
+                    ? forcedMake : MeasuredBody.MakeFor(preset, body, id);
+                if (MeasuredOf(preset, body, make, vehicle, shell) is { } measured)
                     return (measured.Mesh, measured.Materials, measured.PopularSlots, BodyKind.Vehicle, measured.Coats,
                             measured.Fittings, measured.Rims, measured.Ready);
                 if (!_painted.TryGetValue(preset, out bool painted))
@@ -2077,11 +2083,11 @@ public sealed class ClientGraphicsSystem
     /// <summary>
     /// The measured body or stand-in a vehicle is drawn as, if its preset has one (<see cref="MeasuredBody"/>): fitted
     /// to its length, width, height and its chassis' own wheels, its panels the shell's material. Made once a
-    /// (preset, body); the picture keeps a shape's meshes for as long as it is handed the same one.
+    /// (preset, body, make); the picture keeps a shape's meshes for as long as it is handed the same one.
     /// </summary>
-    private MeasuredBody.Built? MeasuredOf(string preset, string body, VehicleProfile vehicle, VehicleBodyShell shell)
+    private MeasuredBody.Built? MeasuredOf(string preset, string body, string make, VehicleProfile vehicle, VehicleBodyShell shell)
     {
-        var key = (preset, body);
+        var key = (preset, body, make);
         if (_measured.TryGetValue(key, out var built)) return built;
         if (MeasuredBody.Has(preset) && VehicleWheels.BodyFitOf(vehicle, FitsOf(vehicle)) is { } fit)
         {
@@ -2090,13 +2096,13 @@ public sealed class ClientGraphicsSystem
             {
                 // An imported body is forty thousand triangles: made off this thread, and its stand-in drawn until it is.
                 if (!_importing.TryGetValue(key, out var task))
-                    _importing[key] = task = OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => MeasuredBody.For(preset, body, fit, panel), name: "Imported body");
+                    _importing[key] = task = OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => MeasuredBody.For(preset, body, fit, panel, make), name: "Imported body");
                 if (!task.IsCompleted) return MeasuredBody.StandIn(preset, body, fit, panel);
                 if (task.IsFaulted) Serilog.Log.Warning(task.Exception, "Graphics: the imported body {Body} of {Preset} could not be made", body, preset);
                 built = task.IsCompletedSuccessfully ? task.Result : MeasuredBody.StandIn(preset, body, fit, panel);
             }
             else
-                built = MeasuredBody.For(preset, body, fit, panel);
+                built = MeasuredBody.For(preset, body, fit, panel, make);
         }
         _measured[key] = built;
         return built;
