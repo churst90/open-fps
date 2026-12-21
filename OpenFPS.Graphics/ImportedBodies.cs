@@ -15,8 +15,10 @@ namespace OpenFPS.Graphics;
 /// </summary>
 public static class ImportedBodies
 {
-    /// <summary>A baked lamp's lit face on the body's end: kind 0 head, 1 tail, 2 indicator; side -1 left, 1 right.</summary>
-    public readonly record struct BakedLamp(byte Kind, int Side, float X, float Y, float Z, float Width, float Height);
+    /// <summary>A baked lamp's lit face on the body's end: kind 0 head, 1 tail, 2 indicator; side -1 left, 1 right. A pop-up
+    /// head lamp stands Raised metres over its closed bonnet.</summary>
+    public readonly record struct BakedLamp(byte Kind, int Side, float X, float Y, float Z, float Width, float Height,
+                                            float Raised);
 
     /// <summary>One baked car, as the file keeps it (x right, y up from the road, z forward, metres).</summary>
     public sealed record Car(string Name, float Length, float Width, float Height, float Wheelbase,
@@ -48,7 +50,7 @@ public static class ImportedBodies
         using var stream = new BrotliStream(packed, CompressionMode.Decompress);
         using var r = new BinaryReader(stream);
         if (new string(r.ReadChars(4)) != "OFPV") throw new InvalidDataException("Vehicles.bin.br is not car data");
-        if (r.ReadUInt32() != 1) throw new InvalidDataException("Vehicles.bin.br is of another version");
+        if (r.ReadUInt32() != 2) throw new InvalidDataException("Vehicles.bin.br is of another version");
         var cars = new Dictionary<string, Car>(StringComparer.Ordinal);
         for (uint n = r.ReadUInt32(); n > 0; n--)
         {
@@ -72,7 +74,7 @@ public static class ImportedBodies
             var lamps = new List<BakedLamp>();
             for (int l = r.ReadByte(); l > 0; l--)
                 lamps.Add(new BakedLamp(r.ReadByte(), r.ReadSByte(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(),
-                                        r.ReadSingle(), r.ReadSingle()));
+                                        r.ReadSingle(), r.ReadSingle(), r.ReadSingle()));
             cars[name] = new Car(name, size[0], size[1], size[2], size[3], axles[0], axles[1], axles[2], axles[3], tyre[0], tyre[1],
                                  cabin[0], cabin[1], cabin[2], cabin[3], positions, normals, indices, slots, lamps);
         }
@@ -128,7 +130,7 @@ public static class ImportedBodies
             var centre = new Vector3(l.X * across, y.At(l.Y), at);
             float width = l.Width * across, height2 = l.Height * y.Slope(l.Y);
             var kind = l.Kind switch { 0 => CarFittings.LampKind.Head, 1 => CarFittings.LampKind.Tail, _ => CarFittings.LampKind.Indicator };
-            lamps.Add(new CarFittings.Lamp(kind, l.Side, centre, width, height2, Hidden: true));
+            lamps.Add(new CarFittings.Lamp(kind, l.Side, centre, width, height2, Hidden: true, Raised: l.Raised * y.Slope(l.Y)));
             if (kind != CarFittings.LampKind.Tail) continue;
             float inner = MathF.Max(MathF.Abs(centre.X) - width / 2f - 0.02f - CarFittings.ReverseWidth / 2f,
                                     CarFittings.ReverseWidth / 2f + 0.005f);

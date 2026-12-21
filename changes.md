@@ -16,6 +16,11 @@
   z 121) is 0.5 m into the Main Street and Foundry Street junction, a bus turning right drives over it, and an ear
   in a body hears the street through its panels. The ear has no body for traffic to stop for. Wire hash
   7a29cb65cacc and the door, cart and engine table fingerprints unchanged; no stream or render regenerated.
+- **Woodgrain and pop-up lamps (2026-12-21, graphics, docs/GRAPHICS.md "Stage 6, woodgrain and pop-up lamps").**
+  The 1980s estate's woodgrain is drawn with the Wood texture's grain in its own colour. The 1995 coupe's and the
+  AE86's pop-up lamps lie closed by day and rise in body-colour pods when lit; the AE86's model stood them open and
+  the bake now closes them (Vehicles.bin.br format 2). The imported-body pictures force their imported body, which
+  five presets no longer chose for the pictures' ids.
 
 ## 2026-12-20
 - **The builder's finer shape: gaps, recessed lamps, creases, arch lips and frit bands (2026-12-20, graphics,

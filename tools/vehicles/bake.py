@@ -45,7 +45,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(REPO, "OpenFPS.Graphics", "Vehicles.bin.br")
 NAMES = os.path.join(HERE, "kept_names.tsv")
-VERSION = 1
+VERSION = 2
 MAX_TRIANGLES = 40000
 # MeasuredBody.Slot, by number.
 SLOTS = ["Panel", "Door", "Glass", "Roof", "Floor", "Bumper", "Grille", "HeadLamp", "TailLamp", "Stripe", "Interior", "Indicator",
@@ -287,6 +287,8 @@ MODELS["ae86"] = dict(
          ((-0.12, 0.12, 0.72, 0.92, -2.05, -1.9), r"\|body__env_50_spec$"), ((-0.12, 0.12, 0.4, 0.52, 2.05, 2.15), r"\|kuzov_remap__env_13_spec$")],
     mirror_box=[((0.74, 1.2, 0.8, 1.15, -0.2, 1.1), r"\|(body_black|body__spec|remap|body__env_50_spec)$"),
                 ((-1.2, -0.74, 0.8, 1.15, -0.2, 1.1), r"\|(body_black|body__spec|remap|body__env_50_spec)$")],
+    # The pop-up lamps stand open in the model: each pod is swung down into its hole in the bonnet.
+    popups=(0.36, 0.66, 0.54, 1.0, 1.80, 2.03),
     quarters=r"\|wheels_tyre$",
     tyre=[r"^Object_42@q"],
     wheel=[r"^Object_(42|41|29)", r"\|rim__spec$"],
@@ -734,6 +736,61 @@ def lamps_of(v, t, slots, length):
     return out
 
 
+def close_popups(key, verts, norms, tris, slots, lamps, box):
+    """Swings a model's raised pop-up lamps down into the bonnet. A pod is each piece lying wholly in `box` (|x|, y, z);
+    it turns about its cover's rear edge until the cover, the faces looking up and back, slopes as the bonnet round it
+    does, and rises to 3 mm under it. The lamps keep their open faces, which are drawn only while lit; each head lamp's
+    `raised` is how far its face's foot stands over the closed bonnet, at least 1 cm, so its pod is drawn then too."""
+    x0, x1, y0, y1, z0, z1 = box
+    cen = verts[tris].mean(axis=1)
+    label = piece_labels(len(verts), tris)
+    tl = label[tris[:, 0]]
+    ins = (np.abs(cen[:, 0]) >= x0) & (np.abs(cen[:, 0]) <= x1) & (cen[:, 1] >= y0) & (cen[:, 1] <= y1) & \
+          (cen[:, 2] >= z0) & (cen[:, 2] <= z1)
+    out_pieces = np.unique(tl[~ins])
+    pod = ins & ~np.isin(tl, out_pieces)
+    fn = np.cross(verts[tris[:, 1]] - verts[tris[:, 0]], verts[tris[:, 2]] - verts[tris[:, 0]])
+    fn = fn / np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12)
+    paint = (slots == SLOT["Panel"]) | (slots == SLOT["Door"])
+    verts, norms = verts.astype(float).copy(), norms.copy()
+    lamps = list(lamps)
+    for side in (-1.0, 1.0):
+        mine = pod & (np.sign(cen[:, 0]) == side)
+        cover = mine & paint & (fn[:, 1] > 0.3) & (fn[:, 2] < -0.3)
+        # The bonnet's height where the pod stands, from the paint just outside the box on either side of it.
+        near = paint & ~pod & (fn[:, 1] > 0.3) & (cen[:, 2] >= z0) & (cen[:, 2] <= z1)
+        inner = near & (side * cen[:, 0] < x0) & (side * cen[:, 0] > x0 - 0.08)
+        outer = near & (side * cen[:, 0] > x1) & (side * cen[:, 0] < x1 + 0.08)
+        assert cover.sum() >= 6 and inner.sum() >= 3 and outer.sum() >= 3, f"{key}: no pop-up pod on side {side}"
+        def bonnet(x, z):
+            a, b = np.polyfit(cen[inner, 2], cen[inner, 1], 1), np.polyfit(cen[outer, 2], cen[outer, 1], 1)
+            k = (np.abs(x) - x0) / (x1 - x0)
+            return (1 - k) * np.polyval(a, z) + k * np.polyval(b, z)
+        cz, cy = cen[cover, 2], cen[cover, 1]
+        zs = np.linspace(cz.min(), cz.max(), 8)
+        slope_bonnet = np.polyfit(zs, bonnet(np.full(8, side * 0.5 * (x0 + x1)), zs), 1)[0]
+        turn = math.atan(slope_bonnet) - math.atan(np.polyfit(cz, cy, 1)[0])
+        used = np.unique(tris[mine].ravel())
+        pv = verts[used]
+        hz, hy = cz.min(), cy[np.argmin(cz)]
+        c, s = math.cos(turn), math.sin(turn)
+        dz, dy = pv[:, 2] - hz, pv[:, 1] - hy
+        pv[:, 2], pv[:, 1] = hz + dz * c - dy * s, hy + dz * s + dy * c
+        nz, ny = norms[used, 2].astype(float), norms[used, 1].astype(float)
+        norms[used, 2] = np.clip(np.round(nz * c - ny * s), -127, 127).astype(np.int8)
+        norms[used, 1] = np.clip(np.round(nz * s + ny * c), -127, 127).astype(np.int8)
+        verts[used] = pv
+        cc = verts[tris[cover]].mean(axis=1)
+        lift = float(np.median(bonnet(cc[:, 0], cc[:, 2]) - cc[:, 1])) - 0.003
+        verts[used, 1] += lift
+        print(f"  {key}: pop-up pod side {side:+.0f}, {int(mine.sum())} triangles turned {math.degrees(turn):.1f} degrees "
+              f"about z {hz:.3f}, y {hy:.3f} and raised {lift * 1000:.0f} mm")
+        for i, (kind, sd, x, y, z, w, h, raised) in enumerate(lamps):
+            if kind == 0 and sd == side:
+                lamps[i] = (kind, sd, x, y, z, w, h, max(float(y - h / 2 - bonnet(np.array([x]), np.array([z]))[0]), 0.01))
+    return verts, norms, lamps
+
+
 def bake_one(key, row, root, root2=None):
     parts = select(load(os.path.join(root2 if row.get("batch") == 2 else root, row["folder"]), row), row)
     if SHEETS:
@@ -989,14 +1046,16 @@ def bake_one(key, row, root, root2=None):
     body = (slots == SLOT["Panel"]) | (slots == SLOT["Door"])
     cabin = (float(gv[:, 2].max()), float(gv[:, 2].min()), float(gv[:, 1].min()),
              float(max(0.15, verts[tris[body].ravel()][:, 1].min())))
-    lamps = lamps_of(verts, tris, slots, figures["length"])
+    lamps = [(*l, 0.0) for l in lamps_of(verts, tris, slots, figures["length"])]
+    if row.get("popups"):
+        verts, norms, lamps = close_popups(key, verts, norms, tris, slots, lamps, row["popups"])
     # A lamp's slot can hold more than its lit face (a housing running down the corner, a trim strip): what lies outside
     # the box the lamp is given, with a margin, is not a lamp and stays out of the lamp slots.
     cen = verts[tris].mean(axis=1)
     stray = np.zeros(len(tris), dtype=bool)
     for kind, name in ((0, "HeadLamp"), (1, "TailLamp"), (2, "Indicator")):
         on = slots == SLOT[name]
-        for k, side, x, y, z, w, h in lamps:
+        for k, side, x, y, z, w, h, raised in lamps:
             if k != kind:
                 continue
             near = on & (np.sign(cen[:, 0]) == side) & (np.sign(cen[:, 2]) == np.sign(z)) & (np.abs(cen[:, 2]) > 0.8 * figures["length"] / 2)
@@ -1032,8 +1091,8 @@ def write(cars, path):
         out += struct.pack("<I", len(v)) + q.tobytes() + c["norms"].astype("i1").tobytes()
         out += struct.pack("<I", len(c["tris"])) + c["tris"].astype("<u2").tobytes() + c["slots"].tobytes()
         out += struct.pack("<B", len(c["lamps"]))
-        for kind, side, x, y, z, w, h in c["lamps"]:
-            out += struct.pack("<Bb5f", kind, side, x, y, z, w, h)
+        for kind, side, x, y, z, w, h, raised in c["lamps"]:
+            out += struct.pack("<Bb6f", kind, side, x, y, z, w, h, raised)
     raw = path + ".raw"
     with open(raw, "wb") as fh:
         fh.write(out)

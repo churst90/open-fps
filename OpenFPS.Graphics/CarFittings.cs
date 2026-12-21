@@ -74,9 +74,11 @@ public static class CarFittings
     /// <summary>A lamp's face: centred on <paramref name="At"/> on the body's front or back, <paramref name="Width"/>
     /// across and <paramref name="Height"/> high, on <paramref name="Side"/> (+1 right, -1 left). A
     /// <paramref name="Hidden"/> lamp is behind a cover that opens only while it is lit, so it is drawn only then.
-    /// A <paramref name="Recessed"/> lamp has its own lens in the body's end and is drawn only while lit.</summary>
+    /// A <paramref name="Recessed"/> lamp has its own lens in the body's end and is drawn only while lit. A pop-up
+    /// lamp stands <paramref name="Raised"/> metres above the bonnet under its face while lit, in a pod of the body's
+    /// colour.</summary>
     public readonly record struct Lamp(LampKind Kind, float Side, Vector3 At, float Width, float Height,
-                                       bool Hidden = false, bool Recessed = false)
+                                       bool Hidden = false, bool Recessed = false, float Raised = 0f)
     {
         public float Area => Width * Height;
     }
