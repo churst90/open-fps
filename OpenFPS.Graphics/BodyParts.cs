@@ -1444,6 +1444,9 @@ internal static class BodyParts
     private const float WordmarkHeight = 0.032f, WordmarkProud = 0.0035f, WordmarkBaseProud = 0.0008f;
     // A stroke about a sixth of the letter's height, as the block capitals on period boot lids (ESTIMATE from photographs).
     private const float WordmarkStroke = 0.16f;
+    // The smallest letters a period tail carried (ESTIMATE: 20 mm script and block names on 1960s tail panels), and
+    // the paint left between a letter and a lamp's bezel.
+    private const float WordmarkMinHeight = 0.02f, WordmarkLampClearance = 0.012f;
 
     private readonly record struct BadgeFrame(Vector3 Origin, Vector3 Right, Vector3 Up, Vector3 Normal)
     {
@@ -1506,8 +1509,20 @@ internal static class BodyParts
         float yRear = MathF.Min(topR - BadgeHalfHeight - 0.025f, beltR + 0.11f);
         yRear = MathF.Max(yRear, sillR + BadgeHalfHeight + 0.08f);
         AddEmblem(MakeFrame(new Vector3(0f, yRear, -half), -Vector3.UnitZ), BadgeHalfWidth, BadgeHalfHeight, make, pieces, 0, false);
-        float wordBase = yRear - BadgeHalfHeight - 0.012f - WordmarkHeight;
-        AddWordmark(MakeFrame(new Vector3(0f, wordBase, -half), -Vector3.UnitZ), make, pieces);
+        // The name fits between the tail lamps at its height: a tail panel lit across its width (the 1969 coupe) takes
+        // smaller letters, and one too narrow even for those carries the emblem alone, as such tails did.
+        float wordTop = yRear - BadgeHalfHeight - 0.012f, clear = float.MaxValue;
+        foreach (var f in o.Fittings)
+        {
+            if (f.End != "rear" || f.Hidden || f.Slot is not (Slot.TailLamp or Slot.Indicator)) continue;
+            if (f.Y.Y < wordTop - WordmarkHeight || f.Y.X > wordTop) continue;
+            float inner = f.Pair ? f.X.X * across
+                        : f.X.X < 0f && f.X.Y > 0f ? 0f : MathF.Min(MathF.Abs(f.X.X), MathF.Abs(f.X.Y)) * across;
+            clear = MathF.Min(clear, inner - WordmarkLampClearance);
+        }
+        float h = MathF.Min(WordmarkHeight, WordmarkHeight * clear / (WordmarkWidth(make, WordmarkHeight) * 0.5f));
+        if (h >= WordmarkMinHeight)
+            AddWordmark(MakeFrame(new Vector3(0f, wordTop - h, -half), -Vector3.UnitZ), make, h, pieces);
 
         if (o.Year < 1980)
         {
@@ -1671,21 +1686,24 @@ internal static class BodyParts
         return p;
     }
 
-    private static void AddWordmark(BadgeFrame frame, Make make, List<Piece> pieces)
+    // A letter's width and the gap after it, by the make's style, for letters h high.
+    private static (float Width, float Gap) LetterPitch(Make make, float h) => make.Wordmark switch
+    {
+        WordmarkStyle.Wide => (h * 0.66f, h * 0.42f), WordmarkStyle.Narrow => (h * 0.48f, h * 0.26f),
+        WordmarkStyle.Spaced => (h * 0.56f, h * 0.78f), _ => (h * 0.58f, h * 0.36f),
+    };
+
+    private static float WordmarkWidth(Make make, float h)
+    {
+        var (w, gap) = LetterPitch(make, h);
+        return make.Name.Length * w + (make.Name.Length - 1) * gap;
+    }
+
+    private static void AddWordmark(BadgeFrame frame, Make make, float h, List<Piece> pieces)
     {
         string text = make.Name.ToUpperInvariant();
-        float h = WordmarkHeight;
-        float w = make.Wordmark switch
-        {
-            WordmarkStyle.Wide => h * 0.66f, WordmarkStyle.Narrow => h * 0.48f,
-            WordmarkStyle.Spaced => h * 0.56f, _ => h * 0.58f,
-        };
-        float gap = make.Wordmark switch
-        {
-            WordmarkStyle.Wide => h * 0.42f, WordmarkStyle.Narrow => h * 0.26f,
-            WordmarkStyle.Spaced => h * 0.78f, _ => h * 0.36f,
-        };
-        float total = text.Length * w + (text.Length - 1) * gap;
+        var (w, gap) = LetterPitch(make, h);
+        float total = WordmarkWidth(make, h);
         float start = -total * 0.5f;
         var b = new MeshBuilder();
         for (int i = 0; i < text.Length; i++)

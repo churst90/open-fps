@@ -712,6 +712,15 @@ public class BodyPartsTests
             Assert.Contains(bases, p => p.Shape.Vertices.Average(v => v.Z) > half);
             Assert.Contains(bases, p => p.Shape.Vertices.Average(v => v.Z) < -half);
             Assert.All(words, p => Assert.True(p.Shape.Vertices.Average(v => v.Z) < -half));
+            // The name never crosses a tail lamp: on a tail lit across its width it shrinks to the gap between them.
+            foreach (var f in outline.Fittings.Where(f => f.End == "rear" && !f.Hidden
+                         && f.Slot is MeasuredBody.Slot.TailLamp or MeasuredBody.Slot.Indicator))
+                foreach (var v in words[0].Shape.Vertices)
+                {
+                    float x = f.Pair ? MathF.Abs(v.X) : v.X;
+                    bool inLamp = x > f.X.X * across && x < f.X.Y * across && v.Y > f.Y.X && v.Y < f.Y.Y;
+                    Assert.False(inLamp, $"{preset}/{choice}/{make.Name}: wordmark crosses a {f.Slot} at {v}");
+                }
             foreach (var p in wingBases)
                 Assert.All(p.Shape.Vertices, v => Assert.True(v.X * p.Side > 0f, "wing badge is on the wrong side"));
             // The Badge slot is the make's enamel and no livery or id paint can cover it.
