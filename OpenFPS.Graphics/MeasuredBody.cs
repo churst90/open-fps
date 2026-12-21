@@ -25,7 +25,7 @@ public static partial class MeasuredBody
     public enum Slot : byte
     {
         Panel, Door, Glass, Roof, Floor, Bumper, Grille, HeadLamp, TailLamp, Stripe, Interior, Indicator,
-        Chrome, Rubber, MirrorGlass, Plate, Trim
+        Chrome, Rubber, MirrorGlass, Plate, Trim, Badge
     }
 
     /// <summary>Where the vehicle puts the body: its length and width, and its axles in its own frame (x right, y up
@@ -183,7 +183,7 @@ public static partial class MeasuredBody
     private static Built Outlined(Vehicle v, Outline body, Fit fit, string panel, string make)
     {
         if (body.FitHeight && fit.Height > 0f) body = body.Scaled(fit.Height / body.Height);
-        var made = Coated(v, panel, body.Coats, body.Painted);
+        var made = Coated(v, panel, body.Coats, body.Painted, FindMake(make));
         var fittings = FittingsOf(body, fit);
         var parts = BodyParts.Build(body, fit, fittings.Doors, FindMake(make));
         return new Built(Build(body, fit), made.Materials, made.Coats, fittings with { Mounted = parts.Mounted }, made.Popular,
@@ -194,7 +194,7 @@ public static partial class MeasuredBody
     // Each slot's material by number, the livery's coats, and the slots that take the paint a vehicle's id picks. A
     // body's own coats come first, so a roof or side finish that belongs to the body wins over the preset's livery.
     private static (string[] Materials, List<Coat> Coats, uint Popular) Coated(Vehicle v, string panel,
-        IReadOnlyList<(Slot Slot, string Paint)>? own = null, IReadOnlyList<Slot>? painted = null)
+        IReadOnlyList<(Slot Slot, string Paint)>? own = null, IReadOnlyList<Slot>? painted = null, Make? make = null)
     {
         var materials = new string[Enum.GetValues<Slot>().Length];
         Array.Fill(materials, panel);
@@ -207,23 +207,32 @@ public static partial class MeasuredBody
         materials[(int)Slot.MirrorGlass] = "Metal";
         materials[(int)Slot.Plate] = "Plastic";
         materials[(int)Slot.Trim] = "Plastic";
+        materials[(int)Slot.Badge] = "Metal";
         var coats = new List<Coat>();
         uint owned = 0, bodyPaint = 0;
+        uint badgeBit = 1u << (int)Slot.Badge;
         if (own != null)
             foreach (var (slot, paint) in own)
             {
                 coats.Add(new Coat(Data.Paints[paint], 1u << (int)slot));
                 owned |= 1u << (int)slot;
             }
+        if (make != null && (owned & badgeBit) == 0)
+        {
+            coats.Add(new Coat(Data.Paints[make.Enamel], badgeBit));
+            owned |= badgeBit;
+        }
         if (painted != null)
             foreach (var slot in painted) bodyPaint |= 1u << (int)slot;
         foreach (var (slot, paint) in v.Livery.Coats)
-            // A 1990s bumper or fascia takes the vehicle's own paint, not the livery's chrome or black plastic.
-            if ((bodyPaint & (1u << (int)slot)) == 0)
+            // A 1990s bumper or fascia takes the vehicle's own paint, not the livery's chrome or black plastic. An
+            // enamel badge is the make's, never the livery's.
+            if (slot != Slot.Badge && (bodyPaint & (1u << (int)slot)) == 0)
                 coats.Add(new Coat(Data.Paints[paint], 1u << (int)slot));
         uint popular = 0;
         foreach (var slot in v.Livery.Popular) popular |= 1u << (int)slot;
         popular |= bodyPaint;
+        popular &= ~badgeBit;
         // The id's paint would cover a vinyl roof or woodgrain side the body owns.
         return (materials, coats, popular & ~owned);
     }

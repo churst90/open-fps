@@ -1177,6 +1177,23 @@ public class MeasuredBodyTests
         Assert.False(MeasuredBody.IsPolicePreset("v6"));
     }
 
+    [Theory, MemberData(nameof(AllBuiltBodies))]
+    public void Every_built_body_takes_its_makes_enamel_on_the_badge_slot_and_no_livery_paints_it(string preset, string choice)
+    {
+        var vehicle = MachineRegistry.VehicleFor(preset);
+        var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle))!.Value;
+        string panel = MachineRegistry.Shell(preset).MaterialOf(BodyFace.Panel);
+        string makeName = MeasuredBody.MakeFor(preset, choice, 0);
+        var make = MeasuredBody.Makes[makeName];
+        var body = MeasuredBody.For(preset, choice, fit, panel, makeName)!;
+        uint badgeBit = 1u << (int)MeasuredBody.Slot.Badge;
+        Assert.Equal("Metal", body.Materials[(int)MeasuredBody.Slot.Badge]);
+        Assert.Equal(make.Enamel, CoatOf(body, MeasuredBody.Slot.Badge));
+        var coat = Assert.Single(body.Coats, c => (c.Surfaces & badgeBit) != 0);
+        Assert.Equal(make.Enamel, coat.Paint.Name);
+        Assert.Equal(0u, body.PopularSlots & badgeBit);
+    }
+
     private static string CoatOf(MeasuredBody.Built body, MeasuredBody.Slot slot)
         => body.Coats.First(c => (c.Surfaces & (1u << (int)slot)) != 0).Paint.Name;
 }
