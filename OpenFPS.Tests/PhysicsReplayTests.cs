@@ -291,6 +291,47 @@ public class DrivingReplayTests : IClassFixture<PhysicsStore.Maps>
         PhysicsStore.Check(PhysicsStore.PathOf("drives", name + ".tsv"), track, DriveTolerance, DriveOtherMaths, $"drive {name}", c => c == 5, _o.WriteLine);
     }
 
+    public static IEnumerable<object[]> TrailerDriveNames() => PhysicsReplays.TrailerDrives.Select(d => new object[] { d.Name });
+
+    /// <summary>The trailer's own track: positions to 0.5 mm, angles and speeds to 1e-3, the quaternion to
+    /// 1e-4, the wheel bytes to one encoding step.</summary>
+    private static double TrailerDriveTolerance(int column) => column switch
+    {
+        2 or 3 or 4 => 5e-4, 5 or 6 or 7 or 8 or 9 => 1e-3, 10 or 11 or 12 or 13 => 1e-4, >= 14 => 1, _ => 0,
+    };
+
+    /// <summary>The trailer's rule on other maths, growing like the driven car's: a tick or two along its
+    /// path passes as a slip, its pose and wheels not compared on that row.</summary>
+    internal static readonly CrossMachine TrailerDriveOtherMaths = new()
+    {
+        Seconds = r => double.Parse(r[0], CultureInfo.InvariantCulture) / PhysicsConstants.TickRate,
+        Plane = (2, 4),
+        Rule = c => c switch
+        {
+            2 or 4 => new(CrossMachine.Kind.Horizontal, 5e-4, CrossMachine.MetresPerSecond),
+            3 => new(CrossMachine.Kind.Height, 5e-4, CrossMachine.MetresPerSecond),
+            5 => new(CrossMachine.Kind.Heading, 1e-3, CrossMachine.RadiansPerSecond),
+            6 => new(CrossMachine.Kind.Speed, 1e-3, CrossMachine.SpeedPerSecond),
+            7 or 8 or 9 => new(CrossMachine.Kind.Follows, 1e-3, CrossMachine.SpeedPerSecond),
+            10 or 11 or 12 or 13 => new(CrossMachine.Kind.Follows, 1e-4, CrossMachine.RadiansPerSecond),
+            >= 14 => new(CrossMachine.Kind.Follows, 1, 1.0 / 60),
+            _ => null,
+        },
+        Speed = r => double.Parse(r[6], CultureInfo.InvariantCulture),
+        HeadingOf = r => double.Parse(r[5], CultureInfo.InvariantCulture),
+    };
+
+    [Theory]
+    [MemberData(nameof(TrailerDriveNames))]
+    public void TheTrailerDriveTakesItsStoredTrack(string name)
+    {
+        var script = PhysicsReplays.TrailerDrives.Single(d => d.Name == name);
+        var map = _maps.Get(script.Map);
+        string track = PhysicsReplays.TrailerDrive(map, script);
+        Assert.True(track == PhysicsReplays.TrailerDrive(map, script), "the same trailer drive twice took two tracks");
+        PhysicsStore.Check(PhysicsStore.PathOf("drives", name + ".tsv"), track, TrailerDriveTolerance, TrailerDriveOtherMaths, $"trailer drive {name}", c => c == 5, _o.WriteLine);
+    }
+
     private static double MoverTolerance(int column) => column switch { 3 or 4 or 5 or 6 or 7 => 2e-3, >= 8 => 1, _ => 0 };
 
     [Fact]
