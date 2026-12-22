@@ -11,8 +11,8 @@
   against a 1/3000 s reference (3.705e-4 rad), and bit-identical repeated runs. `PhysicsTrailerGeometryTests`
   1 and `PhysicsTrailerFollowerTests` 7 passed; the guard and boundary classes and all replays passed.
   `OpenFPS.Physics/TrailerGeometry.cs` and `TrailerFollower.cs` were added to `EnginePackages/files.tsv` and
-  `LibraryBoundary/files.tsv` and their types to `PhysicsBoundary/types.tsv` by hand (Claude should rerun the
-  surveys). Tests, Server, Client.Gtk, AudioLab and the Windows client build with 0 warnings. Wire hash
+  `LibraryBoundary/files.tsv` and their types to `PhysicsBoundary/types.tsv` by hand, and both surveys, rerun,
+  agree with them. Tests, Server, Client.Gtk, AudioLab and the Windows client build with 0 warnings. Wire hash
   `94a033c9b3d2` -> `bbd007506de3`; the door fingerprint did not move and no stored stream or render was
   regenerated.
 
