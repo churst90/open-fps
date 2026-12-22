@@ -130,17 +130,28 @@ public static partial class MeasuredBody
     /// material of its panels; null if it has none. This is the preset's own (first) body; the picture picks a
     /// vehicle's body with <see cref="BodyFor"/> and <see cref="For(string, string, Fit, string)"/>.
     /// </summary>
-    public static Built? For(string preset, Fit fit, string panel)
+    public static Built? For(string preset, Fit fit, string panel, int id = 0)
     {
         if (!Data.Vehicles.TryGetValue(preset, out var v)) return null;
-        return BuiltOf(v, v.Body, fit, panel, MakeFor(preset, v.Body, 0));
+        var geometry = BuiltOf(v, v.Body, fit, panel, MakeFor(preset, v.Body, 0));
+        return geometry == null ? null : WithCabinTrim(geometry, preset, v.Body, id);
     }
 
     /// <summary>
     /// The measured body named <paramref name="body"/> on <paramref name="preset"/> at <paramref name="fit"/>, built as
-    /// <paramref name="make"/> (the make for id 0 when omitted); null if either is unknown.
+    /// <paramref name="make"/> (the make for id 0 when omitted) and trimmed for vehicle <paramref name="id"/>; null if
+    /// either is unknown.
     /// </summary>
-    public static Built? For(string preset, string body, Fit fit, string panel, string? make = null)
+    public static Built? For(string preset, string body, Fit fit, string panel, string? make = null, int id = 0)
+    {
+        if (!Data.Vehicles.TryGetValue(preset, out var v)) return null;
+        var geometry = BuiltOf(v, body, fit, panel, make ?? MakeFor(preset, body, 0));
+        return geometry == null ? null : WithCabinTrim(geometry, preset, body, id);
+    }
+
+    /// <summary>The geometry and livery of a measured body without its cabin trim, for a client drawing many
+    /// vehicle ids that share one body and make: the geometry is shared and the trim added per id.</summary>
+    public static Built? GeometryFor(string preset, string body, Fit fit, string panel, string? make = null)
         => Data.Vehicles.TryGetValue(preset, out var v)
             ? BuiltOf(v, body, fit, panel, make ?? MakeFor(preset, body, 0)) : null;
 
@@ -170,16 +181,22 @@ public static partial class MeasuredBody
     /// What an imported body's preset is drawn as until its body is made: the outline it names as its stand-in, in the
     /// same livery, fitted at once; null if <paramref name="preset"/> is not an imported one.
     /// </summary>
-    public static Built? StandIn(string preset, Fit fit, string panel)
-        => Data.Vehicles.TryGetValue(preset, out var v) && Data.Imported.TryGetValue(v.Body, out var i)
-            ? Outlined(v, Data.Bodies[i.StandIn], fit, panel, MakeFor(preset, i.StandIn, 0)) : null;
+    public static Built? StandIn(string preset, Fit fit, string panel, int id = 0)
+    {
+        if (!Data.Vehicles.TryGetValue(preset, out var v) || !Data.Imported.TryGetValue(v.Body, out var i)) return null;
+        var geometry = Outlined(v, Data.Bodies[i.StandIn], fit, panel, MakeFor(preset, i.StandIn, 0));
+        return WithCabinTrim(geometry, preset, v.Body, id);
+    }
 
     /// <summary>What an imported <paramref name="body"/> on <paramref name="preset"/> is drawn as until it is made;
     /// null for a body built from an outline or not in the preset's list.</summary>
-    public static Built? StandIn(string preset, string body, Fit fit, string panel)
-        => Data.Vehicles.TryGetValue(preset, out var v) && v.Bodies.Any(b => b.Body == body)
-           && Data.Imported.TryGetValue(body, out var i)
-            ? Outlined(v, Data.Bodies[i.StandIn], fit, panel, MakeFor(preset, i.StandIn, 0)) : null;
+    public static Built? StandIn(string preset, string body, Fit fit, string panel, int id = 0)
+    {
+        if (!Data.Vehicles.TryGetValue(preset, out var v) || !v.Bodies.Any(b => b.Body == body)
+            || !Data.Imported.TryGetValue(body, out var i)) return null;
+        var geometry = Outlined(v, Data.Bodies[i.StandIn], fit, panel, MakeFor(preset, i.StandIn, 0));
+        return WithCabinTrim(geometry, preset, body, id);
+    }
 
     private static Built Outlined(Vehicle v, Outline body, Fit fit, string panel, string make)
     {
@@ -190,6 +207,99 @@ public static partial class MeasuredBody
         return new Built(Build(body, fit), made.Materials, made.Coats, fittings with { Mounted = parts.Mounted }, made.Popular,
                          v.Livery.Rims)
         { PartPieces = parts.Pieces, Make = make };
+    }
+
+    private static readonly string[] TrimPalettes = { "grey", "blue", "tan", "burgundy", "black" };
+
+    private const uint CabinBits = (1u << (int)Slot.Seat) | (1u << (int)Slot.Dash) | (1u << (int)Slot.Carpet)
+                                   | (1u << (int)Slot.Headliner) | (1u << (int)Slot.Wheel);
+
+    /// <summary>
+    /// The cabin trim of <paramref name="body"/> for vehicle id <paramref name="id"/>: the palette colour (grey, blue,
+    /// tan, burgundy or black) chosen from the period's interior colours by a mix of the id, weighted by era and class,
+    /// and the five cabin coats colour-keyed to it. Empty for a body with no cabin (the buses).
+    /// </summary>
+    public static CabinTrim CabinTrimFor(string preset, string body, int id)
+    {
+        CabinFigure? spec = null;
+        int year = 1995;
+        if (Data.Bodies.TryGetValue(body, out var outline))
+        {
+            spec = outline.Cabin != "" && Data.Cabins.TryGetValue(outline.Cabin, out var c) ? c : null;
+            year = outline.Year;
+        }
+        else if (Data.CabinOfImported.TryGetValue(body, out var ic))
+        {
+            spec = Data.Cabins.TryGetValue(ic.Cabin, out var c) ? c : null;
+            year = ic.Year;
+        }
+        if (spec == null) return new CabinTrim("", default, "", "", Array.Empty<Coat>());
+        string seatFinish = spec.Upholstery switch
+        {
+            "fabric" => "fabric",
+            "vinyl" => "vinyl",
+            "leather" => "leather",
+            "choice" => spec.Name == "police" ? "vinyl" : "fabric",
+            _ => "fabric",
+        };
+        string wheelFinish = spec.WheelFinish == "leather" ? "rimLeather" : "rimPlastic";
+        string group = spec.Name switch
+        {
+            "luxury" => "luxury",
+            "sports" => "sports",
+            "police" => "police",
+            "pickup" or "van" => "utility",
+            _ => year < 1990 ? "eighties" : "nineties",
+        };
+        var shares = Data.Trim.Weights[group];
+        float total = 0f;
+        foreach (string p in TrimPalettes) total += shares.TryGetValue(p, out var w) ? w : 0f;
+        float at = TrimUnit(id) * total;
+        string palette = TrimPalettes[^1];
+        foreach (string p in TrimPalettes)
+        {
+            if (!shares.TryGetValue(p, out var w)) continue;
+            if (at < w) { palette = p; break; }
+            at -= w;
+        }
+        Vector3 colour = Data.Trim.Colours[palette];
+        Paint MakePaint(string finish)
+        {
+            var f = Data.Trim.Finishes[finish];
+            return new Paint($"{palette} {finish}", colour, f.Roughness, 0f, 0f, f.Surface);
+        }
+        var coats = new List<Coat>
+        {
+            new(MakePaint(seatFinish), 1u << (int)Slot.Seat),
+            new(MakePaint("plastic"), 1u << (int)Slot.Dash),
+            new(MakePaint("carpet"), 1u << (int)Slot.Carpet),
+            new(MakePaint("headliner"), 1u << (int)Slot.Headliner),
+            new(MakePaint(wheelFinish), 1u << (int)Slot.Wheel),
+        };
+        return new CabinTrim(palette, colour, seatFinish, wheelFinish, coats);
+    }
+
+    private static float TrimUnit(int id)
+        => Paints.Unit(unchecked(id * 0x45d9f3b + 0x2F6E2B1));
+
+    /// <summary><paramref name="geometry"/> with the cabin trim of vehicle <paramref name="id"/> laid over its
+    /// liveries: the geometry, mesh and ready meshes are shared; only the materials' surface names and the coats
+    /// change.</summary>
+    public static Built WithCabinTrim(Built geometry, string preset, string body, int id)
+        => WithCabinTrim(geometry, CabinTrimFor(preset, body, id));
+
+    /// <summary><paramref name="geometry"/> with <paramref name="trim"/> laid over its liveries.</summary>
+    public static Built WithCabinTrim(Built geometry, CabinTrim trim)
+    {
+        if (trim.Coats.Count == 0) return geometry;
+        var materials = geometry.Materials.ToArray();
+        foreach (var coat in trim.Coats)
+        {
+            int slot = BitOperations.TrailingZeroCount(coat.Surfaces);
+            if (slot >= 0 && slot < materials.Length && coat.Paint.Surface is { } surface) materials[slot] = surface;
+        }
+        var coats = geometry.Coats.Where(c => (c.Surfaces & CabinBits) == 0).Concat(trim.Coats).ToList();
+        return geometry with { Materials = materials, Coats = coats };
     }
 
     // Each slot's material by number, the livery's coats, and the slots that take the paint a vehicle's id picks. A
@@ -935,12 +1045,27 @@ public static partial class MeasuredBody
     /// <summary>An imported body's cabin class, year for the era habits, and right-hand-drive flag.</summary>
     internal sealed record ImportedCabin(string Cabin, int Year, bool Rhd);
 
+    /// <summary>One cabin's trim: the palette colour and finish names chosen by the vehicle id, and the five coats
+    /// that colour the seats, dashboard, carpet, headliner and steering-wheel rim in the same colour and in the
+    /// material's own surface (a texture set named by the paint).</summary>
+    public sealed record CabinTrim(string Palette, Vector3 Colour, string SeatFinish, string WheelFinish,
+                                   IReadOnlyList<Coat> Coats)
+    {
+        public string Key => $"{Palette}/{SeatFinish}/{WheelFinish}";
+    }
+
+    internal sealed record TrimFinish(string Surface, float Roughness, string About);
+    internal sealed record CabinTrimData(string About, IReadOnlyDictionary<string, Vector3> Colours,
+                                         IReadOnlyDictionary<string, TrimFinish> Finishes,
+                                         IReadOnlyDictionary<string, IReadOnlyDictionary<string, float>> Weights);
+
     private sealed record Catalogue(IReadOnlyDictionary<string, Outline> Bodies, IReadOnlyDictionary<string, Paint> Paints,
                                     IReadOnlyDictionary<string, Vehicle> Vehicles, IReadOnlyDictionary<string, Imported> Imported,
                                     IReadOnlyDictionary<string, Make> Makes, string PoliceMake,
                                     IReadOnlyDictionary<string, CabinFigure> Cabins,
                                     IReadOnlyDictionary<string, string> CabinOfBodies,
-                                    IReadOnlyDictionary<string, ImportedCabin> CabinOfImported);
+                                    IReadOnlyDictionary<string, ImportedCabin> CabinOfImported,
+                                    CabinTrimData Trim);
 
     /// <summary>The presets drawn as a measured body or a stand-in.</summary>
     public static IEnumerable<string> Presets => Data.Vehicles.Keys;
@@ -956,6 +1081,9 @@ public static partial class MeasuredBody
     internal static IReadOnlyDictionary<string, CabinFigure> Cabins => Data.Cabins;
     internal static IReadOnlyDictionary<string, string> CabinOfBodies => Data.CabinOfBodies;
     internal static IReadOnlyDictionary<string, ImportedCabin> CabinOfImported => Data.CabinOfImported;
+    internal static CabinTrimData TrimTable => Data.Trim;
+    internal static IEnumerable<Slot> LiverySlots
+        => Data.Vehicles.Values.SelectMany(v => v.Livery.Coats.Select(c => c.Slot)).Distinct();
 
     internal static CabinFigure? CabinOf(string body)
         => Data.CabinOfBodies.TryGetValue(body, out var name) ? Data.Cabins[name] : null;
@@ -1144,7 +1272,23 @@ public static partial class MeasuredBody
                 if (bodies.TryGetValue(body, out var outline)) bodies[body] = outline with { Cabin = cabin };
         }
         string policeMake = root.TryGetProperty("policeMake", out var pm) ? pm.GetString()! : "";
-        return new Catalogue(bodies, paints, vehicles, imported, makes, policeMake, cabins, cabinOfBodies, cabinOfImported);
+        var trimRoot = root.GetProperty("cabinTrim");
+        var trimColours = new Dictionary<string, Vector3>(StringComparer.Ordinal);
+        foreach (var c in trimRoot.GetProperty("colours").EnumerateObject())
+        {
+            var rgb = c.Value.GetProperty("color").EnumerateArray().Select(x => x.GetSingle()).ToArray();
+            trimColours[c.Name] = new Vector3(rgb[0], rgb[1], rgb[2]);
+        }
+        var trimFinishes = new Dictionary<string, TrimFinish>(StringComparer.Ordinal);
+        foreach (var f in trimRoot.GetProperty("finishes").EnumerateObject())
+            trimFinishes[f.Name] = new TrimFinish(f.Value.GetProperty("surface").GetString()!,
+                f.Value.GetProperty("roughness").GetSingle(), f.Value.GetProperty("about").GetString()!);
+        var trimWeights = new Dictionary<string, IReadOnlyDictionary<string, float>>(StringComparer.Ordinal);
+        foreach (var w in trimRoot.GetProperty("weights").EnumerateObject())
+            trimWeights[w.Name] = w.Value.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetSingle(),
+                                                                         StringComparer.Ordinal);
+        var trimData = new CabinTrimData(trimRoot.GetProperty("about").GetString()!, trimColours, trimFinishes, trimWeights);
+        return new Catalogue(bodies, paints, vehicles, imported, makes, policeMake, cabins, cabinOfBodies, cabinOfImported, trimData);
 
         Livery LiveryOf(JsonElement e)
         {

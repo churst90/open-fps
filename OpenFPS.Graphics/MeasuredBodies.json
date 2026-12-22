@@ -990,6 +990,34 @@
     "r8_supercar": {"car": "pack_sport", "standIn": "supercar"},
     "ae86_hatch": {"car": "ae86", "standIn": "hatchback"}
   },
+  "cabinTrim": {
+    "about": "Interior trim colours and finishes for the cabins. The five palette colours (grey, blue, tan, burgundy, black) follow the colour-and-trim offerings in period US order guides (the 1984 Cadillac DeVille/Fleetwood colour-and-trim guide and 1980s-1990s domestic order guides listed grey, blue, tan, burgundy/red and black); the palette colours are ESTIMATES of those cloth/vinyl/leather dyes and their shares by era and class are ESTIMATES weighted to the period's habits and to luxury makes' leather and lighter tan/grey (docs/VEHICLE_SOURCES.md Part B). The finish roughnesses follow Physically Based (physicallybased.info) material ranges: woven cloth/carpet 0.8-1.0, leather 0.4-0.7, moulded plastic 0.3-0.6; vinyl uses the Leather texture set (the nearest scanned grained polymer) at roughness 0.45, the smooth end of the leather/coated-polymer range, as the source for its roughness. The same vehicle id always picks the same trim, from a id mix separate from the paint's.",
+    "colours": {
+      "grey": {"color": [0.155, 0.155, 0.160], "about": "period grey interior trim, neutral mid-grey (ESTIMATE)"},
+      "blue": {"color": [0.022, 0.045, 0.105], "about": "period blue interior trim, deep muted blue (ESTIMATE)"},
+      "tan": {"color": [0.360, 0.235, 0.120], "about": "period tan/camel interior trim, warm light tan (ESTIMATE)"},
+      "burgundy": {"color": [0.160, 0.018, 0.026], "about": "period burgundy/red interior trim, deep wine (ESTIMATE)"},
+      "black": {"color": [0.018, 0.018, 0.018], "about": "black interior trim (ESTIMATE)"}
+    },
+    "finishes": {
+      "fabric": {"surface": "Fabric", "roughness": 0.90, "about": "woven cloth or velour upholstery; Physically Based fabric roughness 0.8-1.0, 0.90 (ESTIMATE)"},
+      "vinyl": {"surface": "Leather", "roughness": 0.45, "about": "vinyl upholstery drawn with the Leather set (nearest scanned grained polymer); roughness 0.45 from Physically Based's leather/coated-polymer range 0.4-0.7, smooth end (ESTIMATE)"},
+      "leather": {"surface": "Leather", "roughness": 0.55, "about": "grained leather upholstery; Physically Based leather roughness 0.4-0.7, 0.55 (ESTIMATE)"},
+      "plastic": {"surface": "Plastic", "roughness": 0.60, "about": "grained moulded interior plastic; Physically Based moulded plastic roughness 0.3-0.6, 0.60 (ESTIMATE)"},
+      "carpet": {"surface": "Carpet", "roughness": 0.95, "about": "cut-pile carpet; Physically Based fabric/carpet roughness 0.8-1.0, 0.95 (ESTIMATE)"},
+      "headliner": {"surface": "Fabric", "roughness": 0.92, "about": "napped cloth headliner; Fabric set, roughness 0.92 (ESTIMATE)"},
+      "rimPlastic": {"surface": "Plastic", "roughness": 0.50, "about": "hard plastic steering-wheel rim; Physically Based moulded plastic 0.3-0.6, 0.50 (ESTIMATE)"},
+      "rimLeather": {"surface": "Leather", "roughness": 0.55, "about": "leather-wrapped steering-wheel rim; Physically Based leather 0.4-0.7, 0.55 (ESTIMATE)"}
+    },
+    "weights": {
+      "eighties": {"grey": 30, "blue": 25, "tan": 20, "burgundy": 15, "black": 10},
+      "nineties": {"grey": 34, "blue": 12, "tan": 24, "burgundy": 8, "black": 22},
+      "luxury": {"tan": 35, "grey": 30, "burgundy": 15, "black": 12, "blue": 8},
+      "sports": {"black": 38, "grey": 25, "tan": 20, "burgundy": 12, "blue": 5},
+      "police": {"grey": 40, "blue": 35, "tan": 10, "black": 12, "burgundy": 3},
+      "utility": {"grey": 35, "tan": 25, "blue": 20, "black": 15, "burgundy": 5}
+    }
+  },
   "paints": {
     "orange":        {"color": [0.77, 0.10, 0.011], "roughness": 0.40, "metallic": 0.0, "about": "a high-impact orange, sRGB about #E35A1B"},
     "gloss black":   {"color": [0.015, 0.015, 0.015], "roughness": 0.40, "metallic": 0.0},
