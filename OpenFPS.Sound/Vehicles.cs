@@ -1297,7 +1297,7 @@ public sealed record VehicleProfile
         },
         FanDriveRatio = 1.05f,
         FanClutch = FanClutchSpec.OnOff,
-        TyreCount = 18,
+        TyreCount = 10, // two steer tyres and eight in four dual drive positions; the trailer carries its own eight
         Engine = EngineProfile.DieselTruckI6,
         Gearbox = Gearbox.SixSpeedSports with { Ratios = new[] { 11.7f, 7.6f, 5.0f, 3.3f, 2.2f, 1.45f, 1.0f, 0.78f }, FinalDrive = 3.55f, ShiftSeconds = 0.8f, UpshiftRpm = 1800f, DownshiftRpm = 1100f, WheelRadiusMetres = 0.51f },
         Tyres = TyreProfile.TruckOnAsphalt,
