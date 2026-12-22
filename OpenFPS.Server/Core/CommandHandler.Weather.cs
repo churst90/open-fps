@@ -17,6 +17,7 @@ namespace OpenFPS.Server.Core;
 ///     /weather clear|rain|snow|storm  that front, held until /weather auto
 ///     /weather rain heavy             rain at a rate: light, moderate, heavy, violent, or mm/h
 ///     /weather wind 8 northwest       the wind, held; a direction and steady/gusty/very gusty optional
+///     /weather temperature 25         the air on every map, held, in the player's degrees (25f, -4c too)
 ///     /weather auto                   back to fronts rolling in on their own
 ///
 /// The answer is one or two short plain sentences: a screen reader reads it.
@@ -29,7 +30,7 @@ public partial class CommandHandler
         + ", or dBZ, and drops then a size"
         + (units == UnitSystem.US ? " in inches" : "")
         + ", /weather freezing rain, /weather sleet, /weather snow light, moderate or heavy, /weather hail pea, marble, quarter, golf or baseball, /weather wind SPEED [DIRECTION] [steady, gusty or very gusty] "
-        + $"(SPEED in {WindUnitWords(units)}), or /weather auto.";
+        + $"(SPEED in {WindUnitWords(units)}), /weather temperature DEGREES ({TemperatureUnitWords(units)}), or /weather auto.";
 
     private void HandleWeather(UserSession session, string[] args, Action<IMessage> reply)
     {
@@ -72,6 +73,19 @@ public partial class CommandHandler
             env.PinScenario(scenario);
             _server.BroadcastEnvironment();
             Say(reply, $"{ScenarioWord(scenario)} coming in. {DescribeWind(env.TargetWind, env.TargetGustiness, session.Units)}");
+            return;
+        }
+
+        if (first is "temperature" or "temp")
+        {
+            if (!TryParseTemperature(args.AsSpan(1), session.Units, out float celsius, out string? wrong))
+            {
+                Say(reply, wrong);
+                return;
+            }
+            env.PinTemperature(celsius);
+            _server.BroadcastEnvironment();
+            Say(reply, $"The air is {UnitWords.Temperature(celsius, session.Units)} on every map until /weather auto.");
             return;
         }
 
@@ -138,6 +152,40 @@ public partial class CommandHandler
         if (speed < 0.5f) return "Calm.";
         var air = new WindAir(velocity.X, velocity.Z, 0f, 0, 0, 0);
         return $"Wind {UnitWords.Speed(speed, units)} from the {CompassWord(air.FromDegrees)}, {GustWord(gustiness)}.";
+    }
+
+    /// <summary>The coldest and warmest air /weather temperature sets, °C: a hard winter's night to a desert noon.</summary>
+    private const float ColdestCelsius = -40f, WarmestCelsius = 50f;
+
+    private static string TemperatureUnitWords(UnitSystem units)
+        => units == UnitSystem.US ? "Fahrenheit" : "Celsius";
+
+    /// <summary>
+    /// "25", "25f", "-4 c", "25 degrees fahrenheit": a temperature in the player's own degrees unless it says which,
+    /// in °C. Fahrenheit and Celsius may be named by their first letter.
+    /// </summary>
+    internal static bool TryParseTemperature(ReadOnlySpan<string> args, UnitSystem units, out float celsius, out string error)
+    {
+        celsius = 0f;
+        error = "";
+        string joined = string.Concat(args.ToArray()).ToLowerInvariant().Replace("°", "").Replace("degrees", "").Replace("degree", "");
+        bool? fahrenheit = null;
+        foreach (var (word, isF) in new[] { ("fahrenheit", true), ("celsius", false), ("f", true), ("c", false) })
+            if (joined.EndsWith(word, StringComparison.Ordinal)) { fahrenheit = isF; joined = joined[..^word.Length]; break; }
+        fahrenheit ??= units == UnitSystem.US;
+        if (!float.TryParse(joined, NumberStyles.Float, CultureInfo.InvariantCulture, out float typed) || !float.IsFinite(typed))
+        {
+            error = $"Say the temperature in degrees {TemperatureUnitWords(units)}, like /weather temperature {(units == UnitSystem.US ? "25" : "-4")}.";
+            return false;
+        }
+        celsius = fahrenheit.Value ? (typed - 32f) * 5f / 9f : typed;
+        if (celsius < ColdestCelsius || celsius > WarmestCelsius)
+        {
+            var said = fahrenheit.Value ? UnitSystem.US : UnitSystem.Metric;
+            error = $"The air I will set is from {UnitWords.Temperature(ColdestCelsius, said)} to {UnitWords.Temperature(WarmestCelsius, said)}.";
+            return false;
+        }
+        return true;
     }
 
     private static string WindUnitWords(UnitSystem units)

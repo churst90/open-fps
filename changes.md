@@ -1,6 +1,18 @@
 # Changes
 
 ## 2026-12-22
+- **Snow brings every map's air below freezing, and `/weather temperature` sets it (2026-12-22).** Cody's
+  `/weather snow` on the city said 45 °F while snow fell. A snow front caps the world's air at -1 °C, but each map
+  adds its own warmth after that cap, and the city adds 22 °C (`tools/gen_city.py`, so the winter calendar does
+  not freeze its footsteps; the speedway adds 18). The cap now holds over each map's air too
+  (`WorldEnvironmentSystem.GetStateForMap`), coming in at the rate the air follows the season (a tenth a second,
+  under freezing in about half a minute on the city) and leaving as slowly when the front clears.
+  `/weather temperature N` (or `temp`) sets the air on every map, in the player's degrees unless they say `f` or
+  `c`, from -40 to 50 °C, held over fronts and the maps' own warmth until `/weather auto`. The guards (203), the
+  replays (38) and the 4-core replays (38) passed, and the sweep by subject (weather, snow, rain, litter, the
+  world editor, the staff gate, the commands) 621 with 5 skipped, with one client-audio litter test failing under
+  two runs at once and passing alone (12 of 12). Five builds at 0 warnings. The wire hash stays `87ae9c384f6f`
+  (server-only change); the door and engine fingerprints do not move; no stored stream or render changed.
 - **Snow step 5: tyres on leaves (2026-12-22; docs/SNOW_AND_TRACTION.md section 3 as built).** Each tick the
   server, and each frame a client, rolls every vehicle's wheels over its own copy of the litter layer
   (`LitterField.Roll`, from `LitterSystem.Roll` and `ClientAudioSystem.RollLitter`), with the tread widths that
