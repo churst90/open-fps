@@ -643,6 +643,20 @@ changed since the last push is swept before a push.
    wire field or sound yet. This stage changes the wire source hash (new Physics sources), so the
    server and Windows client travel together; no door fingerprint or stored stream changes. Guards:
    the standard set, especially `PhysicsBoundary` and the four replays unchanged.
+
+   As built (2026-12-22): `OpenFPS.Physics/TrailerGeometry.cs` holds the 48 ft van's figures with their
+   sources, including the tractor kingpin offset -2.627 m and lead 0.373 m. `OpenFPS.Physics/TrailerFollower.cs`
+   holds the follower state (heading, jackknife flag, previous kingpin point), `Reset` aligned behind the
+   tractor, and `Step` with eight fixed explicit-midpoint substeps per tick, the ±90 degree clamp, body
+   centre and velocity, tandem centre, four wheel positions and spin rate. Its tests measured the steady
+   circles at 12, 15, 20 and 25 m as trailer tandem radii 3.5087, 9.6598, 16.3804 and 22.2107 m,
+   offtracking 8.4913, 5.3402, 3.6196 and 2.7893 m, and articulations 71.227, 48.501, 33.959 and 26.481
+   degrees; the 11.475756 m minimum radius gave a trailer tandem radius of 0.0631 m (articulation 87.825
+   degrees) after 36,000 ticks; straight reverse at 8 m/s grew at 0.696672 per second (e-fold 1.4354 s
+   against L/8 = 1.4352 s) and reached the clamp at 7.6333 s with heading 1.570796 rad; and the 1/30 s
+   city turn differed from the 1/3000 s reference by 3.705e-4 rad (0.0212 degrees), 2.37 mm in body
+   centre and 0.0229 rad/s in wheel spin. The wire hash moved from 94a033c9b3d2 to bbd007506de3; the
+   door fingerprint did not move and no stored stream or render was regenerated.
 2. Trailer entity, wire, driven hitch and collision exception. Add the component/definition field,
    entity factory copy, `ModelSynth.Trailer` and a minimal `TrailerProfile` skeleton (geometry, name,
    provisional level; no voice yet) in Sound, and the trailer spawn/attach helper owned by

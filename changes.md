@@ -22,6 +22,20 @@
   added to `OpenFPS.Tests/EnginePackages/files.tsv` by hand. Picture only: wire hash `1e041280f40a` (the handoff's
   `94a033c9b3d2` was already moved by the snow commit 0ac52cc7a) and door fingerprint `c3ce9bcdd8bc` unchanged;
   no stored stream/render regenerated; no display here so no stills were drawn or seen.
+- **Trailer stage 1: geometry and follower (2026-12-22, physics; docs/TRAILER.md section 6 stage 1 as built).**
+  `TrailerGeometry` holds the 48 ft dry van's figures with their sources, the tractor kingpin offset and lead
+  and the minimum steady radius; `TrailerFollower` advances the trailer heading from the actual kingpin path
+  with eight fixed explicit-midpoint substeps and a ±90 degree articulation clamp, and outputs the body
+  centre and velocity, tandem centre, four wheel positions and wheel spin rate. Tests agreed with the
+  offtracking table at 12, 15, 20 and 25 m, the 11.475756 m minimum (tandem radius 0.0631 m), reverse
+  divergence (1.4354 s e-fold at 8 m/s) and clamp at 7.6333 s, reset at any pose, the 1/30 s city turn
+  against a 1/3000 s reference (3.705e-4 rad), and bit-identical repeated runs. `PhysicsTrailerGeometryTests`
+  1 and `PhysicsTrailerFollowerTests` 7 passed; the guard and boundary classes and all replays passed.
+  `OpenFPS.Physics/TrailerGeometry.cs` and `TrailerFollower.cs` were added to `EnginePackages/files.tsv` and
+  `LibraryBoundary/files.tsv` and their types to `PhysicsBoundary/types.tsv` by hand, and both surveys, rerun,
+  agree with them. Tests, Server, Client.Gtk, AudioLab and the Windows client build with 0 warnings. Wire hash
+  `94a033c9b3d2` -> `bbd007506de3`; the door fingerprint did not move and no stored stream or render was
+  regenerated.
 
 ## 2026-12-21
 - **The cabins (2026-12-21, graphics, docs/GRAPHICS.md "Stage 6, the cabins, as built").** `MeasuredBodies.json`
