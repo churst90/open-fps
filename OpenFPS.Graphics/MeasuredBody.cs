@@ -743,6 +743,7 @@ public static partial class MeasuredBody
                 };
                 if (pts.All(p => Polygons.Contains(outline, p))) holeRings.Add(pts);
             }
+            byte faceSlot = (byte)(o.Class == "truck" && start == rings[0] ? Slot.Floor : Slot.Panel);
             var tris = Polygons.Triangulate(outline, holeRings);
             var pts2 = new List<Point2>(outline);
             foreach (var h in holeRings) pts2.AddRange(h);
@@ -759,7 +760,7 @@ public static partial class MeasuredBody
                 if (Math.Abs((p1.X - p0.X) * (p2.Y - p0.Y) - (p1.Y - p0.Y) * (p2.X - p0.X)) < 1e-9) continue;
                 int a = map[tris[i]], b = map[tris[i + 1]], c = map[tris[i + 2]];
                 if (outward < 0f) (b, c) = (c, b);
-                Tri(a, b, c, (byte)Slot.Panel);
+                Tri(a, b, c, faceSlot);
                 Tri(a, c, b, (byte)Slot.Interior);
             }
         }
@@ -902,6 +903,8 @@ public static partial class MeasuredBody
         bool Door() => o.Doors.Any(d => Inside(d, s, y));
         if ((bedBehind || bedAhead) && band <= Band.Window)
             return bedBehind != bedAhead || band == Band.Window ? Slot.Panel : Slot.Floor;
+        // The tractor's spine and arch flares behind the sleeper are its bare chassis, not painted panels.
+        if (o.Class == "truck" && s < o.Roof.X) return Slot.Floor;
         switch (band)
         {
             case Band.TopCentre or Band.Stripe or Band.TopOuter:
@@ -956,7 +959,8 @@ public static partial class MeasuredBody
         Vector2[][] SideWindows, Vector2[][] Doors, IReadOnlyList<Fitting> Fittings, Bed? Bed = null, bool FitHeight = false,
         int Year = 1995, PartOverrides? Parts = null, Vector2? SideStripe = null,
         IReadOnlyList<(Slot Slot, string Paint)>? Coats = null, IReadOnlyList<Slot>? Painted = null,
-        string Class = "", string Cabin = "", bool Rhd = false, bool Baked = false)
+        string Class = "", string Cabin = "", bool Rhd = false, bool Baked = false,
+        float StackHeight = 0f, float StackZ = 0f)
     {
         /// <summary>The outline <paramref name="k"/> times as tall: every height in it, its arches' clearance aside.</summary>
         public Outline Scaled(float k)
@@ -1166,7 +1170,10 @@ public static partial class MeasuredBody
                 e.TryGetProperty("year", out var yr) ? yr.GetInt32() : 1995,
                 parts,
                 e.TryGetProperty("sideStripe", out var sideStripe) ? Pair(sideStripe) : null,
-                ownCoats, painted, bodyClasses.TryGetValue(b.Name, out var cls) ? cls : "");
+                ownCoats, painted, bodyClasses.TryGetValue(b.Name, out var cls) ? cls : "",
+                "", false, false,
+                e.TryGetProperty("stackHeight", out var sh) ? sh.GetSingle() : 0f,
+                e.TryGetProperty("stackZ", out var sz) ? sz.GetSingle() : 0f);
         }
         var paints = new Dictionary<string, Paint>(StringComparer.Ordinal);
         foreach (var p in root.GetProperty("paints").EnumerateObject())

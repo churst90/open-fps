@@ -1026,7 +1026,7 @@ public class BodyPartsTests
         ["landau1984"] = 11158, ["aero1995"] = 11188, ["hatch1983"] = 9442, ["compact1995"] = 9996,
         ["coupe1995"] = 9668, ["estate1985"] = 11296, ["pickup1982"] = 11942, ["pickup1995"] = 12148,
         ["pickup"] = 12974, ["van"] = 13604, ["schoolbus"] = 22708, ["transitbus"] = 24858,
-        ["minivan1995"] = 10852, ["tractor"] = 30000,
+        ["minivan1995"] = 10852, ["tractor"] = 21212,
     };
 
     [Theory, MemberData(nameof(Presets))]

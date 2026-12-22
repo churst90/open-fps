@@ -72,4 +72,135 @@ public class TractorTests
                           .SelectMany(p => p.Shape.Vertices).Max(v => MathF.Abs(v.X)) > fit.Width / 2f + 0.30f,
                     "the West Coast mirror heads stand on arms well outside the cab");
     }
+
+    [Fact]
+    public void The_chassis_spine_is_dark_and_the_frame_rails_sit_at_34_inches()
+    {
+        var (body, fit, _) = Built();
+        var outline = MeasuredBody.Bodies["tractor"];
+        float roofZ = MeasuredBody.ZOf(outline, fit, outline.Roof.X);
+        byte floor = (byte)MeasuredBody.Slot.Floor, panel = (byte)MeasuredBody.Slot.Panel;
+        var m = body.Mesh;
+        int dark = 0;
+        for (int t = 0; t < m.TriangleCount; t++)
+        {
+            int i = m.Indices[t * 3], j = m.Indices[t * 3 + 1], k = m.Indices[t * 3 + 2];
+            float z = (m.Vertices[i].Z + m.Vertices[j].Z + m.Vertices[k].Z) / 3f;
+            if (z < roofZ - 0.10f)
+            {
+                Assert.NotEqual(panel, m.TriangleSurface[t]);
+                if (m.TriangleSurface[t] == floor) dark++;
+            }
+        }
+        Assert.True(dark > 0, "the chassis spine is underbody dark, not painted");
+        var rails = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.FrameRail && p.Side != 0).ToList();
+        Assert.Equal(2, rails.Count);
+        Assert.All(rails, r =>
+        {
+            Assert.Equal(0.2699f, r.Shape.BoundsMax.Y - r.Shape.BoundsMin.Y, 3);
+            Assert.InRange(r.Shape.Vertices.Max(v => MathF.Abs(v.X)), 0.4317f, 0.4319f);
+            Assert.InRange(r.Shape.Vertices.Min(v => MathF.Abs(v.X)), 0.3441f, 0.3443f);
+            Assert.InRange(r.Shape.BoundsMax.Z - r.Shape.BoundsMin.Z, 8.0f, 8.1f);
+        });
+        Assert.Single(body.PartPieces, p => p.Kind == BodyParts.Kind.DeckPlate);
+    }
+
+    [Fact]
+    public void The_tractor_carries_two_full_round_tanks_strapped_under_the_doors_and_its_air_tanks_and_battery()
+    {
+        var (body, _, _) = Built();
+        var pieces = body.PartPieces;
+        var tanks = pieces.Where(p => p.Kind == BodyParts.Kind.FuelTank).ToList();
+        Assert.Equal(2, tanks.Count);
+        Assert.Equal(2, tanks.Select(t => t.Side).Distinct().Count());
+        foreach (var tank in tanks)
+        {
+            var v = tank.Shape.Vertices;
+            Assert.InRange(v.Max(p => p.Z) - v.Min(p => p.Z), 1.27f, 1.31f);
+            Assert.InRange(v.Max(p => p.Y) - v.Min(p => p.Y), 0.61f, 0.70f);
+            Assert.InRange(v.Min(p => p.Y), 0.30f, 0.34f);
+            Assert.Equal(MeasuredBody.Slot.Chrome, tank.Slot);
+        }
+        Assert.Equal(4, pieces.Count(p => p.Kind == BodyParts.Kind.TankStrap));
+        Assert.Equal(2, pieces.Count(p => p.Kind == BodyParts.Kind.AirTank));
+        var box = Assert.Single(pieces, p => p.Kind == BodyParts.Kind.BatteryBox);
+        Assert.True(box.Shape.BoundsMin.X < -0.7f && box.Shape.BoundsMax.Y < 1.0f);
+    }
+
+    [Fact]
+    public void The_stack_rises_to_the_profiles_exhaust_height_at_its_offset_and_the_air_cleaner_sits_beside_the_cowl()
+    {
+        var (body, _, vehicle) = Built();
+        var outline = MeasuredBody.Bodies["tractor"];
+        Assert.Equal(vehicle.ExhaustHeight, outline.StackHeight);
+        Assert.Equal(vehicle.ExhaustOffsetZ, outline.StackZ);
+        var stack = Assert.Single(body.PartPieces, p => p.Kind == BodyParts.Kind.ExhaustStack);
+        Assert.InRange(stack.Shape.BoundsMax.Y, vehicle.ExhaustHeight - 0.001f, vehicle.ExhaustHeight + 0.001f);
+        Assert.All(stack.Shape.Vertices, v => Assert.InRange(v.Z, vehicle.ExhaustOffsetZ - 0.10f, vehicle.ExhaustOffsetZ + 0.10f));
+        var cleaner = Assert.Single(body.PartPieces, p => p.Kind == BodyParts.Kind.AirCleaner);
+        Assert.InRange(cleaner.Shape.Vertices.Average(v => v.Z), 2.9f, 3.4f);
+        Assert.InRange(cleaner.Shape.BoundsMin.Y, 1.7f, 1.9f);
+        Assert.True(cleaner.Shape.Vertices.Max(v => v.X) > 1.0f);
+    }
+
+    [Fact]
+    public void The_fifth_wheel_rides_at_47_inches_over_the_deck_and_its_throat_is_clear_to_the_trailer()
+    {
+        var (body, _, _) = Built();
+        var wheel = Assert.Single(body.PartPieces, p => p.Kind == BodyParts.Kind.FifthWheel);
+        var deck = Assert.Single(body.PartPieces, p => p.Kind == BodyParts.Kind.DeckPlate);
+        Assert.InRange(wheel.Shape.BoundsMax.Y, 1.192f, 1.195f);
+        Assert.True(wheel.Shape.BoundsMin.Y >= deck.Shape.BoundsMax.Y - 0.002f,
+                    "the fifth wheel sits on the deck plate, not through it");
+        Assert.InRange(wheel.Shape.Vertices.Average(v => v.Z), -2.80f, -2.45f);
+        Assert.True(wheel.Shape.BoundsMin.Z < -3.1f && wheel.Shape.BoundsMax.Z > -2.1f);
+        // The plate has a centre slit open toward the rear (negative Z) for the kingpin: no plate vertex
+        // crosses the centreline near the rear edge, and the notch apex sits inside the plate.
+        Assert.DoesNotContain(wheel.Shape.Vertices, v => MathF.Abs(v.X) < 0.18f && v.Z < -2.70f);
+        Assert.Contains(wheel.Shape.Vertices, v => MathF.Abs(v.X) < 0.02f && MathF.Abs(v.Z - (-2.647f)) < 0.02f);
+        Assert.Equal(2, body.PartPieces.Count(p => p.Kind == BodyParts.Kind.FifthWheelBracket));
+    }
+
+    [Fact]
+    public void The_gladhands_coil_at_the_back_of_the_cab_and_the_mud_flaps_and_quarter_fenders_sit_behind_the_tandem()
+    {
+        var (body, _, _) = Built();
+        var pieces = body.PartPieces;
+        var coils = pieces.Where(p => p.Kind == BodyParts.Kind.Gladhand).ToList();
+        Assert.Equal(3, coils.Count);
+        Assert.All(coils, c => Assert.All(c.Shape.Vertices, v => Assert.InRange(v.Z, -0.34f, -0.24f)));
+        var flaps = pieces.Where(p => p.Kind == BodyParts.Kind.MudFlap).ToList();
+        Assert.Equal(2, flaps.Count);
+        Assert.All(flaps, f =>
+        {
+            Assert.Equal(MeasuredBody.Slot.Rubber, f.Slot);
+            Assert.True(f.Shape.BoundsMin.Z < -4.15f);
+            Assert.InRange(f.Shape.BoundsMin.Y, 0.20f, 0.25f);
+        });
+        var fenders = pieces.Where(p => p.Kind == BodyParts.Kind.QuarterFender).ToList();
+        Assert.Equal(2, fenders.Count);
+        Assert.All(fenders, f =>
+        {
+            Assert.Equal(MeasuredBody.Slot.Trim, f.Slot);
+            Assert.True(f.Shape.BoundsMax.Y > 1.05f);
+            Assert.InRange(f.Shape.BoundsMin.Z, -4.25f, -4.15f);
+        });
+    }
+
+    [Fact]
+    public void No_tractor_part_touches_a_tyre()
+    {
+        var (body, _, vehicle) = Built();
+        var wheels = VehicleWheels.Of(vehicle);
+        foreach (var piece in body.PartPieces.Where(p => !BodyParts.IsCabin(p.Kind)))
+            foreach (var v in piece.Shape.Vertices)
+                foreach (var wheel in wheels)
+                {
+                    float dx = MathF.Abs(v.X - wheel.X);
+                    float dy = v.Y - wheel.Y, dz = v.Z - wheel.Z;
+                    if (dx > wheel.Width / 2f + 0.002f) continue;
+                    Assert.True(dy * dy + dz * dz >= (wheel.Radius - 0.002f) * (wheel.Radius - 0.002f),
+                                $"{piece.Kind} at {v} reaches into the tyre at ({wheel.X}, {wheel.Y}, {wheel.Z})");
+                }
+    }
 }
