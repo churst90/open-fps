@@ -223,6 +223,39 @@ public class VehicleWheelsTests
     }
 
     [Fact]
+    public void The_client_paints_a_fleet_truck_white_and_an_owner_operators_truck_by_its_id()
+    {
+        int fleetId = Enumerable.Range(1, 600).First(id => MeasuredBody.LiveryNameFor("diesel_truck", id) == "fleet white");
+        int ownerId = Enumerable.Range(1, 600).First(id => MeasuredBody.LiveryNameFor("diesel_truck", id) == "owner operator");
+        static WorldSnapshot Truck(int id)
+        {
+            var def = new EntityDefinition
+            {
+                EntityId = id, Type = EntityType.StaticObject,
+                Collider = new ColliderComponent { Shape = ColliderShape.Box, Size = new Vector3(2.5f, 2.85f, 8.5f), IsSolid = false },
+                Material = new MaterialComponent { Material = "Metal" },
+                SoundEmitter = new SoundEmitterComponent { SoundId = "engine:diesel_truck" },
+            };
+            var snap = new WorldSnapshot();
+            snap.DynamicEntities.Add(new EntitySnapshot
+            {
+                Id = id, Definition = def, Transform = new Transform { Position = Vector3.Zero, Rotation = Quaternion.Identity },
+                Wheels = Enumerable.Range(0, 6).Select(_ => WheelState.Encode(0f, 0f, 0f, 0f, 0, 0f)).ToArray(),
+            });
+            return snap;
+        }
+        var graphics = new ClientGraphicsSystem(new LocalPlayerState());
+        var fleet = graphics.BodiesOf(Truck(fleetId), ownId: -1, eye: Vector3.Zero).Single();
+        var owner = graphics.BodiesOf(Truck(ownerId), ownId: -1, eye: Vector3.Zero).Single();
+        uint panel = 1u << (int)MeasuredBody.Slot.Panel, stripe = 1u << (int)MeasuredBody.Slot.Stripe;
+        Assert.Equal(0u, fleet.PaintedSurfaces & (panel | stripe));
+        Assert.NotEqual(0u, owner.PaintedSurfaces & panel);
+        Assert.Equal(0u, owner.PaintedSurfaces & stripe);
+        Assert.Equal(Paints.Of(ownerId), owner.Paint);
+        Assert.Equal(MeasuredBody.LiveryNameFor("diesel_truck", fleetId), MeasuredBody.LiveryNameFor("diesel_truck", fleetId));
+    }
+
+    [Fact]
     public void A_dual_wheel_has_two_tyres_with_the_22_5_dual_gap_and_two_budd_rims()
     {
         const float Radius = 0.507f, Width = 0.295f, RimRadius = 0.28575f;

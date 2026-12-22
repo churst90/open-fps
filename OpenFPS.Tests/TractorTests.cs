@@ -14,12 +14,12 @@ namespace OpenFPS.Tests;
 /// </summary>
 public class TractorTests
 {
-    private static (MeasuredBody.Built Body, MeasuredBody.Fit Fit, VehicleProfile Vehicle) Built()
+    private static (MeasuredBody.Built Body, MeasuredBody.Fit Fit, VehicleProfile Vehicle) Built(int id = 0)
     {
         var vehicle = MachineRegistry.VehicleFor("diesel_truck");
         var fit = VehicleWheels.BodyFitOf(vehicle, VehicleWheels.Of(vehicle))!.Value;
         var body = MeasuredBody.For("diesel_truck", "tractor", fit,
-            MachineRegistry.Shell("diesel_truck").MaterialOf(BodyFace.Panel))!;
+            MachineRegistry.Shell("diesel_truck").MaterialOf(BodyFace.Panel), id: id)!;
         return (body, fit, vehicle);
     }
 
@@ -232,5 +232,41 @@ public class TractorTests
             Assert.Equal(0.28575f, w.RimRadius, 4);
             Assert.Equal(0.507f, w.Radius, 3);
         });
+    }
+
+    [Fact]
+    public void The_tractor_is_fleet_white_or_an_owner_operators_with_a_stripe_by_id()
+    {
+        var names = Enumerable.Range(1, 600).Select(id => MeasuredBody.LiveryNameFor("diesel_truck", id)).ToList();
+        Assert.Equal(new[] { "fleet white", "owner operator" }, names.Distinct().Order().ToArray());
+        Assert.InRange(names.Count(n => n == "fleet white") / 600f, 0.50f, 0.70f);
+        Assert.InRange(names.Count(n => n == "owner operator") / 600f, 0.30f, 0.50f);
+        int fleetId = Enumerable.Range(1, 600).First(id => MeasuredBody.LiveryNameFor("diesel_truck", id) == "fleet white");
+        int ownerId = Enumerable.Range(1, 600).First(id => MeasuredBody.LiveryNameFor("diesel_truck", id) == "owner operator");
+        Assert.Equal(MeasuredBody.LiveryNameFor("diesel_truck", fleetId), MeasuredBody.LiveryNameFor("diesel_truck", fleetId));
+
+        var (fleet, _, _) = Built(fleetId);
+        uint panel = 1u << (int)MeasuredBody.Slot.Panel, door = 1u << (int)MeasuredBody.Slot.Door;
+        uint roof = 1u << (int)MeasuredBody.Slot.Roof, stripe = 1u << (int)MeasuredBody.Slot.Stripe;
+        Assert.Equal(0u, fleet.PopularSlots & (panel | door | roof | stripe));
+        Assert.Equal("fleet white", fleet.Coats.Single(c => (c.Surfaces & panel) != 0).Paint.Name);
+        Assert.Equal("fleet white", fleet.Coats.Single(c => (c.Surfaces & stripe) != 0).Paint.Name);
+
+        var (owner, _, _) = Built(ownerId);
+        Assert.Equal(panel | door | roof, owner.PopularSlots & (panel | door | roof | stripe));
+        Assert.Equal(0u, owner.PopularSlots & stripe);
+        Assert.DoesNotContain(owner.Coats, c => (c.Surfaces & (panel | door | roof)) != 0 && c.Paint.Name == "fleet white");
+        Assert.Equal("owner stripe", owner.Coats.Single(c => (c.Surfaces & stripe) != 0).Paint.Name);
+        var stripeTris = Enumerable.Range(0, owner.Mesh.TriangleCount)
+            .Where(t => owner.Mesh.TriangleSurface[t] == (byte)MeasuredBody.Slot.Stripe)
+            .Select(t => (owner.Mesh.Vertices[owner.Mesh.Indices[t * 3]] + owner.Mesh.Vertices[owner.Mesh.Indices[t * 3 + 1]]
+                        + owner.Mesh.Vertices[owner.Mesh.Indices[t * 3 + 2]]) / 3f).ToList();
+        Assert.NotEmpty(stripeTris);
+        Assert.All(stripeTris, v => Assert.InRange(v.Y, 1.30f, 2.15f));
+        Assert.True(stripeTris.Max(v => v.Z) > 3.5f, "the owner-operator stripe runs over the long bonnet");
+        Assert.True(stripeTris.Min(v => v.Z) < 0f, "the owner-operator stripe runs down the sleeper flank");
+
+        Assert.Equal(new[] { RimKind.Budd }, owner.Rims!.Select(r => r.Kind).Distinct().ToArray());
+        Assert.Equal(new[] { RimKind.Budd }, fleet.Rims!.Select(r => r.Kind).Distinct().ToArray());
     }
 }
