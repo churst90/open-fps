@@ -37,6 +37,10 @@ public class EnvironmentWireBytesTests
         // Three hours of it over the ground, so open ground and lawns run off too (their soil decides how much).
         for (int i = 0; i < 19; i++) ground.Step(rain, 600f);
         ground.SetSpills(new[] { new KeyValuePair<int, float>(3, 0.25f), new KeyValuePair<int, float>(11, 4.5f) });
+        // An hour of the snow front before the storm, then the storm's half hour on it.
+        var snow = new SnowPack();
+        snow.Step(4f, 0f, -6f, 3600f);
+        snow.Step(0f, rain, state.Temperature, 1800f);
 
         return new WorldStateUpdate
         {
@@ -53,6 +57,7 @@ public class EnvironmentWireBytesTests
             RoadWater = roads.Save(),
             GroundWater = ground.Save(),
             DayOfYear = state.DayOfYear,
+            Snow = snow.Save(),
         };
     }
 
@@ -101,7 +106,9 @@ public class EnvironmentWireBytesTests
 
     private static class Expected
     {
-        public const string Weather = "81a57a8e95894b8e1901579e8a9c947c2b15f9ce79204dd73c23fffbd351757d";
+        // Moved 2026-12-21 with the snow lying appended to the update (docs/SNOW_AND_TRACTION.md 2); the fields before
+        // it are unchanged.
+        public const string Weather = "e18b8d91f057b6614558efb825136f18744219a96370cbf52b89e762169eb2c7";
         // Moved 2026-11-17 with the mode ratios and per-mode lengths appended to TransientSound (docs/PHYSICS_BOUNDARY.md
         // 18.12), then 2026-11-18 with the per-mode gains appended (18.13); the lightning's own fields are unchanged.
         public const string Strikes = "e11cec5c850958f1400e312d87d12a184e04088dc1217765e0b98eaa226b9263";

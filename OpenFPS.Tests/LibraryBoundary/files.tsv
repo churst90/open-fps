@@ -288,6 +288,7 @@ OpenFPS.Environment/Precipitation.cs	lib	Environment
 OpenFPS.Environment/Rain.cs	lib	Environment	
 OpenFPS.Environment/RoadWater.cs	lib	Environment	
 OpenFPS.Environment/Runoff.cs	lib	Environment	
+OpenFPS.Environment/SnowPack.cs	lib	Environment	
 OpenFPS.Environment/Water/Drainage.cs	lib	Environment	
 OpenFPS.Environment/Water/DrainageNetwork.cs	lib	Environment	
 OpenFPS.Environment/Water/GroundWaterSystem.cs	lib	Environment	

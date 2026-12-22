@@ -26,6 +26,32 @@
   (Claude should rerun the surveys). Tests, Server, Client.Gtk, AudioLab and the Windows client build with 0
   warnings. Wire hash `7a29cb65cacc` and door fingerprint `90de782fe5a3` unchanged; no stored stream or render
   regenerated; no stills drawn without a display.
+- **Snow lies (2026-12-21, environment; docs/SNOW_AND_TRACTION.md step 1).** Snow that falls now lies, on the open
+  ground and on the roads, and settles, melts, holds its melt water and refreezes into a crust by published laws
+  (Hedstrom and Pomeroy, Hock's degree-days, Anderson's settling, HBV's refreeze). A bare road melts the first 2 mm,
+  and until there are ploughs a road is clear a day after its deepest. The roads' water and the ground water now take
+  what drains out of the snow, so a thaw wets the streets; with no snow lying they are as before. `/weather` says the
+  snow lying, its feel and the roads. Nothing hears it yet; step 2 gives the ground its snow. Snow set by
+  `/weather snow` no longer counts as rain (it had wetted the roads, the fire's fuel and the leaves). The pack is
+  appended to the world update: wire hash 94a033c9b3d2 to 1e041280f40a, so the server and the Windows client deploy
+  together. The door fingerprint does not move.
+- **The semi truck is a long-nosed tractor (2026-12-21, physics and sound).** Cody chose the American look. The
+  `diesel_truck` profile is 8.5 m long on its old axles (it was 6.4 m with its wheels outside both ends), 2.85 m to
+  the roof, a day cab 120 in bumper to back of cab with a flat-top sleeper behind it. The engine is under a bonnet
+  (`EngineBaySpec.LongNose`), heard ahead of the truck as a car's bay is, and the stack stands behind the sleeper.
+  A body can now declare how long its nose is (`VehicleBody.NoseLengthM`), so the cab sits behind the bonnet. The
+  truck's cruise rose 0.5 dB in the middle band and 0.6 dB at the top. Wire hash 7a29cb65cacc to 94a033c9b3d2.
+- Heard by Cody: cars and lorries passing on Main Street and Foundry Street with Sean's traffic fixes (2026-12-21,
+  "everything seems to sound fine"). His client log of that walk (17:18 to 17:27, 552 s) had no starved voice, no late
+  mixer block, no stuck sound and no recording that failed to start; the mixer averaged 47 % and peaked at 74 %.
+- **Tyres have a section (2026-12-21, graphics).** `Wheels.Geometry` draws each sidewall as six rings along a
+  tyre's cross-section, widest near mid-height and rounded at the shoulder into a crown 0.8 of the section wide,
+  with normals square to that curve, instead of one flat ring. Cody's F9 pickup on 21 December had tan tyres: the
+  rubber is carbon black (0.023) and the lab drew the same tan on that day (sidewall 85,82,69 against the game's
+  80,76,63): the low sun behind the eye lit the flat sidewall as one even face. The shoulder now catches the light
+  and the lower bulge goes dark (34 against 48 in sRGB). +480 triangles a wheel. Wire 7a29cb65cacc and the door
+  fingerprint unchanged. docs/VEHICLE_FLEET.md: the tractor body as step 9, its layout and a trailer as
+  decisions 4 and 5.
 - **The makes: 17 names, grilles, emblems, wordmarks, trim and bonnet ornament (2026-12-21, graphics,
   docs/GRAPHICS.md "Stage 6, the makes, as built"; docs/VEHICLE_FLEET.md section 2 with emblem checks and model
   names).** `MeasuredBodies.json` gains `makes` (17 makes in Openfield Motors with body classes, sale years,

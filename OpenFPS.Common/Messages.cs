@@ -1003,6 +1003,9 @@ public partial class WorldStateUpdate : IMessage
     /// <summary>The day of the year (1 to 365) with GameTime's hour: the sun's height, which sets the air's layers near
     /// the ground (AirLayers). Zero from an older server.</summary>
     public int DayOfYear;
+    /// <summary>The snow lying on this map (SnowPack.Save): each bed's snow, its density, the melt water it holds
+    /// and its ice. Null from an older server.</summary>
+    public float[]? Snow;
 }
 
 /// <summary>

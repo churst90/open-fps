@@ -81,6 +81,29 @@ weather is sent already, nothing new crosses the wire. The packing by wheels is 
 client, so either the server sends packed cells along a lane, or each client packs from the vehicles it sees
 (they see the same ones). Decision 2.
 
+**As built (step 1, 2026-12-21).** `OpenFPS.Environment/SnowPack.cs`, stepped by the server's `SnowSystem` with the
+road water, heard by nothing yet.
+
+- One column per bed, not per cell: the open ground and the roads. Every cell of a bed has had the same weather, so
+  until step 2 reads roofs and water, and step 3 packs lanes, cells would only repeat one column.
+- A column holds snow water, its density, liquid water and ice, in mm. The laws are the ones above: Hedstrom and
+  Pomeroy's fresh density, mixed by volume into what lies; 4 mm a day a degree (Hock); rain's own heat, c_w T / L_f;
+  liquid held to 5 % of the depth; HBV's refreeze, 0.05 of the melt rate per degree of frost (Bergström 1976), so a
+  night at -8 °C freezes under a millimetre and a crust takes days; Anderson's settling with CLM 4.5's constants,
+  the overburden in kg/m² as CLM takes it, fastest the first day.
+- The road's two stand-ins, named in the code. The first 2 mm landing on a bare road melt (the ground's heat),
+  given back once the road is bare in air above 0 °C. The ploughs (decision 3) take a day's share of the deepest the
+  road has been each hour, so a road is clear a day after its deepest, while the open ground stays white.
+- What reaches the roads' water and the ground water is now what drains out of the snow: rain through it and its
+  melt. With no snow lying the rain passes through to the ulp, so the roads' water is as it was.
+- A long step (a map asleep) is taken in ten-minute steps, at most a week.
+- The pack is sent whole (`WorldStateUpdate.Snow`, ten floats appended), as the road water is, not remade on the
+  client: snow set by `/weather snow` is the server's alone. An older server's nothing is no snow.
+- `/weather` says it: "Snow lying 6 centimetres deep, powder; 3 centimetres on the roads." The feel is ice, wet,
+  crusted, powder (under 100 kg/m³), fresh (under 200) or settled.
+- Found on the way: snow set by `/weather snow` had counted as rain at its rate, wetting the roads, the fire's fuel
+  and the leaves. Held snow is no rain now.
+
 ## 3. A tyre in loose ground
 
 **On leaves.** A wheel over a litter cell:
@@ -159,7 +182,7 @@ blows in a gust. That needs loose things to read `AirSample` (stage 5's last rea
 ## 6. The order
 
 1. **The snow pack as data.** It falls, settles, melts and refreezes per cell, on server and client, and is
-   tested against the published laws. Nothing hears it yet.
+   tested against the published laws. Nothing hears it yet. Done 2026-12-21, one column per bed (section 2).
 2. **The ground reads it.**
    - Over 1 cm, the top material is Snow or Ice.
    - Footsteps, tyre grip, the ground's answer and the picture all follow.

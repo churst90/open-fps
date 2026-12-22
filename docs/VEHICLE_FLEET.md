@@ -161,7 +161,20 @@ guards and a note in changes.md. A sighted look (Sean) is welcome at any step.
    wheel, rear-view mirror, carpet, headliner, parcel shelf, colour-keyed textured trim and the nine imported
    bodies' fitted cabins; docs/GRAPHICS.md "Stage 6, the cabins, as built").
 7. Real vehicles from docs/VEHICLE_SOURCES.md, imported in the order Cody picks, the antiques first among them.
-8. The rest of the mix: SUVs, luxury saloon, taxi, the occasional muscle car, the semi rig.
+8. The rest of the mix: SUVs, luxury saloon, taxi, the occasional muscle car.
+9. The tractor unit (`diesel_truck`, the "Tunnel truck" on x=3), its own detailed body after the cabins (same files):
+   it is drawn today as its shell box with lamps. Cab, sleeper or day cab, fuel tanks, air tanks, battery box, steps,
+   grab handles, stack and air cleaner, fifth wheel, mud flaps, mirrors on arms, marker lamps, a make of our own for
+   heavy trucks. A long-nosed American tractor (decision 4), the profile already changed to it.
+10. A trailer (decision 5): its own physics, sound and wire step, planned before it is built.
+    Planned in docs/TRAILER.md: figures and sources, the follower law, world and wire, sound, picture, stages and decisions.
+    Cody answered its decisions 2026-12-22: 48 ft empty dry van, own truck starts bobtail and hitches later, tunnel truck on a loop with the first trailer, reverse and opening or roll-up doors and a reefer later.
+
+Tyres (2026-12-21): each sidewall is now a curved section from bead to shoulder instead of one flat ring. Cody's
+F9 of a pickup on 21 December showed tan tyres: the rubber is carbon black (0.023), and the lab drew the same tan
+(85,82,69 against the game's 80,76,63) once set to that day; the low winter sun behind the eye lights a vertical
+sidewall about twice as strongly as the road, and rough rubber's sheen at that angle doubles its diffuse share, so a
+flat sidewall came out as one even tan disc. The curved section shades from a lit shoulder to a dark lower bulge.
 
 ## 7. What does not change
 
@@ -182,3 +195,13 @@ physics and sound and is said so there.
 1. The makes' names: answered 2026-12-19, all of them (section 2).
 2. The era shares and type mix of section 3: answered 2026-12-19, as written ("continue with the plan as you outlined").
 3. Which real vehicles to import first, once docs/VEHICLE_SOURCES.md is in.
+4. The tractor's layout: answered 2026-12-21, the long-nosed American look ("option 2, the american look"). Its
+   profile had been 6.4 m long with the front axle at +3.5 m and the drive tandem at -2.35 and -3.65 m (a 6.5 m
+   wheelbase), so the wheels stood outside both ends, and its sound was a cab-over's. Now 8.5 m long on the same axles
+   (0.75 m of bumper ahead of the front axle, 1.25 m of frame behind the tandem), 2.85 m to the roof of a day cab with a
+   60 in flat-top sleeper, 120 in bumper to back of cab (the Kenworth W900B's and Freightliner FLD120's standard
+   hood), the engine under a fibreglass bonnet (`EngineBaySpec.LongNose`, heard in front like a car's bay), the stack
+   behind the sleeper. The truck's voice at a 50 km/h cruise rose 0.5 dB in the middle band and 0.6 dB at the top;
+   it waits on Cody's ear. Today's profile still counts 18 tyres, a trailer's eight among them.
+5. A trailer: answered 2026-12-21, yes. Articulated on the fifth wheel, its own collider, its eight tyres moved
+   from the tractor's count to its own, its own sound. A physics, sound and wire step of its own.

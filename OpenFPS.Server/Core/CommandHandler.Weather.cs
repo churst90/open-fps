@@ -50,6 +50,7 @@ public partial class CommandHandler
             }
             string held = env.Pinned ? " Held until /weather auto." : " It changes on its own.";
             if (falling.Falling) held = " " + DescribePrecipitation(falling, session.Units) + held;
+            held = DescribeSnowLying(SnowSystem.PackOf(session.CurrentMapId), now.Temperature, session.Units) + held;
             string turning = atmosphere.HeldWeather == null ? DescribeTurning(now.WindVelocity, env.TargetWind) : "";
             Say(reply, $"{front}. {DescribeWind(now.WindVelocity, now.WindGustiness, session.Units)}{turning} " +
                        $"{UnitWords.Temperature(now.Temperature, session.Units)}.{held}");
@@ -88,6 +89,37 @@ public partial class CommandHandler
         }
 
         Say(reply, WeatherUsage(session.Units));
+    }
+
+    /// <summary>The least snow said, mm deep: under it the ground's own surface still answers.</summary>
+    private const float SnowSaidFromMm = 10f;
+
+    /// <summary>
+    /// " Snow lying 6 centimetres deep, powder; 3 centimetres on the roads." or nothing: how deep, and the snow as it
+    /// feels underfoot in air at <paramref name="celsius"/> (docs/SNOW_AND_TRACTION.md 2's table).
+    /// </summary>
+    internal static string DescribeSnowLying(SnowPack? pack, float celsius, UnitSystem units)
+    {
+        if (pack == null) return "";
+        var open = pack[SnowBed.Open];
+        var road = pack[SnowBed.Road];
+        if (open.DepthMm < SnowSaidFromMm && road.DepthMm < SnowSaidFromMm) return "";
+        string roads = road.DepthMm < SnowSaidFromMm ? "; the roads are clear"
+                     : UnitWords.SnowDepth(road.DepthMm, units) == UnitWords.SnowDepth(open.DepthMm, units) ? ", the roads too"
+                     : $"; {UnitWords.SnowDepth(road.DepthMm, units)} on the roads";
+        return $" Snow lying {UnitWords.SnowDepth(open.DepthMm, units)} deep, {SnowFeel(open, celsius)}{roads}.";
+    }
+
+    /// <summary>The snow as the plan's table words it: ice, wet, crusted, powder, fresh or settled. Melt water held
+    /// in freezing air is a crust forming, refrozen from the top down.</summary>
+    internal static string SnowFeel(SnowColumn c, float celsius)
+    {
+        float iceDepth = c.IceMm * 1000f / SnowLaw.IceDensity;
+        if (iceDepth >= c.DepthMm - iceDepth) return "ice";
+        bool holdsWater = c.LiquidMm > 0.01f * c.SnowMm;
+        if (holdsWater && celsius >= 0f) return "wet";
+        if (holdsWater || c.IceMm > 0f) return "crusted";
+        return c.Density < 100f ? "powder" : c.Density < 200f ? "fresh" : "settled";
     }
 
     private static string ScenarioWord(WeatherType w) => w switch

@@ -195,6 +195,24 @@ public class VehicleWheelsTests
         Assert.Contains(shape.TyreNormals, n => n.X < -0.99f);
     }
 
+    [Fact]
+    public void A_tyres_sidewall_curves_into_a_narrower_crown()
+    {
+        var shape = Wheels.Geometry.Of(0.35f, 0.25f, 0.23f);
+        static float Radius(Vector3 p) => MathF.Sqrt(p.Y * p.Y + p.Z * p.Z);
+        // The tread is narrower than the section, so the shoulder is rounded, not a box's corner.
+        float crown = shape.TyrePositions.Where(p => Radius(p) > 0.3499f).Max(p => MathF.Abs(p.X));
+        float widest = shape.TyrePositions.Max(p => MathF.Abs(p.X));
+        Assert.Equal(0.125f, widest, 3);
+        Assert.InRange(crown / widest, 0.75f, 0.85f);
+        // Up the sidewall the normals turn from along the axle towards the tread, so it does not shade as one plane.
+        var sides = Enumerable.Range(0, shape.TyrePositions.Length)
+            .Where(i => shape.TyrePositions[i].X > 0f && Radius(shape.TyrePositions[i]) < 0.3499f)
+            .Select(i => (Radius(shape.TyrePositions[i]), shape.TyreNormals[i].X)).ToList();
+        Assert.True(sides.Where(s => s.Item1 > 0.34f).Max(s => s.X) < 0.9f, "the shoulder turns towards the tread");
+        Assert.True(sides.Where(s => s.Item1 < 0.3f).Min(s => s.X) > 0.95f, "the lower sidewall faces along the axle");
+    }
+
     [Theory]
     [InlineData(RimKind.Alloy, 5)]
     [InlineData(RimKind.Steel, 10)]

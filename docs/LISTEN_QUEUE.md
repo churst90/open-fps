@@ -4,10 +4,12 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
-- Cars and lorries passing on Main Street (2026-12-21, changes.md). Update the client; the server is unchanged.
-  Stand on Main Street's pavement (`/tp 7.5 108.0 0.2`) or Foundry Street's (`/tp 30.0 122.0 0.2`) and let traffic pass: a lorry or pickup going away should
-  stay heard from behind, its stack and tailpipe clear, not muffled "as if inside it or in a tunnel", and a car
-  near 40 to 50 m should not jump quiet and back as it passes. Cars on the map as it loads should sound sooner.
+- The semi truck as a long-nosed tractor (2026-12-21, changes.md). Restart the server and update the client (the wire
+  hash moves). The Tunnel truck runs north and south on x 3 between y 380 and y -292. Beside its lane on Main Street
+  (`/tp 7.0 100.0 0.2`) let it pass both ways: the engine should now be heard from under a bonnet ahead of the cab, as
+  a car's is, and the stack from behind the cab; its cruise is about half a dB brighter than before. At the tunnel's
+  north mouth (`/tp 7.0 -199.5 0.2`) hear it go in and come out. Say whether the engine sits in the right place, and
+  whether the brighter cruise is right. Both spots checked with AudioLab `--walk-pair ears=`.
 - City Hall's sliding doors and the login's footsteps (2026-12-16, changes.md). Update the client; the server is
   unchanged. Stand in the lobby (`/tp 60.0 109.6 0.1`) and walk out through the entrance to the street
   (`/tp 60.0 122.0 0.2`) and back: the leaves' run should stay even from start to end, with no jump in level partway
@@ -395,6 +397,11 @@ Rendered files in ~/openfps-listen, each folder with a README.txt saying what to
 ## Listen in the game
 Built and measured, not heard in the game. Restart the server and update the client first. The /tp spots
 here are checked to stand on (docs/LISTENING_SPOTS.md).
+- Snow lies (2026-12-21, docs/SNOW_AND_TRACTION.md step 1). Nothing sounds different yet; this is a check of the
+  words. On the city, `/tp 7.5 108.0 0.2` is the Main Street pavement. Type `/weather snow`, wait a few minutes,
+  then `/weather`: it should end with the snow lying, about a centimetre for each ten minutes of the front, "powder",
+  and less on the roads. `/weather auto` ends it; what lies melts slowly in warm air, and the roads are clear a
+  day (on the clock) after their deepest.
 - A hand reaches through no wall (2026-12-10, `HandReach`). On the city, `/tp -31.5 -25.35 0.1` is outside the west wall
   of Marlow Tower, 1.4 m from a ground-floor flat's gas hob through the wall: nothing is named there now, where
   "Gas hob" was. Then `/tp -29.4 -25.35 0.1` is in that flat's kitchen: "Gas hob" is named, and facing west E lights
