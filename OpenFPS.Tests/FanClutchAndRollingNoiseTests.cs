@@ -168,8 +168,27 @@ public class FanClutchAndRollingNoiseTests
         var v = VehicleProfile.ByName("v6");
         double total = v.Tyres.ReferenceDb + 10 * Math.Log10(v.TyreCount);
         Assert.InRange(total, 89, 92);
-        Assert.Equal(18, VehicleProfile.ByName("diesel_truck").TyreCount);
+        Assert.Equal(10, VehicleProfile.ByName("diesel_truck").TyreCount);
         Assert.Equal(2, VehicleProfile.ByName("sportbike").TyreCount);
+    }
+
+    /// <summary>The 18-to-10 split: the trailer's eight tyres sum in power with the tractor's ten back to the
+    /// old eighteen at one reference point, while the bobtail alone loses 2.55 dB of tyre power.</summary>
+    [Fact]
+    public void TheTrailerSplitAddsTenAndEightTyresBackToTheOldEighteen()
+    {
+        var truck = VehicleProfile.ByName("diesel_truck");
+        var trailer = TrailerProfile.ByName("dry_van_48");
+        Assert.Equal(10, truck.TyreCount);
+        Assert.Equal(8, trailer.TyreCount);
+        Assert.Equal(truck.Tyres.ReferenceDb, trailer.Tyres.ReferenceDb);
+        double old18 = truck.Tyres.ReferenceDb + 10 * Math.Log10(18);
+        double bobtail = truck.Tyres.ReferenceDb + 10 * Math.Log10(truck.TyreCount);
+        double trailerDb = trailer.SourceLevelDb;
+        double combination = 10 * Math.Log10(Math.Pow(10, bobtail / 10) + Math.Pow(10, trailerDb / 10));
+        Assert.Equal(old18, combination, 2);
+        Assert.Equal(10 * Math.Log10(18.0 / 10), old18 - bobtail, 2);
+        Assert.InRange(old18 - bobtail, 2.55f, 2.56f);
     }
 }
 

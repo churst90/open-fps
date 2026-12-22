@@ -105,6 +105,44 @@ internal sealed class ClientAudioHarness
         } });
     }
 
+    /// <summary>A trailer as the server puts one (VehicleSystem.Trailers): its own tyre-and-road voice on a moving entity.</summary>
+    public void AddTrailer(int id, Vector3 position, Vector3 velocity = default, OpenFPS.Physics.WheelState[]? wheels = null,
+                           string preset = "dry_van_48")
+    {
+        var profile = TrailerProfile.ByName(preset);
+        var def = new EntityDefinition
+        {
+            EntityId = id,
+            Type = EntityType.NPC,
+            Moves = true,
+            Transform = new Transform { Position = position, Rotation = Quaternion.Identity },
+        };
+        def.SoundEmitter.IsSynth = true;
+        def.SoundEmitter.SoundId = "trailer:" + preset;
+        def.SoundEmitter.Mode = PlaybackMode.LoopOne;
+        def.SoundEmitter.Volume = 1f;
+        def.SoundEmitter.Range = Facade.Hearing.AudibleRange(profile.SourceLevelDb);
+        def.SoundEmitter.MinDistance = 3f;
+        World.RegisterDefinition(def);
+        World.SyncState(new[] { new EntityState
+        {
+            EntityId = id,
+            Transform = QuantizedTransform.FromTransform(def.Transform),
+            LinearVelocity = velocity,
+            Wheels = wheels,
+        } });
+    }
+
+    /// <summary>Moves a moving entity as the server's next state update would.</summary>
+    public void MoveTo(int id, Vector3 position, Vector3 velocity, OpenFPS.Physics.WheelState[]? wheels = null)
+        => World.SyncState(new[] { new EntityState
+        {
+            EntityId = id,
+            Transform = QuantizedTransform.FromTransform(new Transform { Position = position, Rotation = Quaternion.Identity }),
+            LinearVelocity = velocity,
+            Wheels = wheels,
+        } });
+
     /// <summary>A solid box that stays where it is: a wall, as a map's static definitions give one.</summary>
     public void AddWall(int id, Vector3 centre, Vector3 size, string material = "Brick")
     {

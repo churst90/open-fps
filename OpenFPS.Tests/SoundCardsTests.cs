@@ -93,6 +93,31 @@ public class SoundCardsTests
         Assert.Equal(0, VehicleClass.Of(VehicleProfile.ByName("f1_v10")).Cnossos);
     }
 
+    /// <summary>The 18-to-10 tyre split classifies the tractor on its ten tyres and the trailer on its own
+    /// eight: both heavy road tyres and CNOSSOS category 3, the tractor as the rwtuv-trailer power unit and
+    /// the trailer with only the cards that mean anything for it (tyre and vehicle class, no engine card).</summary>
+    [Fact]
+    public void TheSplitClassifiesTheTractorAndTrailerExplicitly()
+    {
+        var tractor = VehicleProfile.ByName("diesel_truck");
+        var tc = VehicleClass.Of(tractor);
+        Assert.Equal((3, "tyre-c3"), (tc.Cnossos, tc.TyreClass));
+        Assert.Contains("10 tyres", tc.Reason);
+        var (pclass, preason) = VehicleClass.PropulsionClass(tractor, EngineRating.RatedKilowatts(tractor.Engine));
+        Assert.Equal("rwtuv-trailer", pclass);
+        Assert.Contains("10 tyres", preason);
+        Assert.NotNull(SoundCards.Find(CardKind.Tyre, tc.TyreClass));
+        Assert.NotNull(SoundCards.Find(CardKind.Vehicle, tc.VehicleCardClass));
+        Assert.NotNull(SoundCards.Find(CardKind.Propulsion, pclass));
+
+        var trailer = TrailerProfile.ByName("dry_van_48");
+        var vc = VehicleClass.Of(trailer);
+        Assert.Equal((3, "tyre-c3"), (vc.Cnossos, vc.TyreClass));
+        Assert.Contains("8 tyres", vc.Reason);
+        Assert.NotNull(SoundCards.Find(CardKind.Tyre, vc.TyreClass));
+        Assert.NotNull(SoundCards.Find(CardKind.Vehicle, vc.VehicleCardClass));
+    }
+
     [Fact]
     public void PropulsionClassIsReadFromWhatTheVehicleIsNotItsName()
     {

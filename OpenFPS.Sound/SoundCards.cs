@@ -156,6 +156,18 @@ public readonly record struct VehicleClass(int Cnossos, string TyreClass, string
         return new(3, tyreClass, $"{mass:F0} kg on {tyres} tyres: three or more axles (category 3)");
     }
 
+    /// <summary>
+    /// A trailer as the cards see it: its own tyres are C3 truck tyres and its weight and axle count put it in
+    /// the heavy vehicle's category, while the power unit that pulls it is the tractor's, so it has no engine,
+    /// exhaust or propulsion card of its own.
+    /// </summary>
+    public static VehicleClass Of(TrailerProfile t)
+    {
+        int tyres = t.TyreCount;
+        float mass = t.EmptyMassKg;
+        return new(3, "tyre-c3", $"{mass:F0} kg on {tyres} tyres: a tandem dry van on C3 truck tyres, no engine of its own");
+    }
+
     /// <summary>High performance in RWTUV's table 6.7: more than 140 kW and more than 70 kW per tonne.</summary>
     public const float HighPerfKw = 140f, HighPerfKwPerTonne = 70f;
 

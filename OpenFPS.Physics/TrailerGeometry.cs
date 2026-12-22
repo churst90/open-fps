@@ -28,6 +28,8 @@ public static class TrailerGeometry
     public const float LandingGearZ = 3.81f;         // body frame: kingpin 6.4008 less 102 in 2.5908 (TRAILER.md 1).
     public const float WheelTrackMetres = 1.816f;    // about 71.5 in, estimated inside a 102 in body, no period sheet found, to confirm (TRAILER.md 1).
     public const float EmptyMassKg = 6030f;          // 13,300 lb, typical 48-ft semitrailer in the Phase B report, a measured test estimate (TRAILER.md 1).
+    public const string TyreCode = "295/75R22.5";    // same fitment as RunningGear.Cascadia6x4 (TRAILER.md 1-2).
+    public static readonly TyreSize Tyre = TyreSize.Parse(TyreCode);
     public const float TyreUnloadedRadiusMetres = 0.507f; // 295/75R22.5: 22.5 in rim plus 75 % of 295 mm sidewall, same fitment as RunningGear.Cascadia6x4 (TRAILER.md 1-2).
     public const int TyreCount = 8;                  // 2 tandem axles, 4 dual wheel positions, 8 tyres (TRAILER.md 1).
     public const int WheelPositions = 4;             // two tandem axles, two wheel positions each, dual wheels (TRAILER.md 1).

@@ -183,6 +183,37 @@ public class VoiceRegistryTests
         Assert.Equal(car, AudioWorld.SirenApparent(default, car, ear));
     }
 
+    /// <summary>A trailer's voice is its entity's Machine entry, stable under its entity id, gone when it leaves
+    /// earshot and back under the same id when it returns.</summary>
+    [Fact]
+    public void ATrailerVoiceIsRegisteredStopsOutOfEarshotAndRevives()
+    {
+        var h = new ClientAudioHarness();
+        h.StandAt(Vector3.Zero);
+        const int Trailer = 701;
+        h.AddTrailer(Trailer, new Vector3(0f, 0f, 10f), new Vector3(0f, 0f, 10f));
+        Assert.True(h.TickUntil(() => h.Mixer.WasStarted(Trailer), 60), "the trailer was never voiced");
+        Assert.Equal(Trailer, h.Voice(VoiceKind.Machine, Trailer));
+        Assert.True(h.Audio.World.Voices.TryGet(Trailer, out var entry));
+        Assert.Equal(VoiceKind.Machine, entry.Kind);
+        Assert.Equal(Trailer, entry.OwnerId);
+        Assert.Equal("trailer:dry_van_48", h.Mixer.Latest[Trailer].PhysicalKey);
+        Assert.Equal("", h.Mixer.Latest[Trailer].EngineKey);
+        int starts = h.Mixer.Started.Count(e => e.EntityId == Trailer);
+
+        h.MoveTo(Trailer, new Vector3(0f, 0f, 4000f), Vector3.Zero);
+        Assert.True(h.TickUntil(() => h.Mixer.Stopped.Contains(Trailer), 120), "the trailer stayed voiced out of earshot");
+        Assert.False(h.Audio.World.Voices.IsRegistered(Trailer));
+        Assert.DoesNotContain(Trailer, h.Mixer.Live);
+
+        h.MoveTo(Trailer, new Vector3(0f, 0f, 10f), new Vector3(0f, 0f, 10f));
+        Assert.True(h.TickUntil(() => h.Mixer.Live.Contains(Trailer), 120), "the trailer did not revive");
+        Assert.Equal(starts + 1, h.Mixer.Started.Count(e => e.EntityId == Trailer));
+        Assert.True(h.Audio.World.Voices.TryGet(Trailer, out entry));
+        Assert.Equal(VoiceKind.Machine, entry.Kind);
+        Assert.Equal(Trailer, entry.OwnerId);
+    }
+
     private static float Field(string line, string name)
     {
         int at = line.IndexOf(" " + name + "=", StringComparison.Ordinal) + name.Length + 2;
