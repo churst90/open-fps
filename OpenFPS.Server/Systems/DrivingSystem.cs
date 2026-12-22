@@ -84,10 +84,11 @@ public static class DrivingSystem
 
     /// <summary>The water on the map's roads at a point, for the wheels: the map being stepped's.</summary>
     /// <summary>The surface a tyre meets at <paramref name="at"/> over <paramref name="surface"/>: the snow lying on its
-    /// bed where no static solid roofs the spot over (a deck, a tunnel, a car park's floor), else the surface.</summary>
+    /// bed, or the ice its packed snow has refrozen to, where no static solid roofs the spot over (a deck, a tunnel, a
+    /// car park's floor), else the surface.</summary>
     private static byte SnowUnder(OpenFPS.Environment.SnowLying snow, IPhysicsWorld world, Vector3 at, byte surface)
     {
-        if (snow.On(RoadSurfaces.NameOf(surface)) is not { } top) return surface;
+        if (snow.At(RoadSurfaces.NameOf(surface), at.X, at.Z) is not { } top) return surface;
         var filter = new BodyFilter(world, int.MinValue);
         if (world.Triangles is { } solids
             && solids.Any(at + new Vector3(0f, 0.1f, 0f), Vector3.UnitY, OpenFPS.Environment.SnowGround.SkyMetres, GeometryLayers.Physical, RayFaces.Both, ref filter))

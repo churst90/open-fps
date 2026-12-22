@@ -288,8 +288,20 @@ public class ClientWorldState
     /// <summary>A bed's snow as the server last sent it (docs/SNOW_AND_TRACTION.md 2).</summary>
     public SnowColumn SnowOn(SnowBed bed) { lock (_envLock) return _snow[bed]; }
 
+    /// <summary>What the wheels and feet this client sees have pressed into the snow (docs/SNOW_AND_TRACTION.md
+    /// step 3): pressed in <see cref="HoldThrough"/>, stepped as the weather comes. The server keeps its own from the
+    /// same things, so it is not sent.</summary>
+    private readonly SnowTracks _tracks = new();
+    private double _tracksSteppedAt = double.NaN;
+
+    /// <summary>What this client's own player rides, or -1: boarding sends no new definition of it.</summary>
+    public int LocalRidingId { get; set; } = -1;
+
     /// <summary>The snow or ice that is the surface on each bed; <paramref name="last"/> when nothing changed.</summary>
-    public SnowLying SnowLying(SnowLying last) { lock (_envLock) return OpenFPS.Environment.SnowLying.Of(_snow, last); }
+    public SnowLying SnowLying(SnowLying last) { lock (_envLock) return OpenFPS.Environment.SnowLying.Of(_snow, last, _tracks); }
+
+    /// <summary>What wheels and feet have pressed, as this client keeps it.</summary>
+    public SnowTracks SnowTracks => _tracks;
 
     public void UpdateAtmosphere(WorldStateUpdate update)
     {
@@ -305,6 +317,11 @@ public class ClientWorldState
             _rainRate = update.RainRateMmPerHour;
             _roadWater.Load(update.RoadWater);
             _snow.Load(update.Snow);
+            // The pressed snow takes the weather the time between two broadcasts, as the server's takes it each tick.
+            double now = Clock.Now;
+            float since = double.IsNaN(_tracksSteppedAt) ? 0f : (float)Math.Min(now - _tracksSteppedAt, 3600.0);
+            _tracksSteppedAt = now;
+            _tracks.Step(_snow[SnowBed.Open], _snow[SnowBed.Road], update.Temperature, since);
             _roadWaterMm = _roadWater.WaterMm(RoadSurfaces.IndexOf(RoadData.DefaultSurface), 2.5f, float.PositiveInfinity, 0f);
             _precipitation = new Precipitation((PrecipitationKind)Math.Clamp(update.PrecipitationKind, 0, 4),
                                                update.RainRateMmPerHour, update.RainMedianDropMm, update.HailDiameterMm);
@@ -782,9 +799,25 @@ public class ClientWorldState
                 _settled.Remove(s.EntityId);
                 // Wheels are not interpolated; a state without them means "as they were".
                 if (s.Wheels != null && s.EntityId != localPlayerId) _serverWheels[s.EntityId] = s.Wheels;
+                if (_tracks.Lying) PressSnow(s, snapshot.Tick, localPlayerId);
             }
         }
         _heldThrough = from.Tick;
+    }
+
+    /// <summary>
+    /// The snow pressed by a thing in a state the server sent, as the server presses it (SnowSystem.Press): a
+    /// vehicle's wheels, or the feet of a body on foot. A body riding is known by its definition, or for this
+    /// client's own by <see cref="LocalRidingId"/>.
+    /// </summary>
+    private void PressSnow(in EntityState s, long tick, int localPlayerId)
+    {
+        if (!_definitions.TryGetValue(s.EntityId, out var def) || def.Type is not (EntityType.Player or EntityType.NPC)) return;
+        int riding = s.EntityId == localPlayerId ? LocalRidingId : def.RidingEntityId;
+        bool onFoot = riding < 0 && s.Grounding != Grounding.Airborne;
+        if (SnowFootprints.Of(def.SoundEmitter.SoundId, onFoot) is not { } footprint) return;
+        var t = s.Transform.ToTransform();
+        _tracks.Press(s.EntityId, tick * PhysicsConstants.FixedDeltaTime, t.Position, t.Rotation, footprint);
     }
 
     /// <summary>

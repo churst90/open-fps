@@ -768,6 +768,7 @@ public sealed partial class ClientGameSession : IDisposable
 
         bool wasRiding = _state.IsRiding;
         _state.RidingEntityId = ridingEntityId;
+        _world.LocalRidingId = ridingEntityId;
         _reconciler.Riding = _state.IsRiding;
         _reconciler.Reset();
         _controller.Teleported();

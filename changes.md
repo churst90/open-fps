@@ -1,6 +1,23 @@
 # Changes
 
 ## 2026-12-22
+- **Wheels and feet pack the snow (2026-12-22, environment; docs/SNOW_AND_TRACTION.md step 3).** `SnowTracks`
+  keeps metre cells where something pressed: per bed, the share of the snow packed, the share a thaw wetted and the
+  share a frost refroze. Each pass presses a hundredth of the loose share left (26 % after 30 passes, 95 % after
+  300); each wheel or foot rolls over the cells between its samples, so a far car sent five times a second presses
+  as one sent every tick, and a move faster than 120 m/s presses nothing. New snow buries the presses, a thaw wets
+  the packed snow, a frost freezes it in the share the bed's held water freezes, and a bare bed clears them. A cell
+  reads Ice where its ice outweighs its snow: two hours of snow at -5 °C, 300 passes, three hours at +2 °C and
+  twelve at -8 °C leave the lane Ice and the snow beside it Snow, the black ice. `SnowFootprints` (Models) gives a
+  vehicle's wheels and a walker's one point; riders, players in the air and trailers press nothing. By Cody's
+  decision 2, the server presses its own copy after the traffic each tick for its tyres, and each client presses
+  from the states it is sent; nothing new crosses the wire, and fed the same states the two copies match to four
+  places. Footsteps, landings, the ground's answer and a driven car's tyres read the cell under them through
+  `SnowLying.At`; traffic reads the cell its wheel last pressed. With nothing lying nothing is pressed, so the
+  replays and stored streams are as they were. `SnowTracksTests` 8 passed, with the guards, the replays (also on
+  four cores), a sweep of the snow, weather, driving, traffic, footstep, ground and client world classes, and five
+  builds at 0 warnings. Wire hash `bfaff979a64b` -> `a16bf07304c2` (server and Windows client deploy together); the
+  door fingerprint is unchanged at `afa3bf98cd2f`.
 - **Trailer stage 3: traffic extents, the trailer map field and the turn refusal (2026-12-22, server; docs/TRAILER.md section 6 stage 3 as built).**
   `DemoVehicle` gains `FrontMetres`/`RearMetres` derived at spawn from the profile length and updated from
   `TrailerGeometry` while hitched (4.25 / 16.343 m for `diesel_truck` with the 48 ft van); following, route
