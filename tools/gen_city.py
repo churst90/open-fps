@@ -1908,8 +1908,9 @@ def accel_for(g, cap):
 GRIP = {"car": 0.85, "van": 0.75, "truck": 0.70, "bus": 0.70, "bike": 0.90}
 
 
-def car(name, preset, track, top, g, lane, start, accel=2.2, brake=None, grip="car"):
-    """A vehicle on a track, or, with `track` a dict, on the roads by that route (see via, wander)."""
+def car(name, preset, track, top, g, lane, start, accel=2.2, brake=None, grip="car", trailer=None):
+    """A vehicle on a track, or, with `track` a dict, on the roads by that route (see via, wander).
+    `trailer` names a trailer preset for VehicleData.TrailerPreset; none unless asked."""
     grip_g = GRIP[grip]
     v = {"Name": name, "Preset": preset,
          "TopSpeedKmh": top, "CorneringG": g, "GripG": grip_g,
@@ -1921,6 +1922,8 @@ def car(name, preset, track, top, g, lane, start, accel=2.2, brake=None, grip="c
     else:
         v["Track"] = track
         v["LaneOffsetMetres"] = lane
+    if trailer:
+        v["TrailerPreset"] = trailer
     return v
 
 

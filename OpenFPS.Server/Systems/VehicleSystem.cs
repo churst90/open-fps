@@ -488,6 +488,8 @@ public sealed partial class VehicleSystem
                 if (data.StreetLife != null) _streetLife[mapId] = data.StreetLife;
                 _vehicles.Add(v);
                 _byEntity[(mapId, e.Id)] = v;
+                if (!string.IsNullOrEmpty(vd.TrailerPreset))
+                    AttachTrailer(maps, mapId, e, vd.TrailerPreset);
                 if (line != null)
                     Log.Information("Map {Map}: {Name} (entity {Id}) laps '{Track}' — {Length:F0} m lap, {Min:F0}-{Max:F0} km/h, starting {At:F0} m round",
                                     mapId, display, e.Id, vd.Track, line.Length, line.MinSpeed * 3.6f, line.MaxSpeed * 3.6f, vd.StartOffsetMetres);

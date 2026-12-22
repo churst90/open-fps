@@ -463,6 +463,9 @@ public class VehicleData
     /// junctions, round a tour built from the road network at load. See RouteData.
     /// </summary>
     public RouteData? Route { get; set; }
+
+    /// <summary>A trailer preset key attached at spawn (null or empty: none).</summary>
+    public string? TrailerPreset { get; set; }
 }
 
 /// <summary>
