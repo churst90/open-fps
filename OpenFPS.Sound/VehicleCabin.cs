@@ -58,9 +58,10 @@ public static class VehicleCabin
         // The floor is where the roof leaves room for the cabin: a quarter metre up in a car, over a
         // metre in a bus.
         float floorTop = MathF.Max(0.2f, H - Hc - Skin);
-        // Most of the rest is in front: the engine is at the front of nearly everything here.
+        // Most of the rest is in front: the engine is at the front of nearly everything here. A tractor says
+        // how long its bonnet is.
         float spare = L - Lc;
-        float frontLen = spare * 0.6f, rearLen = spare - frontLen;
+        float frontLen = body.NoseLengthM > 0f ? MathF.Min(body.NoseLengthM, spare) : spare * 0.6f, rearLen = spare - frontLen;
         float cz = L * 0.5f - frontLen - Lc * 0.5f;
         return new Geometry(L, W, H, Lc, Wc, Hc, floorTop, cz, frontLen, rearLen);
     }

@@ -1,6 +1,12 @@
 # Changes
 
 ## 2026-12-21
+- **The semi truck is a long-nosed tractor (2026-12-21, physics and sound).** Cody chose the American look. The
+  `diesel_truck` profile is 8.5 m long on its old axles (it was 6.4 m with its wheels outside both ends), 2.85 m to
+  the roof, a day cab 120 in bumper to back of cab with a flat-top sleeper behind it. The engine is under a bonnet
+  (`EngineBaySpec.LongNose`), heard ahead of the truck as a car's bay is, and the stack stands behind the sleeper.
+  A body can now declare how long its nose is (`VehicleBody.NoseLengthM`), so the cab sits behind the bonnet. The
+  truck's cruise rose 0.5 dB in the middle band and 0.6 dB at the top. Wire hash 7a29cb65cacc to 94a033c9b3d2.
 - Heard by Cody: cars and lorries passing on Main Street and Foundry Street with Sean's traffic fixes (2026-12-21,
   "everything seems to sound fine"). His client log of that walk (17:18 to 17:27, 552 s) had no starved voice, no late
   mixer block, no stuck sound and no recording that failed to start; the mixer averaged 47 % and peaked at 74 %.

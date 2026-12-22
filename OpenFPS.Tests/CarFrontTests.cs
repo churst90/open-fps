@@ -32,7 +32,7 @@ public class CarFrontTests
         // An undeclared car takes the car's bay; a declared figure still wins.
         Assert.Equal(EngineBaySpec.Car.Leakage, VehicleProfile.ByName("i4_economy").EngineBayLeakage);
         Assert.Equal(0.8f, VehicleProfile.ByName("diesel_truck").EngineBayLeakage);
-        Assert.Null(VehicleProfile.ByName("diesel_truck").EngineBay);
+        Assert.Equal(EngineBaySpec.LongNose, VehicleProfile.ByName("diesel_truck").EngineBay);
         Assert.Equal(1f, VehicleProfile.ByName("sportbike").EngineBayLeakage);
         // A machine built on another keeps its bay.
         Assert.Equal(EngineBaySpec.Pickup, VehicleProfile.ByName("powerstroke73").EngineBay);
@@ -65,9 +65,9 @@ public class CarFrontTests
         // Nobody outside listening: exactly what leaves the bay.
         bay.Aim(null);
         Assert.Equal((1f, 1f, 1f), bay.Target);
-        // A motorcycle, a truck and a rear-engined bus keep leaking evenly.
+        // A motorcycle and a rear-engined bus keep leaking evenly; a long-nosed tractor's bonnet is a car's bay.
         Assert.False(new BayRadiation(VehicleProfile.ByName("sportbike"), Rate).Active);
-        Assert.False(new BayRadiation(VehicleProfile.ByName("diesel_truck"), Rate).Active);
+        Assert.True(new BayRadiation(VehicleProfile.ByName("diesel_truck"), Rate).Active);
         Assert.False(new BayRadiation(VehicleProfile.ByName("transit_bus"), Rate).Active);
     }
 

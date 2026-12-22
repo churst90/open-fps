@@ -380,8 +380,8 @@ public class VehicleBodyShellTests
         Assert.True(wrong.Count == 0, string.Join("\n", wrong.Take(10)));
     }
 
-    /// <summary>The lorry of the traffic report: its stack heard from 20 m behind it comes out over the back of the
-    /// cab toward the ear; heard from above, where the body is not in the way, it stays where it is.</summary>
+    /// <summary>The lorry of the traffic report: its stack heard from 6 m behind it, low, comes out over the back of
+    /// the body toward the ear; heard from above, where the body is not in the way, it stays where it is.</summary>
     [Fact]
     public void ALorrysStackHeardFromBehindComesOutTowardTheEar()
     {
@@ -389,7 +389,9 @@ public class VehicleBodyShellTests
         var body = MachineRegistry.Shell("diesel_truck");
         var snap = new VehicleShells.Snapshot(new[] { new TileSceneSet.VehiclePose(5, "diesel_truck", body, Vector3.Zero, Quaternion.Identity) });
         var stack = MachineRegistry.VehicleFor("diesel_truck").ExhaustOffset;
-        var behind = new Vector3(0f, 1.6f, -20f);
+        // Low and close behind it, where the body behind the cab hides the stack's foot (from head height a tractor's
+        // stack stands clear over everything behind the cab).
+        var behind = new Vector3(0f, 0.3f, -6f);
         Assert.False(body.Shell.Contains(stack), "the stack is in the body: this checks nothing");
         Assert.True(VehicleShells.LastExit(body.Shell, stack, behind) >= 0f, "the body is not between the stack and the ear: this checks nothing");
 

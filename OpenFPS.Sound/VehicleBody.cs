@@ -59,6 +59,11 @@ public sealed record VehicleBody
     [Tunable("m", 0, 4, "Inside height of the cabin. Zero for no cabin.", Label = "cabin height", Step = 0.05)]
     public float CabinHeightM { get; init; } = 1.15f;
 
+    /// <summary>From the front bumper to the cabin's front wall, metres, when the body declares it (a long-nosed
+    /// tractor's bonnet); zero leaves the cabin where most cars have it, three fifths of the spare length ahead.</summary>
+    [Tunable("m", 0, 5, "Bumper to the cabin's front wall. Zero puts three fifths of the spare length in front.", Label = "nose length", Step = 0.05)]
+    public float NoseLengthM { get; init; }
+
     /// <summary>
     /// Whether these panels are the walls of a sealed volume rather than free plates: a free plate is a
     /// dipole whose low modes cancel round its edge (<see cref="RadiationFactor"/>'s (ka)²), a sealed
@@ -255,6 +260,18 @@ public sealed record VehicleBody
         Coupling = 0.35f,
         CabinLengthM = 3.2f, CabinWidthM = 1.7f, CabinHeightM = 1.8f,
         CabinAbsorption = 0.12f,
+    };
+
+    /// <summary>
+    /// A long-nosed American tractor's day cab, the van's panels round a short cab behind a bonnet. Bumper to back of
+    /// cab 120 in (3.05 m), the standard hood of the Kenworth W900B and the Freightliner FLD120, whose name is the
+    /// figure; the 130 in extended hood came about 1990 (W900L). The cab is about 1.5 m from its front wall to its
+    /// back, so the nose is 1.6 m. Roof 2.85 m: Peterbilt gives 81.5 in from frame to roof on the 367 (HD Body Builder
+    /// Manual), on a frame about 30 in up on 22.5 in wheels; the floor 1.25 m up on the frame rails.
+    /// </summary>
+    public static VehicleBody TractorCab => Van with
+    {
+        CabinLengthM = 1.4f, CabinWidthM = 1.9f, CabinHeightM = 1.55f, NoseLengthM = 1.6f,
     };
 
     /// <summary>
