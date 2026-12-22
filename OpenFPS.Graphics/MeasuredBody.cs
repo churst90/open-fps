@@ -32,7 +32,12 @@ public static partial class MeasuredBody
     /// <summary>Where the vehicle puts the body: its length and width, and its axles in its own frame (x right, y up
     /// from the road, z forward), each with the hub's height, the track and the tyre's width; and its height, which
     /// only a stand-in's outline is scaled to (0 keeps the outline's own).</summary>
-    public readonly record struct Fit(float Length, float Width, Axle Front, Axle Rear, float Height = 0f);
+    public readonly record struct Fit(float Length, float Width, Axle Front, Axle Rear, float Height = 0f,
+                                      IReadOnlyList<Axle>? Axles = null)
+    {
+        /// <summary>Every axle the body fits, front to back; the front and rear alone for a two-axle fit.</summary>
+        public IReadOnlyList<Axle> AllAxles => Axles ?? new[] { Front, Rear };
+    }
 
     /// <summary>One axle: where it is along the body, its hub's height, its track and its tyres' width, m.</summary>
     public readonly record struct Axle(float Z, float HubY, float Track, float TyreWidth);
@@ -834,7 +839,7 @@ public static partial class MeasuredBody
         // The arch: the outer band's lower edge rises around the hub, the wheel well's wall standing inside the tyre.
         // Over a tyre that reaches the body's side the edge swells out past it, as a wing does, most over the top.
         float low = sill, wellX = sideHalf - Tuck - 0.01f, lip = sideHalf - Tuck;
-        foreach (var axle in new[] { fit.Front, fit.Rear })
+        foreach (var axle in fit.AllAxles)
         {
             // The arch stands its clearance off the tyre, whose radius is the hub's height.
             float dz = z - axle.Z, r = axle.HubY + o.Arch;

@@ -48,12 +48,16 @@ public static class VehicleWheels
     public static MeasuredBody.Fit? BodyFitOf(VehicleProfile vehicle, IReadOnlyList<Fit> wheels)
     {
         if (wheels.Count < 2 || wheels.Max(f => f.Z) <= wheels.Min(f => f.Z)) return null;
-        MeasuredBody.Axle AxleOf(float z)
-        {
-            var on = wheels.Where(w => w.Z == z).ToList();
-            return new(z, on[0].Y, 2f * on.Max(w => MathF.Abs(w.X)), on[0].Width);
-        }
-        return new MeasuredBody.Fit(vehicle.LengthMetres, vehicle.WidthMetres, AxleOf(wheels.Max(f => f.Z)), AxleOf(wheels.Min(f => f.Z)),
-                                    vehicle.HeightMetres);
+        var placed = vehicle.Mechanics.Running.Axles;
+        var axles = wheels.Select(w => w.Z).Distinct().Order()
+            .Select(z =>
+            {
+                var on = wheels.Where(w => w.Z == z).ToList();
+                var spec = placed.FirstOrDefault(a => MathF.Abs(a.Z - z) < 1e-4f);
+                float track = spec?.TrackMetres ?? 2f * on.Max(w => MathF.Abs(w.X));
+                return new MeasuredBody.Axle(z, on[0].Y, track, on[0].Width);
+            }).ToArray();
+        return new MeasuredBody.Fit(vehicle.LengthMetres, vehicle.WidthMetres, axles[^1], axles[0],
+                                    vehicle.HeightMetres, axles);
     }
 }
