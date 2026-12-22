@@ -16,6 +16,30 @@
   `DrivingReplayTests` and `PhysicsCrossMachineTests`). Wire hash `bbd007506de3` -> `0c9a631d3e30` ->
   `2bc905ce41dc` (server and Windows client deploy together); the door fingerprint stayed
   `c3ce9bcdd8bc` and no existing stored track, stream or render changed.
+- **The tractor (2026-12-22, graphics, docs/GRAPHICS.md "Stage 6, the tractor, as built").** The `diesel_truck`
+  preset now draws its own long-nosed American conventional tractor, an Anvil 1987 model with a 1.524 m flat-top
+  sleeper on the profile's 8.5 m x 2.5 m x 2.85 m box and its +3.5 m front and -2.352/-3.648 m tandem axles.
+  `MeasuredBodies.json` adds the `tractor` outline, a `truck` body class on Anvil, the stack height/offset from
+  the profile, a side stripe band and cited sources (Freightliner FLD 120 launch/FLD SD, Kenworth Heavy Duty Body
+  Builder Manual 2012/2015, Peterbilt March 2015, Tramec Sloan/Automann air tanks, Phillips/Tectran air coils,
+  FMVSS 108, Accuride/Alcoa 22.5 in wheel drawings, Tire & Rim Association 13.2 in dual spacing, SAF-HOLLAND
+  fifth wheel); estimates and current/later sheets are marked. `BodyParts.Truck.cs` adds 18 part kinds for the
+  visor, split divider, five amber roof lamps, arm mirrors/grab handles/steps, frame rails, deck, fifth wheel and
+  brackets, two strapped 100 gal tanks, two air tanks, battery box, stack, air cleaner, three coiled gladhands,
+  mud flaps and quarter fenders; the chassis spine and rear cap are underbody dark. The truck has a new livery
+  pair chosen by id, 60% fleet white and 40% owner operator with the id's popular paint and a gold-cream side
+  stripe; `RimKind.Budd` draws 22.5 in disc wheels with five hand holes, ten lug nuts and a bright hub cover, and
+  the tandem's duals draw as two tyres per side with the 13.2 in minimum dual spacing. Exterior parts total
+  4,542 triangles against the 4,600 bus budget; the whole tractor is 21,212 triangles against its new baseline.
+  Tests: `BodyPartsTests` 1,529, `MeasuredBodyTests` 503, `TractorTests` 11, `RimStylesTests` 104,
+  `VehicleWheelsTests` 18, the other picture classes and guards passed (2,493 passed, 34 skipped in the final
+  broad run; five guard groups 197 passed; env-4 replays 37 passed). `OpenFPS.Graphics/BodyParts.Truck.cs` was
+  added to `OpenFPS.Tests/EnginePackages/files.tsv` by hand. Picture only: no wire, physics or sound source changed,
+  so the wire hash (`1e041280f40a` on its base) and the door fingerprint `c3ce9bcdd8bc` are unchanged by it; no
+  stored stream/render regenerated. Lab stills drawn after the run (front three-quarter, flank, back of the cab, and
+  a transit bus) show the long square bonnet with its grille between rectangular lamps, door mirrors, the flat-top
+  sleeper, the tank under the door, the stack behind the cab, bare rails with the fifth-wheel plate, Budd wheels on
+  both tandem axles, mud flaps and tail lamps; from the side the bus's rear duals show their outer tyre.
 - **Trailer stage 1: geometry and follower (2026-12-22, physics; docs/TRAILER.md section 6 stage 1 as built).**
   `TrailerGeometry` holds the 48 ft dry van's figures with their sources, the tractor kingpin offset and lead
   and the minimum steady radius; `TrailerFollower` advances the trailer heading from the actual kingpin path
@@ -28,7 +52,7 @@
   `OpenFPS.Physics/TrailerGeometry.cs` and `TrailerFollower.cs` were added to `EnginePackages/files.tsv` and
   `LibraryBoundary/files.tsv` and their types to `PhysicsBoundary/types.tsv` by hand, and both surveys, rerun,
   agree with them. Tests, Server, Client.Gtk, AudioLab and the Windows client build with 0 warnings. Wire hash
-  `94a033c9b3d2` -> `bbd007506de3`; the door fingerprint did not move and no stored stream or render was
+  `1e041280f40a` -> `bbd007506de3`; the door fingerprint did not move and no stored stream or render was
   regenerated.
 
 ## 2026-12-21

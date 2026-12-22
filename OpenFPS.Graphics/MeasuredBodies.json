@@ -6,7 +6,7 @@
     "schoolbus": "bus", "transitbus": "bus", "saloon1984": "saloon", "landau1984": "landau",
     "hatch1983": "hatch", "estate1985": "estate", "pickup1982": "pickup", "police1986": "saloon",
     "aero1995": "saloon", "minivan1995": "minivan", "compact1995": "compact", "coupe1995": "coupe",
-    "pickup1995": "pickup"
+    "pickup1995": "pickup", "tractor": "truck"
   },
   "cabins": {
     "about": "Cabin figures for docs/VEHICLE_FLEET.md step 6 (the cabins), metres in the body frame (x right, y up from the road, z forward). H-point is [height over the floor, distance behind the windscreen foot]; a bench width is the whole row, a bucket width is one seat. The H-points behind the windscreen foot, cushion and back sizes, dash top and depth, wheel geometry and mirror place are ESTIMATES derived from the cited published interior dimensions and SAE J1100 definitions unless a cited source gives the figure directly. All US cars are left-hand drive; only the AE86 is right-hand drive.",
@@ -940,6 +940,51 @@
         {"slot": "Bumper", "end": "rear", "x": [-0.82, 0.82], "y": [0.34, 0.48], "depth": 0.10, "proud": 0.03}
       ]
     },
+    "tractor": {
+      "about": "A 1987 long-nosed American conventional tractor with a 60-inch flat-top sleeper: the profile's 8.5 m x 2.5 m x 2.85 m box, with the cab 1.40 m long behind a fibreglass bonnet, the back of the sleeper at s=3.374 and the fifth wheel left free for the future trailer.",
+      "sources": [
+        "Freightliner FLD 120 launch (1987) and FLD SD brochure (Freightliner, 2007, FTL/MC-B-768): 120 in (3.048 m) bumper to back of cab, 30 in (0.762 m) set-forward bumper to front axle and 90 in (2.286 m) front axle to back of cab, day cab and 48 in flat-roof or 70 in mid-roof/raised-roof sleepers; current/period-later sheet, the launch 120 in BBC also in Freightliner's factory history (semitrucks.ca/specs/tractors/freightliner/fld)",
+        "Kenworth Heavy Duty Body Builder Manual (2012), W900B: 98.5 in (2.5019 m) cab width, 82 in (2.0828 m) cab height from the bottom of the frame rail to the roof, 90 in front axle to back of cab, and the W900 Data Book (2020): W900B 120 in BBC; with the profile's 0.756 m frame bottom the 82 in cab gives 2.839 m, rounded to the profile's 2.85 m",
+        "Peterbilt Heavy Duty Body Builder Manual (March 2015): single and inserted frame rails 34 in (0.8636 m) overall width and 10 5/8 in (0.2699 m) rail height, 3.45 in flange and 0.313 in web; inserted and outserted rails 34.75 in overall width",
+        "Roof heights: the 2.85 m is the profile's day-cab/flat-top roof (OpenFPS.Sound/Vehicles.cs Truck, commit 04388e167); a 70 in mid-roof sleeper is about 11 ft (3.35 m) according to period-owner reports for FLD 120 trucks (TruckersReport forum, 2011), NOT a factory sheet, so the mid-roof height is to confirm; the 60 in flat-top sleeper (1.524 m) shares the cab roof at 2.85 m as the profile declares",
+        "Fifth-wheel height 47 in (1.1938 m): docs/TRAILER.md baseline from current Roadlinx and Hale sheets, the common US tractor setting, period value to confirm; kingpin point at torso z=-2.627 (docs/TRAILER.md), 0.373 m ahead of the tandem centre",
+        "Tractor layout chosen by Cody (docs/VEHICLE_FLEET.md decisions 4, 2026-12-21; OpenFPS.Sound/Vehicles.cs Truck commit 04388e167): 8.5 m long (z +4.25 to -4.25), 2.5 m wide, 2.85 m to the roof, front axle +3.5 m, tandem drive axles -2.352 and -3.648 m, 1.40 x 1.90 x 1.55 m cab and 1.25 m floor (VehicleCabin.TractorCab), stack behind the sleeper at the profile's ExhaustOffsetZ -0.47 m and ExhaustHeight 4.0 m",
+        "Kenworth Heavy Duty Body Builder Manual 2015, Table 5-2 and frame layout tables: 24.5 in diameter fuel tank, 100 US gal is 50.0 in (1.270 m) long, and the 18 in battery box; the tanks' 0.32 m ground clearance, 0.40 m wide battery box and 0.38 m height are ESTIMATES from period photographs",
+        "Tramec Sloan / Automann 12.34 gallon steel air tank (SAE J10, FMVSS 121): 12 in (0.3048 m) diameter and 29.5 in (0.7493 m) length; two mounted under the frame amidships",
+        "Phillips Industries QWIK-CHANGE and Tectran air-coil guides: 12 ft working coiled air and 7-way electrical lines for under 8 ft of tractor-trailer separation, 6 to 12 in leads; red and blue air lines; the three coil sizes and positions at the back of the cab are ESTIMATES",
+        "SAF-HOLLAND fifth wheel catalog/installation manual: FW35/FW33 foot heights 6 to 10 in; the 47 in top height is the docs/TRAILER.md baseline and the fifth wheel is mounted 3 to 9 in ahead of the rear axle centreline per the HL-FW20231 installation guide; plate width 1.00 m and length 1.12 m are ESTIMATES from period trucks",
+        "FMVSS 108 S5.1.3 (49 CFR 571.108): three amber front identification lamps on the cab roof, spaced 6 to 12 in (0.152 to 0.305 m), and two amber front clearance lamps at the sides; lens 76 x 40 mm is an ESTIMATE",
+        "Accuride 51487 and 51408 22.5 x 8.25 steel wheels and Alcoa 88067x 22.5 x 8.25 aluminium wheel: 10 bolt holes on a 285.75 mm circle, 220 mm hub bore, 5 hand holes on the Accuride 51487; the Tire & Rim Association minimum dual spacing for 295/75R22.5 is 13.2 in (0.3353 m), so the two 0.295 m tyres stand 0.0403 m apart; one-piece hub covers from the Alcoa/Acuride accessory catalogs",
+        "Liveries: fleet white for the city's fleet lorries; owner-operator trucks take a popular paint chosen by id with a warm gold-cream side stripe, the two-way fleet/owner split 60/40 and stripe colour being choices from 1980s US owner-operator practice (ESTIMATE)"
+      ],
+      "notes": "Curves are chosen from the cited figures and the profile, in the outline's 1980s split-windscreen style: s = z + 3.648 m, wheelbase 7.148 m, rear tip -0.602 m, front tip 7.898 m; sleeper back s=3.374, cab 4.898..6.298, front wall 1.6 m behind the bumper; 60 in flat-top sleeper 1.524 m long, roof 2.85 m. Outside dimensions and wheel/arch stations follow the profile; widths, radii and styling lines are ESTIMATES from the cited drawings and period trucks. No cabin class is given: the tractor has no cabin figure in data yet, like the buses.",
+      "year": 1987,
+      "parts": {"mirror": "bus", "handleFinish": "black"}, "sideStripe": [1.68, 2.04],
+      "stackHeight": 4.0, "stackZ": -0.47,
+      "wheelbase": 7.148, "rearTip": -0.602, "frontTip": 7.898, "width": 2.5, "height": 2.85,
+      "top": [[-0.602,1.13],[3.24,1.13],[3.374,2.85],[5.98,2.85],[6.04,2.84],[6.298,1.95],[6.70,1.90],[7.148,1.82],[7.65,1.72],[7.898,1.64]],
+      "belt": [[-0.602,1.115],[3.24,1.115],[3.374,2.08],[4.80,2.08],[5.20,2.06],[6.27,2.06],[6.298,1.86],[6.70,1.82],[7.148,1.74],[7.65,1.64],[7.898,1.56]],
+      "sill": [[-0.602,0.65],[3.24,0.65],[3.374,1.02],[6.25,1.02],[6.55,0.86],[7.148,0.78],[7.898,0.72]],
+      "sideHalf": [[-0.602,0.30],[3.24,0.30],[3.374,1.25],[6.25,1.25],[6.50,1.18],[7.148,1.16],[7.60,1.10],[7.898,1.02]],
+      "beltHalf": [[-0.602,0.30],[3.24,0.30],[3.374,1.22],[6.25,1.22],[6.50,1.12],[7.148,1.10],[7.60,1.04],[7.898,0.96]],
+      "topHalf": [[-0.602,0.28],[3.24,0.28],[3.374,1.06],[6.04,1.06],[6.298,1.02],[6.70,0.82],[7.148,0.72],[7.60,0.66],[7.898,0.60]],
+      "camber": 0.05, "arch": 0.05,
+      "windscreen": [6.04,6.298], "backWindow": [-0.602,-0.602], "roof": [3.374,6.04],
+      "sideWindows": [
+        [[5.15,2.12],[5.15,2.60],[5.92,2.60],[6.10,2.12]]
+      ],
+      "doors": [
+        [[5.00,1.12],[6.17,1.12],[6.17,2.60],[5.98,2.75],[5.00,2.75]]
+      ],
+      "fittings": [
+        {"slot": "Grille", "end": "front", "x": [-0.55, 0.55], "y": [0.82, 1.40], "depth": 0.03, "proud": 0.01},
+        {"slot": "HeadLamp", "end": "front", "x": [0.60, 0.94], "y": [1.02, 1.26], "depth": 0.03, "proud": 0.01, "pair": true},
+        {"slot": "Indicator", "end": "front", "x": [0.60, 0.88], "y": [0.84, 0.98], "depth": 0.03, "proud": 0.005, "pair": true},
+        {"slot": "Bumper", "end": "front", "x": [-1.10, 1.10], "y": [0.56, 0.82], "depth": 0.20, "proud": 0.04},
+        {"slot": "TailLamp", "end": "rear", "x": [0.18, 0.36], "y": [0.78, 0.94], "depth": 0.025, "proud": 0.005, "pair": true},
+        {"slot": "Bumper", "end": "rear", "x": [-0.55, 0.55], "y": [0.48, 0.70], "depth": 0.15, "proud": 0.04}
+      ]
+    },
     "pickup1995": {
       "about": "A 1990s rounded full-size half-ton pickup, regular cab and long bed: smoother sides, rounded cab corners, flush composite lamps, integrated bumpers and a taller, wider cab and bed; an homage to the period's American pickups (docs/VEHICLE_OUTLINES.md part A section 10).",
       "sources": [
@@ -1035,6 +1080,7 @@
 ,
     "school bus yellow":  {"color": [0.91, 0.38, 0.0], "roughness": 0.35, "metallic": 0.0, "about": "National School Bus Glossy Yellow, FS 595 13432, sRGB about #F5A500"},
     "fleet white":        {"color": [0.78, 0.78, 0.76], "roughness": 0.40, "metallic": 0.0},
+    "owner stripe":       {"color": [0.72, 0.54, 0.20], "roughness": 0.28, "metallic": 0.5, "about": "a warm gold-cream owner-operator accent stripe (ESTIMATE for 1980s US owner-operator two-tone schemes)"},
     "wheel silver":       {"color": [0.55, 0.56, 0.57], "roughness": 0.30, "metallic": 1.0, "about": "a painted alloy wheel's silver"},
     "wheel black":        {"color": [0.015, 0.015, 0.015], "roughness": 0.35, "metallic": 0.0},
     "wheel gunmetal":     {"color": [0.11, 0.115, 0.12], "roughness": 0.35, "metallic": 1.0, "about": "a dark grey alloy wheel's paint"},
@@ -1089,7 +1135,7 @@
       "grille": {"pattern": "horizontal", "bars": 3, "depth": 0.012}, "surround": "chrome",
       "trim": {"1980s": "chrome", "1990s": "chrome"}, "bumper": {"1980s": "chrome", "1990s": "chrome"},
       "emblem": {"shape": "keyhole", "enamel": "enamel white"}, "wordmark": "wide", "ornament": true},
-    "Anvil": {"group": "Openfield Motors", "classes": ["pickup", "van", "bus"], "years": [1965, 1999],
+    "Anvil": {"group": "Openfield Motors", "classes": ["pickup", "van", "bus", "truck"], "years": [1965, 1999],
       "grille": {"pattern": "split", "bars": 5, "depth": 0.014}, "surround": "chrome",
       "trim": {"1980s": "chrome", "1990s": "black"}, "bumper": {"1980s": "chrome", "1990s": "black"},
       "emblem": {"shape": "anvil", "enamel": "enamel black"}, "wordmark": "standard", "ornament": false},
@@ -1167,6 +1213,11 @@
       {"kind": "Spoke10", "paint": "wheel silver"},
       {"kind": "Split5", "paint": "wheel silver"}
     ],
+    "truck": [
+      {"kind": "Budd", "paint": "chrome", "trim": "chrome", "share": 2},
+      {"kind": "Budd", "paint": "wheel silver", "trim": "chrome", "share": 2},
+      {"kind": "Budd", "paint": "wheel black", "trim": "chrome"}
+    ],
     "period": [
       {"kind": "Wire", "paint": "chrome"},
       {"kind": "Wire", "paint": "wheel silver", "trim": "chrome"},
@@ -1191,7 +1242,8 @@
       {"kind": "Split5", "paint": "wheel silver"},
       {"kind": "Cover", "paint": "chrome"}]},
     "school bus": {"coats": {"Panel": "school bus yellow", "Door": "school bus yellow", "Roof": "school bus yellow", "Stripe": "school bus yellow", "Floor": "underbody", "Bumper": "gloss black", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody", "Chrome": "chrome", "Rubber": "rubber", "MirrorGlass": "mirror glass", "Plate": "plate", "Trim": "trim black"}, "rim": {"kind": "Steel", "paint": "wheel black"}},
-    "fleet white": {"coats": {"Panel": "fleet white", "Door": "fleet white", "Roof": "fleet white", "Stripe": "fleet white", "Floor": "underbody", "Bumper": "black plastic", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody", "Chrome": "chrome", "Rubber": "rubber", "MirrorGlass": "mirror glass", "Plate": "plate", "Trim": "trim black"}, "rim": {"kind": "Steel", "paint": "wheel silver"}}
+    "fleet white": {"coats": {"Panel": "fleet white", "Door": "fleet white", "Roof": "fleet white", "Stripe": "fleet white", "Floor": "underbody", "Bumper": "black plastic", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody", "Chrome": "chrome", "Rubber": "rubber", "MirrorGlass": "mirror glass", "Plate": "plate", "Trim": "trim black"}, "rim": {"kind": "Steel", "paint": "wheel silver"}},
+    "owner operator": {"popular": ["Panel", "Door", "Roof"], "coats": {"Stripe": "owner stripe", "Floor": "underbody", "Bumper": "black plastic", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody", "Chrome": "chrome", "Rubber": "rubber", "MirrorGlass": "mirror glass", "Plate": "plate", "Trim": "trim black"}}
   },
   "vehicles": {
     "charger440": {"body": "coupe1969", "coats": {"Panel": "orange", "Door": "orange", "Roof": "orange", "Stripe": "gloss black",
@@ -1234,6 +1286,7 @@
     "pickup_v8_flowmaster": {"body": "tacoma_pickup", "bodies": [{"body": "pickup1982", "weight": 45}, {"body": "pickup1995", "weight": 40}, {"body": "tacoma_pickup", "weight": 15}], "livery": "popular car", "rims": "pickup"},
     "powerstroke73": {"body": "pickup", "bodies": [{"body": "pickup1982", "weight": 45}, {"body": "pickup1995", "weight": 40}, {"body": "pickup", "weight": 15}], "livery": "popular car", "rims": "pickup"},
     "duramax_compound": {"body": "pickup", "bodies": [{"body": "pickup1982", "weight": 45}, {"body": "pickup1995", "weight": 40}, {"body": "pickup", "weight": 15}], "livery": "popular car", "rims": "pickup"},
+    "diesel_truck": {"body": "tractor", "liveries": [{"livery": "fleet white", "weight": 60}, {"livery": "owner operator", "weight": 40}], "rims": "truck"},
     "mail_truck": {"body": "van", "livery": "fleet white"},
     "step_van": {"body": "ram_van", "livery": "fleet white"},
     "school_bus": {"body": "schoolbus", "livery": "school bus"},

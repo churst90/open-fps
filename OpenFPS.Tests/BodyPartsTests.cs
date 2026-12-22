@@ -230,13 +230,12 @@ public class BodyPartsTests
             Assert.All(trim, p => Assert.Equal(MeasuredBody.Slot.Chrome, p.Slot));
             Assert.Equal(2, trim.Count(p => p.Kind == BodyParts.Kind.DripRail));
             Assert.Equal(2, trim.Count(p => p.Kind == BodyParts.Kind.RockerMoulding));
-            Assert.Equal(4, trim.Count(p => p.Kind == BodyParts.Kind.ArchLip));
+            Assert.Equal(2 * fit.AllAxles.Count, trim.Count(p => p.Kind == BodyParts.Kind.ArchLip));
             foreach (var arch in trim.Where(p => p.Kind == BodyParts.Kind.ArchLip))
                 foreach (var v in arch.Shape.Vertices)
                 {
-                    float rear = MathF.Sqrt((v.Y - fit.Rear.HubY) * (v.Y - fit.Rear.HubY) + (v.Z - fit.Rear.Z) * (v.Z - fit.Rear.Z));
-                    float front = MathF.Sqrt((v.Y - fit.Front.HubY) * (v.Y - fit.Front.HubY) + (v.Z - fit.Front.Z) * (v.Z - fit.Front.Z));
-                    Assert.True(MathF.Min(rear, front) >= MathF.Min(fit.Rear.HubY, fit.Front.HubY) - 0.005f,
+                    float nearest = fit.AllAxles.Min(a => MathF.Sqrt((v.Y - a.HubY) * (v.Y - a.HubY) + (v.Z - a.Z) * (v.Z - a.Z)));
+                    Assert.True(nearest >= fit.AllAxles.Min(a => a.HubY) - 0.005f,
                                 $"{preset}: an arch lip reaches into a tyre");
                 }
             return;
@@ -247,7 +246,7 @@ public class BodyPartsTests
         };
         var expected = make.Trim(outline.Year) == "chrome" ? MeasuredBody.Slot.Chrome : MeasuredBody.Slot.Trim;
         Assert.All(trim.Where(p => makeKinds.Contains(p.Kind)), p => Assert.Equal(expected, p.Slot));
-        Assert.Equal(4, trim.Count(p => p.Kind == BodyParts.Kind.ArchLip));
+        Assert.Equal(2 * fit.AllAxles.Count, trim.Count(p => p.Kind == BodyParts.Kind.ArchLip));
         Assert.All(trim.Where(p => p.Kind == BodyParts.Kind.ArchLip), p => Assert.Equal(MeasuredBody.Slot.Trim, p.Slot));
         if (outline.Year < 1990)
         {
@@ -495,9 +494,9 @@ public class BodyPartsTests
         var outline = MeasuredBody.Bodies[choice];
         float across = fit.Width / outline.Width;
         var lips = body.PartPieces.Where(p => p.Kind == BodyParts.Kind.ArchLip).ToList();
-        Assert.Equal(4, lips.Count);
-        Assert.Equal(2, lips.Count(p => p.Side > 0));
-        Assert.Equal(2, lips.Count(p => p.Side < 0));
+        Assert.Equal(2 * fit.AllAxles.Count, lips.Count);
+        Assert.Equal(fit.AllAxles.Count, lips.Count(p => p.Side > 0));
+        Assert.Equal(fit.AllAxles.Count, lips.Count(p => p.Side < 0));
         string? finish = outline.Parts?.TrimFinish?.ToLowerInvariant();
         if (outline.Parts?.Chrome == true) finish = "chrome";
         bool chrome = finish == "chrome" || (finish != "black" && finish != "rubber" && outline.Year < 1980);
@@ -509,12 +508,10 @@ public class BodyPartsTests
             float proud = 0f, low = 0f;
             foreach (var v in lip.Shape.Vertices)
             {
-                float rear = MathF.Sqrt((v.Y - fit.Rear.HubY) * (v.Y - fit.Rear.HubY) + (v.Z - fit.Rear.Z) * (v.Z - fit.Rear.Z));
-                float front = MathF.Sqrt((v.Y - fit.Front.HubY) * (v.Y - fit.Front.HubY) + (v.Z - fit.Front.Z) * (v.Z - fit.Front.Z));
-                float r = MathF.Min(rear, front);
-                var axle = rear < front ? fit.Rear : fit.Front;
+                var axle = fit.AllAxles.OrderBy(a => (v.Y - a.HubY) * (v.Y - a.HubY) + (v.Z - a.Z) * (v.Z - a.Z)).First();
+                float r = MathF.Sqrt((v.Y - axle.HubY) * (v.Y - axle.HubY) + (v.Z - axle.Z) * (v.Z - axle.Z));
                 float radius = axle.HubY + outline.Arch;
-                Assert.True(r >= MathF.Min(fit.Rear.HubY, fit.Front.HubY) - 0.005f,
+                Assert.True(r >= fit.AllAxles.Min(a => a.HubY) - 0.005f,
                             $"{preset}/{choice}: an arch lip reaches into a tyre");
                 Assert.InRange(r, radius - 0.03f, radius + 0.03f);
                 var (dist, inside) = ToBodySurface(outline, fit, across, v);
@@ -783,6 +780,8 @@ public class BodyPartsTests
             // Cabin pieces belong inside the shell: their own guard checks that they stay in the skin and above the
             // floor, the inverse of the exterior parts' outside-and-near-the-skin check.
             if (BodyParts.IsCabin(piece.Kind)) continue;
+            // The tractor's own frame, tank and cab parts stand off its loft and are checked by TractorTests.
+            if (BodyParts.IsTruck(piece.Kind)) continue;
             if (piece.Kind is BodyParts.Kind.LampBezel or BodyParts.Kind.LampLens
                 or BodyParts.Kind.LampReflector or BodyParts.Kind.LampRecess) continue;
             float maxAllowed = piece.Kind switch
@@ -1027,7 +1026,7 @@ public class BodyPartsTests
         ["landau1984"] = 11158, ["aero1995"] = 11188, ["hatch1983"] = 9442, ["compact1995"] = 9996,
         ["coupe1995"] = 9668, ["estate1985"] = 11296, ["pickup1982"] = 11942, ["pickup1995"] = 12148,
         ["pickup"] = 12974, ["van"] = 13604, ["schoolbus"] = 22708, ["transitbus"] = 24858,
-        ["minivan1995"] = 10852,
+        ["minivan1995"] = 10852, ["tractor"] = 21212,
     };
 
     [Theory, MemberData(nameof(Presets))]

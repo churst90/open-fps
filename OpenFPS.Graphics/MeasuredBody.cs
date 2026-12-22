@@ -32,7 +32,12 @@ public static partial class MeasuredBody
     /// <summary>Where the vehicle puts the body: its length and width, and its axles in its own frame (x right, y up
     /// from the road, z forward), each with the hub's height, the track and the tyre's width; and its height, which
     /// only a stand-in's outline is scaled to (0 keeps the outline's own).</summary>
-    public readonly record struct Fit(float Length, float Width, Axle Front, Axle Rear, float Height = 0f);
+    public readonly record struct Fit(float Length, float Width, Axle Front, Axle Rear, float Height = 0f,
+                                      IReadOnlyList<Axle>? Axles = null)
+    {
+        /// <summary>Every axle the body fits, front to back; the front and rear alone for a two-axle fit.</summary>
+        public IReadOnlyList<Axle> AllAxles => Axles ?? new[] { Front, Rear };
+    }
 
     /// <summary>One axle: where it is along the body, its hub's height, its track and its tyres' width, m.</summary>
     public readonly record struct Axle(float Z, float HubY, float Track, float TyreWidth);
@@ -113,6 +118,28 @@ public static partial class MeasuredBody
         return PickMake(o.Class, o.Year, id);
     }
 
+    /// <summary>The name of the livery vehicle id <paramref name="id"/> wears for <paramref name="preset"/>: a fixed
+    /// livery's own name, or a weighted choice when the preset offers several (fleet white or owner-operator).</summary>
+    public static string LiveryNameFor(string preset, int id)
+        => Data.Vehicles.TryGetValue(preset, out var v) ? LiveryChoice(v, id).Name : "";
+
+    private static (string Name, Livery Livery) LiveryChoice(Vehicle v, int id)
+    {
+        if (v.Liveries is not { Count: > 0 } choices) return (v.LiveryName, v.Livery);
+        if (choices.Count == 1) return (choices[0].Name, choices[0].Livery);
+        float total = 0f;
+        foreach (var c in choices) total += c.Weight;
+        float at = Paints.Unit(unchecked(id * 0x45D9F3B + 0x27D4EB2F)) * total;
+        foreach (var c in choices)
+        {
+            if (at < c.Weight) return (c.Name, c.Livery);
+            at -= c.Weight;
+        }
+        return (choices[^1].Name, choices[^1].Livery);
+    }
+
+    private static Livery LiveryFor(Vehicle v, int id) => LiveryChoice(v, id).Livery;
+
     /// <summary>The make of the body <paramref name="preset"/> wears for vehicle id <paramref name="id"/>.</summary>
     public static string MakeFor(string preset, int id)
         => Data.Vehicles.ContainsKey(preset) ? MakeFor(preset, BodyFor(preset, id), id) : "";
@@ -133,7 +160,7 @@ public static partial class MeasuredBody
     public static Built? For(string preset, Fit fit, string panel, int id = 0)
     {
         if (!Data.Vehicles.TryGetValue(preset, out var v)) return null;
-        var geometry = BuiltOf(v, v.Body, fit, panel, MakeFor(preset, v.Body, 0));
+        var geometry = BuiltOf(v, v.Body, fit, panel, MakeFor(preset, v.Body, 0), id);
         return geometry == null ? null : WithCabinTrim(geometry, preset, v.Body, id);
     }
 
@@ -145,37 +172,38 @@ public static partial class MeasuredBody
     public static Built? For(string preset, string body, Fit fit, string panel, string? make = null, int id = 0)
     {
         if (!Data.Vehicles.TryGetValue(preset, out var v)) return null;
-        var geometry = BuiltOf(v, body, fit, panel, make ?? MakeFor(preset, body, 0));
+        var geometry = BuiltOf(v, body, fit, panel, make ?? MakeFor(preset, body, 0), id);
         return geometry == null ? null : WithCabinTrim(geometry, preset, body, id);
     }
 
     /// <summary>The geometry and livery of a measured body without its cabin trim, for a client drawing many
     /// vehicle ids that share one body and make: the geometry is shared and the trim added per id.</summary>
-    public static Built? GeometryFor(string preset, string body, Fit fit, string panel, string? make = null)
+    public static Built? GeometryFor(string preset, string body, Fit fit, string panel, string? make = null, int id = 0)
         => Data.Vehicles.TryGetValue(preset, out var v)
-            ? BuiltOf(v, body, fit, panel, make ?? MakeFor(preset, body, 0)) : null;
+            ? BuiltOf(v, body, fit, panel, make ?? MakeFor(preset, body, 0), id) : null;
 
-    private static Built? BuiltOf(Vehicle v, string body, Fit fit, string panel, string make)
+    private static Built? BuiltOf(Vehicle v, string body, Fit fit, string panel, string make, int id)
     {
+        var livery = LiveryFor(v, id);
         if (Data.Imported.TryGetValue(body, out var imported))
         {
             var car = ImportedBodies.Of(imported.Car) ?? throw new InvalidOperationException($"{imported.Car} is not in Vehicles.bin.br");
             var fitted = ImportedBodies.Fit(car, fit);
-            var made = Coated(v, panel);
+            var made = Coated(v, livery, panel);
             if (Data.CabinOfImported.TryGetValue(body, out var cabinData))
             {
                 var cabinOutline = ImportedBodies.CabinOutline(car, fitted, fit, cabinData.Cabin, cabinData.Year,
                                                                cabinData.Rhd);
                 var cabinParts = BodyParts.BuildCabin(cabinOutline, fit);
                 var withCabin = fitted.Fittings with { Mounted = cabinParts.Mounted };
-                return new Built(fitted.Mesh, made.Materials, made.Coats, withCabin, made.Popular, v.Livery.Rims,
+                return new Built(fitted.Mesh, made.Materials, made.Coats, withCabin, made.Popular, livery.Rims,
                                  WorldPicture.Ready.Of(fitted.Mesh, fitted.Normals, made.Materials))
                 { PartPieces = cabinParts.Pieces };
             }
-            return new Built(fitted.Mesh, made.Materials, made.Coats, fitted.Fittings, made.Popular, v.Livery.Rims,
+            return new Built(fitted.Mesh, made.Materials, made.Coats, fitted.Fittings, made.Popular, livery.Rims,
                              WorldPicture.Ready.Of(fitted.Mesh, fitted.Normals, made.Materials));
         }
-        return Data.Bodies.TryGetValue(body, out var outline) ? Outlined(v, outline, fit, panel, make) : null;
+        return Data.Bodies.TryGetValue(body, out var outline) ? Outlined(v, livery, outline, fit, panel, make) : null;
     }
 
     /// <summary>Whether <paramref name="preset"/>'s own body is an imported one (<see cref="ImportedBodies"/>), whose
@@ -194,7 +222,7 @@ public static partial class MeasuredBody
     public static Built? StandIn(string preset, Fit fit, string panel, int id = 0)
     {
         if (!Data.Vehicles.TryGetValue(preset, out var v) || !Data.Imported.TryGetValue(v.Body, out var i)) return null;
-        var geometry = Outlined(v, Data.Bodies[i.StandIn], fit, panel, MakeFor(preset, i.StandIn, 0));
+        var geometry = Outlined(v, LiveryFor(v, id), Data.Bodies[i.StandIn], fit, panel, MakeFor(preset, i.StandIn, 0));
         return WithCabinTrim(geometry, preset, v.Body, id);
     }
 
@@ -204,18 +232,18 @@ public static partial class MeasuredBody
     {
         if (!Data.Vehicles.TryGetValue(preset, out var v) || !v.Bodies.Any(b => b.Body == body)
             || !Data.Imported.TryGetValue(body, out var i)) return null;
-        var geometry = Outlined(v, Data.Bodies[i.StandIn], fit, panel, MakeFor(preset, i.StandIn, 0));
+        var geometry = Outlined(v, LiveryFor(v, id), Data.Bodies[i.StandIn], fit, panel, MakeFor(preset, i.StandIn, 0));
         return WithCabinTrim(geometry, preset, body, id);
     }
 
-    private static Built Outlined(Vehicle v, Outline body, Fit fit, string panel, string make)
+    private static Built Outlined(Vehicle v, Livery livery, Outline body, Fit fit, string panel, string make)
     {
         if (body.FitHeight && fit.Height > 0f) body = body.Scaled(fit.Height / body.Height);
-        var made = Coated(v, panel, body.Coats, body.Painted, FindMake(make), body.Year);
+        var made = Coated(v, livery, panel, body.Coats, body.Painted, FindMake(make), body.Year);
         var fittings = FittingsOf(body, fit);
         var parts = BodyParts.Build(body, fit, fittings.Doors, FindMake(make));
         return new Built(Build(body, fit), made.Materials, made.Coats, fittings with { Mounted = parts.Mounted }, made.Popular,
-                         v.Livery.Rims)
+                         livery.Rims)
         { PartPieces = parts.Pieces, Make = make };
     }
 
@@ -314,7 +342,7 @@ public static partial class MeasuredBody
 
     // Each slot's material by number, the livery's coats, and the slots that take the paint a vehicle's id picks. A
     // body's own coats come first, so a roof or side finish that belongs to the body wins over the preset's livery.
-    private static (string[] Materials, List<Coat> Coats, uint Popular) Coated(Vehicle v, string panel,
+    private static (string[] Materials, List<Coat> Coats, uint Popular) Coated(Vehicle v, Livery livery, string panel,
         IReadOnlyList<(Slot Slot, string Paint)>? own = null, IReadOnlyList<Slot>? painted = null, Make? make = null,
         int year = 0)
     {
@@ -372,14 +400,14 @@ public static partial class MeasuredBody
                     break;
             }
         }
-        foreach (var (slot, paint) in v.Livery.Coats)
+        foreach (var (slot, paint) in livery.Coats)
             // A 1990s bumper or fascia takes the vehicle's own paint, not the livery's chrome or black plastic. An
             // enamel badge and a cabin are never the livery's.
             if (slot != Slot.Badge && (cabinBits & (1u << (int)slot)) == 0
                 && (owned & (1u << (int)slot)) == 0 && (bodyPaint & (1u << (int)slot)) == 0)
                 coats.Add(new Coat(Data.Paints[paint], 1u << (int)slot));
         uint popular = 0;
-        foreach (var slot in v.Livery.Popular) popular |= 1u << (int)slot;
+        foreach (var slot in livery.Popular) popular |= 1u << (int)slot;
         popular |= bodyPaint;
         popular &= ~(badgeBit | cabinBits);
         // The id's paint would cover a vinyl roof or woodgrain side the body owns.
@@ -738,6 +766,7 @@ public static partial class MeasuredBody
                 };
                 if (pts.All(p => Polygons.Contains(outline, p))) holeRings.Add(pts);
             }
+            byte faceSlot = (byte)(o.Class == "truck" && start == rings[0] ? Slot.Floor : Slot.Panel);
             var tris = Polygons.Triangulate(outline, holeRings);
             var pts2 = new List<Point2>(outline);
             foreach (var h in holeRings) pts2.AddRange(h);
@@ -754,7 +783,7 @@ public static partial class MeasuredBody
                 if (Math.Abs((p1.X - p0.X) * (p2.Y - p0.Y) - (p1.Y - p0.Y) * (p2.X - p0.X)) < 1e-9) continue;
                 int a = map[tris[i]], b = map[tris[i + 1]], c = map[tris[i + 2]];
                 if (outward < 0f) (b, c) = (c, b);
-                Tri(a, b, c, (byte)Slot.Panel);
+                Tri(a, b, c, faceSlot);
                 Tri(a, c, b, (byte)Slot.Interior);
             }
         }
@@ -834,7 +863,7 @@ public static partial class MeasuredBody
         // The arch: the outer band's lower edge rises around the hub, the wheel well's wall standing inside the tyre.
         // Over a tyre that reaches the body's side the edge swells out past it, as a wing does, most over the top.
         float low = sill, wellX = sideHalf - Tuck - 0.01f, lip = sideHalf - Tuck;
-        foreach (var axle in new[] { fit.Front, fit.Rear })
+        foreach (var axle in fit.AllAxles)
         {
             // The arch stands its clearance off the tyre, whose radius is the hub's height.
             float dz = z - axle.Z, r = axle.HubY + o.Arch;
@@ -897,6 +926,8 @@ public static partial class MeasuredBody
         bool Door() => o.Doors.Any(d => Inside(d, s, y));
         if ((bedBehind || bedAhead) && band <= Band.Window)
             return bedBehind != bedAhead || band == Band.Window ? Slot.Panel : Slot.Floor;
+        // The tractor's spine and arch flares behind the sleeper are its bare chassis, not painted panels.
+        if (o.Class == "truck" && s < o.Roof.X) return Slot.Floor;
         switch (band)
         {
             case Band.TopCentre or Band.Stripe or Band.TopOuter:
@@ -951,7 +982,8 @@ public static partial class MeasuredBody
         Vector2[][] SideWindows, Vector2[][] Doors, IReadOnlyList<Fitting> Fittings, Bed? Bed = null, bool FitHeight = false,
         int Year = 1995, PartOverrides? Parts = null, Vector2? SideStripe = null,
         IReadOnlyList<(Slot Slot, string Paint)>? Coats = null, IReadOnlyList<Slot>? Painted = null,
-        string Class = "", string Cabin = "", bool Rhd = false, bool Baked = false)
+        string Class = "", string Cabin = "", bool Rhd = false, bool Baked = false,
+        float StackHeight = 0f, float StackZ = 0f)
     {
         /// <summary>The outline <paramref name="k"/> times as tall: every height in it, its arches' clearance aside.</summary>
         public Outline Scaled(float k)
@@ -1007,7 +1039,8 @@ public static partial class MeasuredBody
     private sealed record Livery(IReadOnlyList<(Slot Slot, string Paint)> Coats, IReadOnlyList<Slot> Popular, IReadOnlyList<Rim> Rims);
 
     private sealed record Vehicle(string Body, Livery Livery, IReadOnlyList<(string Body, float Weight)> Bodies,
-                                  bool Police = false);
+                                  bool Police = false, string LiveryName = "",
+                                  IReadOnlyList<(string Name, Livery Livery, float Weight)>? Liveries = null);
 
     /// <summary>A body imported from a baked car (<see cref="ImportedBodies"/>) and the outline drawn in its place until
     /// it is made.</summary>
@@ -1093,7 +1126,9 @@ public static partial class MeasuredBody
     internal static IReadOnlyDictionary<string, ImportedCabin> CabinOfImported => Data.CabinOfImported;
     internal static CabinTrimData TrimTable => Data.Trim;
     internal static IEnumerable<Slot> LiverySlots
-        => Data.Vehicles.Values.SelectMany(v => v.Livery.Coats.Select(c => c.Slot)).Distinct();
+        => Data.Vehicles.Values.SelectMany(v => v.Liveries is { Count: > 0 } choices
+                ? choices.SelectMany(c => c.Livery.Coats.Select(k => k.Slot))
+                : v.Livery.Coats.Select(c => c.Slot)).Distinct();
 
     internal static CabinFigure? CabinOf(string body)
         => Data.CabinOfBodies.TryGetValue(body, out var name) ? Data.Cabins[name] : null;
@@ -1161,7 +1196,10 @@ public static partial class MeasuredBody
                 e.TryGetProperty("year", out var yr) ? yr.GetInt32() : 1995,
                 parts,
                 e.TryGetProperty("sideStripe", out var sideStripe) ? Pair(sideStripe) : null,
-                ownCoats, painted, bodyClasses.TryGetValue(b.Name, out var cls) ? cls : "");
+                ownCoats, painted, bodyClasses.TryGetValue(b.Name, out var cls) ? cls : "",
+                "", false, false,
+                e.TryGetProperty("stackHeight", out var sh) ? sh.GetSingle() : 0f,
+                e.TryGetProperty("stackZ", out var sz) ? sz.GetSingle() : 0f);
         }
         var paints = new Dictionary<string, Paint>(StringComparer.Ordinal);
         foreach (var p in root.GetProperty("paints").EnumerateObject())
@@ -1180,9 +1218,35 @@ public static partial class MeasuredBody
         var vehicles = new Dictionary<string, Vehicle>(StringComparer.Ordinal);
         foreach (var v in root.GetProperty("vehicles").EnumerateObject())
         {
-            // A vehicle names a livery, or gives its own.
-            var livery = v.Value.TryGetProperty("livery", out var named) ? liveries[named.GetString()!] : LiveryOf(v.Value);
-            if (named.ValueKind != JsonValueKind.Undefined && v.Value.TryGetProperty("rims", out var own)) livery = livery with { Rims = RimsOf(own) };
+            // A vehicle names a livery, offers several by id, or gives its own.
+            bool hasRims = v.Value.TryGetProperty("rims", out var ownRims);
+            string liveryName = "";
+            Livery livery;
+            var liveryChoices = new List<(string Name, Livery Livery, float Weight)>();
+            if (v.Value.TryGetProperty("livery", out var named))
+            {
+                liveryName = named.GetString()!;
+                livery = liveries[liveryName];
+                if (hasRims) livery = livery with { Rims = RimsOf(ownRims) };
+            }
+            else if (v.Value.TryGetProperty("liveries", out var firstChoices))
+            {
+                var first = firstChoices[0];
+                liveryName = first.ValueKind == JsonValueKind.String ? first.GetString()! : first.GetProperty("livery").GetString()!;
+                livery = liveries[liveryName];
+                if (hasRims) livery = livery with { Rims = RimsOf(ownRims) };
+            }
+            else livery = LiveryOf(v.Value);
+            if (v.Value.TryGetProperty("liveries", out var ll))
+                foreach (var c in ll.EnumerateArray())
+                {
+                    string name = c.ValueKind == JsonValueKind.String ? c.GetString()! : c.GetProperty("livery").GetString()!;
+                    float weight = c.ValueKind == JsonValueKind.Object && c.TryGetProperty("weight", out var w) ? w.GetSingle() : 1f;
+                    var choice = liveries[name];
+                    if (hasRims) choice = choice with { Rims = RimsOf(ownRims) };
+                    liveryChoices.Add((name, choice, weight));
+                }
+            if (liveryChoices.Count > 0) { liveryName = liveryChoices[0].Name; livery = liveryChoices[0].Livery; }
             var choices = new List<(string Body, float Weight)>();
             if (v.Value.TryGetProperty("bodies", out var list))
                 foreach (var b in list.EnumerateArray())
@@ -1190,7 +1254,7 @@ public static partial class MeasuredBody
             string main = v.Value.TryGetProperty("body", out var one) ? one.GetString()! : choices[0].Body;
             if (choices.Count == 0) choices.Add((main, 1f));
             bool police = v.Value.TryGetProperty("police", out var pol) && pol.GetBoolean();
-            vehicles[v.Name] = new Vehicle(main, livery, choices, police);
+            vehicles[v.Name] = new Vehicle(main, livery, choices, police, liveryName, liveryChoices);
         }
         var imported = new Dictionary<string, Imported>(StringComparer.Ordinal);
         if (root.TryGetProperty("imported", out var made))

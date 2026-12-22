@@ -63,8 +63,8 @@ public sealed class ClientGraphicsSystem
     public Func<int, OtherBodies.Walk?>? Walks { get; set; }
     // Whether each vehicle preset is painted in the popular colours.
     private readonly Dictionary<string, bool> _painted = new(StringComparer.Ordinal);
-    private readonly Dictionary<(string Preset, string Body, string Make), MeasuredBody.Built?> _measured = new();
-    private readonly Dictionary<(string Preset, string Body, string Make), Task<MeasuredBody.Built?>> _importing = new();
+    private readonly Dictionary<(string Preset, string Body, string Make, string Livery), MeasuredBody.Built?> _measured = new();
+    private readonly Dictionary<(string Preset, string Body, string Make, string Livery), Task<MeasuredBody.Built?>> _importing = new();
     // Per geometry, its cabin-trimmed variants keyed by palette and finishes; they share the geometry's mesh and
     // ready meshes, so an id's trim only changes the coats and surface names.
     private readonly ConditionalWeakTable<MeasuredBody.Built, Dictionary<string, MeasuredBody.Built>> _trimmed = new();
@@ -2006,7 +2006,7 @@ public sealed class ClientGraphicsSystem
             wheels[i] = new Wheel(
                 new Vector3(fit.X, fit.Y + state.TravelMetres, fit.Z), fit.Radius, fit.Width, fit.RimRadius,
                 (float)Math.IEEERemainder(turning.Angle[i], 2.0 * Math.PI),
-                fit.Steered ? state.SwivelRad : 0f);
+                fit.Steered ? state.SwivelRad : 0f, fit.Tyres);
         }
         return wheels;
     }
@@ -2068,7 +2068,7 @@ public sealed class ClientGraphicsSystem
                     ? forced : MeasuredBody.BodyFor(preset, id);
                 string make = ForcedMakes != null && ForcedMakes.TryGetValue(id, out var forcedMake)
                     ? forcedMake : MeasuredBody.MakeFor(preset, body, id);
-                if (MeasuredOf(preset, body, make, vehicle, shell) is { } geometry)
+                if (MeasuredOf(preset, body, make, vehicle, shell, id) is { } geometry)
                 {
                     var measured = TrimmedOf(preset, body, id, geometry);
                     return (measured.Mesh, measured.Materials, measured.PopularSlots, BodyKind.Vehicle, measured.Coats,
@@ -2093,9 +2093,9 @@ public sealed class ClientGraphicsSystem
     /// to its length, width, height and its chassis' own wheels, its panels the shell's material. Made once a
     /// (preset, body, make); the picture keeps a shape's meshes for as long as it is handed the same one.
     /// </summary>
-    private MeasuredBody.Built? MeasuredOf(string preset, string body, string make, VehicleProfile vehicle, VehicleBodyShell shell)
+    private MeasuredBody.Built? MeasuredOf(string preset, string body, string make, VehicleProfile vehicle, VehicleBodyShell shell, int id)
     {
-        var key = (preset, body, make);
+        var key = (preset, body, make, MeasuredBody.LiveryNameFor(preset, id));
         if (_measured.TryGetValue(key, out var built)) return built;
         if (MeasuredBody.Has(preset) && VehicleWheels.BodyFitOf(vehicle, FitsOf(vehicle)) is { } fit)
         {
@@ -2104,13 +2104,13 @@ public sealed class ClientGraphicsSystem
             {
                 // An imported body is forty thousand triangles: made off this thread, and its stand-in drawn until it is.
                 if (!_importing.TryGetValue(key, out var task))
-                    _importing[key] = task = OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => MeasuredBody.GeometryFor(preset, body, fit, panel, make), name: "Imported body");
+                    _importing[key] = task = OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => MeasuredBody.GeometryFor(preset, body, fit, panel, make, id), name: "Imported body");
                 if (!task.IsCompleted) return MeasuredBody.StandIn(preset, body, fit, panel);
                 if (task.IsFaulted) Serilog.Log.Warning(task.Exception, "Graphics: the imported body {Body} of {Preset} could not be made", body, preset);
                 built = task.IsCompletedSuccessfully ? task.Result : MeasuredBody.StandIn(preset, body, fit, panel);
             }
             else
-                built = MeasuredBody.GeometryFor(preset, body, fit, panel, make);
+                built = MeasuredBody.GeometryFor(preset, body, fit, panel, make, id);
         }
         _measured[key] = built;
         return built;
