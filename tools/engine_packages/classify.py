@@ -154,6 +154,7 @@ FILE_RULES = [
     ('OpenFPS.Server/Systems/WorldEnvironmentSystem.cs', 'game', 'host: steps Environment'),
     ('OpenFPS.Server/Systems/LightningSystem.cs', 'game', 'host: steps Environment'),
     ('OpenFPS.Server/Systems/RoadWaterSystem.cs', 'game', 'host: steps Environment'),
+    ('OpenFPS.Server/Systems/SnowSystem.cs', 'game', 'host: steps Environment'),
     ('OpenFPS.Server/Systems/FireSystem.cs', 'game', 'host: steps Environment'),
     ('OpenFPS.Server/Water/*', 'game', 'host: adapts the map to Environment'),
     ('OpenFPS.Server/Editor/*', 'game', 'host: the editor\'s commands over sessions and maps'),

@@ -282,6 +282,11 @@ public class ClientWorldState
     /// <summary>The water in a wheel path of an asphalt road (2.5 m from the crown, no kerb, no puddle),
     /// mm: for a vehicle whose wheels the server does not send.</summary>
     private float _roadWaterMm;
+    /// <summary>The snow lying on this map as the server last sent it: none until one is sent.</summary>
+    private readonly SnowPack _snow = new();
+
+    /// <summary>A bed's snow as the server last sent it (docs/SNOW_AND_TRACTION.md 2).</summary>
+    public SnowColumn SnowOn(SnowBed bed) { lock (_envLock) return _snow[bed]; }
 
     public void UpdateAtmosphere(WorldStateUpdate update)
     {
@@ -296,6 +301,7 @@ public class ClientWorldState
             _env.PrecipitationIntensity = update.PrecipitationIntensity;
             _rainRate = update.RainRateMmPerHour;
             _roadWater.Load(update.RoadWater);
+            _snow.Load(update.Snow);
             _roadWaterMm = _roadWater.WaterMm(RoadSurfaces.IndexOf(RoadData.DefaultSurface), 2.5f, float.PositiveInfinity, 0f);
             _precipitation = new Precipitation((PrecipitationKind)Math.Clamp(update.PrecipitationKind, 0, 4),
                                                update.RainRateMmPerHour, update.RainMedianDropMm, update.HailDiameterMm);

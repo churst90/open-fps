@@ -116,6 +116,20 @@ public static class UnitWords
         return inches == "1" ? "1 inch of water an hour" : $"{inches} inches of water an hour";
     }
 
+    /// <summary>"6 centimetres", "1 centimetre"; or "2.5 inches", "1 inch": snow lying, Metric to the whole
+    /// centimetre and US to the half inch, at least the one.</summary>
+    public static string SnowDepth(float millimetres, UnitSystem units)
+    {
+        if (units == UnitSystem.US)
+        {
+            float halves = MathF.Max(2f, MathF.Round(millimetres / MillimetresPerInch * 2f));
+            string inches = Number(halves / 2f, "0.#");
+            return inches == "1" ? "1 inch" : $"{inches} inches";
+        }
+        int centimetres = Math.Max(1, (int)MathF.Round(millimetres / 10f));
+        return centimetres == 1 ? "1 centimetre" : $"{centimetres} centimetres";
+    }
+
     /// <summary>"1.8 millimetres", "0.3 millimetres"; or a US drop size to the hundredth, "0.08 inches".</summary>
     public static string DropSize(float millimetres, UnitSystem units)
         => units == UnitSystem.US

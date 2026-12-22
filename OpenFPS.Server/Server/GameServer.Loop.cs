@@ -7,6 +7,7 @@ using OpenFPS.Common.Components;
 using OpenFPS.Server.Core;
 using OpenFPS.Server.Systems;
 using OpenFPS.Geometry;
+using OpenFPS.Environment;
 using OpenFPS.Sound;
 using static OpenFPS.Common.PhysicsConstants;
 
@@ -135,14 +136,17 @@ public partial class GameServer
             Log.Warning("Storing {User} while they play took {Ms} ms on the tick.", due.Username, watch.ElapsedMilliseconds);
     }
 
-    /// <summary>The water on a map's roads and ground in its weather now, after another <paramref name="dt"/> seconds.</summary>
+    /// <summary>The snow and the water on a map's roads and ground in its weather now, after another <paramref name="dt"/> seconds.</summary>
     private void StepWeather(string mapId, float dt)
     {
         var weather = _environment.GetStateForMap(_maps.TryGetMapData(mapId, out var map) ? MapAtmosphere.Of(map) : MapAtmosphere.Default);
         float rain = _environment.RainRate(weather);
-        RoadWaterSystem.Update(mapId, weather, rain, _maps.TryGetRoads(mapId, out var roads) ? roads : null, dt, _maps.GroundWater);
+        var falling = _environment.PrecipitationFor(weather);
+        // The snow first: what reaches the roads and the ground is the rain through it and its melt.
+        var snow = SnowSystem.Update(mapId, falling.Kind == PrecipitationKind.Snow ? falling.RateMmPerHour : 0f, rain, weather.Temperature, dt);
+        RoadWaterSystem.Update(mapId, weather, snow.RoadOutflowMmPerHour, _maps.TryGetRoads(mapId, out var roads) ? roads : null, dt, _maps.GroundWater);
         // And over the ground: the drainage lines, the ponds, water poured out (docs/RUNNING_WATER.md 13).
-        _maps.GroundWater.Update(mapId, rain, RoadWaterSystem.WaterOf(mapId)?.EvaporationMmPerHour ?? 0f, dt);
+        _maps.GroundWater.Update(mapId, snow.OpenOutflowMmPerHour, RoadWaterSystem.WaterOf(mapId)?.EvaporationMmPerHour ?? 0f, dt);
     }
 
     private void Update(long tick, bool broadcast = true)

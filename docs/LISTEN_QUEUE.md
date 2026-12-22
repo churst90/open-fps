@@ -397,6 +397,11 @@ Rendered files in ~/openfps-listen, each folder with a README.txt saying what to
 ## Listen in the game
 Built and measured, not heard in the game. Restart the server and update the client first. The /tp spots
 here are checked to stand on (docs/LISTENING_SPOTS.md).
+- Snow lies (2026-12-21, docs/SNOW_AND_TRACTION.md step 1). Nothing sounds different yet; this is a check of the
+  words. On the city, `/tp 7.5 108.0 0.2` is the Main Street pavement. Type `/weather snow`, wait a few minutes,
+  then `/weather`: it should end with the snow lying, about a centimetre for each ten minutes of the front, "powder",
+  and less on the roads. `/weather auto` ends it; what lies melts slowly in warm air, and the roads are clear a
+  day (on the clock) after their deepest.
 - A hand reaches through no wall (2026-12-10, `HandReach`). On the city, `/tp -31.5 -25.35 0.1` is outside the west wall
   of Marlow Tower, 1.4 m from a ground-floor flat's gas hob through the wall: nothing is named there now, where
   "Gas hob" was. Then `/tp -29.4 -25.35 0.1` is in that flat's kitchen: "Gas hob" is named, and facing west E lights

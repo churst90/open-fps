@@ -294,6 +294,7 @@ OpenFPS.Environment/Precipitation.cs	Environment
 OpenFPS.Environment/Rain.cs	Environment	
 OpenFPS.Environment/RoadWater.cs	Environment	
 OpenFPS.Environment/Runoff.cs	Environment	
+OpenFPS.Environment/SnowPack.cs	Environment	
 OpenFPS.Environment/Water/Drainage.cs	Environment	
 OpenFPS.Environment/Water/DrainageNetwork.cs	Environment	
 OpenFPS.Environment/Water/GroundWaterSystem.cs	Environment	
@@ -601,6 +602,7 @@ OpenFPS.Server/Systems/PedestrianSpeech.cs	game	host: steps Agents (the lines ar
 OpenFPS.Server/Systems/PeopleBodies.cs	game	
 OpenFPS.Server/Systems/RailSystem.cs	game	host: steps Agents (physics survey: trains kinematic)
 OpenFPS.Server/Systems/RoadWaterSystem.cs	game	host: steps Environment
+OpenFPS.Server/Systems/SnowSystem.cs	game	host: steps Environment
 OpenFPS.Server/Systems/VehicleSignals.cs	game	
 OpenFPS.Server/Systems/VehicleSystem.AdminGun.cs	game	host: steps Agents
 OpenFPS.Server/Systems/VehicleSystem.Casualties.cs	game	host: steps Agents

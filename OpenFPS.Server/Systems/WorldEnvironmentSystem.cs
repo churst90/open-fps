@@ -306,10 +306,14 @@ public class WorldEnvironmentSystem
 
     /// <summary>
     /// The rain falling on one map, mm/h: <see cref="RainRateFor"/>, except that rain set by hand at a
-    /// rate is rain however cold the map's air is.
+    /// rate is rain however cold the map's air is, and snow set by hand is no rain however warm.
     /// </summary>
-    public float RainRate(in WorldEnvironmentComponent state)
-        => _held != null ? Rainfall.RateFromIntensity(state.PrecipitationIntensity) : RainRateFor(state);
+    public float RainRate(in WorldEnvironmentComponent state) => _held switch
+    {
+        { Kind: PrecipitationKind.Snow } => 0f,
+        not null => Rainfall.RateFromIntensity(state.PrecipitationIntensity),
+        _ => RainRateFor(state),
+    };
 
     /// <summary>
     /// What is falling on one map: the kind, its water-equivalent rate as the weather has it now
