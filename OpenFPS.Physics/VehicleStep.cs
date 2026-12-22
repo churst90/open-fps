@@ -114,8 +114,9 @@ public sealed class VehicleStep
         /// <summary>The water on the road at a point over a surface (mm), or null for a dry road.</summary>
         public Func<Vector3, byte, float>? WaterAt;
         /// <summary>The surface a tyre meets at a point over a ground surface: snow or ice where it lies under the
-        /// open sky, else that surface. Null where none lies.</summary>
-        public Func<Vector3, byte, byte>? SnowAt;
+        /// open sky, else that surface; and the loose snow there it sinks into, metres deep and kg/m³ (SnowSinkage).
+        /// Null where none lies.</summary>
+        public Func<Vector3, byte, (byte Surface, float LooseMetres, float Density)>? SnowAt;
         /// <summary>Whether the car may go from where it is to where its wheels would take it (the world's
         /// tiles not built yet hold it), or null for anywhere.</summary>
         public Func<Vector3, Vector3, bool>? MayGo;
@@ -201,9 +202,15 @@ public sealed class VehicleStep
                 ref var w = ref body.Wheels[i];
                 var at = input.Position + fwd * (w.X + cog) + rgt * w.Y;
                 if (input.WaterAt is { } waterAt) body.SetWater(i, waterAt(at, car.Surface));
-                if (input.SnowAt is { } snowAt && snowAt(at, w.Surface) is var top && top != w.Surface) body.SetSurface(i, top);
+                if (input.SnowAt is { } snowAt)
+                {
+                    var (top, loose, density) = snowAt(at, w.Surface);
+                    if (top != w.Surface) body.SetSurface(i, top);
+                    body.SetSnow(i, loose, density);
+                }
             }
         }
+        if (input.SnowAt == null && body.InSnow) body.ClearSnow();
         if (MathF.Abs(throttle) < 0.01f && speed <= StandstillSpeed && MathF.Abs(longitudinal) < 1e-3f)
             body.Halt();
         else

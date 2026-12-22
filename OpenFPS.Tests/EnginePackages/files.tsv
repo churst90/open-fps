@@ -337,9 +337,9 @@ OpenFPS.Geometry/Triangles/WheelRays.cs	Geometry
 OpenFPS.Geometry/Vector3Converter.cs	Geometry	
 OpenFPS.Geometry/WallBuild.cs	Geometry	
 OpenFPS.Graphics/Axes.cs	Graphics	
+OpenFPS.Graphics/BodyParts.Cabins.cs	Graphics	
 OpenFPS.Graphics/BodyParts.Truck.cs	Graphics	
 OpenFPS.Graphics/BodyParts.cs	Graphics	
-OpenFPS.Graphics/BodyParts.Cabins.cs	Graphics	
 OpenFPS.Graphics/CarFittings.cs	Graphics	
 OpenFPS.Graphics/CarLights.cs	Graphics	
 OpenFPS.Graphics/CarShadows.cs	Graphics	
@@ -454,6 +454,7 @@ OpenFPS.Physics/RoadLoad.cs	Physics
 OpenFPS.Physics/RoadRelief.cs	Physics	
 OpenFPS.Physics/RunningGear.cs	Physics	
 OpenFPS.Physics/SharedMovementEngine.cs	Physics	
+OpenFPS.Physics/SnowSinkage.cs	Physics	
 OpenFPS.Physics/Suspension.cs	Physics	
 OpenFPS.Physics/TrailerFollower.cs	Physics	
 OpenFPS.Physics/TrailerGeometry.cs	Physics	

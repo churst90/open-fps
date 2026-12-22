@@ -126,6 +126,8 @@ public sealed class WheelDynamics
         public bool Front;
         public bool Steered, Driven;
         public float Radius;
+        /// <summary>The width of its tread on the road, metres: a dual wheel's two tyres side by side.</summary>
+        public float Width;
         /// <summary>Its load standing still on the flat, newtons: the tyre's nominal load.</summary>
         public float StaticLoad;
 
@@ -149,6 +151,8 @@ public sealed class WheelDynamics
         /// share of its dry grip that leaves it at the body's speed (RoadGripLaw.GripFactor), worked
         /// out at the start of each step.</summary>
         public float Water, WetGrip;
+        /// <summary>The loose snow under it, metres deep and kg/m³: what it sinks into and pushes (SnowSinkage).</summary>
+        public float Snow, SnowDensity;
 
         // ── Working values of the step ──
         /// <summary>Its peak force at its load, the lateral Magic Formula's B, and the lateral force its
@@ -294,10 +298,12 @@ public sealed class WheelDynamics
             {
                 X = x, Y = y, Axle = k, Front = _axleFront[k], Steered = ax.Steered, Driven = ax.Driven,
                 Radius = MathF.Max(0.05f, ax.Tyre.RollingRadiusMetres), StaticLoad = each, Load = each,
+                Width = ax.Tyre.WidthMm / 1000f * Math.Max(1, ax.TyresPerWheel),
                 Surface = RoadSurfaces.IndexOf(RoadSurfaces.Default), SurfaceGrip = 1f, WetGrip = 1f,
             });
             if (ax.TrackMetres > 0f) { Add(-0.5f * ax.TrackMetres); Add(0.5f * ax.TrackMetres); }
             else Add(0f);
+            _underbodyGap = MathF.Max(_underbodyGap, ax.TrackMetres - ax.Tyre.WidthMm / 1000f * Math.Max(1, ax.TyresPerWheel));
         }
         Wheels = wheels.ToArray();
 
@@ -346,6 +352,69 @@ public sealed class WheelDynamics
             ref var w = ref Wheels[i];
             w.WetGrip = w.Water > 0f ? RoadGripLaw.GripFactor(w.Surface, w.Water, Vx, Tyre.InflationKPa, Tyre.TreadDepthMm) : 1f;
         }
+    }
+
+    /// <summary>What the loose snow under the wheels takes from the body as it pushes through, newtons against its
+    /// motion; worked out at the start of each step.</summary>
+    public float SnowDrag { get; private set; }
+
+    /// <summary>Whether any wheel stands in loose snow.</summary>
+    public bool InSnow => _snowWheels > 0;
+
+    private int _snowWheels;
+
+    /// <summary>The widest gap between an axle's tyres, metres: the underbody that ploughs once they sink past the
+    /// ground clearance. None on a single-track machine.</summary>
+    private readonly float _underbodyGap;
+
+    /// <summary>Sets the loose snow under one wheel, <paramref name="metres"/> deep at <paramref name="density"/> kg/m³.</summary>
+    public void SetSnow(int wheel, float metres, float density)
+    {
+        ref var w = ref Wheels[wheel];
+        bool was = w.Snow > 0f;
+        bool lies = metres > 0f && density > 0f && float.IsFinite(metres) && float.IsFinite(density);
+        w.Snow = lies ? metres : 0f;
+        w.SnowDensity = lies ? density : 0f;
+        _snowWheels += (lies ? 1 : 0) - (was ? 1 : 0);
+    }
+
+    /// <summary>Clears the snow from under every wheel.</summary>
+    public void ClearSnow()
+    {
+        for (int i = 0; i < Wheels.Length; i++) Wheels[i].Snow = Wheels[i].SnowDensity = 0f;
+        _snowWheels = 0;
+        SnowDrag = 0f;
+    }
+
+    /// <summary>
+    /// What the loose snow takes, once a step (SnowSinkage): a tyre through untouched snow pushes it over the arc it
+    /// sinks; one in the rut of a tyre ahead of it on its side, travelling as <paramref name="ahead"/> says, pays a
+    /// share of its load; the underbody ploughs once the deepest tyre has sunk past the ground clearance.
+    /// </summary>
+    private void Snow(float ahead)
+    {
+        if (_snowWheels == 0) { SnowDrag = 0f; return; }
+        float forward = ahead >= 0f ? 1f : -1f, drag = 0f, deepest = 0f, deepestDensity = 0f;
+        for (int i = 0; i < Wheels.Length; i++)
+        {
+            ref var w = ref Wheels[i];
+            if (!(w.Snow > 0f)) continue;
+            int rank = 0;
+            for (int j = 0; j < Wheels.Length; j++)
+            {
+                var o = Wheels[j];
+                if (j != i && o.Snow > 0f && (o.X - w.X) * forward > 0f && MathF.Abs(o.Y - w.Y) < 0.5f * (o.Width + w.Width))
+                    rank++;
+            }
+            float sinkage = SnowSinkage.Sinkage(w.Snow, w.SnowDensity, Tyre.InflationKPa);
+            if (sinkage > deepest) { deepest = sinkage; deepestDensity = w.SnowDensity; }
+            drag += rank == 0
+                ? SnowSinkage.Plough(w.SnowDensity, w.Width, SnowSinkage.Arc(w.Radius, sinkage))
+                : SnowSinkage.Trailing(rank, w.Snow, w.Load);
+        }
+        if (_underbodyGap > 0f)
+            drag += SnowSinkage.Underbody(deepest, Chassis.Suspension.GroundClearanceMetres, deepestDensity, _underbodyGap);
+        SnowDrag = drag;
     }
 
     /// <summary>Sets the water under one wheel, mm (RoadWater).</summary>
@@ -468,6 +537,7 @@ public sealed class WheelDynamics
         TickYaw = TickForward = TickRight = 0f;
         if (dt <= 0f) return;
         Wet();
+        Snow(Vx != 0f ? Vx : wantAccel);
 
         float speed = MathF.Max(MathF.Abs(Vx), KinematicBelow);
         int sub = Math.Clamp((int)MathF.Ceiling(dt * _lateralRate / speed / 0.4f), 1, 16);
@@ -479,6 +549,14 @@ public sealed class WheelDynamics
             Forces(Mass * (wantAccel - YawRate * Vy) + _induced, out float fx, out float fy, out float mz, out _induced);
             float vx0 = Vx;
             Vx += (fx / Mass + YawRate * Vy) * h;
+            if (SnowDrag > 0f)
+            {
+                // The snow slows the body whichever way it moves, but cannot push it back: a push it outweighs
+                // leaves the body where it stands, stuck.
+                float slow = SnowDrag / Mass * h, was = Vx;
+                Vx = Vx > slow ? Vx - slow : Vx < -slow ? Vx + slow : 0f;
+                fx += (Vx - was) / h * Mass;
+            }
             Vy += (fy / Mass - YawRate * vx0) * h;
             YawRate += mz / YawInertia * h;
             Ax = fx / Mass;

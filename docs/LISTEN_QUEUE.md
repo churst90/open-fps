@@ -397,6 +397,13 @@ Rendered files in ~/openfps-listen, each folder with a README.txt saying what to
 ## Listen in the game
 Built and measured, not heard in the game. Restart the server and update the client first. The /tp spots
 here are checked to stand on (docs/LISTENING_SPOTS.md).
+- Deep snow slows cars (2026-12-22, docs/SNOW_AND_TRACTION.md step 4). Nothing new to hear in itself: this is how
+  the cars move. On the city, `/tp 7.5 108.0 0.2` is the Main Street pavement, open sky. Set `/weather snow heavy`
+  and let it lie until `/weather` says about 10 cm: a car you drive off the street, across open ground, should pull
+  away slower than on packed snow and coast to a stop sooner. Where the traffic has run its lanes the snow is
+  packed, so on the roads the cars should keep their pace. In half a metre a car should not move at all; how the
+  engine and the tyres sound while it is stuck has not been looked at, so say what you hear. Checked with AudioLab
+  --walk-pair.
 - Lanes packed to black ice (2026-12-22, docs/SNOW_AND_TRACTION.md step 3). Packed snow still reads as Snow, so
   under `/weather snow` nothing should sound different from step 2: on the city, `/tp 7.5 108.0 0.2` is the Main
   Street pavement, open sky; listen that the traffic, your steps and a car you drive are as they were, and that

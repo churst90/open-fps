@@ -1109,7 +1109,7 @@ public sealed partial class VehicleSystem
         var (leg, along) = v.Route.LegAt(v.Lap * v.RouteScale);
         var seg = v.Route.Legs[leg].Segment;
         // Snow lying on the carriageway is what the tyres meet, or the ice it has been pressed and refrozen to under
-        // each wheel. The roads know no tunnels or bridges over them, as their water does not, so it lies on every lane.
+        // each wheel, and the loose snow left there is what they sink into and push. The roads know no tunnels or bridges over them, as their water does not, so it lies on every lane.
         var lying = SnowSystem.LyingOn(v.MapId);
         string? snow = lying.Road;
         for (int i = 0; i < body.Wheels.Length; i++)
@@ -1129,6 +1129,10 @@ public sealed partial class VehicleSystem
             float lateral = seg.Lane.OffsetMetres + dir * (w.Y + v.KerbShift);
             body.SetWater(i, RoadWaterSystem.WaterOn(v.MapId, seg.Road, alongRoad, lateral, w.Surface));
             if (snow != null) body.SetSurface(i, RoadSurfaces.IndexOf(TopUnder(lying, v, i, snow)));
+            var (loose, density) = snow != null && lying.Tracks is { } tracks
+                ? tracks.LooseUnder(v.Entity.Id, i, OpenFPS.Environment.SnowBed.Road)
+                : (0f, 0f);
+            body.SetSnow(i, loose, density);
         }
     }
 

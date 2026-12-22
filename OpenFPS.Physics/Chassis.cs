@@ -112,6 +112,13 @@ public sealed record SuspensionSpec
     public float? RollGradientDegPerG { get; init; }
 
     /// <summary>
+    /// The lowest of the body over the road standing, metres: where it starts to plough deep snow (SnowSinkage). A
+    /// sedan's 165 mm, the average of the ride-height table on Wikipedia's "Ride height" (road cars 16 to 17 cm);
+    /// sports cars 135 to 140, compact SUVs 190 to 200, SUVs 225.
+    /// </summary>
+    public float GroundClearanceMetres { get; init; } = 0.165f;
+
+    /// <summary>
     /// A passenger car. Ride: 0.5 to 1.5 Hz for passenger cars, the rear 10 to 20 % above the front for a
     /// flat ride (Giaraffa, OptimumG); 1.2 and 1.35 Hz. Damping 0.3, the passenger car mean (Ślaski).
     /// Travel 100 mm to the stop and 120 mm of droop (a large sedan's, eng-tips). Roll 5 degrees per g
@@ -122,43 +129,49 @@ public sealed record SuspensionSpec
     public static SuspensionSpec Car => new() { FrontRideHz = 1.2f, RearRideHz = 1.35f, RollGradientDegPerG = 5f };
 
     /// <summary>A sports car: the top of the passenger range, under a sedan racer's 1.5 to 2.0 Hz (OptimumG);
-    /// 4 degrees per g (suspensionsecrets.co.uk); 90 mm of travel (a sports coupe measured, ft86club).</summary>
+    /// 4 degrees per g (suspensionsecrets.co.uk); 90 mm of travel (a sports coupe measured, ft86club); 135 mm
+    /// off the road, the low end of sports cars' average.</summary>
     public static SuspensionSpec Sports => new()
     {
         FrontRideHz = 1.5f, RearRideHz = 1.65f, RollGradientDegPerG = 4f, BumpTravelMetres = 0.09f, ReboundTravelMetres = 0.09f,
+        GroundClearanceMetres = 0.135f,
     };
 
     /// <summary>A pickup or van on leaf springs behind: a multistage leaf at about 1.6 Hz at kerb weight (US
-    /// patent, multistage leaf spring), the front 10 % under it. No bars: the springs' own roll.</summary>
-    public static SuspensionSpec Pickup => new() { FrontRideHz = 1.45f, RearRideHz = 1.6f };
+    /// patent, multistage leaf spring), the front 10 % under it. No bars: the springs' own roll. An SUV's 225 mm
+    /// off the road.</summary>
+    public static SuspensionSpec Pickup => new() { FrontRideHz = 1.45f, RearRideHz = 1.6f, GroundClearanceMetres = 0.225f };
 
     /// <summary>
     /// A heavy truck: a leaf-sprung steer axle near 1.5 Hz (a leaf-spring truck's body peaks at 1.5 and 3 Hz,
     /// Korea truck vibration survey; body bounce 0.8 to 2.0 Hz, heavy-duty suspension patent) and drive axles
     /// on air at 1 Hz (about 1 Hz for ride quality; 1 to 2 Hz recommended). Truck tyres: 774 to 874 kN/m at
     /// rated load (UMTRI, Wong Table 1.11; Michelin 11R22.5 XZA 831), less the 5 % a truck tyre loses rolling.
+    /// Off the road, an SUV's 225 mm, a stand-in until a truck's is found.
     /// </summary>
-    public static SuspensionSpec Truck => new() { FrontRideHz = 1.5f, RearRideHz = 1.0f, TyreRateNPerMetre = 790_000f };
+    public static SuspensionSpec Truck => new() { FrontRideHz = 1.5f, RearRideHz = 1.0f, TyreRateNPerMetre = 790_000f, GroundClearanceMetres = 0.225f };
 
-    /// <summary>A bus on leaf springs all round (a school bus): the leaf truck's 1.5 Hz.</summary>
-    public static SuspensionSpec LeafBus => new() { FrontRideHz = 1.5f, RearRideHz = 1.5f, TyreRateNPerMetre = 790_000f };
+    /// <summary>A bus on leaf springs all round (a school bus): the leaf truck's 1.5 Hz, and its stand-in clearance.</summary>
+    public static SuspensionSpec LeafBus => new() { FrontRideHz = 1.5f, RearRideHz = 1.5f, TyreRateNPerMetre = 790_000f, GroundClearanceMetres = 0.225f };
 
-    /// <summary>A bus on air all round (a transit bus): 1 Hz, damping 0.3 (bus ride comfort studies).</summary>
-    public static SuspensionSpec AirBus => new() { FrontRideHz = 1.0f, RearRideHz = 1.0f, TyreRateNPerMetre = 790_000f };
+    /// <summary>A bus on air all round (a transit bus): 1 Hz, damping 0.3 (bus ride comfort studies), and the
+    /// truck's stand-in clearance.</summary>
+    public static SuspensionSpec AirBus => new() { FrontRideHz = 1.0f, RearRideHz = 1.0f, TyreRateNPerMetre = 790_000f, GroundClearanceMetres = 0.225f };
 
     /// <summary>A sedan racer without much downforce: 1.5 to 2.0 Hz, 1.0 to 1.8 degrees per g, about 0.7 of
-    /// critical (OptimumG). Travel unsourced, held short.</summary>
+    /// critical (OptimumG). Travel unsourced, held short; clearance the sports car's until a racer's is found.</summary>
     public static SuspensionSpec SedanRacer => new()
     {
         FrontRideHz = 1.8f, RearRideHz = 1.8f, RollGradientDegPerG = 1.5f, DampingRatio = 0.7f,
-        BumpTravelMetres = 0.05f, ReboundTravelMetres = 0.05f,
+        BumpTravelMetres = 0.05f, ReboundTravelMetres = 0.05f, GroundClearanceMetres = 0.135f,
     };
 
-    /// <summary>A high-downforce racer: 3.0 to 5.0 Hz, 0.2 to 0.7 degrees per g (OptimumG). Travel unsourced.</summary>
+    /// <summary>A high-downforce racer: 3.0 to 5.0 Hz, 0.2 to 0.7 degrees per g (OptimumG). Travel unsourced;
+    /// clearance the sports car's until a racer's is found.</summary>
     public static SuspensionSpec Downforce => new()
     {
         FrontRideHz = 3.5f, RearRideHz = 3.5f, RollGradientDegPerG = 0.5f, DampingRatio = 0.7f,
-        BumpTravelMetres = 0.03f, ReboundTravelMetres = 0.03f,
+        BumpTravelMetres = 0.03f, ReboundTravelMetres = 0.03f, GroundClearanceMetres = 0.135f,
     };
 }
 
