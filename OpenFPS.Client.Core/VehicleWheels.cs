@@ -21,7 +21,8 @@ public static class VehicleWheels
     /// <param name="Width">The tyre's section width, m.</param>
     /// <param name="RimRadius">The rim's radius, m: half the rim's diameter from the size code.</param>
     /// <param name="Steered">Whether the axle steers, so the wire's swivel turns it.</param>
-    public readonly record struct Fit(float X, float Y, float Z, float Radius, float Width, float RimRadius, bool Steered);
+    public readonly record struct Fit(float X, float Y, float Z, float Radius, float Width, float RimRadius, bool Steered,
+                                      int Tyres = 1);
 
     /// <summary>Each wheel a vehicle's chassis has, in its order: front axle first, left before right.</summary>
     public static Fit[] Of(VehicleProfile vehicle)
@@ -36,7 +37,8 @@ public static class VehicleWheels
             {
                 float x = axle.Wheels == 1 ? 0f : side == 0 ? -half : half;
                 fits.Add(new Fit(x, tyre.UnloadedRadiusMetres, axle.Z, tyre.UnloadedRadiusMetres,
-                                 tyre.WidthMm / 1000f, tyre.RimInches * 0.0254f * 0.5f, axle.Steered));
+                                 tyre.WidthMm / 1000f, tyre.RimInches * 0.0254f * 0.5f, axle.Steered,
+                                 Math.Max(1, axle.TyresPerWheel)));
             }
         }
         return fits.ToArray();
@@ -48,12 +50,16 @@ public static class VehicleWheels
     public static MeasuredBody.Fit? BodyFitOf(VehicleProfile vehicle, IReadOnlyList<Fit> wheels)
     {
         if (wheels.Count < 2 || wheels.Max(f => f.Z) <= wheels.Min(f => f.Z)) return null;
-        MeasuredBody.Axle AxleOf(float z)
-        {
-            var on = wheels.Where(w => w.Z == z).ToList();
-            return new(z, on[0].Y, 2f * on.Max(w => MathF.Abs(w.X)), on[0].Width);
-        }
-        return new MeasuredBody.Fit(vehicle.LengthMetres, vehicle.WidthMetres, AxleOf(wheels.Max(f => f.Z)), AxleOf(wheels.Min(f => f.Z)),
-                                    vehicle.HeightMetres);
+        var placed = vehicle.Mechanics.Running.Axles;
+        var axles = wheels.Select(w => w.Z).Distinct().Order()
+            .Select(z =>
+            {
+                var on = wheels.Where(w => w.Z == z).ToList();
+                var spec = placed.FirstOrDefault(a => MathF.Abs(a.Z - z) < 1e-4f);
+                float track = spec?.TrackMetres ?? 2f * on.Max(w => MathF.Abs(w.X));
+                return new MeasuredBody.Axle(z, on[0].Y, track, on[0].Width);
+            }).ToArray();
+        return new MeasuredBody.Fit(vehicle.LengthMetres, vehicle.WidthMetres, axles[^1], axles[0],
+                                    vehicle.HeightMetres, axles);
     }
 }

@@ -125,9 +125,9 @@ public sealed partial class WorldPicture
     private readonly Dictionary<int, Held> _bodies = new();
     private readonly HashSet<int> _bodiesSeen = new();
     // The wheel shapes made for each tyre size, and the one being made on the niced thread now.
-    private readonly Dictionary<(float Radius, float Width, float Rim, RimKind Kind), Wheels.Geometry> _wheelShapes = new();
-    private readonly Queue<(float Radius, float Width, float Rim, RimKind Kind)> _wheelWaiting = new();
-    private readonly HashSet<(float Radius, float Width, float Rim, RimKind Kind)> _wheelWanted = new();
+    private readonly Dictionary<(float Radius, float Width, float Rim, RimKind Kind, int Tyres), Wheels.Geometry> _wheelShapes = new();
+    private readonly Queue<(float Radius, float Width, float Rim, RimKind Kind, int Tyres)> _wheelWaiting = new();
+    private readonly HashSet<(float Radius, float Width, float Rim, RimKind Kind, int Tyres)> _wheelWanted = new();
     private WheelJob? _wheelJob;
     private TriangleWorld? _world;
     private Job? _job;
@@ -790,7 +790,7 @@ public sealed partial class WorldPicture
                 for (int j = 0; j < wheels.Count; j++)
                 {
                     var w = wheels[j];
-                    var key = (w.Radius, w.Width, w.RimRadius, b.Rim?.Kind ?? RimKind.Disc);
+                    var key = (w.Radius, w.Width, w.RimRadius, b.Rim?.Kind ?? RimKind.Disc, Math.Max(1, w.Tyres));
                     if (!_wheelShapes.ContainsKey(key) && _wheelWanted.Add(key)) _wheelWaiting.Enqueue(key);
                 }
         while (true)
@@ -821,7 +821,7 @@ public sealed partial class WorldPicture
     private WheelMesh MakeWheel(Scene scene, in Wheel wheel, Held held)
     {
         var kind = held.Rim?.Kind ?? RimKind.Disc;
-        if (!_wheelShapes.TryGetValue((wheel.Radius, wheel.Width, wheel.RimRadius, kind), out var shape)) return default;
+        if (!_wheelShapes.TryGetValue((wheel.Radius, wheel.Width, wheel.RimRadius, kind, Math.Max(1, wheel.Tyres)), out var shape)) return default;
         var rubber = LightCards.Of("Rubber");
         scene.CensusKind = "wheel";
         int tyre = scene.Mesh(shape.TyrePositions, shape.TyreNormals, shape.TyreIndices,
@@ -963,16 +963,16 @@ public sealed partial class WorldPicture
         }
     }
 
-    private sealed class WheelJob((float Radius, float Width, float Rim, RimKind Kind) key)
+    private sealed class WheelJob((float Radius, float Width, float Rim, RimKind Kind, int Tyres) key)
     {
-        public readonly (float Radius, float Width, float Rim, RimKind Kind) Key = key;
+        public readonly (float Radius, float Width, float Rim, RimKind Kind, int Tyres) Key = key;
         public Wheels.Geometry? Shape;
         private volatile bool _done;
         public bool Done => _done;
 
         public void Run()
         {
-            try { Shape = Wheels.Geometry.Of(Key.Radius, Key.Width, Key.Rim, Key.Kind); }
+            try { Shape = Wheels.Geometry.Of(Key.Radius, Key.Width, Key.Rim, Key.Kind, Key.Tyres); }
             catch (Exception) { }
             _done = true;
         }

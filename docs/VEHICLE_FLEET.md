@@ -163,9 +163,10 @@ guards and a note in changes.md. A sighted look (Sean) is welcome at any step.
 7. Real vehicles from docs/VEHICLE_SOURCES.md, imported in the order Cody picks, the antiques first among them.
 8. The rest of the mix: SUVs, luxury saloon, taxi, the occasional muscle car.
 9. The tractor unit (`diesel_truck`, the "Tunnel truck" on x=3), its own detailed body after the cabins (same files):
-   it is drawn today as its shell box with lamps. Cab, sleeper or day cab, fuel tanks, air tanks, battery box, steps,
-   grab handles, stack and air cleaner, fifth wheel, mud flaps, mirrors on arms, marker lamps, a make of our own for
-   heavy trucks. A long-nosed American tractor (decision 4), the profile already changed to it.
+   done 2026-12-22, not yet seen in stills (no display), docs/GRAPHICS.md "Stage 6, the tractor, as built". The
+   long-nosed 1987 Anvil tractor has its cab, flat-top sleeper, fuel and air tanks, battery box, steps, grab
+   handles, stack, air cleaner, fifth wheel, deck, coils, mud flaps, quarter fenders, 22.5 in Budd wheels and
+   dual drive tandem; fleet-white and owner-operator liveries with a side stripe are chosen by vehicle id.
 10. A trailer (decision 5): its own physics, sound and wire step, planned before it is built.
     Planned in docs/TRAILER.md: figures and sources, the follower law, world and wire, sound, picture, stages and decisions.
     Cody answered its decisions 2026-12-22: 48 ft empty dry van, own truck starts bobtail and hitches later, tunnel truck on a loop with the first trailer, reverse and opening or roll-up doors and a reefer later.

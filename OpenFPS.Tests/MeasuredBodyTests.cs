@@ -172,7 +172,7 @@ public class MeasuredBodyTests
                     points.Add(new Vector2(MeasuredBody.ZOf(o, fit, s), y));
                 }
             }
-            foreach (var axle in new[] { fit.Rear, fit.Front })
+            foreach (var axle in fit.AllAxles)
             {
                 var centre = new Vector2(axle.Z, axle.HubY);
                 float radius = axle.HubY + o.Arch;
@@ -206,7 +206,7 @@ public class MeasuredBodyTests
         var mesh = body.Mesh;
         Assert.InRange(mesh.BoundsMax.Z - fit.Length / 2f, 0f, 0.05f);
         Assert.InRange(-fit.Length / 2f - mesh.BoundsMin.Z, 0f, 0.05f);
-        float wing = new[] { fit.Front, fit.Rear }.Max(a => (a.Track + a.TyreWidth) / 2f + MeasuredBody.Flare);
+        float wing = fit.AllAxles.Max(a => (a.Track + a.TyreWidth) / 2f + MeasuredBody.Flare);
         Assert.InRange(mesh.BoundsMax.X, fit.Width / 2f - 0.02f, MathF.Max(fit.Width / 2f, wing) + 1e-4f);
         Assert.Equal(-mesh.BoundsMax.X, mesh.BoundsMin.X, 3);
         Assert.Equal(outline.Height, mesh.BoundsMax.Y, 3);
@@ -258,7 +258,7 @@ public class MeasuredBodyTests
         var mesh = body.Mesh;
         Assert.InRange(mesh.BoundsMax.Z - fit.Length / 2f, 0f, 0.05f);
         Assert.InRange(-fit.Length / 2f - mesh.BoundsMin.Z, 0f, 0.05f);
-        float wing = new[] { fit.Front, fit.Rear }.Max(a => (a.Track + a.TyreWidth) / 2f + MeasuredBody.Flare);
+        float wing = fit.AllAxles.Max(a => (a.Track + a.TyreWidth) / 2f + MeasuredBody.Flare);
         Assert.InRange(mesh.BoundsMax.X, fit.Width / 2f - 0.02f, MathF.Max(fit.Width / 2f, wing) + 1e-4f);
         Assert.Equal(-mesh.BoundsMax.X, mesh.BoundsMin.X, 3);
         Assert.Equal(outline.Height, mesh.BoundsMax.Y, 3);
@@ -288,7 +288,7 @@ public class MeasuredBodyTests
         Assert.InRange(mesh.BoundsMax.Z - fit.Length / 2f, 0f, 0.05f);
         Assert.InRange(-fit.Length / 2f - mesh.BoundsMin.Z, 0f, 0.05f);
         // Its width is the preset's, or a wing's flare over a tyre that reaches the side.
-        float wing = new[] { fit.Front, fit.Rear }.Max(a => (a.Track + a.TyreWidth) / 2f + MeasuredBody.Flare);
+        float wing = fit.AllAxles.Max(a => (a.Track + a.TyreWidth) / 2f + MeasuredBody.Flare);
         Assert.InRange(mesh.BoundsMax.X, fit.Width / 2f - 0.02f, MathF.Max(fit.Width / 2f, wing) + 1e-4f);
         Assert.Equal(-mesh.BoundsMax.X, mesh.BoundsMin.X, 3);
         Assert.Equal(outline.Height, mesh.BoundsMax.Y, 3);
@@ -708,7 +708,7 @@ public class MeasuredBodyTests
         Assert.InRange(mesh.BoundsMax.Z - fit.Length / 2f, 0f, 0.05f);
         Assert.InRange(-fit.Length / 2f - mesh.BoundsMin.Z, 0f, 0.05f);
         // A wing swells a centimetre past a tyre that reaches the side.
-        float wing = new[] { fit.Front, fit.Rear }.Max(a => (a.Track + a.TyreWidth) / 2f + MeasuredBody.Flare);
+        float wing = fit.AllAxles.Max(a => (a.Track + a.TyreWidth) / 2f + MeasuredBody.Flare);
         Assert.InRange(mesh.BoundsMax.X, fit.Width / 2f - 0.02f, MathF.Max(fit.Width / 2f, wing));
         Assert.Equal(-mesh.BoundsMax.X, mesh.BoundsMin.X, 3);
         // A measured body is its own car's height; a stand-in is the vehicle's.
@@ -768,7 +768,7 @@ public class MeasuredBodyTests
     {
         var (body, fit) = Build(preset);
         var m = body.Mesh;
-        foreach (var axle in new[] { fit.Front, fit.Rear })
+        foreach (var axle in fit.AllAxles)
         {
             float tyre = axle.HubY;
             // No panel within the tyre's circle at its outer face.
@@ -820,7 +820,6 @@ public class MeasuredBodyTests
     }
 
     [Theory]
-    [InlineData("diesel_truck")]
     [InlineData("nascar_v8")]
     [InlineData("sportbike")]
     public void A_preset_without_a_body_keeps_its_shell(string preset)
@@ -832,14 +831,14 @@ public class MeasuredBodyTests
     [Fact]
     public void Every_car_pickup_van_and_bus_has_a_body()
     {
-        // Every light road vehicle, and every bus and van: the motorcycles, the lorry and the racing cars keep their
+        // Every light road vehicle, every bus, van and the tractor: the motorcycles and the racing cars keep their
         // shells.
         foreach (var preset in OpenFPS.Server.Editor.WorldEditor.VehiclePresets().Where(MachineRegistry.Knows))
         {
             var vehicle = MachineRegistry.VehicleFor(preset);
             int cnossos = VehicleClass.Of(vehicle).Cnossos;
-            bool bus = preset is "school_bus" or "school_bus_na" or "transit_bus" or "step_van";
-            if (cnossos == 1 || bus) Assert.True(MeasuredBody.Has(preset), $"{preset} has no body");
+            bool owned = preset is "school_bus" or "school_bus_na" or "transit_bus" or "step_van" or "diesel_truck";
+            if (cnossos == 1 || owned) Assert.True(MeasuredBody.Has(preset), $"{preset} has no body");
         }
     }
 
@@ -1265,7 +1264,7 @@ public class MeasuredBodyTests
         var (built, fit) = Build(preset, body);
         var outline = MeasuredBody.Bodies[body];
         var cabin = built.PartPieces.Where(p => BodyParts.IsCabin(p.Kind)).ToList();
-        if (outline.Class == "bus")
+        if (outline.Class is "bus" or "truck")
         {
             Assert.Empty(cabin);
             return;
@@ -1296,7 +1295,7 @@ public class MeasuredBodyTests
     public void Every_cabin_has_a_colour_keyed_textured_trim_no_livery_paints(string preset, string body)
     {
         var outline = MeasuredBody.Bodies[body];
-        if (outline.Class == "bus") return;
+        if (outline.Class is "bus" or "truck") return;
         var (built, fit) = Build(preset, body);
         var slots = new[]
         {
@@ -1410,13 +1409,30 @@ public class MeasuredBodyTests
     }
 
     [Fact]
+    public void The_tractor_figures_are_in_data_and_in_the_profile()
+    {
+        var o = MeasuredBody.Bodies["tractor"];
+        Assert.Equal("truck", o.Class);
+        Assert.InRange(o.Year, 1980, 1989);
+        Assert.Equal(8.5f, o.FrontTip - o.RearTip, 3);
+        Assert.Equal(2.5f, o.Width, 3);
+        Assert.Equal(2.85f, o.Height, 3);
+        Assert.Equal(7.148f, o.Wheelbase, 3);
+        Assert.Equal(2.85f, MeasuredBody.At(o.Top, 3.374f), 3);
+        Assert.Equal(2.85f, MeasuredBody.At(o.Top, 4.898f), 3);
+        Assert.Equal(1.82f, MeasuredBody.At(o.Top, 7.148f), 3);
+        Assert.Equal(6.298f, o.Windscreen.Y, 3);
+        Assert.True(MeasuredBody.Makes["Anvil"].Builds("truck"));
+    }
+
+    [Fact]
     public void Every_car_body_and_each_bare_import_has_a_cabin_class()
     {
         foreach (var (body, outline) in MeasuredBody.Bodies)
         {
-            if (outline.Class == "bus")
+            if (outline.Class is "bus" or "truck")
             {
-                Assert.False(MeasuredBody.CabinOfBodies.ContainsKey(body), $"{body}: the bus saloon stays");
+                Assert.False(MeasuredBody.CabinOfBodies.ContainsKey(body), $"{body}: a bus or the tractor keeps no cabin class yet");
                 continue;
             }
             Assert.True(MeasuredBody.CabinOfBodies.TryGetValue(body, out var name), $"{body} has no cabin class");

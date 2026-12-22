@@ -30,6 +30,7 @@ public static partial class Wheels
             RimKind.BikeSpoke => new(32, 0.928f, 0.945f, Probe.Ends),
             RimKind.MotoCast => new(3, 0.60f, 0f, Probe.Covered),
             RimKind.MotoWire => new(36, 0.928f, 0.945f, Probe.Ends),
+            RimKind.Budd => new(5, 0.74f, 0f, Probe.Open),
             _ => null,
         };
 
@@ -70,6 +71,7 @@ public static partial class Wheels
                     case RimKind.BikeSpoke: Laced(16, 0.07f, 0.04f, 0.0033f); break;
                     case RimKind.MotoCast: Spokes(3, 0.30f, 0.14f, 0.09f, 0.90f, false); break;
                     case RimKind.MotoWire: Laced(18, 0.20f, 0.20f, 0.006f); break;
+                    case RimKind.Budd: Budd(); break;
                 }
             }
 
@@ -200,6 +202,28 @@ public static partial class Wheels
                 {
                     float a = k * Pitch(n);
                     Strip(_metal, x, Y(0.92f * hub, a), x, Y(lip + 0.02f * _r, a), wHub * _r, wLip * _r, x - floor, false);
+                }
+            }
+
+            // Budd: a 22.5 in disc wheel (Accuride 51487: 5 oval hand holes and 10 bolt holes; 220 mm hub bore
+            // and 285.75 mm bolt circle): a deep steel or polished aluminium dish, five hand holes over the
+            // dark well, ten hex lug nuts and a bright hub cover over the centre.
+            private void Budd()
+            {
+                float dish = 0.30f * _h, face = _h - dish, lip = 0.95f * _r, hub = 0.44f * _r;
+                Lip(_metal, lip, face, _metal);
+                Floor(face);
+                Disc(_metal, face, 0f, hub);
+                SlotBand(_metal, face, hub, lip, 5, 0f, 0.74f * _r, 0.12f * _r, 0.12f, true);
+                Cap(_trim, default, 0.42f * _r, face, 0.85f * dish, 24);
+                for (int k = 0; k < 10; k++)
+                {
+                    float a = (k + 0.5f) * Pitch(10);
+                    float nut = 0.072f * _r;
+                    Revolve(_trim, Y(0.52f * _r, a), 6, new[]
+                    {
+                        (nut, face), (nut, face + 0.30f * dish), (0f, face + 0.30f * dish),
+                    }, true);
                 }
             }
 
@@ -398,7 +422,7 @@ public static partial class Wheels
                 if (Vector3.Cross(c - a, d - a).LengthSquared() < 1e-16f) return;
                 if (Vector3.Dot(Vector3.Cross(c - a, d - a), na + nc + nd) < 0f) { (c, d) = (d, c); (nc, nd) = (nd, nc); }
                 int i = b.Positions.Count;
-                b.Positions.Add(a); b.Positions.Add(c); b.Positions.Add(d);
+                b.Positions.Add(a + b.Shift); b.Positions.Add(c + b.Shift); b.Positions.Add(d + b.Shift);
                 b.Normals.Add(na); b.Normals.Add(nc); b.Normals.Add(nd);
                 b.Indices.Add(i); b.Indices.Add(i + 1); b.Indices.Add(i + 2);
             }

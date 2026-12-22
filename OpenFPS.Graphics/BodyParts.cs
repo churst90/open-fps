@@ -29,10 +29,16 @@ internal static partial class BodyParts
         SteeringWheel, SteeringSpoke, SteeringHub, SteeringColumn,
         RearViewMirror, RearViewGlass, RearViewStem,
         Carpet, Headliner, ParcelShelf,
+        SunVisor, WindshieldDivider, RoofMarker, GrabHandle, CabStep,
+        FrameRail, FifthWheel, FifthWheelBracket, DeckPlate, FuelTank, TankStrap, AirTank, BatteryBox,
+        ExhaustStack, AirCleaner, Gladhand, MudFlap, QuarterFender,
     }
 
     /// <summary>The pieces that fill a body's cabin from inside, rather than dressing its exterior.</summary>
-    internal static bool IsCabin(Kind kind) => kind >= Kind.SeatCushion;
+    internal static bool IsCabin(Kind kind) => kind is >= Kind.SeatCushion and <= Kind.ParcelShelf;
+
+    /// <summary>Whether a piece belongs to the tractor unit's own cab and chassis (docs/VEHICLE_FLEET.md step 9).</summary>
+    internal static bool IsTruck(Kind kind) => kind >= Kind.SunVisor;
 
     /// <summary>One piece of a body's fittings in the body's frame, one material slot each, with the outward hint of
     /// each of its triangles for the test that checks it is wound out.</summary>
@@ -62,6 +68,7 @@ internal static partial class BodyParts
             AddBadges(o, fit, make, pieces);
             if (make.Ornament) AddBonnetOrnament(o, fit, pieces);
         }
+        if (o.Class == "truck") AddTruck(o, fit, pieces);
         AddCabin(o, fit, pieces);
         return new Made(pieces, Group(pieces), pieces.Sum(p => p.Shape.TriangleCount));
     }
@@ -794,7 +801,7 @@ internal static partial class BodyParts
 
         // A narrow lip round every wheel arch: chrome on the 1960s and 70s, black trim on the later bodies.
         foreach (int side in new[] { -1, 1 })
-            foreach (var axle in new[] { fit.Front, fit.Rear })
+            foreach (var axle in fit.AllAxles)
             {
                 var b = new MeshBuilder();
                 var run = new List<(Vector3 P, float S, float Y)>();

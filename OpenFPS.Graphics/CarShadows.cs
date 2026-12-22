@@ -79,7 +79,7 @@ public sealed partial class WorldPicture
         for (int i = 0; i < copies.Length; i++)
         {
             if (held.Wheels[i].Tyre == 0 || held.Wheels[i].Rim == 0) return;
-            if (!_wheelShapes.TryGetValue((wheels[i].Radius, wheels[i].Width, wheels[i].RimRadius, kind), out var shape)) return;
+            if (!_wheelShapes.TryGetValue((wheels[i].Radius, wheels[i].Width, wheels[i].RimRadius, kind, Math.Max(1, wheels[i].Tyres)), out var shape)) return;
             copies[i] = wheels[i];
             shapes[i] = shape;
         }
