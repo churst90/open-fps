@@ -60,6 +60,10 @@ OpenFPS.Physics.WindField	P
 OpenFPS.Physics.WindAir	V
 OpenFPS.Physics.WindWeather	V
 OpenFPS.Physics.TrailerGeometry	P
+OpenFPS.Physics.TrailerFollower	P
+OpenFPS.Physics.TrailerFollowerState	V
+OpenFPS.Physics.TrailerPose	V
+OpenFPS.Physics.TractorPose	V
 OpenFPS.Geometry.SolidContact	G
 OpenFPS.Geometry.SweptShape	G
 OpenFPS.Geometry.SweepHit	G
