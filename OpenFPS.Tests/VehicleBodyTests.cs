@@ -1,6 +1,7 @@
 using OpenFPS.Materials;
 using OpenFPS.Acoustics;
 using OpenFPS.Sound;
+using Xunit.Abstractions;
 
 namespace OpenFPS.Tests;
 
@@ -10,6 +11,9 @@ namespace OpenFPS.Tests;
 /// </summary>
 public class VehicleBodyTests
 {
+    private readonly ITestOutputHelper _o;
+    public VehicleBodyTests(ITestOutputHelper o) => _o = o;
+
     private const int SampleRate = 48000;
 
     /// <summary>
@@ -180,6 +184,96 @@ public class VehicleBodyTests
         var body = VehicleBody.Saloon with { MaxModes = 5 };
         Assert.Equal(5, body.Modes().Count);
         Assert.Equal(5, new BodyResonator(body, SampleRate).ModeCount);
+    }
+
+    /// <summary>The trailer box's modes are its side, roof and oak floor panels' plate modes plus the empty
+    /// cavity's axial modes, from the section 1 figures, with nothing below the panel law's lowest ring.</summary>
+    [Fact]
+    public void ATrailerBodysModesComeFromItsPanelSizes()
+    {
+        var spec = TrailerBodySpec.DryVan48 with { MaxModes = 64 };
+        var modes = spec.Modes();
+        int expectedCount = 0;
+        foreach (var panel in spec.Panels)
+        {
+            var material = AcousticRegistry.GetProperties(panel.Material);
+            var plate = PanelAcoustics.Modes(material, panel.WidthMetres, panel.HeightMetres, panel.ThicknessMetres);
+            Assert.NotEmpty(plate);
+            foreach (var mode in plate)
+            {
+                Assert.Contains(modes, m => MathF.Abs(m.Hz - mode.Hz) < 0.01f);
+                expectedCount++;
+            }
+        }
+        Assert.True(expectedCount > 10, $"only {expectedCount} panel modes");
+
+        float widthHz = 343f / (2f * spec.CavityWidthM);
+        float heightHz = 343f / (2f * spec.CavityHeightM);
+        Assert.Contains(modes, m => MathF.Abs(m.Hz - widthHz) < 0.01f);
+        Assert.Contains(modes, m => MathF.Abs(m.Hz - heightHz) < 0.01f);
+        Assert.All(modes, m => Assert.True(m.Hz >= PanelAcoustics.MinimumRingHz, $"mode {m.Hz} Hz is below the ring floor"));
+        foreach (var m in TrailerBodySpec.DryVan48.Modes())
+            _o.WriteLine($"{m.Hz:F1} Hz, T60 {m.DecaySeconds:F3} s, weight {m.Weight:F3}");
+    }
+
+    /// <summary>Each panel mode's decay is the panel law's T60 for its material and the fitted loss; the
+    /// cavity's is Sabine's law for its volume, surface and plywood absorption, not a fixed time.</summary>
+    [Fact]
+    public void ATrailerBodysDampingFollowsThePanelAndCavityLaws()
+    {
+        var spec = TrailerBodySpec.DryVan48 with { MaxModes = 64 };
+        var modes = spec.Modes();
+        foreach (var panel in spec.Panels)
+        {
+            var material = AcousticRegistry.GetProperties(panel.Material);
+            foreach (var mode in PanelAcoustics.Modes(material, panel.WidthMetres, panel.HeightMetres, panel.ThicknessMetres))
+            {
+                var found = modes.First(m => MathF.Abs(m.Hz - mode.Hz) < 0.01f);
+                float expected = PanelAcoustics.RingSeconds(material, mode.Hz, spec.PanelLoss);
+                Assert.Equal(expected, found.DecaySeconds, 3);
+            }
+        }
+        float volume = spec.CavityLengthM * spec.CavityWidthM * spec.CavityHeightM;
+        float surface = 2f * (spec.CavityLengthM * spec.CavityWidthM + spec.CavityLengthM * spec.CavityHeightM
+                            + spec.CavityWidthM * spec.CavityHeightM);
+        float sabine = TrailerBodySpec.SabineSeconds(volume, surface, spec.CavityAbsorption);
+        float widthHz = 343f / (2f * spec.CavityWidthM);
+        var cavity = modes.First(m => MathF.Abs(m.Hz - widthHz) < 0.01f);
+        Assert.Equal(sabine, cavity.DecaySeconds, 3);
+        Assert.True(cavity.DecaySeconds > 0.5f, $"the empty box's cavity rings only {cavity.DecaySeconds:F2} s");
+    }
+
+    /// <summary>An empty box rings longer than a loaded one because its cavity absorbs less: the ratio is
+    /// Sabine's law's, not a chosen constant.</summary>
+    [Fact]
+    public void AnEmptyTrailerBoxRingsLongerThanALoadedOneByTheLaw()
+    {
+        var empty = TrailerBodySpec.DryVan48 with { MaxModes = 64 };
+        var loaded = empty with { CavityAbsorption = 0.45f };
+        float volume = empty.CavityLengthM * empty.CavityWidthM * empty.CavityHeightM;
+        float surface = 2f * (empty.CavityLengthM * empty.CavityWidthM + empty.CavityLengthM * empty.CavityHeightM
+                            + empty.CavityWidthM * empty.CavityHeightM);
+        float emptyLaw = TrailerBodySpec.SabineSeconds(volume, surface, empty.CavityAbsorption);
+        float loadedLaw = TrailerBodySpec.SabineSeconds(volume, surface, loaded.CavityAbsorption);
+        float widthHz = 343f / (2f * empty.CavityWidthM);
+        var emptyMode = empty.Modes().First(m => MathF.Abs(m.Hz - widthHz) < 0.01f);
+        var loadedMode = loaded.Modes().First(m => MathF.Abs(m.Hz - widthHz) < 0.01f);
+
+        Assert.Equal(emptyLaw, emptyMode.DecaySeconds, 3);
+        Assert.Equal(loadedLaw, loadedMode.DecaySeconds, 3);
+        Assert.True(emptyMode.DecaySeconds > loadedMode.DecaySeconds,
+            $"empty {emptyMode.DecaySeconds:F3} s against loaded {loadedMode.DecaySeconds:F3} s");
+        Assert.Equal(emptyLaw / loadedLaw, emptyMode.DecaySeconds / loadedMode.DecaySeconds, 2);
+    }
+
+    [Fact]
+    public void TheTrailerBodyResponseIsFiniteAndDecays()
+    {
+        float[] ir = TrailerBodySpec.DryVan48.ImpulseResponse(SampleRate, 1.0f);
+        Assert.All(ir, v => Assert.True(float.IsFinite(v), "the trailer response produced a non-finite sample"));
+        float first = ir.Take(ir.Length / 2).Sum(v => v * v);
+        float second = ir.Skip(ir.Length / 2).Sum(v => v * v);
+        Assert.True(second < first * 0.5f, $"the trailer box had {second:E2} of energy in its second half against {first:E2}");
     }
 
     /// <summary>

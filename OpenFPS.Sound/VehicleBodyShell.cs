@@ -1,5 +1,6 @@
 using System.Numerics;
 using OpenFPS.Geometry;
+using OpenFPS.Physics;
 
 namespace OpenFPS.Sound;
 
@@ -26,6 +27,11 @@ public sealed record VehicleBodyShell(BodyShell Shell, IReadOnlyList<VehicleBody
     /// <summary>An end of the body shorter than this is the cabin's own end: a van's nose, a bus's back
     /// (as <see cref="VehicleCabin.Shell"/> has it).</summary>
     public const float ShortestEnd = 0.2f;
+
+    /// <summary>The trailer's body drum point: the centre of the empty box above its deck, inside the
+    /// shell until <see cref="BodyShell.Outside"/> carries it out toward an ear.</summary>
+    public static readonly Vector3 TrailerDrumPoint = new(0f,
+        TrailerGeometry.DeckHeightMetres + 0.5f * TrailerBodySpec.SideHeightMetres, 0f);
 
     /// <summary>The material of a face.</summary>
     public string MaterialOf(BodyFace face) => Materials[(int)face];
@@ -72,6 +78,46 @@ public sealed record VehicleBodyShell(BodyShell Shell, IReadOnlyList<VehicleBody
         Array.Fill(materials, panel);
         materials[(int)BodyFace.Glass] = VehicleCabin.MaterialOf(VehicleCabin.Glass);
         return new VehicleBodyShell(shell, sources, materials);
+    }
+
+    /// <summary>
+    /// The trailer's shell (docs/TRAILER.md section 4 and stage 5): one closed box from underside to roof,
+    /// its walls and roof of thin aluminium and its floor of oak, with its four dual tyre contact points and
+    /// its body drum point inside the empty box.
+    /// </summary>
+    public static VehicleBodyShell ForTrailer(TrailerProfile trailer)
+    {
+        var names = new List<(string Part, int Index)>();
+        var at = new List<Vector3>();
+        int wheel = 0;
+        foreach (var axle in trailer.Axles)
+        {
+            float half = axle.TrackMetres * 0.5f;
+            for (int side = 0; side < axle.Wheels; side++)
+            {
+                names.Add((MachineModels.Tyres, wheel++));
+                at.Add(new Vector3(axle.Wheels == 1 ? 0f : side == 0 ? -half : half, 0f, axle.Z));
+            }
+        }
+        names.Add((MachineModels.Body, 0));
+        at.Add(TrailerDrumPoint);
+
+        var shell = BodyShell.Build(SpecOf(trailer), at);
+        var sources = new Source[names.Count];
+        for (int i = 0; i < sources.Length; i++) sources[i] = new Source(names[i].Part, names[i].Index, shell.Sources[i]);
+
+        var materials = new string[Enum.GetValues<BodyFace>().Length];
+        Array.Fill(materials, "Aluminium");
+        materials[(int)BodyFace.Floor] = "Wood";
+        return new VehicleBodyShell(shell, sources, materials);
+    }
+
+    /// <summary>The trailer's closed box: the van's width and length, from its underside to its roof, no cabin.</summary>
+    public static BodyShellSpec SpecOf(TrailerProfile trailer)
+    {
+        float half = trailer.LengthMetres * 0.5f;
+        return new BodyShellSpec(trailer.WidthMetres, TrailerGeometry.UndersideMetres, TrailerGeometry.UndersideMetres,
+            new[] { new BodySection(-half, half, trailer.HeightMetres, Cabin: false) });
     }
 
     /// <summary>
