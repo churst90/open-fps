@@ -32,6 +32,25 @@
   Server, Client.Gtk, AudioLab and the Windows client build with 0 warnings.
   `OpenFPS.Audio/Fmod/TrailerVoiceState.cs` was added to `EnginePackages/files.tsv` and
   `LibraryBoundary/files.tsv` by hand (Claude should rerun the surveys).
+- **Loose snow slows a car and deep snow stops it (2026-12-22, physics; docs/SNOW_AND_TRACTION.md step 4).**
+  `SnowSinkage` (Physics) is CRREL's shallow snow model (Report 95-7, 1995), used instead of Bekker's law because
+  Wong's constants are not open. A tyre sinks until the snow under it reaches a final density set by its pressure
+  (the report's table); a leading tyre pushes 13.6041 (ρ0 w a)^1.26 N over the arc it sinks, 186 N where the report
+  measured 175; a tyre in the rut ahead pays 0.0475 of its load, a third 0.0246; once the deepest tyre has sunk past
+  the ground clearance the underbody ploughs by the same law, 860 N for the report's Jeep against 734 and 770
+  measured. `SuspensionSpec.GroundClearanceMetres` is new: car 165 mm, sports 135, pickup 225, from the ride-height
+  table; trucks, buses and racers are stand-ins. `WheelDynamics` works the drag out once a step from each wheel's
+  loose snow and slows the body by it without ever pushing it back, so a push the drag outweighs leaves the car
+  stuck. The loose snow is the bed's less what a lane has pressed, none under ice (`SnowTracks.LooseAt`,
+  `LooseUnder`, `SnowLying.LooseAt`); a driven car reads it under the open sky, traffic at the cell each wheel last
+  pressed. On the economy car, 10 cm of powder takes 364 N (3.2 % of its weight) and 50 cm stops it. Loose snow's
+  own grip, ice near 0 °C, feet, the trailers, the carts and traffic held to a line are not yet. With no snow
+  nothing is worked out, so the replays and stored streams are as they were. `SnowSinkageTests` 7 passed, with the
+  guards, the replays (also on four cores), a sweep of the snow, wheel, driving, traffic, vehicle, weather and
+  footstep classes (844 passed), and five builds at 0 warnings. Wire hash `a16bf07304c2` -> `55f6cdd434af` (server and Windows
+  client deploy together); the door fingerprint is unchanged at `afa3bf98cd2f`. The engine fingerprint moves
+  (`WheelDynamics` is one of its sources), so each client builds its engine tables once again; they come out the
+  same.
 - **Wheels and feet pack the snow (2026-12-22, environment; docs/SNOW_AND_TRACTION.md step 3).** `SnowTracks`
   keeps metre cells where something pressed: per bed, the share of the snow packed, the share a thaw wetted and the
   share a frost refroze. Each pass presses a hundredth of the loose share left (26 % after 30 passes, 95 % after

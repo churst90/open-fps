@@ -144,8 +144,8 @@ to ice: the black ice. With nothing lying, nothing is pressed or kept, so the re
 - A cell reads Ice where its ice outweighs its snow, as a bed's top is read: the bed's ice plus the refrozen share
   against the rest. Measured: two hours of moderate snow at -5 °C, 300 passes, three hours at +2 °C and twelve at
   -8 °C leave the lane 76 % refrozen, Ice, and the snow a metre beside it Snow. The next snowfall covers it again.
-- Packed snow reads as Snow, whose grip in the table is already packed snow's (0.2); loose snow's lower grip and
-  its drag wait on step 4.
+- Packed snow reads as Snow, whose grip in the table is already packed snow's (0.2); loose snow's drag came with
+  step 4, its own grip is still to come (section 3).
 - Who presses (`SnowFootprints`, in `OpenFPS.Models`, so the server and the clients read the same): a known
   vehicle at each wheel, front axle first and left before right as the wire has them; a body on foot at its middle.
   Riders press nothing, nor a player in the air. Trailers keep the ground's surface, as their wheels did in step 2.
@@ -175,13 +175,14 @@ Dry leaves under a tyre are a crunch. Wet leaves are slick: a mat of wet leaves 
 grip, and the railways measure it on the rail. A figure for a road tyre on wet leaves is still to be found.
 Until it is, wet leaves stay at the wet-road grip. That is decision 4.
 
-**On snow.** Two things change, both from Bekker's pressure-sinkage law for a wheel in soft ground,
-p = (kc / b + kφ) zⁿ, with Wong's published snow constants (Theory of Ground Vehicles, Table 2.3; checked
-against the table before use):
+**On snow.** Two things change. Sinkage and resistance come from CRREL's shallow snow model (Richmond, Shoop and
+Blaisdell, CRREL Report 95-7, 1995), which is open and was fitted to wheeled vehicles in shallow snow. Bekker's
+law with Wong's constants was planned first, but Wong's tables are not open.
 
-- **Sinkage and resistance.** A tyre sinks until the snow under it bears the load. Pushing snow aside and
-  compacting it is a rolling resistance that grows with depth. Fresh powder is deep and soft, so a car
-  slows, and past about the ground clearance it stops (high-centred). Packed snow barely sinks.
+- **Sinkage and resistance.** A tyre sinks until the snow under it is pressed to a final density set by its
+  contact pressure. Pushing snow aside and compacting it is a rolling resistance that grows with depth. Fresh
+  powder is deep and soft, so a car slows, and past about the ground clearance its underbody ploughs and it stops.
+  Packed snow barely sinks.
 - **Grip.** Packed snow and ice use the table's figures. In soft snow, traction is the snow's shear
   strength under the tread plus the packed track, which is more than packed snow in shallow fresh snow and
   far less in deep slush.
@@ -192,6 +193,39 @@ against the table before use):
 like the litter: bonds break between grains, so cold snow squeaks and wet snow hisses and slushes. The cold
 squeak below about -10 °C is a known, measured effect and the deciding feature by ear. This is a new
 synthesis, built the way the litter was: measured against open recordings, with Cody judging.
+
+**As built (step 4, 2026-12-22).** Loose snow slows a car and deep snow stops it. With no snow under a wheel nothing
+is worked out, so the replays are as they were.
+
+- The law (`SnowSinkage`, `OpenFPS.Physics/SnowSinkage.cs`), from CRREL 95-7:
+  - Sinkage z = h (1 - ρ0 / ρf). ρf is the final density from the report's table by contact pressure: 500 kg/m³ up
+    to 210 kPa, 550 to 350, 600 to 700, 650 above. The tyre's inflation stands in for the contact pressure. The
+    report's linear fit (eq 7) gives nearly ice's density as printed and sinks deeper than its measured ruts; the
+    table fits them.
+  - A tyre through untouched snow: 13.6041 (ρ0 w a)^1.26 newtons, with w the tread width and a the arc it sinks,
+    r acos((r - z) / r). It gives 186 N where the report measured 175 (12.7 cm at 110 kg/m³) and 413 N where it
+    measured 435 to 877 (15 cm at 230).
+  - A tyre in the rut of one ahead on its side: 0.0475 of its load, and 0.0246 for a third; past 22 cm, times the
+    depth over 22 cm, for the snow falling back in. A fourth adds nothing.
+  - The underbody: once the deepest tyre has sunk past the ground clearance, the gap between the tyres ploughs the
+    snow above it by the same law. For the report's Jeep (28 cm sinkage, 14 cm clearance, 160 kg/m³, an assumed
+    1.2 m gap) that is 860 N against the 734 and 770 measured. The report also offers a flat 1.25 times the tyres'
+    resistance. Carrying the body on the snow (high-centring) is not modelled; the plough's drag stops it.
+  - Fitted for 10 to 37 cm at 110 to 250 kg/m³. Outside that it is taken as it stands.
+- Ground clearance is the suspension's (`SuspensionSpec.GroundClearanceMetres`), from the ride-height table on
+  Wikipedia's "Ride height": a car 165 mm, a sports car 135, a pickup 225. Trucks, buses and racers are stand-ins
+  until their own are found.
+- `WheelDynamics` works the drag out once a step from each wheel's loose snow (`SetSnow`). It slows the body
+  whichever way it moves but never pushes it back, so a push the drag outweighs leaves the car where it is: stuck.
+  The tyres are not asked for more.
+- The loose snow is the bed's snow at its density less the share a lane has pressed there, and none where the top
+  is ice (`SnowTracks.LooseAt`, `SnowLying.LooseAt`). A driven car reads it at each wheel under the open sky
+  (`DrivingSystem.SnowUnder`); traffic reads the cell each wheel last pressed (`SnowTracks.LooseUnder`).
+- Measured on the economy car: 10 cm of powder at 80 kg/m³ takes 364 N, 3.2 % of its weight; asking 2 m/s² for
+  3 s it reaches 2.9 m/s against 3.8 on packed snow. In 50 cm at 100 kg/m³ the drag is 2.0 kN and it does not
+  move. A lane of 300 passes leaves 5 % of the loose snow.
+- Not yet: loose snow's grip (its shear strength) stays at packed snow's 0.2 until a figure is found; ice near
+  0 °C keeps the table's 0.1; feet do not sink; the trailers, the carts and traffic held to a line feel no drag.
 
 ## 4. Flooding
 
@@ -249,14 +283,15 @@ blows in a gust. That needs loose things to read `AirSample` (stage 5's last rea
      (section 2).
 3. **Wheels and feet pack it.** Lanes turn to packed snow, then to ice after a refreeze. This is the black
    ice. Done 2026-12-22: the server and each client press their own copy from the same things (section 2).
-4. **Sinkage and rolling resistance.** Bekker's law in `WheelDynamics`: deep powder slows and stops a car.
+4. **Sinkage and rolling resistance.** CRREL's shallow snow model in `WheelDynamics`: deep powder slows and
+   stops a car. Done 2026-12-22 (section 3).
 5. **Tyres on leaves.** Crushing, throwing up, and driving `LitterSynth` from the contact.
 6. **Snow's own crunch and squeak**, as a new synthesis, judged by ear.
 7. **Flooding:** inlets, ponds, wading and floating.
 8. **The catalogue additions**, which can run beside any of the above, with the graphics session alongside.
 
 Steps 1 to 3 change only new files and the readers' choice of material. Step 4 changes `WheelDynamics`, so it
-moves the driving replays and is done alone. Step 5 touches the litter and the tyres. Step 8 touches only the
+was done alone; with no snow it leaves the driving replays as they were. Step 5 touches the litter and the tyres. Step 8 touches only the
 catalogue and can run in parallel.
 
 ## 7. Decisions for Cody

@@ -320,4 +320,10 @@ public sealed class SnowLying
     /// or null: the bed's top, or Ice where the snow pressed there has refrozen (<see cref="SnowTracks.TopAt"/>).</summary>
     public string? At(string? material, float x, float z)
         => On(material) is not { } top ? null : Tracks is { } tracks ? tracks.TopAt(SnowGround.BedOf(material), x, z, top) : top;
+
+    /// <summary>The loose snow on <paramref name="material"/> under the open sky at (<paramref name="x"/>,
+    /// <paramref name="z"/>), metres deep and kg/m³ (<see cref="SnowTracks.LooseAt"/>): none where nothing lies, where
+    /// ice is the top, or where no tracks are kept.</summary>
+    public (float Metres, float Density) LooseAt(string? material, float x, float z)
+        => On(material) == null || Tracks is not { } tracks ? (0f, 0f) : tracks.LooseAt(SnowGround.BedOf(material), x, z);
 }
