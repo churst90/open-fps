@@ -92,7 +92,7 @@ public partial class CommandHandler
     }
 
     /// <summary>The least snow said, mm deep: under it the ground's own surface still answers.</summary>
-    private const float SnowSaidFromMm = 10f;
+    private const float SnowSaidFromMm = SnowGround.LiesFromMm;
 
     /// <summary>
     /// " Snow lying 6 centimetres deep, powder; 3 centimetres on the roads." or nothing: how deep, and the snow as it

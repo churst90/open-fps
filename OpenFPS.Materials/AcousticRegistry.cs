@@ -122,6 +122,10 @@ public struct MaterialProperties
     /// the generators lay the footways in concrete, so concrete is not a road by its material.</summary>
     public bool Carriageway { get; set; }
 
+    /// <summary>Water frozen where it lies (snow, ice): it buries the litter under it, and the snow pack's tops are
+    /// these (SnowGround).</summary>
+    public bool Frozen { get; set; }
+
     /// <summary>A material that is a row of pales, not a slab (a palisade fence): a blow on a box of it meets one pale of
     /// this section between its rails. Null for anything solid.</summary>
     public PaleSection? Pales { get; set; }
@@ -783,6 +787,7 @@ public static class AcousticRegistry
         // Leaves lying on the ground: a woodland floor, or the canopy's own material where it is walked on.
         Name("Foliage", "leaves");
         var asphalt = reg["Asphalt"]; asphalt.Carriageway = true; reg["Asphalt"] = asphalt;
+        foreach (var frozen in new[] { "Snow", "Ice" }) { var m = reg[frozen]; m.Frozen = true; reg[frozen] = m; }
         // A palisade's pale: a pressed steel section about 65 mm wide and 3 mm thick, pinned between rails a metre apart.
         var fence = reg["Fence"]; fence.Pales = new PaleSection(0.065f, 0.003f, 1f); reg["Fence"] = fence;
     }
@@ -1032,6 +1037,9 @@ public static class AcousticRegistry
 
     /// <summary>Whether a road's carriageway is laid in a material (<see cref="MaterialProperties.Carriageway"/>).</summary>
     public static bool IsCarriageway(string? type) => !string.IsNullOrEmpty(type) && GetProperties(type).Carriageway;
+
+    /// <summary>Whether a material is water frozen where it lies (<see cref="MaterialProperties.Frozen"/>).</summary>
+    public static bool IsFrozen(string? type) => !string.IsNullOrEmpty(type) && GetProperties(type).Frozen;
 
     /// <summary>What open ground of a material is called (<see cref="MaterialProperties.GroundName"/>); null for none.</summary>
     public static string? GroundNameOf(string? type) => string.IsNullOrEmpty(type) ? null : GetProperties(type).GroundName;

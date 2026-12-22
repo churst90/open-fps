@@ -89,7 +89,8 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   (docs/PHYSICS_BOUNDARY.md 18.26 and 18.27), and a passing bus lifts the leaves (18.28). Both heard good in the
   game (2026-12-10); the walk on leaves is still in docs/LISTEN_QUEUE.md.
 - Snow, tyres in loose ground, traction and flooding (Cody, 2026-12-09; docs/SNOW_AND_TRACTION.md): the snow
-  pack as data is in (2026-12-21); next the ground reading it (step 2), then wheels and feet packing it (step 3).
+  pack as data is in (2026-12-21) and the ground reads it (step 2, 2026-12-22); next wheels and feet packing it
+  (step 3).
   Cody's four decisions are in its section 7 (2026-12-10).
 - Then the environment, things (taking from several, the cart as a container, food, money as a ledger; the
   catalogue and cooking's heat and words are in, cooking's sound is its stage 2, docs/COOKING.md 5),

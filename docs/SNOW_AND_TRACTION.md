@@ -104,6 +104,28 @@ road water, heard by nothing yet.
 - Found on the way: snow set by `/weather snow` had counted as rain at its rate, wetting the roads, the fire's fuel
   and the leaves. Held snow is no rain now.
 
+**As built (step 2, 2026-12-22).** The ground reads the pack; with nothing lying, no reader casts a ray or
+changes a surface.
+
+- `SnowGround` (in `SnowPack.cs`): a bed's top is Snow from 1 cm deep, or Ice where the ice outweighs the snow
+  water. The road bed is the carriageway's material (the table's `Carriageway`, asphalt); everything else is open
+  ground. Snow and Ice are `Frozen` in the material table, which is what buries the leaves (`LitterField.LiesOn`).
+- `SnowLying` is the two tops, swapped whole into `WorldWeather.Snow` on each world update on the client, and kept
+  per map by the server's `SnowSystem`. Water takes none.
+- The sky test: the audio world casts one ray up, against the static geometry only, from 10 cm over the ground; a
+  hit within 100 m is a roof and the floor's own material stands. The server's driven cars cast the same ray in
+  its triangles. Indoors falls out of this.
+- Footsteps and landings (yours and others') read it first, so snow wins over the leaves. The falling-snow stand-in
+  that turned any step to Snow in cold precipitation is gone; snow is now where it lies.
+- The ground's answer reads the bounce point's surface inside its existing 0.25 s, 1 m cache, so snow's flow
+  resistivity (12.5 kPa s/m²) takes the bounce's treble off: the quieter street. Measured on a concrete yard, the
+  reflected treble falls from 0.60 to 0.19, about 10 dB; under a roof it is unchanged.
+- Tyres: a driven car's wheels take Snow or Ice as their surface and grip (`VehicleStep.Input.SnowAt`); the road
+  water on the wheel is still the ground's own. Traffic reads the road bed with no sky test, as the road water
+  does, because the roads know no tunnels or decks yet.
+- Not yet: the trailer's wheels and the carts keep the ground's surface; the picture is left to the graphics
+  session (the Snow light card is there); Ice footsteps play the Tile recordings, unheard, as none of ice was made.
+
 ## 3. A tyre in loose ground
 
 **On leaves.** A wheel over a litter cell:
@@ -187,6 +209,8 @@ blows in a gust. That needs loose things to read `AirSample` (stage 5's last rea
    - Over 1 cm, the top material is Snow or Ice.
    - Footsteps, tyre grip, the ground's answer and the picture all follow.
    - This is the first step with something to hear: snow quietens the street.
+   - Done 2026-12-22 for footsteps, the ground's answer and tyres; the picture waits on the graphics session
+     (section 2).
 3. **Wheels and feet pack it.** Lanes turn to packed snow, then to ice after a refreeze. This is the black
    ice.
 4. **Sinkage and rolling resistance.** Bekker's law in `WheelDynamics`: deep powder slows and stops a car.

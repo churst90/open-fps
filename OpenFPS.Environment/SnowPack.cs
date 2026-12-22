@@ -1,3 +1,5 @@
+using OpenFPS.Materials;
+
 namespace OpenFPS.Environment;
 
 // Snow lying on the ground (docs/SNOW_AND_TRACTION.md 2): what has fallen, how dense it has settled, the melt
@@ -253,4 +255,60 @@ public sealed class SnowPack
         _roadWarmthMm = float.IsFinite(a[8]) ? Math.Clamp(a[8], 0f, WarmRoadMm) : WarmRoadMm;
         _roadPeakMm = float.IsFinite(a[9]) ? MathF.Max(0f, a[9]) : 0f;
     }
+}
+
+/// <summary>
+/// What the ground is where snow lies (docs/SNOW_AND_TRACTION.md 2): over <see cref="LiesFromMm"/> the top
+/// material is Snow, or Ice where the ice outweighs the snow; under it the ground's own material answers. Which bed
+/// a surface is decides which column it reads. Whether the sky reaches the spot is the reader's, from its own rays.
+/// </summary>
+public static class SnowGround
+{
+    /// <summary>The depth from which snow is the surface, mm: under a centimetre it only dusts the ground.</summary>
+    public const float LiesFromMm = 10f;
+
+    /// <summary>How far up a reader looks for a roof, metres: nothing stands over a street higher than this, and a
+    /// longer ray finds only sky.</summary>
+    public const float SkyMetres = 100f;
+
+    /// <summary>The bed a surface belongs to: a carriageway's asphalt is the road, which the ploughs clear;
+    /// everything else (pavements, lawns, roofs) is open ground.</summary>
+    public static SnowBed BedOf(string? material) => AcousticRegistry.IsCarriageway(material) ? SnowBed.Road : SnowBed.Open;
+
+    /// <summary>Whether a surface is snow or ice lying: what buries the leaves.</summary>
+    public static bool IsSnow(string? material) => AcousticRegistry.IsFrozen(material);
+
+    /// <summary>The top material of a column, or null where too little lies to be the surface.</summary>
+    public static string? Top(in SnowColumn column)
+        => column.DepthMm >= LiesFromMm ? (column.IceMm > column.SnowMm ? "Ice" : "Snow") : null;
+}
+
+/// <summary>
+/// The top of the snow on each bed, swapped whole into a world's weather (WorldWeather.Snow) so a reader on another
+/// thread never sees one bed of one broadcast and the other of the next.
+/// </summary>
+public sealed class SnowLying
+{
+    /// <summary>Nothing lying anywhere.</summary>
+    public static readonly SnowLying None = new(null, null);
+
+    /// <summary>Each bed's top material, or null where none is the surface.</summary>
+    public readonly string? Open, Road;
+
+    private SnowLying(string? open, string? road) { Open = open; Road = road; }
+
+    /// <summary>Whether snow or ice is the surface anywhere: without it no reader casts a ray.</summary>
+    public bool Any => Open != null || Road != null;
+
+    /// <summary>What lies on a pack's beds; <paramref name="last"/> again when nothing changed, so nothing is made.</summary>
+    public static SnowLying Of(SnowPack pack, SnowLying? last = null)
+    {
+        string? open = SnowGround.Top(pack[SnowBed.Open]), road = SnowGround.Top(pack[SnowBed.Road]);
+        if (open == null && road == null) return None;
+        return last != null && last.Open == open && last.Road == road ? last : new SnowLying(open, road);
+    }
+
+    /// <summary>What lies on <paramref name="material"/> under the open sky, or null: water takes none.</summary>
+    public string? On(string? material)
+        => !Any || AcousticRegistry.IsLiquid(material) ? null : SnowGround.BedOf(material) == SnowBed.Road ? Road : Open;
 }

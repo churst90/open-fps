@@ -1,6 +1,21 @@
 # Changes
 
 ## 2026-12-22
+- **The ground reads the snow (2026-12-22, environment; docs/SNOW_AND_TRACTION.md step 2).** Over a centimetre
+  the snow lying is the surface under the open sky: Snow, or Ice where the ice outweighs it. `SnowGround` and
+  `SnowLying` (in `SnowPack.cs`) give each bed's top; the road bed is the table's carriageway, and Snow and Ice
+  are `Frozen` in the material table, which buries the leaves. The client swaps the tops into
+  `WorldWeather.Snow` on each world update; the server's `SnowSystem` keeps them per map. A roof is a static hit
+  within 100 m of one ray cast up, so nothing lies indoors, under a deck or on water. Footsteps and landings read
+  it before the leaves; the ground's answer reads it at the bounce point (reflected treble 0.60 off bare
+  concrete, 0.19 off snow, about 10 dB less; unchanged under a roof); a driven car's tyres take the Snow or Ice
+  surface and grip, while the road water on them is still the ground's. Traffic takes the road bed's top with no
+  sky test, as its road water does. The old stand-in that turned steps to Snow in any cold precipitation is gone.
+  Ice footsteps play Tile, unheard. The trailer's wheels, the carts and the picture are not done yet. With nothing
+  lying nothing changes: the replays and stored streams are as they were. `SnowGroundTests` 7 passed, with the
+  guards, the replays (also on four cores) and a sweep of the weather, ground, footstep, material and vehicle
+  classes. Wire hash `2bc905ce41dc` -> `cdb677d8e886` (server and Windows client deploy together); the door
+  fingerprint is unchanged.
 - **Trailer stage 2: the trailer entity, wire and driven hitch (2026-12-22, physics; docs/TRAILER.md section 6 stage 2 as built).**
   `TrailerComponent` (`Preset`, `TowedById`) is appended to `EntityDefinition` after `LoadKg` and copied
   by `EntityDefinitionFactory`. `ModelSynth.Trailer` gets a `trailer` row (Body `Rolls`, working distance

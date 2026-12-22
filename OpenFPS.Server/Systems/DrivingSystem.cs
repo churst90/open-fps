@@ -83,6 +83,18 @@ public static class DrivingSystem
     [ThreadStatic] private static string? _mapId;
 
     /// <summary>The water on the map's roads at a point, for the wheels: the map being stepped's.</summary>
+    /// <summary>The surface a tyre meets at <paramref name="at"/> over <paramref name="surface"/>: the snow lying on its
+    /// bed where no static solid roofs the spot over (a deck, a tunnel, a car park's floor), else the surface.</summary>
+    private static byte SnowUnder(OpenFPS.Environment.SnowLying snow, IPhysicsWorld world, Vector3 at, byte surface)
+    {
+        if (snow.On(RoadSurfaces.NameOf(surface)) is not { } top) return surface;
+        var filter = new BodyFilter(world, int.MinValue);
+        if (world.Triangles is { } solids
+            && solids.Any(at + new Vector3(0f, 0.1f, 0f), Vector3.UnitY, OpenFPS.Environment.SnowGround.SkyMetres, GeometryLayers.Physical, RayFaces.Both, ref filter))
+            return surface;
+        return RoadSurfaces.IndexOf(top);
+    }
+
     private static readonly Func<Vector3, byte, float> WaterOnTheRoad = (at, surface) => RoadWaterSystem.WaterAt(_mapId!, at, surface);
 
     /// <summary>A driven car's wheels as last worked out, for the wire; a trailer's come from its
@@ -263,6 +275,7 @@ public static class DrivingSystem
             Size = world.Has<ColliderComponent>(root) ? world.Get<ColliderComponent>(root).Size : null,
             Surface = world.Has<MaterialComponent>(root) ? world.Get<MaterialComponent>(root).Material ?? "Metal" : "Metal",
             WaterAt = _mapId != null ? WaterOnTheRoad : null,
+            SnowAt = SnowSystem.LyingOn(_mapId) is { Any: true } snow ? (at, surface) => SnowUnder(snow, view, at, surface) : null,
             // The last resort, when the brakes could not do it (a tile let go under it, or faster than the
             // world is built): held where it is, never driven onto ground that is not there.
             MayGo = fence is { } held ? (from, to) => held.Ready(TileKey.Of(to, held.TileMetres)) || !held.Ready(TileKey.Of(from, held.TileMetres)) : null,

@@ -113,6 +113,9 @@ public sealed class VehicleStep
         public string Surface;
         /// <summary>The water on the road at a point over a surface (mm), or null for a dry road.</summary>
         public Func<Vector3, byte, float>? WaterAt;
+        /// <summary>The surface a tyre meets at a point over a ground surface: snow or ice where it lies under the
+        /// open sky, else that surface. Null where none lies.</summary>
+        public Func<Vector3, byte, byte>? SnowAt;
         /// <summary>Whether the car may go from where it is to where its wheels would take it (the world's
         /// tiles not built yet hold it), or null for anywhere.</summary>
         public Func<Vector3, Vector3, bool>? MayGo;
@@ -186,8 +189,9 @@ public sealed class VehicleStep
         if (car.WheelSurfaces is { } under && under.Length == body.Wheels.Length)
             for (int i = 0; i < under.Length; i++) body.SetSurface(i, under[i]);
         else body.SetSurface(car.Surface);
-        // The water under each wheel where that wheel is: a puddle at the kerb is under the kerb-side wheels.
-        if (input.WaterAt is { } waterAt)
+        // The water under each wheel where that wheel is: a puddle at the kerb is under the kerb-side wheels. Snow
+        // lying there is what the tyre meets; the water is the ground's own surface's.
+        if (input.WaterAt != null || input.SnowAt != null)
         {
             var fwd = new Vector3(MathF.Sin(input.Heading), 0f, MathF.Cos(input.Heading));
             var rgt = new Vector3(MathF.Cos(input.Heading), 0f, -MathF.Sin(input.Heading));
@@ -195,7 +199,9 @@ public sealed class VehicleStep
             for (int i = 0; i < body.Wheels.Length; i++)
             {
                 ref var w = ref body.Wheels[i];
-                body.SetWater(i, waterAt(input.Position + fwd * (w.X + cog) + rgt * w.Y, car.Surface));
+                var at = input.Position + fwd * (w.X + cog) + rgt * w.Y;
+                if (input.WaterAt is { } waterAt) body.SetWater(i, waterAt(at, car.Surface));
+                if (input.SnowAt is { } snowAt && snowAt(at, w.Surface) is var top && top != w.Surface) body.SetSurface(i, top);
             }
         }
         if (MathF.Abs(throttle) < 0.01f && speed <= StandstillSpeed && MathF.Abs(longitudinal) < 1e-3f)

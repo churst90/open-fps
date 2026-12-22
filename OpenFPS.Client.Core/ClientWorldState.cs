@@ -288,6 +288,9 @@ public class ClientWorldState
     /// <summary>A bed's snow as the server last sent it (docs/SNOW_AND_TRACTION.md 2).</summary>
     public SnowColumn SnowOn(SnowBed bed) { lock (_envLock) return _snow[bed]; }
 
+    /// <summary>The snow or ice that is the surface on each bed; <paramref name="last"/> when nothing changed.</summary>
+    public SnowLying SnowLying(SnowLying last) { lock (_envLock) return OpenFPS.Environment.SnowLying.Of(_snow, last); }
+
     public void UpdateAtmosphere(WorldStateUpdate update)
     {
         lock (_envLock)
