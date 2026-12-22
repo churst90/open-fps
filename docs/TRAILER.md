@@ -776,6 +776,30 @@ changed since the last push is swept before a push.
    `PresetHalvesTests`, `MaterialName`, `BinauralStages`/`ReverbBusPanning` and the trailer voice
    fingerprint. It can be developed beside stage 3 once stage 1's geometry exists, but follows
    stage 4 before its voice is complete.
+
+   As built (2026-12-22): `OpenFPS.Sound/TrailerBodySpec.cs` is the empty 48 ft box: two flat aluminium
+   sides at the 24 in post spacing, the thin 0.040 in aluminium roof at the 24 in bow spacing, the 10 in
+   laminated oak floor on 12 in crossmembers, fitted panel loss 0.02 and the empty cavity's 60.3/66.2 Hz
+   axial modes from Sabine's law with the plywood lining's absorption (0.666 s T60; loaded at 0.45
+   absorption falls to 0.222 s by the same law). Its modes come from `PanelAcoustics.Modes` and
+   `PanelAcoustics.RingSeconds`: the sides' lowest mode is 59.5 Hz (T60 1.839 s), the floor's is 1595.1 Hz
+   (T60 0.043 s), capped at 16. `TrailerBodyResonator` carries the same two-pole bank as `BodyResonator`
+   without editing `VehicleBody.cs`, which is a door model source (door fingerprint stayed
+   `afa3bf98cd2f`). `TrailerProfile.Body` holds the spec; `TrailerVoiceState` builds the resonator off the
+   placement thread, drives it from the rolling tyres and the wheel strikes, and adds it to the direct
+   sound with a writable `BodyMix`. The stage 4 tyre-alone fingerprint is unchanged at 93.59/106.19 dB at
+   1 m (76.09/88.69 dB at 7.5 m); with the body it is 93.65/106.05 dB (76.15/88.55 dB), bands 58.6, 66.7,
+   76.4, 83.2, 90.5, 88.1, 83.9, 77.1 and 69.9 dB, strongest peak 609.4 Hz at 84.6 dB, and a strike leaves
+   the box ringing after its 0.25 s strike ends. `VehicleBodyShell.ForTrailer` and
+   `SpecOf(TrailerProfile)` build the closed box from 1.0668 m underside to 4.1148 m roof, 2.5908 m wide
+   and 14.6304 m long, with `Panel` and roof aluminium, `Floor` oak, no glass, the four dual tyre contact
+   points and the drum point at the centre of the empty cavity (2.6924 m high) carried out by
+   `BodyShell.Outside`; `SpecOf` takes `TrailerProfile` because `TrailerGeometry` is a static class, and
+   the shell is not wired into `VehicleShells`/`VehicleShadow` yet. `TrailerBodySpec.cs` was added to
+   `EnginePackages/files.tsv` and `LibraryBoundary/files.tsv` by hand (Claude should rerun the surveys).
+   `VehicleBodyTests` 25, `VehicleBodyShellTests` 14 and `TrailerVoiceTests` 8 passed; wire hash moved
+   `212d7f7c18d6` -> `67dc31f5febe` -> `7c6a37e7a4d8` -> `0d69eaa551e6`; the door fingerprint stayed
+   `afa3bf98cd2f`; no stored stream, render or track changed.
 6. Trailer air and fifth-wheel take-up. Split the existing `TractorTrailer` ports by owner, put the
    trailer service/spring air on the trailer voice at its tandem, keep compressor/reservoir/tractor
    ports on the tractor, add the deterministic lash/deadband and fifth-wheel clunk, and add/update

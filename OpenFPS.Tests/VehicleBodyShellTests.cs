@@ -1,6 +1,7 @@
 using System.Numerics;
 using OpenFPS.Models;
 using OpenFPS.Geometry;
+using OpenFPS.Physics;
 using OpenFPS.Server.Core;
 using OpenFPS.Server.Repositories;
 using Xunit.Abstractions;
@@ -273,6 +274,91 @@ public class VehicleBodyShellTests
             Assert.Empty(Faults(shell));
         }
         Assert.True(found > 0, "no vehicle without a cabin among the presets");
+    }
+
+    /// <summary>The trailer's shell is its closed box from the underside to the roof, at the 48 ft van's
+    /// width, height and length, with its faces outward and its volume enclosed.</summary>
+    [Fact]
+    public void ATrailersShellIsItsClosedBox()
+    {
+        var trailer = TrailerProfile.ByName("dry_van_48");
+        var body = VehicleBodyShell.ForTrailer(trailer);
+        var shell = body.Shell;
+        var m = shell.Mesh;
+        Assert.Empty(Faults(shell));
+        Assert.Single(shell.Spec.Sections);
+        Assert.Equal(12, m.TriangleCount);
+        Assert.True(m.Convex);
+        var lo = m.BoundsMin; var hi = m.BoundsMax;
+        Assert.Equal(-TrailerGeometry.BodyWidthMetres * 0.5f, lo.X, 4);
+        Assert.Equal(TrailerGeometry.BodyWidthMetres * 0.5f, hi.X, 4);
+        Assert.Equal(TrailerGeometry.UndersideMetres, lo.Y, 4);
+        Assert.Equal(TrailerGeometry.BodyHeightMetres, hi.Y, 4);
+        Assert.Equal(TrailerGeometry.RearZ, lo.Z, 4);
+        Assert.Equal(TrailerGeometry.NoseZ, hi.Z, 4);
+        Assert.Equal(TrailerGeometry.UndersideMetres, VehicleBodyShell.SpecOf(trailer).Underside, 4);
+    }
+
+    /// <summary>The trailer's walls and roof are aluminium, its underside is oak, and it has no glass.</summary>
+    [Fact]
+    public void ATrailersFacesAreAluminiumAndOakWithNoGlass()
+    {
+        var body = VehicleBodyShell.ForTrailer(TrailerProfile.ByName("dry_van_48"));
+        var m = body.Shell.Mesh;
+        var mid = new Vector3(0f, (TrailerGeometry.UndersideMetres + TrailerGeometry.BodyHeightMetres) * 0.5f, 0f);
+        Assert.Equal(BodyFace.Panel, FaceAlong(m, mid, Vector3.UnitX));
+        Assert.Equal(BodyFace.Panel, FaceAlong(m, mid, -Vector3.UnitX));
+        Assert.Equal(BodyFace.Panel, FaceAlong(m, mid, Vector3.UnitZ));
+        Assert.Equal(BodyFace.Panel, FaceAlong(m, mid, -Vector3.UnitZ));
+        Assert.Equal(BodyFace.Panel, FaceAlong(m, mid, Vector3.UnitY));
+        Assert.Equal(BodyFace.Floor, FaceAlong(m, mid, -Vector3.UnitY));
+        Assert.Equal("Aluminium", body.MaterialOf(BodyFace.Panel));
+        Assert.Equal("Aluminium", body.MaterialOf(BodyFace.Roof));
+        Assert.Equal("Wood", body.MaterialOf(BodyFace.Floor));
+        Assert.NotEqual("Glass", body.MaterialOf(BodyFace.Glass));
+        for (int t = 0; t < m.TriangleCount; t++)
+            Assert.NotEqual(BodyFace.Glass, (BodyFace)m.TriangleSurface[t]);
+    }
+
+    /// <summary>The trailer's sources are the four dual tyre ground contacts and its body drum point inside
+    /// the empty box, which comes out of the shell by the shortest way.</summary>
+    [Fact]
+    public void ATrailersSourcesAreItsFourTyresAndItsDrumPoint()
+    {
+        var trailer = TrailerProfile.ByName("dry_van_48");
+        var body = VehicleBodyShell.ForTrailer(trailer);
+        var tyres = body.Sources.Where(s => s.Part == MachineModels.Tyres).ToArray();
+        Assert.Equal(4, tyres.Length);
+        int at = 0;
+        foreach (var axle in trailer.Axles)
+        {
+            float half = axle.TrackMetres * 0.5f;
+            for (int side = 0; side < axle.Wheels; side++)
+            {
+                var s = tyres[at];
+                Assert.Equal(at, s.Index);
+                Assert.Equal(new Vector3(side == 0 ? -half : half, 0f, axle.Z), s.At);
+                Assert.False(body.Shell.Contains(s.At));
+                at++;
+            }
+        }
+        var drum = body.Sources.Single(s => s.Part == MachineModels.Body);
+        Assert.Equal(0, drum.Index);
+        Assert.True(body.Shell.Contains(VehicleBodyShell.TrailerDrumPoint), "the drum point is not inside the empty box");
+        Assert.False(body.Shell.Contains(drum.At));
+        Assert.Equal(BodyShell.Build(VehicleBodyShell.SpecOf(trailer), new[] { VehicleBodyShell.TrailerDrumPoint }).Sources[0], drum.At);
+        Assert.All(body.Sources, s => Assert.False(body.Shell.Contains(s.At)));
+    }
+
+    /// <summary>The trailer's shell is the same mesh every time it is made.</summary>
+    [Fact]
+    public void TheSameTrailerShellIsTheSameMesh()
+    {
+        var trailer = TrailerProfile.ByName("dry_van_48");
+        var a = VehicleBodyShell.ForTrailer(trailer);
+        var b = VehicleBodyShell.ForTrailer(trailer);
+        Assert.Equal(a.Shell.Mesh.Hash, b.Shell.Mesh.Hash);
+        Assert.Equal(a.Sources, b.Sources);
     }
 
     /// <summary>The mesh is the same every time it is made: the same triangles in the same order, so the same

@@ -1,6 +1,7 @@
 using OpenFPS.Materials;
 using OpenFPS.Acoustics;
 using OpenFPS.Sound;
+using Xunit.Abstractions;
 
 namespace OpenFPS.Tests;
 
@@ -10,6 +11,9 @@ namespace OpenFPS.Tests;
 /// </summary>
 public class VehicleBodyTests
 {
+    private readonly ITestOutputHelper _o;
+    public VehicleBodyTests(ITestOutputHelper o) => _o = o;
+
     private const int SampleRate = 48000;
 
     /// <summary>
@@ -208,6 +212,8 @@ public class VehicleBodyTests
         Assert.Contains(modes, m => MathF.Abs(m.Hz - widthHz) < 0.01f);
         Assert.Contains(modes, m => MathF.Abs(m.Hz - heightHz) < 0.01f);
         Assert.All(modes, m => Assert.True(m.Hz >= PanelAcoustics.MinimumRingHz, $"mode {m.Hz} Hz is below the ring floor"));
+        foreach (var m in TrailerBodySpec.DryVan48.Modes())
+            _o.WriteLine($"{m.Hz:F1} Hz, T60 {m.DecaySeconds:F3} s, weight {m.Weight:F3}");
     }
 
     /// <summary>Each panel mode's decay is the panel law's T60 for its material and the fitted loss; the
