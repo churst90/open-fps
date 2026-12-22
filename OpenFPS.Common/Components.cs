@@ -467,6 +467,18 @@ public partial struct VehicleComponent
 public partial struct Velocity { public Vector3 Linear { get; set; } public Velocity() { } }
 
 /// <summary>
+/// A trailer entity: <see cref="Preset"/> is its trailer profile key ("dry_van_48") and
+/// <see cref="TowedById"/> the tractor entity id in that world, or -1 when uncoupled.
+/// </summary>
+[MemoryPackable]
+public partial struct TrailerComponent
+{
+    public string Preset { get; set; }
+    public int TowedById { get; set; }
+    public TrailerComponent() { Preset = ""; TowedById = -1; }
+}
+
+/// <summary>
 /// What a player has slung on them rather than in their hands, as entity ids: a rifle on your back is
 /// the same entity it was on the floor, so dropping it makes the noise its mass and material make.
 /// The limit is a mass, not a count of slots (<c>HandsService.CarryCapacityKg</c>): two rifles and a

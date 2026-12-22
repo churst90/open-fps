@@ -520,6 +520,10 @@ public partial class EntityDefinition : IMessage
     /// anything else. The cart's stored takes are chosen by this load, so a full cart sounds full.</summary>
     public float LoadKg;
 
+    /// <summary>For a trailer entity, its profile key and tractor (docs/TRAILER.md section 3); empty
+    /// for everything else. Appended after LoadKg: the definition serialises by position.</summary>
+    public TrailerComponent Trailer;
+
     public EntityDefinition()
     {
         Identity.Name = "";

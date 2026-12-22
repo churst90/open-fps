@@ -86,7 +86,9 @@ public class WorldWireBytesTests
         // grass: docs/GRAPHICS.md 7.3, stage 5 step 6): the city's roads message carries its 352 walkers' walks.
         // 2026-12-10: a new definition starts with the emitter's own defaults (cone 360, 360, 1; engine running)
         // instead of zeros; the format is the same, the sample's values are not.
-        public const string Definition = "6fca3b09e3dc5b01ff49a00bdf51da81348528037971db631dd2519228563e0f";
+        // 2026-12-22: EntityDefinition.Trailer appended (a trailer entity's preset and tractor, docs/TRAILER.md
+        // stage 2): the definition carries one TrailerComponent more, empty here.
+        public const string Definition = "47bc3af2d04648565d2504e4c0adea9f0832bd9cd3d98d5a188d297ad82ac304";
         public const string TileStream = "e40761c663bb9337d817ce3814e979f91896f28cf198bc06672be7f637419f69";
         public const string CityRoads = "f91a9c148ded8c4c0496fbd25c5070799b45aff83d4f0edb85f388a5c9c53e41";
     }
