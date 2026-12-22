@@ -81,9 +81,9 @@ public sealed partial class VehicleSystem
         float look = givesWay ? life.GiveWayApproachKmh / 3.6f : float.MaxValue;
 
         // Only decide once it is near enough to be committing; further out it simply drives.
-        // It stands with its front bumper at the line (half a car back from its middle), or short of a
+        // It stands with its front bumper at the line (its nose extent back from its middle), or short of a
         // crossing that lies before the line.
-        float atLine = MathF.Max(0f, toLine - 1f - 0.5f * v.LengthMetres);
+        float atLine = MathF.Max(0f, toLine - 1f - v.FrontMetres);
         float holdAt = MathF.Min(atLine, ShortOfCrosswalk(v, toLine));
         float stopping = v.Speed * v.Speed / (2f * MathF.Max(0.1f, v.Brake)) + 6f;
         if (toLine - (atLine - holdAt) > stopping) return (float.MaxValue, look);
@@ -109,9 +109,9 @@ public sealed partial class VehicleSystem
 
         // Everybody waiting for somebody: after a while one goes, and only one until it is into the
         // junction; two let go together met in the middle (docs/MUTATION_2026-10-01.md, item 10).
-        if (here.LetGo is { } went && !here.Coming.Any(x => x.V == went && x.ToLine < 6f + 0.5f * went.LengthMetres))
+        if (here.LetGo is { } went && !here.Coming.Any(x => x.V == went && x.ToLine < 6f + went.FrontMetres))
             here.LetGo = null;
-        if (wait && v.Speed < 0.3f && toLine < 6f + 0.5f * v.LengthMetres)   // short of a crossing too
+        if (wait && v.Speed < 0.3f && toLine < 6f + v.FrontMetres)   // short of a crossing too
         {
             if (v.WaitingAt != j.Id) { v.WaitingAt = j.Id; v.WaitedSeconds = 0f; }
             v.WaitedSeconds += dt;

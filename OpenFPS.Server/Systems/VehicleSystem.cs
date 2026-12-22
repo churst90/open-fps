@@ -72,6 +72,10 @@ public sealed partial class VehicleSystem
         public float LaneOffset;
         /// <summary>Bumper to bumper, metres, from the preset.</summary>
         public float LengthMetres = 4.6f;
+        /// <summary>Nose ahead of the origin, metres: half its own length.</summary>
+        public float FrontMetres = 2.3f;
+        /// <summary>Tail behind the origin, metres: half its own length, or the trailer's rear when hitched.</summary>
+        public float RearMetres = 2.3f;
         public float Lap;                      // metres round the circuit
         public int Laps;
         public string DisplayName = "";
@@ -473,6 +477,7 @@ public sealed partial class VehicleSystem
                 v.TrackId = vd.Track ?? "";
                 v.LaneOffset = vd.LaneOffsetMetres;
                 if (profile != null) v.LengthMetres = profile.LengthMetres;
+                v.FrontMetres = v.RearMetres = 0.5f * v.LengthMetres;
                 v.Horn = profile != null ? VehicleProfile.HornFor(profile) : "";
                 v.Air = air;
                 if (air != null) v.Lever = MachinePower.FlightLever(Vector3.Zero);
@@ -483,6 +488,8 @@ public sealed partial class VehicleSystem
                 if (data.StreetLife != null) _streetLife[mapId] = data.StreetLife;
                 _vehicles.Add(v);
                 _byEntity[(mapId, e.Id)] = v;
+                if (!string.IsNullOrEmpty(vd.TrailerPreset))
+                    AttachTrailer(maps, mapId, e, vd.TrailerPreset);
                 if (line != null)
                     Log.Information("Map {Map}: {Name} (entity {Id}) laps '{Track}' — {Length:F0} m lap, {Min:F0}-{Max:F0} km/h, starting {At:F0} m round",
                                     mapId, display, e.Id, vd.Track, line.Length, line.MinSpeed * 3.6f, line.MaxSpeed * 3.6f, vd.StartOffsetMetres);

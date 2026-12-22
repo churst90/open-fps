@@ -71,7 +71,7 @@ public sealed partial class VehicleSystem
             {
                 if (o == v || m.In != lane) continue;
                 o.Line!.Sample(o.Lap, out var them, out _, out _);
-                float gap = Vector3.Distance(me, them) - 0.5f * (o.LengthMetres + v.LengthMetres);
+                float gap = Vector3.Distance(me, them) - (o.RearMetres + v.FrontMetres);
                 if (best == null || gap < best.Value.Gap) best = (o, gap);
             }
             if (best != null) return best;
@@ -94,7 +94,7 @@ public sealed partial class VehicleSystem
                 if (lead != null)
                 {
                     float gap = Offset(li) + leadAlong - along;
-                    return (lead, gap - 0.5f * (lead.LengthMetres + v.LengthMetres));
+                    return (lead, gap - (lead.RearMetres + v.FrontMetres));
                 }
             }
         }

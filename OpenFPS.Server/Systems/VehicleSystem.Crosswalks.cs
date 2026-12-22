@@ -173,7 +173,7 @@ public sealed partial class VehicleSystem
             if (!InLane(v) || v.Line == null) continue;
             float ahead = CrossingRules.Ahead(at, v.Lap, v.Line.Length);
             // Its body over the crossing, or about to be.
-            float reach = CrossingRules.Reach(v.LengthMetres, cw.HalfBand);
+            float reach = CrossingRules.ReachFront(v.FrontMetres, cw.HalfBand);
             if (ahead < -reach) continue;                               // gone past
             if (ahead <= reach) return false;                           // on it
             // Stopping for us; but one that has stood there a while gets its turn, and nobody new steps out.
@@ -216,7 +216,7 @@ public sealed partial class VehicleSystem
             if (ahead < 0f || ahead > look) continue;
             bool somebody = cw.OnIt > 0 || CrossingRules.LetsAcross(life, ahead, laneLeft, v.CrosswalkWait, cw.LongestWait);
             if (!somebody) continue;
-            float stand = CrossingRules.Stand(ahead, cw.HalfBand, v.LengthMetres);
+            float stand = CrossingRules.StandFront(ahead, cw.HalfBand, v.FrontMetres);
             float brake = v.Brake;
             if (cw == was)
                 brake = CrossingRules.StoppingBrake(stand, v.Speed, v.Brake, StreetEvents.HardestBrake(v.Grip, v.Gravity));
@@ -249,7 +249,7 @@ public sealed partial class VehicleSystem
         {
             float ahead = CrossingRules.Ahead(at, v.Lap, v.Line.Length);
             if (ahead < toLine - 8f || ahead > toLine + 2f) continue;
-            float stand = CrossingRules.Stand(ahead, cw.HalfBand, v.LengthMetres);
+            float stand = CrossingRules.StandFront(ahead, cw.HalfBand, v.FrontMetres);
             if (stand >= 0f) best = MathF.Min(best, stand);
         }
         return best;

@@ -44,7 +44,7 @@ public sealed partial class VehicleSystem
         var lead = list[(i + 1) % list.Count];
         float gap = lead.Lap - v.Lap;
         if (gap <= 0f) gap += v.Line!.Length;
-        return (lead, gap - 0.5f * (lead.LengthMetres + v.LengthMetres));
+        return (lead, gap - (lead.RearMetres + v.FrontMetres));
     }
 
     /// <summary>How much drivers on this map are holding back for the weather (CarFollowing.RainCaution),
@@ -74,6 +74,18 @@ public sealed partial class VehicleSystem
             if (v.Driver != null) heading += v.Driver.HeadingError;
             string kind = v.Stops.Length > 0 ? v.Stops[v.NextStop].Kind : "";
             yield return (v.DisplayName, v.Preset, t.Position, heading, v.LengthMetres, v.Speed, v.Laps, v.Route != null, kind, v.DwellLeft > 0f);
+        }
+    }
+
+    /// <summary>Tests: each vehicle's front and rear extents and its gap to the lead ahead, metres.</summary>
+    internal IEnumerable<(string Name, float FrontMetres, float RearMetres, string? Lead, float Gap)> ExtentsAndGapForTest(string mapId)
+    {
+        IndexLanes(mapId);
+        foreach (var v in _vehicles)
+        {
+            if (v.MapId != mapId || !InLane(v)) continue;
+            var ahead = Ahead(v);
+            yield return (v.DisplayName, v.FrontMetres, v.RearMetres, ahead?.Lead.DisplayName, ahead?.Gap ?? float.NaN);
         }
     }
 
