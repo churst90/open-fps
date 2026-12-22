@@ -199,8 +199,13 @@ public sealed class AirSystem
         if (!_ports.TryGetValue(port, out var p)) return;
         p.Vent(_reservoir * Math.Clamp(fraction, 0.05f, 1f));
         // The vessel came out of the reservoir, so the reservoir feels it.
-        _reservoir = MathF.Max(150f, _reservoir - p.Spec.VolumeLitres / MathF.Max(1f, _s.ReservoirLitres) * 45f);
+        Spend(p.Spec.VolumeLitres);
     }
+
+    /// <summary>Air leaving a chamber another voice renders (the trailer's 26 L service chambers): the
+    /// reservoir still pays for it, so the one pressure model stays the tractor's.</summary>
+    public void Spend(float volumeLitres)
+        => _reservoir = MathF.Max(150f, _reservoir - MathF.Max(0f, volumeLitres) / MathF.Max(1f, _s.ReservoirLitres) * 45f);
 
     public void Close(string port) { if (_ports.TryGetValue(port, out var p)) p.Close(); }
 

@@ -1325,88 +1325,33 @@ public sealed class EngineVoiceState : IRenderedVoice, IGuardedUnit
     /// constant (as `--engine-orders jet=0` does for the gas path).
     /// </summary>
     public float BayLeakage { get => _bayLeak; set => _bayLeak = Math.Clamp(value, 0f, 1f); }
-    private float _lastSpeedForAir, _accelForAir;
-    private float _brakedSeconds, _stoppedSeconds, _peakBrake;
-    private bool _parked, _doorsOpen, _holding;
-    /// <summary>m/s²: a foot on the pedal. Lifting off at city speed is a few tenths; at 0.45 the
-    /// brakes hissed slowing for every corner on the racing line.</summary>
-    private const float BrakingDecel = 0.7f;
-    /// <summary>What full service pressure stops a vehicle at, m/s². The chambers hold a pressure in
-    /// proportion to the braking asked for, and a release vents what they hold.</summary>
-    private const float FullServiceDecel = 6.0f;
-    /// <summary>How long after coming to rest at a bus stop the spring brakes go on.</summary>
-    private const float ParkAfterSeconds = 1.2f;
+    private AirEventState _airEvents;
+    private bool _doorsOpen;
 
     private void AirEvents(float dt)
     {
         if (_air == null) return;
         _air.EngineRpm = Engine.Rpm;
-        float accel = (_speedSmooth - _lastSpeedForAir) / dt;
-        _lastSpeedForAir = _speedSmooth;
-        _accelForAir += (accel - _accelForAir) * MathF.Min(1f, dt * 6f);
-        bool moving = _speedSmooth > 0.15f;
-        bool braking = moving && _accelForAir < -BrakingDecel;
-        if (braking)
-        {
-            _brakedSeconds += dt;
-            _peakBrake = MathF.Max(_peakBrake, -_accelForAir);
-        }
-        else if (!moving && _brakedSeconds > 0.25f)
-        {
-            // Came to rest on the brake: the driver keeps a foot on it. Nothing vents until the pedal
-            // comes up — pulling away, or the spring brakes going on at a bus stop.
-            _holding = true;
-            _brakedSeconds = 0f;
-        }
-        else if (_brakedSeconds > 0.25f)
-        {
-            // A dab while rolling: the pedal comes up and the chambers exhaust what they held.
-            ReleaseService();
-            _brakedSeconds = 0f;
-        }
-        else _brakedSeconds = 0f;
-
-        if (!moving)
-        {
-            _stoppedSeconds += dt;
-            // Only at a stop that takes passengers: parking, kneeling and opening the doors at every
-            // junction made each give-way on the city end in a long blow of air.
-            if (!_parked && ServingStop && _stoppedSeconds > ParkAfterSeconds)
-            {
-                _parked = true;
-                if (_holding) ReleaseService();             // foot off the pedal as the springs take it
-                _air.Vent("parking");                       // spring brakes: the chambers dump
-                // It kneels: the kerb-side bags dump and the body drops a hundred millimetres, the
-                // long low hiss that says "bus at a stop".
-                if (_air.Ports.ContainsKey("kneel")) _air.Vent("kneel");
-                if (_air.Ports.ContainsKey("door")) { _air.Vent("door"); _doorsOpen = true; }
-            }
-        }
-        else
-        {
-            if (_parked)
-            {
-                // Moving off: doors shut, then the park brake off, a shorter hiss (only the control
-                // line vents while the springs are pushed back).
-                if (_doorsOpen) { _air.Vent("door", 0.6f); _doorsOpen = false; }
-                _air.Vent("parking", 0.35f);
-                _parked = false;
-            }
-            else if (_holding) ReleaseService();            // off the brake and away
-            _stoppedSeconds = 0f;
-        }
+        OpenFPS.Sound.Core.Pneumatics.AirEvents.Update(ref _airEvents, _speedSmooth, dt, ServingStop, out var acts);
+        if (acts.ServiceRelease > 0f) ReleaseService(acts.ServiceRelease);
+        if (acts.Parking > 0f) _air.Vent("parking", acts.Parking);
+        // It kneels: the kerb-side bags dump and the body drops a hundred millimetres, the
+        // long low hiss that says "bus at a stop".
+        if (acts.Kneel && _air.Ports.ContainsKey("kneel")) _air.Vent("kneel");
+        if (acts.DoorOpen && _air.Ports.ContainsKey("door")) { _air.Vent("door"); _doorsOpen = true; }
+        if (acts.DoorClose && _air.Ports.ContainsKey("door")) { _air.Vent("door", 0.6f); _doorsOpen = false; }
     }
 
     /// <summary>
     /// The service chambers exhausting through the quick-release valve, at the pressure the braking put
-    /// in them: a gentle stop is a quarter of full service and a quiet "pssht". Vented by how long the
-    /// pedal was down, a slow three-second stop dumped the full fourteen litres.
+    /// in them: a gentle stop is a quarter of full service and a quiet "pssht". On a tractor whose
+    /// service chambers are its trailer's, the tractor still pays for the 26 L out of its reservoir.
     /// </summary>
-    private void ReleaseService()
+    private void ReleaseService(float fraction)
     {
-        _air!.Vent("service_release", Math.Clamp(_peakBrake / FullServiceDecel, 0.1f, 1f));
-        _peakBrake = 0f;
-        _holding = false;
+        float f = Math.Clamp(fraction, 0.1f, 1f);
+        if (_air!.Ports.ContainsKey("service_release")) _air.Vent("service_release", f);
+        else _air.Spend(AirSystemSpec.TrailerServiceRelease.VolumeLitres);
     }
 
     /// <summary>One sample of the door beeper, sounding while the doors are open.</summary>

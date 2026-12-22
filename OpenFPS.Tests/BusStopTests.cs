@@ -43,7 +43,9 @@ public class BusStopTests
         var bus = MachineRegistry.VehicleFor("school_bus_na");
         var busRun = Drive(bus);
         float chimeWhileStopped = busRun.ChimeBand;
-        var quiet = MachineRegistry.VehicleFor("diesel_truck");   // same air system, no beeper
+        // The split moved the truck's service release to a trailer, so compare against the same bus
+        // with its beeper removed: same air system, no beeper.
+        var quiet = bus with { DoorChime = false };
         Assert.False(quiet.DoorChime);
         float chimeOnATruck = Drive(quiet).ChimeBand;
 

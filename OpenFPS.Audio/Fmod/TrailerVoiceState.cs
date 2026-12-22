@@ -6,6 +6,7 @@ using OpenFPS.Materials;
 using OpenFPS.Physics;
 using OpenFPS.Sound;
 using OpenFPS.Sound.Core;
+using OpenFPS.Sound.Core.Pneumatics;
 
 namespace OpenFPS.Audio.Fmod;
 
@@ -43,6 +44,11 @@ public sealed class TrailerVoiceState : PhysicalVoiceState
     private readonly bool[] _front;
     private readonly WetTyres _wet;
     private readonly WheelStrikes _strikes;
+    private readonly AirPort _serviceRelease;
+    private readonly float _servicePressureKPa;
+    private AirEventState _airEvents;
+    private float _airSpeedSmooth;
+    private int _airTick;
     private readonly float _unloadedRadius;
     private readonly byte _defaultSurface;
     private long _strikeSample;
@@ -93,7 +99,16 @@ public sealed class TrailerVoiceState : PhysicalVoiceState
         var radii = new float[_n];
         for (int i = 0; i < _n; i++) radii[i] = _radius[i];
         _strikes = new WheelStrikes(radii, sampleRate, seed + 17);
+        // The 26 L service chambers behind the quick-release valve: the trailer renders their exhaust at
+        // its tandem from the same brake events the tractor's pressure model derives (docs/TRAILER.md 4).
+        _serviceRelease = new AirPort(profile.ServiceReleasePort, profile.AirJetTrimDb, sampleRate, seed + 47);
+        _servicePressureKPa = AirSystemSpec.TrailerService.CutOutKPa;
     }
+
+    /// <summary>The trailer's service-release port, for tests and instruments.</summary>
+    public AirPort ServiceRelease => _serviceRelease;
+    /// <summary>The port's place in the trailer's own frame, at its tandem.</summary>
+    public Vector3 ServiceReleaseLocal => Profile.ServiceReleaseLocal;
 
     // Positions must not share correlated streams: an arithmetic seed step leaves System.Random's first
     // draws nearly in step, so the positions' tread phases would march together.
@@ -167,6 +182,17 @@ public sealed class TrailerVoiceState : PhysicalVoiceState
 
     protected override float StepSynth()
     {
+        // The same smoothed speed and 64-sample valve tick as EngineProcessor.AirEvents, so the trailer
+        // derives the service releases from the same motion without a reservoir of its own.
+        float dt = 1f / SampleRate;
+        _airSpeedSmooth += (MathF.Abs(TargetSpeed) - _airSpeedSmooth) * MathF.Min(1f, dt * 12f);
+        if (_airTick == 0)
+        {
+            AirEvents.Update(ref _airEvents, _airSpeedSmooth, 64f * dt, servingStop: false, out var acts);
+            if (acts.ServiceRelease > 0f)
+                _serviceRelease.Vent(_servicePressureKPa * Math.Clamp(acts.ServiceRelease, 0.1f, 1f));
+        }
+        _airTick = (_airTick + 1) & 63;
         float road = 0f;
         for (int p = 0; p < _n; p++)
             road += VehicleSynth.Tyre(Profile.Tyres, _speed[p], _demand[p], _rng[p], ref _tyre[p],
@@ -184,6 +210,8 @@ public sealed class TrailerVoiceState : PhysicalVoiceState
         _strikeSample++;
         // The box rings from the road and its wheel strikes, as a vehicle's body rings from its exhaust.
         if (BodyMix > 0f) pa += _body.Process(road + struck) * BodyMix;
+        _serviceRelease.Step();
+        pa += _serviceRelease.Out;
         return pa;
     }
 }

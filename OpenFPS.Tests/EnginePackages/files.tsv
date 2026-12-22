@@ -714,6 +714,7 @@ OpenFPS.Sound/Core/Nature/ShoreSynth.cs	Sound
 OpenFPS.Sound/Core/Nature/StreamBed.cs	Sound	
 OpenFPS.Sound/Core/Nature/TextureStatistics.cs	Sound	
 OpenFPS.Sound/Core/Nature/WideSources.cs	Sound	
+OpenFPS.Sound/Core/Pneumatics/AirEvents.cs	Sound	
 OpenFPS.Sound/Core/Pneumatics/AirSystem.cs	Sound	
 OpenFPS.Sound/Core/ProfileTrack.cs	Sound	
 OpenFPS.Sound/Core/PushedBuild.cs	Sound	

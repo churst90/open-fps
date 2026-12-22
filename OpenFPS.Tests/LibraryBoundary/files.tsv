@@ -495,6 +495,7 @@ OpenFPS.Sound/Core/Nature/ShoreSynth.cs	lib	Sound
 OpenFPS.Sound/Core/Nature/StreamBed.cs	lib	Sound	
 OpenFPS.Sound/Core/Nature/TextureStatistics.cs	lib	Sound	
 OpenFPS.Sound/Core/Nature/WideSources.cs	lib	Sound	
+OpenFPS.Sound/Core/Pneumatics/AirEvents.cs	lib	Sound	
 OpenFPS.Sound/Core/Pneumatics/AirSystem.cs	lib	Sound	
 OpenFPS.Sound/Core/ProfileTrack.cs	lib	Sound	
 OpenFPS.Sound/Core/PushedBuild.cs	lib	Sound	

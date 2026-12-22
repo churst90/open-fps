@@ -558,7 +558,8 @@ public sealed record VehicleProfile
     public static string HornFor(VehicleProfile p)
     {
         if (p.Horn != null) return p.Horn;
-        if (string.Equals(p.AirSystem, "tractor_trailer", StringComparison.OrdinalIgnoreCase)) return "air:truck_dual";
+        if (string.Equals(p.AirSystem, "tractor", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(p.AirSystem, "tractor_trailer", StringComparison.OrdinalIgnoreCase)) return "air:truck_dual";
         if (p.AirSystem != null) return "air:bus_horn";
         return "electric:disc_pair";
     }
@@ -1284,7 +1285,7 @@ public sealed record VehicleProfile
         // Measured on the live voice (--voice-levels), the whole vehicle, not the tailpipe alone
         // (--engine-levels): the bay is worth 3.6 dB of it.
         SourceLevelDb = 104f,   // includes the exhaust valves' flow noise and the block's clatter
-        AirSystem = "tractor_trailer",
+        AirSystem = "tractor",
         EngineBayLeakage = 0.8f,   // declared and approved by ear on the cab-over; the bonnet gives 0.85
         EngineBay = EngineBaySpec.LongNose,
         // Nine paddles of 0.81 m on the crank nose. At the governed 1,800 rpm the tips do 72 m/s (Mach
