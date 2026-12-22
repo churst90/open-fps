@@ -175,6 +175,37 @@ Dry leaves under a tyre are a crunch. Wet leaves are slick: a mat of wet leaves 
 grip, and the railways measure it on the rail. A figure for a road tyre on wet leaves is still to be found.
 Until it is, wet leaves stay at the wet-road grip. That is decision 4.
 
+**As built (step 5, 2026-12-22).** A wheel on dry leaves breaks some, throws some up and is heard crushing them. It
+runs with the litter layer, behind the moving-air lever; nothing about it goes on the wire.
+
+- Each tick the server, and each frame a client, rolls every vehicle's wheels over its own copy of the layer
+  (`LitterField.Roll`, from `LitterSystem.Roll` and `ClientAudioSystem.RollLitter`). The wheels and their tread
+  widths are the ones that press the snow (`SnowFootprints.Of`, `TreadsOf`); a dual wheel is two treads side by
+  side. Each wheel's run since it was last seen is cut into half-cell pieces, and each piece adds its tread's
+  width times its length to the pressed ground of the cell under it. A jump faster than any vehicle rolls nothing.
+- The layer's once-a-second step takes what was pressed. In a dry cell, a quarter of the pressed share is
+  thrown aloft, scaled by how far the wheel's speed is over the cell's lift threshold, the same law the air
+  uses. Half of the rest is broken and leaves the cover for good (`ThrowSharePerPass`, `CrushSharePerPass`;
+  both unsourced). Leaves thrown up do not settle in the step they were thrown, and the air carries them as
+  any others. Wet leaves are pressed, not broken or thrown.
+- A car crossing an 8 m cell at a walk presses about a tenth of it and breaks 4.9 % of its cover; thirty cars
+  leave 22 %. At 20 m/s a pass throws up half as much as a pass at a walk breaks, and breaks a quarter
+  less.
+- Where a vehicle's wheels are on dry leaves now is its contact: the wheels' middle weighted by what each
+  presses, their spread, and the covered ground they press a second (tread width times speed times cover,
+  summed). A contact lasts a quarter of a second after its last roll.
+- `MovingLitter` hears the two strongest contacts for their distance in two slots after the four cells'
+  (`LitterFeeds.ContactSlots`). The approved `LitterSynth` voice is not changed; it is driven as a footstep
+  would drive it. Its leaves strike at the heel's speed (the air is `LitterSynth.FootstepAir`). They strike
+  as often as feet would on the same ground: the footstep recordings' 55 clicks a step, over a 0.025 m²
+  sole, is 2,200 clicks for each square metre pressed (`MovingLitter.ClicksPerSquareMetre`; the sole is
+  unsourced). The economy car at 10 m/s on full cover presses 7.8 m² a second: 17,160 clicks a second, over the
+  voice's 6,000 written one by one, the rest made up in level.
+- The tyre's own voice still takes gravel for leaves where a cell's cover is half or more (`SnapshotSources`), so
+  a worn lane goes back to its road.
+- Not yet: the trailers and the carts roll nothing; wet leaves keep the wet-road grip (decision 4); a leaf
+  thrown up is not pushed back along the wheel's track, it goes where the air takes it.
+
 **On snow.** Two things change. Sinkage and resistance come from CRREL's shallow snow model (Richmond, Shoop and
 Blaisdell, CRREL Report 95-7, 1995), which is open and was fitted to wheeled vehicles in shallow snow. Bekker's
 law with Wong's constants was planned first, but Wong's tables are not open.
@@ -285,7 +316,8 @@ blows in a gust. That needs loose things to read `AirSample` (stage 5's last rea
    ice. Done 2026-12-22: the server and each client press their own copy from the same things (section 2).
 4. **Sinkage and rolling resistance.** CRREL's shallow snow model in `WheelDynamics`: deep powder slows and
    stops a car. Done 2026-12-22 (section 3).
-5. **Tyres on leaves.** Crushing, throwing up, and driving `LitterSynth` from the contact.
+5. **Tyres on leaves.** Crushing, throwing up, and driving `LitterSynth` from the contact. Done 2026-12-22
+   (section 3).
 6. **Snow's own crunch and squeak**, as a new synthesis, judged by ear.
 7. **Flooding:** inlets, ponds, wading and floating.
 8. **The catalogue additions**, which can run beside any of the above, with the graphics session alongside.
