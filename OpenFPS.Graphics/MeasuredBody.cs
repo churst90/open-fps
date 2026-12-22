@@ -162,6 +162,16 @@ public static partial class MeasuredBody
             var car = ImportedBodies.Of(imported.Car) ?? throw new InvalidOperationException($"{imported.Car} is not in Vehicles.bin.br");
             var fitted = ImportedBodies.Fit(car, fit);
             var made = Coated(v, panel);
+            if (Data.CabinOfImported.TryGetValue(body, out var cabinData))
+            {
+                var cabinOutline = ImportedBodies.CabinOutline(car, fitted, fit, cabinData.Cabin, cabinData.Year,
+                                                               cabinData.Rhd);
+                var cabinParts = BodyParts.BuildCabin(cabinOutline, fit);
+                var withCabin = fitted.Fittings with { Mounted = cabinParts.Mounted };
+                return new Built(fitted.Mesh, made.Materials, made.Coats, withCabin, made.Popular, v.Livery.Rims,
+                                 WorldPicture.Ready.Of(fitted.Mesh, fitted.Normals, made.Materials))
+                { PartPieces = cabinParts.Pieces };
+            }
             return new Built(fitted.Mesh, made.Materials, made.Coats, fitted.Fittings, made.Popular, v.Livery.Rims,
                              WorldPicture.Ready.Of(fitted.Mesh, fitted.Normals, made.Materials));
         }
@@ -941,7 +951,7 @@ public static partial class MeasuredBody
         Vector2[][] SideWindows, Vector2[][] Doors, IReadOnlyList<Fitting> Fittings, Bed? Bed = null, bool FitHeight = false,
         int Year = 1995, PartOverrides? Parts = null, Vector2? SideStripe = null,
         IReadOnlyList<(Slot Slot, string Paint)>? Coats = null, IReadOnlyList<Slot>? Painted = null,
-        string Class = "", string Cabin = "")
+        string Class = "", string Cabin = "", bool Rhd = false, bool Baked = false)
     {
         /// <summary>The outline <paramref name="k"/> times as tall: every height in it, its arches' clearance aside.</summary>
         public Outline Scaled(float k)
@@ -1089,6 +1099,8 @@ public static partial class MeasuredBody
         => Data.CabinOfBodies.TryGetValue(body, out var name) ? Data.Cabins[name] : null;
     internal static ImportedCabin? ImportedCabinOf(string body)
         => Data.CabinOfImported.TryGetValue(body, out var c) ? c : null;
+    internal static string? ImportedCarOf(string body)
+        => Data.Imported.TryGetValue(body, out var i) ? i.Car : null;
     internal static Make? FindMake(string name) => Data.Makes.TryGetValue(name, out var make) ? make : null;
     internal static bool IsPolicePreset(string preset) => Data.Vehicles.TryGetValue(preset, out var v) && v.Police;
 

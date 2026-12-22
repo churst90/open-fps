@@ -229,6 +229,131 @@ public class ImportedBodyTests
             }
     }
 
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_imported_cabin_fills_its_measured_room_inside_the_skin_with_seats_wheel_dash_mirror_and_trim(string preset)
+    {
+        var (built, fit) = Build(preset);
+        var body = MeasuredBody.BodiesOf(preset).Single(b => MeasuredBody.IsImported(preset, b));
+        var parts = built.PartPieces.Where(p => BodyParts.IsCabin(p.Kind)).ToList();
+        if (!MeasuredBody.CabinOfImported.TryGetValue(body, out var ic) || ic is null)
+        {
+            Assert.Empty(parts);
+            return;
+        }
+        var carName = MeasuredBody.ImportedCarOf(body) ?? throw new InvalidOperationException($"{body} has no imported car");
+        var car = ImportedBodies.Of(carName) ?? throw new InvalidOperationException($"{carName} is not in Vehicles.bin.br");
+        var fitted = ImportedBodies.Fit(car, fit);
+        var outline = ImportedBodies.CabinOutline(car, fitted, fit, ic.Cabin, ic.Year, ic.Rhd);
+        var space = BodyParts.SpaceOf(outline, fit)!;
+        Assert.NotNull(space);
+        Assert.InRange(parts.Sum(p => p.Shape.TriangleCount), 100, 2999);
+        Assert.Contains(parts, p => p.Kind == BodyParts.Kind.SeatCushion);
+        Assert.Contains(parts, p => p.Kind == BodyParts.Kind.SeatBack);
+        Assert.Contains(parts, p => p.Kind == BodyParts.Kind.Dashboard);
+        Assert.Contains(parts, p => p.Kind == BodyParts.Kind.Console);
+        Assert.Contains(parts, p => p.Kind == BodyParts.Kind.SteeringWheel);
+        Assert.Contains(parts, p => p.Kind == BodyParts.Kind.RearViewGlass);
+        Assert.Contains(parts, p => p.Kind == BodyParts.Kind.Carpet);
+        Assert.Contains(parts, p => p.Kind == BodyParts.Kind.Headliner);
+
+        var rows = BodyParts.RowLayouts(space);
+        var front = rows.First(r => r.Front);
+        Assert.Contains(parts, p => p.Kind == BodyParts.Kind.DoorCard);
+        var wheel = BodyParts.DriverWheel(space, front);
+        int driverSign = ic.Rhd ? 1 : -1;
+        Assert.True(wheel.DriverX * driverSign > 0.05f, $"{preset}: wheel is on the wrong side");
+        Assert.True(wheel.Hub.Z > front.Z, $"{preset}: wheel is not in front of the driver's seat");
+        Assert.True(rows.All(r => r.Headroom >= 0.55f),
+                    $"{preset}: head room {rows.Min(r => r.Headroom):F3} m is too small");
+        foreach (var row in rows)
+        {
+            Assert.True(row.Z < space.WindscreenFootZ - 0.10f);
+            Assert.InRange(row.Z, fit.Rear.Z + 0.02f, fit.Front.Z - 0.02f);
+            Assert.True(row.Z - 0.13f >= fit.Rear.Z && row.Z + row.Row.CushionLength - 0.13f <= fit.Front.Z,
+                        $"{preset}: {(row.Front ? "front" : "rear")} cushion is outside the axles");
+        }
+        foreach (var piece in parts.Where(p => p.Kind is BodyParts.Kind.SeatCushion or BodyParts.Kind.SeatRunner))
+            foreach (var v in piece.Shape.Vertices)
+            {
+                Assert.InRange(v.Z, fit.Rear.Z - 1e-3f, fit.Front.Z + 1e-3f);
+                Assert.True(v.Z < space.WindscreenFootZ);
+                Assert.True(v.Y <= space.CeilingAt(v.X, v.Z) + 1e-3f);
+            }
+        Assert.True(parts.Where(p => p.Kind == BodyParts.Kind.Dashboard).All(p => p.Shape.Vertices.Max(v => v.Z) <= space.WindscreenFootZ + 0.02f));
+        var glass = parts.Single(p => p.Kind == BodyParts.Kind.RearViewGlass);
+        var glassCentre = glass.Shape.Vertices.Aggregate(Vector3.Zero, (sum, v) => sum + v) / glass.Shape.Vertices.Length;
+        Assert.InRange(glassCentre.X, -0.015f, 0.015f);
+        Assert.InRange(glassCentre.Z, space.WindscreenTopZ - 0.18f, space.WindscreenTopZ + 0.03f);
+
+        float across = fit.Width / outline.Width;
+        foreach (var piece in parts)
+        {
+            for (int t = 0; t < piece.Shape.TriangleCount; t++)
+            {
+                var a = piece.Shape.Vertices[piece.Shape.Indices[3 * t]];
+                var b = piece.Shape.Vertices[piece.Shape.Indices[3 * t + 1]];
+                var c = piece.Shape.Vertices[piece.Shape.Indices[3 * t + 2]];
+                Assert.True(Vector3.Dot(Vector3.Normalize(Vector3.Cross(b - a, c - a)), piece.Outward[t]) > 0f,
+                            $"{preset}: {piece.Kind} has an inward-wound face");
+            }
+            foreach (var v in piece.Shape.Vertices)
+            {
+                Assert.True(v.Y > space.FloorAt(v.Z) + 0.002f,
+                            $"{preset}: {piece.Kind} at {v} is below the floor {space.FloorAt(v.Z):F3}");
+                var right = MeasuredBody.RightHalf(outline, BodyParts.SOfZ(outline, fit, v.Z), v.Z, fit, across);
+                Assert.True(InsidePoly(right, MathF.Abs(v.X), v.Y),
+                            $"{preset}: {piece.Kind} at {v} is outside the fitted skin (s {BodyParts.SOfZ(outline, fit, v.Z):F2}, side {space.SideAt(v.Z, v.Y):F3}, floor {space.FloorAt(v.Z):F3}, ceil {space.CeilingAt(MathF.Abs(v.X), v.Z):F3}, belt {MeasuredBody.At(outline.Belt, BodyParts.SOfZ(outline, fit, v.Z)):F3}, top {MeasuredBody.At(outline.Top, BodyParts.SOfZ(outline, fit, v.Z)):F3})");
+                Assert.InRange(v.Z, -fit.Length / 2f - 0.01f, fit.Length / 2f + 0.01f);
+            }
+        }
+
+        var slots = new[]
+        {
+            MeasuredBody.Slot.Seat, MeasuredBody.Slot.Dash, MeasuredBody.Slot.Carpet,
+            MeasuredBody.Slot.Headliner, MeasuredBody.Slot.Wheel,
+        };
+        uint bits = 0;
+        foreach (var slot in slots)
+        {
+            bits |= 1u << (int)slot;
+            Assert.DoesNotContain(slot, MeasuredBody.LiverySlots);
+        }
+        Assert.Equal(0u, built.PopularSlots & bits);
+        var trim = MeasuredBody.CabinTrimFor(preset, body, 0);
+        foreach (var slot in slots)
+        {
+            var coat = Assert.Single(built.Coats, c => (c.Surfaces & (1u << (int)slot)) != 0);
+            Assert.NotNull(coat.Paint.Surface);
+            Assert.True(SurfaceSets.TryGet(coat.Paint.Surface!, out _));
+            Assert.Equal(trim.Colour, coat.Paint.Color);
+            Assert.Equal(coat.Paint.Surface, built.Materials[(int)slot]);
+        }
+        var trimAgain = MeasuredBody.CabinTrimFor(preset, body, 0);
+        Assert.Equal(trim.Key, trimAgain.Key);
+        Assert.Equal(trim.Colour, trimAgain.Colour);
+        var geometry = MeasuredBody.GeometryFor(preset, body, fit,
+            MachineRegistry.Shell(preset).MaterialOf(BodyFace.Panel));
+        Assert.NotNull(geometry);
+        var trimmed = MeasuredBody.WithCabinTrim(geometry, preset, body, 0);
+        Assert.Same(geometry.Mesh, trimmed.Mesh);
+        Assert.Equal(trim.Colour, Assert.Single(trimmed.Coats,
+            c => (c.Surfaces & (1u << (int)MeasuredBody.Slot.Seat)) != 0).Paint.Color);
+        if (body == "ae86_hatch") Assert.True(wheel.DriverX > 0f, "the Trueno is right-hand drive");
+        else Assert.True(wheel.DriverX < 0f, $"{preset}: imported cars are left-hand drive");
+    }
+
+    private static bool InsidePoly(Vector2[] r, float x, float y)
+    {
+        bool inside = false;
+        for (int i = 0, j = r.Length - 1; i < r.Length; j = i++)
+        {
+            var a = r[i]; var b = r[j];
+            if ((a.Y > y) != (b.Y > y) && x < (b.X - a.X) * (y - a.Y) / (b.Y - a.Y) + a.X)
+                inside = !inside;
+        }
+        return inside;
+    }
+
     private static (MeasuredBody.Built Body, MeasuredBody.Fit Fit) Build(string preset)
     {
         var vehicle = MachineRegistry.VehicleFor(preset);

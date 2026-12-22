@@ -66,6 +66,15 @@ internal static partial class BodyParts
         return new Made(pieces, Group(pieces), pieces.Sum(p => p.Shape.TriangleCount));
     }
 
+    /// <summary>The cabin alone, for a baked body that has no loft of its own: the same seats, dash, console, cards,
+    /// wheel, mirror, carpet and headliner fitted to <paramref name="o"/> at <paramref name="fit"/>.</summary>
+    internal static Made BuildCabin(Outline o, Fit fit)
+    {
+        var pieces = new List<Piece>();
+        AddCabin(o, fit, pieces);
+        return new Made(pieces, Group(pieces), pieces.Sum(p => p.Shape.TriangleCount));
+    }
+
     // Shapes the picture draws: pieces of one door and slot joined into one mesh, so a car's fittings are a handful of
     // draws rather than a mesh a strip.
     private static List<MountedPart> Group(IReadOnlyList<Piece> pieces)

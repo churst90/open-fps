@@ -77,7 +77,7 @@ internal static partial class BodyParts
                                      bool Bolsters, bool Pleats, float CeilingX);
 
     internal static CabinSpace? SpaceOf(Outline o, Fit fit)
-        => o.Cabin != "" && Cabins.TryGetValue(o.Cabin, out var spec) ? new CabinSpace(o, fit, spec, o.Year) : null;
+        => o.Cabin != "" && Cabins.TryGetValue(o.Cabin, out var spec) ? new CabinSpace(o, fit, spec, o.Year, o.Rhd) : null;
 
     private static void AddCabin(Outline o, Fit fit, List<Piece> pieces)
     {
@@ -193,6 +193,18 @@ internal static partial class BodyParts
         float y = floor + w.Centre.Y;
         float ceil = space.CeilingAt(x, zW);
         y = MathF.Min(y, ceil - 0.10f - w.Diameter / 2f);
+        if (space.O.Baked)
+        {
+            float rake = w.Rake * MathF.PI / 180f;
+            float minor = space.Year < 1990 ? 0.015f : 0.018f;
+            float vertical = MathF.Max(0.05f, w.Diameter / 2f - minor) * MathF.Cos(rake) + minor;
+            float lowLimit = floor + vertical + 0.005f;
+            if (y < lowLimit)
+            {
+                float topLimit = ceil - 0.015f - vertical;
+                y = topLimit >= lowLimit ? Math.Clamp(y, lowLimit, topLimit) : (topLimit + lowLimit) / 2f;
+            }
+        }
         return new WheelSetup(new Vector3(x, y, zW), w.Diameter, w.Rake, w.SpokesFor(space.Year),
                               space.Year >= 1990 && w.AirbagPad, x, floor);
     }
@@ -307,9 +319,14 @@ internal static partial class BodyParts
         float dashTop = floor + spec.DashTop;
         float cowl = space.RoofAt(0f, footZ) - 0.035f;
         dashTop = MathF.Min(dashTop, cowl);
-        dashTop = MathF.Max(dashTop, floor + 0.42f);
+        if (space.O.Baked)
+        {
+            if (dashTop < floor + 0.42f) dashTop = cowl;
+        }
+        else dashTop = MathF.Max(dashTop, floor + 0.42f);
         float dashBottom = MathF.Min(dashTop - 0.10f, front.CushionTop + 0.05f);
         dashBottom = MathF.Max(dashBottom, floor + 0.20f);
+        if (space.O.Baked) dashBottom = MathF.Min(dashBottom, dashTop - 0.06f);
         float inner = float.MaxValue;
         for (int i = 0; i <= 4; i++)
         {
@@ -493,9 +510,9 @@ internal static partial class BodyParts
         {
             float zMid = (zFront + zRear) / 2f;
             float floor = space.FloorAt(zMid);
-            float y0 = MathF.Max(floor + 0.12f, front.CushionTop + 0.04f);
-            float y1 = At(o.Belt, (sA + sB) / 2f) - 0.04f;
-            if (y1 - y0 < 0.12f) continue;
+            float y1 = At(o.Belt, (sA + sB) / 2f) - 0.025f;
+            float y0 = MathF.Max(floor + 0.04f, MathF.Min(front.CushionTop + 0.04f, y1 - 0.07f));
+            if (y1 - y0 < 0.07f) continue;
             var rect = new[] { new Vector2(sA, y0), new Vector2(sB, y0), new Vector2(sB, y1), new Vector2(sA, y1) };
             AddCard(space, front, side, rect, -1, pieces);
         }
@@ -592,8 +609,10 @@ internal static partial class BodyParts
         float minS = ordered.Min(p => p.X), maxS = ordered.Max(p => p.X);
         float minY = ordered.Min(p => p.Y), maxY = ordered.Max(p => p.Y);
         float sMid = (minS + maxS) / 2f;
-        var armPt = SafePoint(ordered, sMid + 0.02f,
-            Math.Clamp(row.CushionTop + 0.06f, minY + 0.05f, maxY - 0.05f));
+        float armY = maxY - minY > 0.10f
+            ? Math.Clamp(row.CushionTop + 0.06f, minY + 0.05f, maxY - 0.05f)
+            : (minY + maxY) / 2f;
+        var armPt = SafePoint(ordered, sMid + 0.02f, armY);
         Vector3 inward = new Vector3(-side, 0f, 0f);
         float armLen = MathF.Min(0.55f, MathF.Max(0.18f, 0.60f * (maxS - minS)));
         Vector3 FittingPoint(float s, float y, float halfLenZ, float halfH)
@@ -672,8 +691,38 @@ internal static partial class BodyParts
                 if (rearZ > allowed) rearZ = MathF.Max(minR, allowed);
             }
         }
-        rows.Add(Plan(true, fr, zF));
-        if (spec.Rear is { } rear) rows.Add(Plan(false, rear, rearZ));
+        var frontRow = Plan(true, fr, zF);
+        RowLayout? rearRow = spec.Rear is { } rearSpec ? Plan(false, rearSpec, rearZ) : null;
+        // A baked outline can put the windscreen's top further back than a built body's: slide the front row back
+        // under the roof until it has the same head room, sliding the rear row back ahead of it.
+        if (spec.Rear is { } rr2)
+        {
+            float minRear = space.Fit.Rear.Z + CushionBack + 0.12f;
+            for (int step = 0; step < 40 && frontRow.Headroom < 0.55f && zF > minF + 0.005f; step++)
+            {
+                float trialF = MathF.Max(minF, zF - 0.025f);
+                float trialR = rearZ;
+                float rearFront = trialR + rr2.CushionLength - CushionBack;
+                float frontBack = trialF - Reach(fr);
+                if (frontBack < rearFront + 0.04f)
+                    trialR = MathF.Max(minRear, trialR - (rearFront + 0.04f - frontBack));
+                rearFront = trialR + rr2.CushionLength - CushionBack;
+                if (frontBack < rearFront + 0.04f) break;
+                zF = trialF; rearZ = trialR;
+                frontRow = Plan(true, fr, zF);
+                rearRow = Plan(false, rr2, rearZ);
+            }
+        }
+        else
+        {
+            for (int step = 0; step < 40 && frontRow.Headroom < 0.55f && zF > minF + 0.005f; step++)
+            {
+                zF = MathF.Max(minF, zF - 0.025f);
+                frontRow = Plan(true, fr, zF);
+            }
+        }
+        rows.Add(frontRow);
+        if (spec.Rear != null && rearRow != null) rows.Add(rearRow);
         return rows;
 
         float Reach(CabinRow row)
