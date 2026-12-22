@@ -68,7 +68,15 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   engine holds its last cycle, and an engine whose treble reaches the ear under the threshold of hearing reads its
   table (approved by Cody, EFFICIENCY.md stage 7). Then the client's stalls with the pictures on (Cody, 2026-12-12;
   EFFICIENCY.md stage 8): the snapshot and traced reverb garbage cut, one-offs' far echoes searched on a worker, the
-  stairs beacon and the audio thread's rate fixed, unheard in the game. Next: Cody's run with them, read from the log.
+  stairs beacon and the audio thread's rate fixed. Cody's run of 2026-12-21 (Main and Foundry Streets, 552 s, the
+  pictures on) read from its log: no starve, late block or stuck voice, mixer 47 % mean and 74 % at most. Next, from
+  that log: (1) three placement stalls of 105 to 174 ms, each mostly the one-offs' update (64 to 95 ms in one pass,
+  by stairwell and glass doors); find which one-off and take it off the placement thread. (2) Far trains (300 to
+  500 m) placed at positions up to 3.3 s old, about once a minute. (3) 46 sources jumping 15 to 50 dB and back
+  within 0.1 to 0.4 s ([POP]), most through the Brandt Court stairwell's walls (a lorry 19 m away -77 to -24 dB; four
+  sources at once on its landing); unheard by Cody so far. (4) A metal contact's model names no vehicle
+  ("Model table: 'contact:1|Metal|...' names no vehicle"), so its grille is guessed 1.9 m ahead. The master limiter
+  carried about 8 dB on average and 10 to 13 dB for minutes on Main Street; it sounded fine.
 - Sean's report of 2026-12-10: four points taken that day; the rest are in docs/BACKLOG.md, "Sean's report of
   2026-12-10, the rest".
 - Contact stage 7, delivery to the game (docs/CONTACT_IN_TIME.md sections 11 to 21): the cart and the six other
