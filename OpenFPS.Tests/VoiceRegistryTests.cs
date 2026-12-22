@@ -204,7 +204,7 @@ public class VoiceRegistryTests
         h.MoveTo(Trailer, new Vector3(0f, 0f, 4000f), Vector3.Zero);
         Assert.True(h.TickUntil(() => h.Mixer.Stopped.Contains(Trailer), 120), "the trailer stayed voiced out of earshot");
         Assert.False(h.Audio.World.Voices.IsRegistered(Trailer));
-        Assert.False(h.Mixer.Live.Contains(Trailer));
+        Assert.DoesNotContain(Trailer, h.Mixer.Live);
 
         h.MoveTo(Trailer, new Vector3(0f, 0f, 10f), new Vector3(0f, 0f, 10f));
         Assert.True(h.TickUntil(() => h.Mixer.Live.Contains(Trailer), 120), "the trailer did not revive");

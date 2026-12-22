@@ -157,14 +157,14 @@ public class VoiceStopTests
         h.MoveTo(Trailer, new Vector3(0f, 0f, 4000f), Vector3.Zero);
         h.Tick();
         Assert.True(h.Audio.World.Voices.IsRetiring(Trailer));
-        Assert.True(h.Mixer.Live.Contains(Trailer));
+        Assert.Contains(Trailer, h.Mixer.Live);
 
         h.MoveTo(Trailer, new Vector3(0f, 0f, 10f), new Vector3(0f, 0f, 10f));
         h.Tick();
         Assert.False(h.Audio.World.Voices.IsRetiring(Trailer));
         Assert.Contains(Trailer, h.Mixer.Revived);
         Assert.DoesNotContain(Trailer, h.Mixer.Stopped);
-        Assert.True(h.Mixer.Live.Contains(Trailer));
+        Assert.Contains(Trailer, h.Mixer.Live);
 
         h.MoveTo(Trailer, new Vector3(0f, 0f, 4000f), Vector3.Zero);
         h.Tick();
@@ -172,6 +172,6 @@ public class VoiceStopTests
         Assert.DoesNotContain(Trailer, h.Mixer.Stopped);
         h.Tick(6);
         Assert.Contains(Trailer, h.Mixer.Stopped);
-        Assert.False(h.Mixer.Live.Contains(Trailer));
+        Assert.DoesNotContain(Trailer, h.Mixer.Live);
     }
 }
