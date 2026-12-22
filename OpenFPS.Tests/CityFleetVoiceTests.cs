@@ -31,6 +31,8 @@ namespace OpenFPS.Tests;
 /// Changed on purpose 2026-12-12 when Sean's following driver came back, by Cody's ear ("sound the same"): the turbo
 /// four rose 0.3 to 0.6 dB, all of it in the lift after the pull at the start of the window; its steady cruise is
 /// the same within 0.1 dB.
+/// Changed on purpose 2026-12-21 when the truck became a long-nosed tractor (Cody's choice): its engine under a mostly
+/// unlined bonnet instead of a lined cab floor rose 0.5 dB in the middle and 0.6 at the top; waits on Cody's ear.
 /// </summary>
 public class CityFleetVoiceTests
 {
@@ -46,7 +48,7 @@ public class CityFleetVoiceTests
         ["boxer4_street"] = (82.4f, 86.4f, 83.1f, 3318f),
         ["cummins_compound"] = (110.4f, 108.0f, 94.4f, 2081f),
         ["diesel_i4"] = (83.6f, 84.9f, 83.8f, 1973f),
-        ["diesel_truck"] = (97.4f, 94.7f, 89.8f, 1529f),
+        ["diesel_truck"] = (97.4f, 95.2f, 90.4f, 1531f),
         ["duramax_compound"] = (113.0f, 112.2f, 97.2f, 1801f),
         ["i4_compact"] = (80.1f, 85.5f, 83.0f, 2541f),
         ["i4_economy"] = (79.1f, 84.8f, 82.8f, 2540f),

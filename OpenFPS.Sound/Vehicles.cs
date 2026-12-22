@@ -185,19 +185,21 @@ public sealed record EngineBaySpec
         VolumeM3 = 1.0f, LinerM2 = 0.6f, BareM2 = 4f, CoverM2 = 1.4f, CoverKgPerM2 = 7.1f,
     };
 
+    /// <summary>
+    /// A long-nosed tractor: a 13 litre six under a fibreglass bonnet, the radiator and charge cooler in an open grille
+    /// ahead of it, no undertray, the frame rails and the wheel arches open below and at the sides. The bonnet of the
+    /// period is mostly unlined; the firewall carries a 25 mm pad. Open 0.5 + 2.0 m^2; absorption 1.0 m^2. Leakage
+    /// 0.85. The bonnet, about 3.5 m^2 of 4 mm glass fibre at 1.8 g/cm^3, radiates to the street.
+    /// </summary>
+    public static EngineBaySpec LongNose => new()
+    {
+        GrilleOpenM2 = 0.5f, UndersideOpenM2 = 2.0f, AbsorptionM2 = 1.0f,
+        VolumeM3 = 2.0f, LinerM2 = 1.5f, LinerThicknessM = 0.025f, LinerKgPerM2 = 0.8f, BareM2 = 7f,
+        CoverM2 = 3.5f, CoverKgPerM2 = 7.2f,
+    };
+
     // The bodies whose engine was declared to leak evenly (VehicleProfile.Compartment): their flat figures stay
     // the declared ones, and AbsorptionM2 is what the law gives at 500 Hz.
-
-    /// <summary>
-    /// A cab-over truck: the engine under the cab floor, the radiator and charge cooler in an open grille ahead of
-    /// it, the frame rails and the wheel arches open below and at the sides. The cab floor and tunnel are lined
-    /// underneath (25 mm) and pass their sound into the cab, not the street.
-    /// </summary>
-    public static EngineBaySpec CabOver => new()
-    {
-        GrilleOpenM2 = 0.5f, UndersideOpenM2 = 2.5f, AbsorptionM2 = 1.0f,
-        VolumeM3 = 2.5f, LinerM2 = 3f, LinerThicknessM = 0.025f, LinerKgPerM2 = 0.8f, BareM2 = 7f,
-    };
 
     /// <summary>
     /// A front-engined bus: the engine under a lined doghouse inside the cabin (its cover is lining, it opens to
@@ -588,7 +590,7 @@ public sealed record VehicleProfile
 
     /// <summary>
     /// The bay as a room, for the per-band law (BayCompartment, LabLevers.BayCompartmentLaw): the
-    /// <see cref="EngineBay"/>'s unless a body declares its own (a cab-over, a doghouse, a bus's back, a racing car's
+    /// <see cref="EngineBay"/>'s unless a body declares its own (a doghouse, a bus's back, a racing car's
     /// bay), which changes nothing while the law is off. Null for an engine in no compartment, a motorcycle's.
     /// </summary>
     public EngineBaySpec? Compartment
@@ -1273,18 +1275,18 @@ public sealed record VehicleProfile
     public static VehicleProfile Truck => new()
     {
         Chassis = RunningGear.Cascadia6x4,
-        LengthMetres = 6.4f, WidthMetres = 2.5f, HeightMetres = 3.9f,
-        // Big flat undeadened panels over a big box.
-        Body = VehicleBody.Van,
+        // A long-nosed American tractor: 0.75 m of bumper ahead of the front axle and 1.25 m of frame behind the
+        // drive tandem, the axles of the 6.5 m wheelbase. A cab-over until 2026-12-21, though its axles never fitted.
+        LengthMetres = 8.5f, WidthMetres = 2.5f, HeightMetres = 2.85f,
+        Body = VehicleBody.TractorCab,
         Name = "13 litre semi truck",
         EngineKey = "diesel_truck",
         // Measured on the live voice (--voice-levels), the whole vehicle, not the tailpipe alone
         // (--engine-levels): the bay is worth 3.6 dB of it.
         SourceLevelDb = 104f,   // includes the exhaust valves' flow noise and the block's clatter
         AirSystem = "tractor_trailer",
-        EngineBayLeakage = 0.8f,   // engine in the open under a cab, behind an open grille
-        EngineBay = null,
-        Compartment = EngineBaySpec.CabOver,
+        EngineBayLeakage = 0.8f,   // declared and approved by ear on the cab-over; the bonnet gives 0.85
+        EngineBay = EngineBaySpec.LongNose,
         // Nine paddles of 0.81 m on the crank nose. At the governed 1,800 rpm the tips do 72 m/s (Mach
         // 0.21), all rush: twelve times the mower's blade area at four fifths of its tip speed, six
         // decibels over it on the mower's own anchor.
@@ -1300,8 +1302,10 @@ public sealed record VehicleProfile
         Gearbox = Gearbox.SixSpeedSports with { Ratios = new[] { 11.7f, 7.6f, 5.0f, 3.3f, 2.2f, 1.45f, 1.0f, 0.78f }, FinalDrive = 3.55f, ShiftSeconds = 0.8f, UpshiftRpm = 1800f, DownshiftRpm = 1100f, WheelRadiusMetres = 0.51f },
         Tyres = TyreProfile.TruckOnAsphalt,
         MassKg = 14000f, DragArea = 5.5f, RollingResistance = 0.008f,
-        ExhaustOffsetZ = 1.0f, IntakeOffsetZ = 2.5f, FrontAxleZ = 3.5f, RearAxleZ = -3.0f,
-        // A stack behind the cab, pointing at the sky, not a car's tailpipe at the rear bumper.
+        // The engine under the bonnet, its middle 0.7 m behind the front axle; the stack behind a 60 in flat-top
+        // sleeper (1.2 m back of cab, so -0.3), clear of the trailer's swing ahead of the fifth wheel.
+        ExhaustOffsetZ = -0.47f, IntakeOffsetZ = 2.8f, FrontAxleZ = 3.5f, RearAxleZ = -3.0f,
+        // A stack pointing at the sky, not a car's tailpipe at the rear bumper.
         ExhaustHeight = 4.0f, ExhaustAxis = new Vector3(0f, 1f, 0f),
     };
 
