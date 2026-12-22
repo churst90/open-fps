@@ -716,62 +716,39 @@ changed since the last push is swept before a push.
    recipe and air. Stage 8 touches Graphics/Client.Core and can be developed beside stages 4-7 once
    stage 2's profile/geometry interfaces are fixed, but its picture is merged only with sound
    complete, when stage 9 can place a trailer that is both seen and heard.
-9. First generated city combination, only if Cody chooses it (decisions 6 and 8). Add one trailer to
-   a generated closed-loop city traffic route with turn radii above 15 m through `tools/gen_city.py`,
-   leave the tunnel truck bobtail, regenerate `city.json` and `PhysicsBoundary/traffic.tsv.gz`, and
-   verify the trailer is drawn and heard through the already-built stages 2-8. This changes generated
-   map data and the stored traffic track; it adds no wire format or source hash change (the field
-   exists from stage 3). No hand editing of `city.json`; if the client's stored city traffic audio or
-   emitter streams exist, regenerate only the affected ones and explain them. Guards: standard plus
-   `MapScoped`, `WorldWireBytes`, `EnvironmentWireBytes`, `DrivingReplayTests`, `RailReplayTests`,
-   `MovementReplayTests`, `PhysicsCrossMachineTests` and the traffic replay at
-   `DOTNET_PROCESSOR_COUNT=4`.
+9. The tunnel truck on a loop with a trailer (decisions 6 and 8, answered). Move the Tunnel truck from its
+   shuttle to a generated closed-loop route with turn radii above 15 m through `tools/gen_city.py`, hitch a
+   trailer to it, regenerate `city.json` and `PhysicsBoundary/traffic.tsv.gz`, and verify the combination is
+   drawn and heard through stages 2-8. It is the city's first trailer and stands in for a traffic trailer. This
+   changes generated map data and the stored traffic track; it adds no wire format or source hash change (the
+   field exists from stage 3). No hand editing of `city.json`; regenerate only the affected stored streams and
+   explain them. Guards: standard plus `MapScoped`, `WorldWireBytes`, `EnvironmentWireBytes`,
+   `DrivingReplayTests`, `RailReplayTests`, `MovementReplayTests`, `PhysicsCrossMachineTests` and the traffic
+   replay at `DOTNET_PROCESSOR_COUNT=4`.
+10. Hitching and unhitching (decision 4). A driven `diesel_truck` starts without a trailer. Trailers stand parked
+   on their landing gear; backing the fifth wheel under a kingpin within a tolerance couples it, and a key uncouples
+   it and lowers the landing gear. Sounds of the jaws locking, the gladhands and the landing-gear crank come from
+   their parts. Needs a parked-trailer state on the wire and a place on the city to leave trailers; planned in
+   detail before it is built.
+11. Reversing with a trailer (decision 5). After stage 10: reverse allowed under the ±90 degree clamp, with the
+   jack-knife heard and stopped rather than passed through walls. Until then reverse is refused while hitched.
+12. Later, each its own plan: cargo doors that open, and other door types such as a roll-up door (decision 3,
+   moves the door fingerprint); a reefer unit (decision 10).
 
 ## 7. Decisions for Cody
 
-These are the choices that change what is built; until answered, the plan's baseline is in brackets.
-Several are questions of scope or of Cody's ear, not small tuning knobs.
+Answered by Cody on 2026-12-22.
 
-1. Body and era: 48 ft by 102 in by 13 ft 6 in dry van [yes, 48 ft]. Do you want a loaded appearance or
-   an empty baseline for the first playable trailer [empty; 6,030 kg, with a loaded value still to
-   choose]? A loaded trailer is heavier and lower-geared; it is not just a visual option.
-2. Running gear: sliding spring tandem at 49 in spread [yes] versus 48 in or air ride; 295/75R22.5
-   tyres [yes] versus 11R22.5. The fifth-wheel height (47 in baseline), deck height (50 in), landing
-   gear (102 in behind kingpin), roof-bow spacing (24 in), slider setting (dead centre) and rear-door
-   opening are estimates to confirm from a period sheet or photograph.
-3. Rear doors: two outward-swinging doors [yes, the 1988 Lufkin] versus a roll-up door. Do you want the
-   cargo doors to open later, or are fixed closed doors enough for the first trailer? Openable cargo
-   doors would move the door fingerprint and need a separate door plan; fixed doors keep the picture
-   and portal rules unchanged.
-4. Hitch and ownership: one trailer per tractor [yes], spawned as an optional map vehicle attribute
-   and attached server-side. Is a player-driven `diesel_truck` supposed to start with a trailer by
-   default, or only when a map or a later hitch command attaches one? Can the driver drop and re-hitch
-   it in play? A player hitch/unhitch control needs a coupling mechanic and a place to leave the
-   trailer; it is not required for the follower to work.
-5. Driving with a trailer: recommend a forward-only policy in the interim (reverse refused or braked
-   while attached), or permit reverse with the ±90 degree clamp and the automatic jackknife warning.
-   Do not let the follower silently slide the trailer through a wall or pivot it for the tunnel
-   turn. Which do you want? The interim follower is not a Jolt hitch joint; full suspension, wheel
-   forces and jackknife belong to physics stage 6 (decision 14), not this plan.
-6. Tunnel truck: the city's tunnel truck currently shuttles and turns 180 degrees in place. Should it
-   stay bobtail [recommended until a trailer mechanic exists], move to a loop route, or be explicitly
-   decoupled before each turn? A 20.593 m combination cannot perform that in-place turn in the
-   tunnel.
-7. Sound approval: the tractor currently counts 18 tyres including a trailer's eight; the split makes
-   the bobtail `diesel_truck` ten tyres and about 2.55 dB lighter in tyre power, while the attached
-   trailer restores the combination with its own voice. Approve the bobtail change [recommended,
-   because it is the honest sound] or keep a separate bobtail preset. The trailer's empty-box boom and
-   its own air release need Cody's ear before those levels are locked in `CityFleetVoiceTests`.
-8. Interaction with the rest of the game: should the first city trailer be a generated traffic truck
-   on a loop [recommended, one only], or stay off-map until the player's own diesel truck can hitch
-   one? A traffic trailer adds a row set to `traffic.tsv.gz` and one body to the acoustic scene; an
-   off-map/driven-only trailer keeps the city traffic replay untouched.
-9. Sources to obtain or accept as estimates: export the 1988-to-1995 build sheets for the chosen
-   van, or confirm the period-baseline landing gear, slider, fifth wheel, roof bows, door opening,
-   exact 53-ft introduction date, air-brake chambers and empty mass. The sources read here settle the
-   48-by-102-by-13 ft 6 in box, the 1990 Stoughton construction and a typical empty mass; the rest is
-   marked to confirm above.
-10. Refrigeration: the baseline is a dry van with no reefer unit [recommended for the period baseline;
-    the 1988 listings and the 1990 test van are unrefrigerated]. If a reefer is wanted, it is a
-    separate nose-mounted refrigeration unit and sound profile, with its own power, mass and
-    controls, not a hidden extra voice on the trailer plan.
+1. Body and era: a 48 ft by 102 in by 13 ft 6 in dry van, empty for the first playable trailer (6,030 kg). Yes.
+2. Running gear: the sliding spring tandem at 49 in and 295/75R22.5 tyres stand as the baseline; the figures marked
+   "to confirm" stay estimates until a period sheet or photograph settles them.
+3. Rear doors: two outward-swinging doors, closed and fixed for the first trailer. Cody also wants doors that open
+   and other door types, a roll-up door among them, later (stage 12, its own door plan).
+4. Hitch: the player's own truck starts without a trailer and picks one up later; hitching and unhitching in play
+   are wanted (stage 10).
+5. Reversing with a trailer is wanted, and may wait: forward-only while hitched until stage 11.
+6. The tunnel truck moves to a loop route (stage 9).
+7. The tyre split is approved: a bobtail tractor has ten tyres and the trailer carries its own eight.
+8. The tunnel truck with its trailer is the first trailer on the city (stage 9).
+9. Sources: the estimates stand, marked "to confirm", until a free period sheet is found.
+10. A reefer unit: yes, eventually (stage 12), its own unit, power and sound.
