@@ -59,6 +59,7 @@ OpenFPS.Physics.Slug	V
 OpenFPS.Physics.WindField	P
 OpenFPS.Physics.WindAir	V
 OpenFPS.Physics.WindWeather	V
+OpenFPS.Physics.TrailerGeometry	P
 OpenFPS.Geometry.SolidContact	G
 OpenFPS.Geometry.SweptShape	G
 OpenFPS.Geometry.SweepHit	G
