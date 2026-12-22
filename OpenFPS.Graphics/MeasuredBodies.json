@@ -953,7 +953,8 @@
         "Tramec Sloan / Automann 12.34 gallon steel air tank (SAE J10, FMVSS 121): 12 in (0.3048 m) diameter and 29.5 in (0.7493 m) length; two mounted under the frame amidships",
         "Phillips Industries QWIK-CHANGE and Tectran air-coil guides: 12 ft working coiled air and 7-way electrical lines for under 8 ft of tractor-trailer separation, 6 to 12 in leads; red and blue air lines; the three coil sizes and positions at the back of the cab are ESTIMATES",
         "SAF-HOLLAND fifth wheel catalog/installation manual: FW35/FW33 foot heights 6 to 10 in; the 47 in top height is the docs/TRAILER.md baseline and the fifth wheel is mounted 3 to 9 in ahead of the rear axle centreline per the HL-FW20231 installation guide; plate width 1.00 m and length 1.12 m are ESTIMATES from period trucks",
-        "FMVSS 108 S5.1.3 (49 CFR 571.108): three amber front identification lamps on the cab roof, spaced 6 to 12 in (0.152 to 0.305 m), and two amber front clearance lamps at the sides; lens 76 x 40 mm is an ESTIMATE"
+        "FMVSS 108 S5.1.3 (49 CFR 571.108): three amber front identification lamps on the cab roof, spaced 6 to 12 in (0.152 to 0.305 m), and two amber front clearance lamps at the sides; lens 76 x 40 mm is an ESTIMATE",
+        "Accuride 51487 and 51408 22.5 x 8.25 steel wheels and Alcoa 88067x 22.5 x 8.25 aluminium wheel: 10 bolt holes on a 285.75 mm circle, 220 mm hub bore, 5 hand holes on the Accuride 51487; the Tire & Rim Association minimum dual spacing for 295/75R22.5 is 13.2 in (0.3353 m), so the two 0.295 m tyres stand 0.0403 m apart; one-piece hub covers from the Alcoa/Acuride accessory catalogs"
       ],
       "notes": "Curves are chosen from the cited figures and the profile, in the outline's 1980s split-windscreen style: s = z + 3.648 m, wheelbase 7.148 m, rear tip -0.602 m, front tip 7.898 m; sleeper back s=3.374, cab 4.898..6.298, front wall 1.6 m behind the bumper; 60 in flat-top sleeper 1.524 m long, roof 2.85 m. Outside dimensions and wheel/arch stations follow the profile; widths, radii and styling lines are ESTIMATES from the cited drawings and period trucks. No cabin class is given: the tractor has no cabin figure in data yet, like the buses.",
       "year": 1987,
@@ -1210,6 +1211,11 @@
       {"kind": "Spoke10", "paint": "wheel silver"},
       {"kind": "Split5", "paint": "wheel silver"}
     ],
+    "truck": [
+      {"kind": "Budd", "paint": "chrome", "trim": "chrome", "share": 2},
+      {"kind": "Budd", "paint": "wheel silver", "trim": "chrome", "share": 2},
+      {"kind": "Budd", "paint": "wheel black", "trim": "chrome"}
+    ],
     "period": [
       {"kind": "Wire", "paint": "chrome"},
       {"kind": "Wire", "paint": "wheel silver", "trim": "chrome"},
@@ -1277,7 +1283,7 @@
     "pickup_v8_flowmaster": {"body": "tacoma_pickup", "bodies": [{"body": "pickup1982", "weight": 45}, {"body": "pickup1995", "weight": 40}, {"body": "tacoma_pickup", "weight": 15}], "livery": "popular car", "rims": "pickup"},
     "powerstroke73": {"body": "pickup", "bodies": [{"body": "pickup1982", "weight": 45}, {"body": "pickup1995", "weight": 40}, {"body": "pickup", "weight": 15}], "livery": "popular car", "rims": "pickup"},
     "duramax_compound": {"body": "pickup", "bodies": [{"body": "pickup1982", "weight": 45}, {"body": "pickup1995", "weight": 40}, {"body": "pickup", "weight": 15}], "livery": "popular car", "rims": "pickup"},
-    "diesel_truck": {"body": "tractor", "livery": "fleet white"},
+    "diesel_truck": {"body": "tractor", "livery": "fleet white", "rims": "truck"},
     "mail_truck": {"body": "van", "livery": "fleet white"},
     "step_van": {"body": "ram_van", "livery": "fleet white"},
     "school_bus": {"body": "schoolbus", "livery": "school bus"},

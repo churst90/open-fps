@@ -23,6 +23,7 @@ public class RimStylesTests
     {
         RimKind.Rally, RimKind.Mag5, RimKind.Slot5, RimKind.DogDish, RimKind.Cover, RimKind.Mesh, RimKind.Spoke10,
         RimKind.Split5, RimKind.Wire, RimKind.Lug8, RimKind.BikeSpoke, RimKind.MotoCast, RimKind.MotoWire,
+        RimKind.Budd,
     }.Select(k => new object[] { k });
 
     private static (float Radius, float Width, float Rim) SizeOf(RimKind kind) => kind switch
@@ -125,6 +126,7 @@ public class RimStylesTests
     [InlineData(RimKind.BikeSpoke, false)]
     [InlineData(RimKind.MotoCast, false)]
     [InlineData(RimKind.MotoWire, false)]
+    [InlineData(RimKind.Budd, true)]
     public void Only_a_style_with_a_second_finish_has_trim(RimKind kind, bool trimmed)
     {
         Assert.Equal(trimmed, Of(kind).TrimIndices.Length > 0);

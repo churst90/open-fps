@@ -191,7 +191,18 @@ public class TractorTests
     public void No_tractor_part_touches_a_tyre()
     {
         var (body, _, vehicle) = Built();
-        var wheels = VehicleWheels.Of(vehicle);
+        var wheels = new List<(float X, float Y, float Z, float Radius, float Width)>();
+        foreach (var wheel in VehicleWheels.Of(vehicle))
+        {
+            if (wheel.Tyres > 1)
+            {
+                float off = 0.5f * (wheel.Width + Wheels.Geometry.DualGap);
+                wheels.Add((wheel.X - off, wheel.Y, wheel.Z, wheel.Radius, wheel.Width));
+                wheels.Add((wheel.X + off, wheel.Y, wheel.Z, wheel.Radius, wheel.Width));
+            }
+            else wheels.Add((wheel.X, wheel.Y, wheel.Z, wheel.Radius, wheel.Width));
+        }
+        Assert.Equal(10, wheels.Count);
         foreach (var piece in body.PartPieces.Where(p => !BodyParts.IsCabin(p.Kind)))
             foreach (var v in piece.Shape.Vertices)
                 foreach (var wheel in wheels)
@@ -202,5 +213,24 @@ public class TractorTests
                     Assert.True(dy * dy + dz * dz >= (wheel.Radius - 0.002f) * (wheel.Radius - 0.002f),
                                 $"{piece.Kind} at {v} reaches into the tyre at ({wheel.X}, {wheel.Y}, {wheel.Z})");
                 }
+    }
+
+    [Fact]
+    public void The_tractor_wears_Budd_discs_with_bright_covers_and_no_whitewalls()
+    {
+        var (body, _, vehicle) = Built();
+        var rims = body.Rims;
+        Assert.NotNull(rims);
+        Assert.NotEmpty(rims!);
+        Assert.All(rims, r => Assert.Equal(RimKind.Budd, r.Kind));
+        Assert.Contains(rims, r => r.Paint.Name == "chrome");
+        Assert.Contains(rims, r => r.Paint.Name == "wheel silver");
+        Assert.All(rims, r => Assert.Equal("chrome", r.TrimPaint.Name));
+        var wheels = VehicleWheels.Of(vehicle);
+        Assert.All(wheels, w =>
+        {
+            Assert.Equal(0.28575f, w.RimRadius, 4);
+            Assert.Equal(0.507f, w.Radius, 3);
+        });
     }
 }

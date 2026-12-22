@@ -51,6 +51,7 @@ public class VehicleWheelsTests
                 Assert.Equal(tyre.WidthMm / 1000f, f.Width, 5);
                 Assert.Equal(tyre.RimInches * 0.0254f * 0.5f, f.RimRadius, 5);
                 Assert.Equal(axle.Steered, f.Steered);
+                Assert.Equal(Math.Max(1, axle.TyresPerWheel), f.Tyres);
             }
         }
     }
@@ -177,6 +178,83 @@ public class VehicleWheelsTests
         foreach (var f in VehicleWheels.Of(vehicle))
             Assert.True(MathF.Abs(f.X) + 0.5f * f.Width > shell.BoundsMax.X,
                         $"a wheel at x {f.X:F2}, {f.Width:F2} wide, is inside the shell's {shell.BoundsMax.X:F2}");
+    }
+
+    [Fact]
+    public void The_trucks_steer_axle_is_single_and_its_tandem_axles_carry_duals()
+    {
+        var vehicle = MachineRegistry.VehicleFor("diesel_truck");
+        var chassis = vehicle.Mechanics.Running;
+        var fits = VehicleWheels.Of(vehicle);
+        Assert.Equal(3, chassis.Axles.Length);
+        Assert.Equal(6, fits.Length);
+        Assert.All(fits.Where(f => MathF.Abs(f.Z - chassis.Axles[0].Z) < 1e-4f), f => Assert.Equal(1, f.Tyres));
+        foreach (var axle in chassis.Axles.Skip(1))
+            Assert.All(fits.Where(f => MathF.Abs(f.Z - axle.Z) < 1e-4f), f => Assert.Equal(2, f.Tyres));
+        foreach (var axle in chassis.Axles.Skip(1))
+            Assert.All(fits.Where(f => f.Z == axle.Z), f => Assert.InRange(MathF.Abs(f.X), 0.930f, 0.932f));
+        Assert.All(fits.Take(2), f => Assert.InRange(MathF.Abs(f.X), 1.017f, 1.020f));
+    }
+
+    [Fact]
+    public void The_client_hands_the_picture_the_trucks_dual_wheels()
+    {
+        const int id = 19;
+        var def = new EntityDefinition
+        {
+            EntityId = id, Type = EntityType.StaticObject,
+            Collider = new ColliderComponent { Shape = ColliderShape.Box, Size = new Vector3(2.5f, 2.85f, 8.5f), IsSolid = false },
+            Material = new MaterialComponent { Material = "Metal" },
+            SoundEmitter = new SoundEmitterComponent { SoundId = "engine:diesel_truck" },
+        };
+        var snap = new WorldSnapshot();
+        var states = new WheelState[6];
+        for (int i = 0; i < states.Length; i++)
+            states[i] = WheelState.Encode(0f, 2f, 0f, 0f, 0, 0f);
+        snap.DynamicEntities.Add(new EntitySnapshot
+        {
+            Id = id, Definition = def, Transform = new Transform { Position = Vector3.Zero, Rotation = Quaternion.Identity },
+            Wheels = states,
+        });
+        var body = new ClientGraphicsSystem(new LocalPlayerState()).BodiesOf(snap, ownId: -1, eye: Vector3.Zero).Single();
+        Assert.NotNull(body.Wheels);
+        Assert.Equal(new[] { 1, 1, 2, 2, 2, 2 }, body.Wheels!.Select(w => w.Tyres).ToArray());
+        Assert.Equal(RimKind.Budd, body.Rim!.Value.Kind);
+    }
+
+    [Fact]
+    public void A_dual_wheel_has_two_tyres_with_the_22_5_dual_gap_and_two_budd_rims()
+    {
+        const float Radius = 0.507f, Width = 0.295f, RimRadius = 0.28575f;
+        var single = Wheels.Geometry.Of(Radius, Width, RimRadius, RimKind.Budd);
+        var dual = Wheels.Geometry.Of(Radius, Width, RimRadius, RimKind.Budd, tyres: 2);
+        float pitch = Width + Wheels.Geometry.DualGap;
+        Assert.Equal(0.3353f, pitch, 4);
+        Assert.Equal(single.TyrePositions.Length * 2, dual.TyrePositions.Length);
+        Assert.Equal(single.RimPositions.Length * 2, dual.RimPositions.Length);
+        Assert.Equal(single.TrimPositions.Length * 2, dual.TrimPositions.Length);
+        Assert.InRange(dual.TyrePositions.Min(p => p.X), -(pitch + Width) / 2f - 0.001f, -(pitch + Width) / 2f + 0.001f);
+        Assert.InRange(dual.TyrePositions.Max(p => p.X), (pitch + Width) / 2f - 0.001f, (pitch + Width) / 2f + 0.001f);
+        // The gap between the two tyres is clear of tyre rubber: the pair reads as two wheels, not one wide one.
+        Assert.DoesNotContain(dual.TyrePositions, p => MathF.Abs(p.X) < 0.015f);
+        Assert.Contains(dual.RimPositions, p => p.X > 0f);
+        Assert.Contains(dual.RimPositions, p => p.X < 0f);
+        Assert.Equal(0, dual.TyreIndices.Length % 3);
+        Assert.Equal(0, dual.RimIndices.Length % 3);
+        Assert.Equal(0, dual.TrimIndices.Length % 3);
+        Assert.True(dual.TyreIndices.Length / 3 < 3000, "the dual pair stays inside a wheel style's budget");
+    }
+
+    [Fact]
+    public void The_Budd_rim_declares_five_hand_holes_and_has_a_bright_hub_cover()
+    {
+        var layout = Wheels.Geometry.LayoutOf(RimKind.Budd)!.Value;
+        Assert.Equal(5, layout.Count);
+        var shape = Wheels.Geometry.Of(0.507f, 0.295f, 0.28575f, RimKind.Budd);
+        Assert.True(shape.TrimIndices.Length > 0, "the hub cover and lug nuts use the bright trim");
+        static float Radius(Vector3 p) => MathF.Sqrt(p.Y * p.Y + p.Z * p.Z);
+        Assert.InRange(shape.RimPositions.Max(Radius), 0.28575f, 0.2878f);
+        Assert.Contains(shape.TyrePositions, p => Radius(p) < 0.28575f && MathF.Abs(p.X) < 0.11f);
     }
 
     [Fact]

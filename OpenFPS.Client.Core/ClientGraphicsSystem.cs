@@ -2006,7 +2006,7 @@ public sealed class ClientGraphicsSystem
             wheels[i] = new Wheel(
                 new Vector3(fit.X, fit.Y + state.TravelMetres, fit.Z), fit.Radius, fit.Width, fit.RimRadius,
                 (float)Math.IEEERemainder(turning.Angle[i], 2.0 * Math.PI),
-                fit.Steered ? state.SwivelRad : 0f);
+                fit.Steered ? state.SwivelRad : 0f, fit.Tyres);
         }
         return wheels;
     }

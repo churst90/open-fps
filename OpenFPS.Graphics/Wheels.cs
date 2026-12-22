@@ -13,7 +13,8 @@ namespace OpenFPS.Graphics;
 /// <param name="RimRadius">The rim's radius, m (half its diameter from the tyre's size code).</param>
 /// <param name="Spin">Radians turned forward about the axle, carried by the client between the wire's states.</param>
 /// <param name="Steer">Radians turned to the left of straight ahead, as the wire's SwivelRad gives it.</param>
-public readonly record struct Wheel(Vector3 Centre, float Radius, float Width, float RimRadius, float Spin, float Steer);
+public readonly record struct Wheel(Vector3 Centre, float Radius, float Width, float RimRadius, float Spin, float Steer,
+                                    int Tyres = 1);
 
 /// <summary>
 /// A rim's face: a plain disc, a cast wheel's five spokes, or a pressed steel wheel's ring of hand holes; then the
@@ -26,6 +27,7 @@ public enum RimKind
     Disc, Alloy, Steel,
     Rally, Mag5, Slot5, DogDish, Cover, Mesh, Spoke10, Split5, Wire, Lug8,
     BikeSpoke, MotoCast, MotoWire,
+    Budd,
 }
 
 /// <summary>A body's rims: their face and its paint, and the paint of the bright trim (a lip, a cap, nuts) of a style
@@ -67,6 +69,10 @@ public static partial class Wheels
         /// <summary>Sides a tyre and rim are drawn with, a choice: 24 holds a 0.35 m wheel's edge to a pixel at 5 m.</summary>
         public const int Sides = 24;
 
+        /// <summary>Clear gap between the two tyres of a dual wheel, m: a 295/75R22.5's 13.2 in minimum dual
+        /// spacing less its 0.295 m section width (Accuride/Tire &amp; Rim Association tables).</summary>
+        public const float DualGap = 0.0403f;
+
         /// <summary>A spoked face, in fractions of the rim's radius: the spokes, the hub's and the lip's radii, the
         /// share of the lip's circle the spokes cover, and how deep the well behind them is, m. Chosen: a cast wheel's
         /// five broad spokes, and a steel wheel's ring of ten hand holes, shallow, between a wide centre and rim.</summary>
@@ -96,7 +102,7 @@ public static partial class Wheels
             return (side * here.X, here.Y, new Vector2(side * normal.X, normal.Y));
         }
 
-        public static Geometry Of(float radius, float width, float rimRadius, RimKind kind = RimKind.Disc)
+        public static Geometry Of(float radius, float width, float rimRadius, RimKind kind = RimKind.Disc, int tyres = 1)
         {
             float half = width * 0.5f;
             float rim = Math.Clamp(rimRadius, 0.02f, radius * 0.95f);
@@ -107,45 +113,52 @@ public static partial class Wheels
             var tyre = new Builder();
             var metal = new Builder();
             var trim = new Builder();
-            for (int i = 0; i < Sides; i++)
+            int count = Math.Clamp(tyres, 1, 2);
+            float pitch = width + DualGap;
+            for (int wheel = 0; wheel < count; wheel++)
             {
-                float a0 = 2f * MathF.PI * i / Sides, a1 = 2f * MathF.PI * (i + 1) / Sides;
-                float c0 = MathF.Cos(a0), s0 = MathF.Sin(a0), c1 = MathF.Cos(a1), s1 = MathF.Sin(a1);
-                var n0 = new Vector3(0f, c0, s0);
-                var n1 = new Vector3(0f, c1, s1);
+                float offset = count == 1 ? 0f : (wheel == 0 ? -0.5f : 0.5f) * pitch;
+                tyre.Shift = metal.Shift = trim.Shift = new Vector3(offset, 0f, 0f);
+                for (int i = 0; i < Sides; i++)
+                {
+                    float a0 = 2f * MathF.PI * i / Sides, a1 = 2f * MathF.PI * (i + 1) / Sides;
+                    float c0 = MathF.Cos(a0), s0 = MathF.Sin(a0), c1 = MathF.Cos(a1), s1 = MathF.Sin(a1);
+                    var n0 = new Vector3(0f, c0, s0);
+                    var n1 = new Vector3(0f, c1, s1);
 
-                // The tread, a tube's outside as wide as the section's crown, and the two sidewalls in the section's
-                // curve from the rim to the shoulder.
-                float tread = half * Section[^1].Half;
-                tyre.Quad(new(-tread, radius * c0, radius * s0), new(-tread, radius * c1, radius * s1),
-                          new(tread, radius * c1, radius * s1), new(tread, radius * c0, radius * s0), n0, n1, n1, n0);
-                foreach (float side in new[] { -1f, 1f })
-                    for (int k = 0; k + 1 < Section.Length; k++)
-                    {
-                        var (x0, r0, m0) = Wall(k, side, half, rim, radius);
-                        var (x1, r1, m1) = Wall(k + 1, side, half, rim, radius);
-                        tyre.Quad(new(x0, r0 * c0, r0 * s0), new(x0, r0 * c1, r0 * s1),
-                                  new(x1, r1 * c1, r1 * s1), new(x1, r1 * c0, r1 * s0),
-                                  new(m0.X, m0.Y * c0, m0.Y * s0), new(m0.X, m0.Y * c1, m0.Y * s1),
-                                  new(m1.X, m1.Y * c1, m1.Y * s1), new(m1.X, m1.Y * c0, m1.Y * s0));
-                    }
+                    // The tread, a tube's outside as wide as the section's crown, and the two sidewalls in the section's
+                    // curve from the rim to the shoulder.
+                    float tread = half * Section[^1].Half;
+                    tyre.Quad(new(-tread, radius * c0, radius * s0), new(-tread, radius * c1, radius * s1),
+                              new(tread, radius * c1, radius * s1), new(tread, radius * c0, radius * s0), n0, n1, n1, n0);
+                    foreach (float side in new[] { -1f, 1f })
+                        for (int k = 0; k + 1 < Section.Length; k++)
+                        {
+                            var (x0, r0, m0) = Wall(k, side, half, rim, radius);
+                            var (x1, r1, m1) = Wall(k + 1, side, half, rim, radius);
+                            tyre.Quad(new(x0, r0 * c0, r0 * s0), new(x0, r0 * c1, r0 * s1),
+                                      new(x1, r1 * c1, r1 * s1), new(x1, r1 * c0, r1 * s0),
+                                      new(m0.X, m0.Y * c0, m0.Y * s0), new(m0.X, m0.Y * c1, m0.Y * s1),
+                                      new(m1.X, m1.Y * c1, m1.Y * s1), new(m1.X, m1.Y * c0, m1.Y * s0));
+                        }
 
-                // The rim: a short cylinder with a cap at each end, the caps what a side view sees.
-                metal.Quad(new(-rimHalf, rimOuter * c0, rimOuter * s0), new(-rimHalf, rimOuter * c1, rimOuter * s1),
-                           new(rimHalf, rimOuter * c1, rimOuter * s1), new(rimHalf, rimOuter * c0, rimOuter * s0),
-                           n0, n1, n1, n0);
-                if (kind != RimKind.Disc) continue;
-                metal.Triangle(new(rimHalf, 0f, 0f), new(rimHalf, rimOuter * c0, rimOuter * s0),
-                               new(rimHalf, rimOuter * c1, rimOuter * s1), Vector3.UnitX);
-                metal.Triangle(new(-rimHalf, 0f, 0f), new(-rimHalf, rimOuter * c1, rimOuter * s1),
-                               new(-rimHalf, rimOuter * c0, rimOuter * s0), -Vector3.UnitX);
+                    // The rim: a short cylinder with a cap at each end, the caps what a side view sees.
+                    metal.Quad(new(-rimHalf, rimOuter * c0, rimOuter * s0), new(-rimHalf, rimOuter * c1, rimOuter * s1),
+                               new(rimHalf, rimOuter * c1, rimOuter * s1), new(rimHalf, rimOuter * c0, rimOuter * s0),
+                               n0, n1, n1, n0);
+                    if (kind != RimKind.Disc) continue;
+                    metal.Triangle(new(rimHalf, 0f, 0f), new(rimHalf, rimOuter * c0, rimOuter * s0),
+                                   new(rimHalf, rimOuter * c1, rimOuter * s1), Vector3.UnitX);
+                    metal.Triangle(new(-rimHalf, 0f, 0f), new(-rimHalf, rimOuter * c1, rimOuter * s1),
+                                   new(-rimHalf, rimOuter * c0, rimOuter * s0), -Vector3.UnitX);
+                }
+                if (kind is RimKind.Alloy or RimKind.Steel)
+                    foreach (float side in new[] { -1f, 1f })
+                        Spoked(tyre, metal, kind == RimKind.Alloy ? AlloyFace : SteelFace, side, rimHalf, rimOuter);
+                else if (kind != RimKind.Disc)
+                    foreach (float side in new[] { -1f, 1f })
+                        new Styled(tyre, metal, trim, side, rimHalf, rimOuter).Draw(kind);
             }
-            if (kind is RimKind.Alloy or RimKind.Steel)
-                foreach (float side in new[] { -1f, 1f })
-                    Spoked(tyre, metal, kind == RimKind.Alloy ? AlloyFace : SteelFace, side, rimHalf, rimOuter);
-            else if (kind != RimKind.Disc)
-                foreach (float side in new[] { -1f, 1f })
-                    new Styled(tyre, metal, trim, side, rimHalf, rimOuter).Draw(kind);
             return new Geometry(tyre.Positions.ToArray(), tyre.Normals.ToArray(), tyre.Indices.ToArray(),
                                 metal.Positions.ToArray(), metal.Normals.ToArray(), metal.Indices.ToArray(),
                                 trim.Positions.ToArray(), trim.Normals.ToArray(), trim.Indices.ToArray());
@@ -203,12 +216,13 @@ public static partial class Wheels
         {
             public readonly List<Vector3> Positions = new(), Normals = new();
             public readonly List<int> Indices = new();
+            public Vector3 Shift;
 
             public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d,
                              Vector3 na, Vector3 nb, Vector3 nc, Vector3 nd)
             {
                 int i = Positions.Count;
-                Positions.Add(a); Positions.Add(b); Positions.Add(c); Positions.Add(d);
+                Positions.Add(a + Shift); Positions.Add(b + Shift); Positions.Add(c + Shift); Positions.Add(d + Shift);
                 Normals.Add(na); Normals.Add(nb); Normals.Add(nc); Normals.Add(nd);
                 Indices.Add(i); Indices.Add(i + 1); Indices.Add(i + 2);
                 Indices.Add(i); Indices.Add(i + 2); Indices.Add(i + 3);
@@ -224,7 +238,7 @@ public static partial class Wheels
             public void Triangle(Vector3 a, Vector3 b, Vector3 c, Vector3 n)
             {
                 int i = Positions.Count;
-                Positions.Add(a); Positions.Add(b); Positions.Add(c);
+                Positions.Add(a + Shift); Positions.Add(b + Shift); Positions.Add(c + Shift);
                 Normals.Add(n); Normals.Add(n); Normals.Add(n);
                 Indices.Add(i); Indices.Add(i + 1); Indices.Add(i + 2);
             }
