@@ -269,7 +269,7 @@ public class TrailerPictureTests
     }
 
     [GraphicsFact]
-    public void The_trailer_shadow_shows_the_longer_box_and_its_underbody_gap()
+    public void The_trailer_shadow_shows_the_longer_box_and_the_road_under_its_gap()
     {
         var eye = new Vector3(-12f, 2f, 0f);
         var target = new Vector3(0f, 0.8f, 0f);
@@ -284,11 +284,71 @@ public class TrailerPictureTests
         int carDark = DarkPixels(plain, car), trailerDark = DarkPixels(plain, trailer);
         _out.WriteLine($"road under the middle: car {carRatio:F3}, trailer {trailerRatio:F3} of open road;"
                      + $" shadowed pixels: car {carDark}, trailer {trailerDark}");
-        // The trailer's 1.0668 m underside lets sunlight under its middle where the car's 0.2 m gap does not.
-        Assert.True(trailerRatio > carRatio + 0.10f, $"the trailer's underbody gap shows on the road: {trailerRatio:F3} against {carRatio:F3}");
-        Assert.True(trailerRatio > 0.10f, $"the road under the trailer's middle is lit through the gap: {trailerRatio:F3}");
+        // From the eye 2 m up, the car's side hides the road under its middle, so that pixel is its panel; the
+        // trailer's 1.0668 m underside shows the road there, lying in the box's shade.
+        Assert.True(carRatio > 1f, $"the car's side hides the road under its middle: {carRatio:F3}");
+        Assert.InRange(trailerRatio, 0.10f, 0.80f);
         // The 14.6304 m box casts a much longer shadow than the 5.1 m car.
         Assert.True(carDark > 200, $"the car casts a shadow: {carDark} pixels");
         Assert.True(trailerDark > carDark * 1.5f, $"the longer box casts the longer shadow: {trailerDark} against {carDark} pixels");
+    }
+
+    private static WorldSnapshot Tractor(int id)
+    {
+        var def = new EntityDefinition
+        {
+            EntityId = id, Type = EntityType.StaticObject,
+            Collider = new ColliderComponent { Shape = ColliderShape.Box, Size = new Vector3(2.5f, 2.85f, 8.5f), IsSolid = false },
+            Material = new MaterialComponent { Material = "Metal" },
+            SoundEmitter = new SoundEmitterComponent { SoundId = "engine:diesel_truck" },
+        };
+        var snap = new WorldSnapshot();
+        snap.DynamicEntities.Add(new EntitySnapshot
+        {
+            Id = id, Definition = def, Transform = new Transform { Position = Vector3.Zero, Rotation = Quaternion.Identity },
+            Wheels = Enumerable.Range(0, 6).Select(_ => WheelState.Encode(0f, 0f, 0f, 0f, 0, 0f)).ToArray(),
+        });
+        return snap;
+    }
+
+    /// <summary>Stills for looking at by eye (kept with OPENFPS_GRAPHICS_OUT): each livery from the front, flank,
+    /// rear, close behind the doors and beside the tandem.</summary>
+    [GraphicsFact]
+    public void Stills_of_the_coupled_tractor_and_trailer()
+    {
+        var state = new TrailerFollowerState();
+        var pose = new TrailerFollower().Reset(ref state, new TractorPose(Vector3.Zero, 0f));
+        var at = new Vector3(pose.Centre.X, 0f, pose.Centre.Z);
+        _out.WriteLine($"trailer centre {pose.Centre}, kingpin {pose.Kingpin}");
+        var light = ClientGraphicsSystem.LightAt(15f, OpenFPS.Environment.AirLayers.EquinoxDay);
+        var world = Road();
+        const int w = 1280, h = 720;
+        foreach (var livery in new[] { "trailer white", "natural aluminium", "fleet blue stripe" })
+        {
+            int id = Enumerable.Range(100, 600).First(i => TrailerBody.LiveryNameFor(i) == livery);
+            var views = new (string Name, Vector3 Eye, Vector3 Target)[]
+            {
+                ("front", new Vector3(9f, 3f, 11f), new Vector3(0f, 1.8f, -6f)),
+                ("flank", new Vector3(24f, 2.2f, -6f), new Vector3(0f, 1.8f, -6f)),
+                ("rear", new Vector3(-7f, 2.4f, -25f), new Vector3(0f, 1.8f, -12f)),
+                ("rear-close", new Vector3(-2.5f, 1.7f, -22f), new Vector3(0f, 1.5f, -16.3f)),
+                ("under", new Vector3(5f, 0.9f, -9f), new Vector3(0f, 0.9f, -12f)),
+            };
+            foreach (var (name, eye, target) in views)
+            {
+                var graphics = new ClientGraphicsSystem(new LocalPlayerState());
+                var bodies = graphics.BodiesOf(Tractor(7), -1, eye).Concat(graphics.BodiesOf(Trailer(at, id), -1, eye)).ToList();
+                var picture = new WorldPicture { Runner = work => work(), JoinCarShadows = true };
+                byte[]? rgba = Renderer.Picture(w, h, scene =>
+                {
+                    ClientGraphicsSystem.Build(scene, light);
+                    ClientGraphicsSystem.Look(scene, new ClientGraphicsSystem.Pose(eye, Vector3.Normalize(target - eye)));
+                    for (int f = 0; f < 2; f++) picture.Update(scene, world, bodies, double.MaxValue);
+                    ClientGraphicsSystem.Look(scene, new ClientGraphicsSystem.Pose(eye, Vector3.Normalize(target - eye)));
+                }, out string error);
+                Assert.True(rgba != null, error);
+                GraphicsForTests.Keep($"trailer-{livery.Replace(' ', '-')}-{name}", rgba!, w, h);
+            }
+        }
     }
 }
