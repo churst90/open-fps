@@ -44,6 +44,10 @@ public sealed partial class VehicleSystem
     private static readonly ConditionalWeakTable<World, MapTrailers> _trailers = new();
     private static readonly TrailerFollower Echelon = new();
 
+    /// <summary>The trailer's rear behind the tractor origin when coupled straight, derived from the geometry.</summary>
+    private static float CombinationRearMetres
+        => TrailerGeometry.BodyCentreBehindKingpinMetres - TrailerGeometry.RearZ - TrailerGeometry.TractorKingpinZ;
+
     [ThreadStatic] private static List<PhysicsBody>? _overlapBodies;
 
     /// <summary>
@@ -140,6 +144,8 @@ public sealed partial class VehicleSystem
         EncodeTrailerWheels(world, hitch, pose.WheelSpinRadPerSec);
         state.ByTractor[tractor.Id] = hitch;
         state.ByTrailer[trailer.Id] = hitch;
+        if (_byEntity.TryGetValue((mapId, tractor.Id), out var towed))
+            towed.RearMetres = CombinationRearMetres;
         CheckTrailerOverlap(world, hitch, pose, null);
         Log.Information("Map {Map}: trailer '{Preset}' (entity {Trailer}) attached behind entity {Tractor}.", mapId, preset, trailer.Id, tractor.Id);
         return trailer;
@@ -150,6 +156,7 @@ public sealed partial class VehicleSystem
     {
         if (!_trailers.TryGetValue(world, out var state) || !state.ByTractor.Remove(tractor.Id, out var hitch)) return false;
         state.ByTrailer.Remove(hitch.Trailer.Id);
+        if (_byEntity.TryGetValue((mapId, tractor.Id), out var towed)) towed.RearMetres = 0.5f * towed.LengthMetres;
         if (world.IsAlive(hitch.Trailer)) maps.DestroyEntity(mapId, hitch.Trailer);
         return true;
     }

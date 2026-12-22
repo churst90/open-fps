@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Text.Json;
 using Arch.Core;
 using OpenFPS.Common;
+using OpenFPS.Common.Components;
 using OpenFPS.Server.Core;
 using OpenFPS.Server.Repositories;
 using OpenFPS.Server.Systems;
@@ -102,12 +103,22 @@ public class TrafficRuleTests : IDisposable
     {
         public required VehicleSystem Vehicles;
         public required World World;
+        public required MapManager Maps;
         public float Time;
         public void Tick() { Vehicles.Update("rules", World, Dt); Time += Dt; }
         public (string Name, string Preset, Vector3 Position, float Heading, float Length, float Speed, int Laps, bool OnRoute, string StopKind, bool Dwelling) Car(string name)
             => Vehicles.DriversForTest("rules", World).Single(c => c.Name == name);
         public (string Name, Vector3 Position, bool Crossing, bool OnCarriageway, bool Waiting, float Waited, int Crossings) Walker()
             => Vehicles.WalkersForTest("rules", World).Single();
+        public Entity FindEntity(string name)
+        {
+            Entity found = Entity.Null;
+            World.Query(new QueryDescription().WithAll<NameComponent>(), (Entity e, ref NameComponent n) =>
+            {
+                if (n.Name == name) found = e;
+            });
+            return found;
+        }
     }
 
     /// <summary>The test map with these vehicles. <c>centre</c> is how the middle junction is controlled;
@@ -152,7 +163,7 @@ public class TrafficRuleTests : IDisposable
         system.Spawn(manager);
         Assert.True(manager.TryGetMap("rules", out World world, out _, out _, out _));
         Assert.Equal(vehicles.Count, system.Count);
-        return new Scene { Vehicles = system, World = world };
+        return new Scene { Vehicles = system, World = world, Maps = manager };
     }
 
     /// <summary>In the middle junction: the centre of the body inside the square its radius reaches.</summary>
@@ -321,6 +332,37 @@ public class TrafficRuleTests : IDisposable
         Assert.True(stood > 1f, "the car never stood for the walker");
     }
 
+    /// <summary>A combination stopping for a crossing stands with its tractor's nose short of the strip:
+    /// the origin is back by the stand-off, half the strip and the tractor's front extent, not half the
+    /// whole combination (docs/TRAILER.md section 3, stage 3).</summary>
+    [Fact]
+    public void ACombinationStoppingAtACrossingStandsItsTractorNoseShortOfTheStrip()
+    {
+        var s = Build(new()
+        {
+            Car("B", East, start: 640f, preset: "diesel_truck"),
+            Walker("Walker", new Vector3(-108.5f, 0.15f, -3.4f), new Vector3(-108.5f, 0.15f, 12f), 1f),
+        }, centre: "none");
+        var trailer = s.Vehicles.AttachTrailer(s.Maps, "rules", s.World, s.FindEntity("B"), "dry_van_48");
+        Assert.NotEqual(Entity.Null, trailer);
+        float stoodX = float.NaN;
+        var hit = new List<string>();
+        Run(s, 25f, () =>
+        {
+            Hits(s, hit);
+            var b = s.Car("B");
+            if (b.Speed < 0.05f && b.Position.X < -108.5f && b.Position.X > -119f) stoodX = b.Position.X;
+        });
+        var extents = s.Vehicles.ExtentsAndGapForTest("rules").Single(e => e.Name == "B");
+        Assert.Empty(hit);
+        Assert.False(float.IsNaN(stoodX), "the combination never stood short of the crossing");
+        Assert.Equal(4.25f, extents.FrontMetres, 3);
+        Assert.Equal(16.343f, extents.RearMetres, 3);
+        // The crossing's centre is at x = -108.5; the nose stands 0.5 m half-band plus 1 m off short of it.
+        Assert.InRange(stoodX, -115.0f, -113.5f);
+        Assert.InRange(stoodX + extents.FrontMetres, -110.8f, -108.8f);
+    }
+
     /// <summary>
     /// A driver stops for the nearest occupied crossing, not the first in the list: across the lap's
     /// seam the first is not the nearest, and until 2026-10-02 it drove at the nearer one (one of the
@@ -476,6 +518,32 @@ public class TrafficRuleTests : IDisposable
         FirstThenSecond(w, "A", "B");
         Assert.True(w.Slowest["B"] < 0.5f, $"the bus never waited: {w}");
         Assert.True(w.Closest > 4f, $"they met: {w}");
+    }
+
+    /// <summary>A combination waiting at a junction line puts its tractor's nose one metre short of the
+    /// line: the origin stands back by one metre plus the tractor's front extent, not half the
+    /// combination's length (docs/TRAILER.md section 3, stage 3).</summary>
+    [Fact]
+    public void ACombinationWaitingAtTheLineStopsItsTractorNoseOneMetreShort()
+    {
+        var s = Build(new() { Car("A", NorthLate, preset: "diesel_truck"), Car("B", East, preset: "mail_truck") }, centre: "none",
+                      stops: new() { new RoadStopData { Name = "middle", Position = P(-1f, -1.75f), Kind = "stop", DwellSeconds = 20f, ForPreset = "mail_truck" } });
+        var trailer = s.Vehicles.AttachTrailer(s.Maps, "rules", s.World, s.FindEntity("A"), "dry_van_48");
+        Assert.NotEqual(Entity.Null, trailer);
+        float stoodZ = float.NaN;
+        Run(s, 50f, () =>
+        {
+            var a = s.Car("A");
+            if (a.Speed < 0.5f && a.Position.Z < -8f && a.Position.Z > -30f) stoodZ = a.Position.Z;
+        });
+        var extents = s.Vehicles.ExtentsAndGapForTest("rules").Single(e => e.Name == "A");
+        Assert.False(float.IsNaN(stoodZ), "the combination never stood at the line");
+        Assert.Equal(4.25f, extents.FrontMetres, 3);
+        Assert.Equal(16.343f, extents.RearMetres, 3);
+        // The middle junction's radius is 8 m, so its northbound line is at z = -8.
+        Assert.InRange(stoodZ, -14.0f, -12.5f);
+        Assert.True(stoodZ + extents.FrontMetres < -8f, "the combination's nose crossed the junction line");
+        Assert.InRange(stoodZ + extents.FrontMetres, -9.6f, -8.1f);
     }
 
     /// <summary>A driver giving way reaches the line at its 15 km/h look speed, however far its lap has run
