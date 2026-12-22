@@ -1,6 +1,34 @@
 # Changes
 
 ## 2026-12-22
+- **Trailer stage 8: the trailer's picture (2026-12-22, picture only; docs/TRAILER.md section 6 stage 8 as built).**
+  `TrailerBody` (Graphics) draws the 48 ft dry van from `TrailerGeometry` through `TrailerPicture.Figures`
+  in Client.Core: a shell and 2,722 part triangles, 2,776 in all, under the tractor's 4,600 exterior cap and
+  21,212 baseline, with 24 in side posts and roof bows, corner posts and rails, crowned roof, front marker
+  lamps, two fixed swing rear doors with hinges, lock rods, handles, seals and retainers, rear lenses and
+  reflectors, ICC underride guard, FMVSS 108 side markers and conspicuity tape, raised landing gear, sliding
+  tandem frame and mud flaps, a fifth-wheel recess and the kingpin at 6.4008 m. `MeasuredBodies.json` adds
+  three liveries (trailer white 55, natural aluminium 30, fleet blue stripe 15; 314/182/104 over 600 ids) and
+  materials Aluminum, Wood, Steel, Rubber and Plastic with no Glass. `TrailerWheels` builds four positions
+  from `TrailerProfile`'s two dual axles (x = ±0.908 m, z = -4.458716/-5.703316 m, 0.507 m radius, 0.295 m
+  width, 0.28575 m rim, two tyres each, Budd rims), and `ClientGraphicsSystem` gains a trailer branch keyed
+  by `TrailerComponent.Preset` that draws the body at the wire pose, adds mounted parts, wheels, livery by id
+  and `TyreMarks` (60 quads over 5 m measured). `TrailerBodyTests` 10, `TrailerWheelsTests` 2 and
+  `TrailerPictureTests` 4 passed with 1 graphics shadow test skipped here; `MeasuredBodyTests` 503,
+  `BodyPartsTests` 1529, `ImportedBodyTests` 208 (15 skipped), `TractorTests` 11, `VehicleWheelsTests` 18,
+  `RimStylesTests` 104, `PaintsTests` 5, `ModelKindTableTests` 28, `BusNightPictureTests` 3 (1 skipped),
+  `CarLightsTests` 14 (2 skipped), `MaterialNameTests` 5, `EnginePackagesTests` 23, `LibraryBoundaryTests`
+  14, `EmitterStreamReplayTests` 20, `SpokenLinesReplayTests` 7 and `RenderFingerprintTests` 19 passed; the
+  final broad run over every class touching the changed types and the guards was 2,919 total, 2,833 passed,
+  86 skipped, and the 4-core replays passed 39 (`DrivingReplayTests` 7, `RailReplayTests` 2,
+  `MovementReplayTests` 20, `PhysicsCrossMachineTests` 9, `PeopleReplayTests` 1). Wire hash
+  `212d7f7c18d6` and door fingerprint `afa3bf98cd2f` are unchanged; no stored stream, render or track was
+  regenerated. Tests, Server, Client.Gtk, AudioLab and the Windows client build with 0 warnings. No display
+  or graphics card is present here (Vulkan found no device, OpenGL found no X display), so no lab stills were
+  drawn or seen.
+  `OpenFPS.Graphics/TrailerBody.cs`, `OpenFPS.Client.Core/TrailerPicture.cs` and
+  `OpenFPS.Client.Core/TrailerWheels.cs` were added to `OpenFPS.Tests/EnginePackages/files.tsv`, and the two
+  Client.Core files to `OpenFPS.Tests/LibraryBoundary/files.tsv`, by hand; Claude should rerun the surveys.
 - **Trailer stage 4: the trailer's tyres and voice (2026-12-22, sound; docs/TRAILER.md section 6 stage 4 as built).**
   `TrailerProfile` is complete: two tandem dual axles on `TrailerGeometry`'s 295/75R22.5 tyres, eight
   tyres at four dual positions, and a 94.03 dB level derived as 85 + 10 log10(8) from its
@@ -32,6 +60,27 @@
   Server, Client.Gtk, AudioLab and the Windows client build with 0 warnings.
   `OpenFPS.Audio/Fmod/TrailerVoiceState.cs` was added to `EnginePackages/files.tsv` and
   `LibraryBoundary/files.tsv` by hand (Claude should rerun the surveys).
+- **Trailer stage 5: the empty box body and shell recipe (2026-12-22, sound; docs/TRAILER.md section 6 stage 5 as built).**
+  `TrailerBodySpec` is the 48 ft dry van's empty box: flat aluminium sides and roof at the 24 in post and
+  bow spacing, the 10 in oak floor on 12 in crossmembers, fitted panel loss 0.02 and the open cavity's
+  Sabine axial modes (60.3/66.2 Hz, 0.666 s T60 from the plywood lining; 0.222 s at 0.45 absorption by the
+  same law). Modes come from `PanelAcoustics.Modes`/`RingSeconds`, 16 strongest: sides' lowest 59.5 Hz at
+  1.839 s, floor's 1595.1 Hz at 0.043 s. `TrailerBodyResonator` carries the same two-pole bank as
+  `BodyResonator` without editing `VehicleBody.cs`, which is a door model source; `TrailerProfile.Body`
+  holds the spec and `TrailerVoiceState` builds it off the placement thread, drives it from the rolling
+  tyres and wheel strikes, and adds it with a writable `BodyMix`. The trailer alone stays 93.59/106.19 dB
+  at 1 m (76.09/88.69 dB at 7.5 m); with the body it is 93.65/106.05 dB (76.15/88.55 dB), bands 58.6,
+  66.7, 76.4, 83.2, 90.5, 88.1, 83.9, 77.1 and 69.9 dB, strongest peak 609.4 Hz at 84.6 dB, and a strike
+  leaves the box ringing after the 0.25 s strike ends. `VehicleBodyShell.ForTrailer`/`SpecOf(TrailerProfile)`
+  is the closed box from 1.0668 m underside to 4.1148 m roof, 2.5908 m wide and 14.6304 m long, `Panel`
+  and roof aluminium, `Floor` oak, no glass, four dual tyre contacts and the drum point at 2.6924 m inside
+  the empty box; `SpecOf` takes `TrailerProfile` because `TrailerGeometry` is static, and the shell is not
+  wired into `VehicleShells`/`VehicleShadow` yet. `VehicleBodyTests` 25, `VehicleBodyShellTests` 14 and
+  `TrailerVoiceTests` 8 passed, with the guards and replays. Wire hash `212d7f7c18d6` -> `67dc31f5febe` ->
+  `7c6a37e7a4d8` -> `0d69eaa551e6`; the door fingerprint stayed `afa3bf98cd2f`; no stored stream, render or
+  track changed. Tests, Server, Client.Gtk, AudioLab and the Windows client build with 0 warnings.
+  `OpenFPS.Sound/TrailerBodySpec.cs` was added to `EnginePackages/files.tsv` and `LibraryBoundary/files.tsv`
+  by hand (Claude should rerun the surveys).
 - **Loose snow slows a car and deep snow stops it (2026-12-22, physics; docs/SNOW_AND_TRACTION.md step 4).**
   `SnowSinkage` (Physics) is CRREL's shallow snow model (Report 95-7, 1995), used instead of Bekker's law because
   Wong's constants are not open. A tyre sinks until the snow under it reaches a final density set by its pressure

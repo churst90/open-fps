@@ -239,6 +239,8 @@ OpenFPS.Client.Core/Session/GameLoopPacer.cs	host
 OpenFPS.Client.Core/SnapshotSources.cs	host		
 OpenFPS.Client.Core/SpatialService.cs	host		
 OpenFPS.Client.Core/StrideAccumulator.cs	host		
+OpenFPS.Client.Core/TrailerPicture.cs	host		
+OpenFPS.Client.Core/TrailerWheels.cs	host		
 OpenFPS.Client.Core/TyreMarks.cs	host		
 OpenFPS.Client.Core/VehicleWheels.cs	host		
 OpenFPS.Client.Core/WorldAudioPlayer.cs	host		
@@ -577,6 +579,7 @@ OpenFPS.Sound/Spectrum.cs	lib	Sound
 OpenFPS.Sound/StruckModes.cs	lib	Sound	
 OpenFPS.Sound/StruckThings.cs	lib	Sound	
 OpenFPS.Sound/TeleporterSounds.cs	lib	Sound	
+OpenFPS.Sound/TrailerBodySpec.cs	lib	Sound	
 OpenFPS.Sound/TrailerProfile.cs	lib	Sound	
 OpenFPS.Sound/TrainSignals.cs	lib	Sound	
 OpenFPS.Sound/Trains.cs	lib	Sound	

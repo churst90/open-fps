@@ -776,6 +776,30 @@ changed since the last push is swept before a push.
    `PresetHalvesTests`, `MaterialName`, `BinauralStages`/`ReverbBusPanning` and the trailer voice
    fingerprint. It can be developed beside stage 3 once stage 1's geometry exists, but follows
    stage 4 before its voice is complete.
+
+   As built (2026-12-22): `OpenFPS.Sound/TrailerBodySpec.cs` is the empty 48 ft box: two flat aluminium
+   sides at the 24 in post spacing, the thin 0.040 in aluminium roof at the 24 in bow spacing, the 10 in
+   laminated oak floor on 12 in crossmembers, fitted panel loss 0.02 and the empty cavity's 60.3/66.2 Hz
+   axial modes from Sabine's law with the plywood lining's absorption (0.666 s T60; loaded at 0.45
+   absorption falls to 0.222 s by the same law). Its modes come from `PanelAcoustics.Modes` and
+   `PanelAcoustics.RingSeconds`: the sides' lowest mode is 59.5 Hz (T60 1.839 s), the floor's is 1595.1 Hz
+   (T60 0.043 s), capped at 16. `TrailerBodyResonator` carries the same two-pole bank as `BodyResonator`
+   without editing `VehicleBody.cs`, which is a door model source (door fingerprint stayed
+   `afa3bf98cd2f`). `TrailerProfile.Body` holds the spec; `TrailerVoiceState` builds the resonator off the
+   placement thread, drives it from the rolling tyres and the wheel strikes, and adds it to the direct
+   sound with a writable `BodyMix`. The stage 4 tyre-alone fingerprint is unchanged at 93.59/106.19 dB at
+   1 m (76.09/88.69 dB at 7.5 m); with the body it is 93.65/106.05 dB (76.15/88.55 dB), bands 58.6, 66.7,
+   76.4, 83.2, 90.5, 88.1, 83.9, 77.1 and 69.9 dB, strongest peak 609.4 Hz at 84.6 dB, and a strike leaves
+   the box ringing after its 0.25 s strike ends. `VehicleBodyShell.ForTrailer` and
+   `SpecOf(TrailerProfile)` build the closed box from 1.0668 m underside to 4.1148 m roof, 2.5908 m wide
+   and 14.6304 m long, with `Panel` and roof aluminium, `Floor` oak, no glass, the four dual tyre contact
+   points and the drum point at the centre of the empty cavity (2.6924 m high) carried out by
+   `BodyShell.Outside`; `SpecOf` takes `TrailerProfile` because `TrailerGeometry` is a static class, and
+   the shell is not wired into `VehicleShells`/`VehicleShadow` yet. `TrailerBodySpec.cs` was added to
+   `EnginePackages/files.tsv` and `LibraryBoundary/files.tsv` by hand (Claude should rerun the surveys).
+   `VehicleBodyTests` 25, `VehicleBodyShellTests` 14 and `TrailerVoiceTests` 8 passed; wire hash moved
+   `212d7f7c18d6` -> `67dc31f5febe` -> `7c6a37e7a4d8` -> `0d69eaa551e6`; the door fingerprint stayed
+   `afa3bf98cd2f`; no stored stream, render or track changed.
 6. Trailer air and fifth-wheel take-up. Split the existing `TractorTrailer` ports by owner, put the
    trailer service/spring air on the trailer voice at its tandem, keep compressor/reservoir/tractor
    ports on the tractor, add the deterministic lash/deadband and fifth-wheel clunk, and add/update
@@ -806,6 +830,38 @@ changed since the last push is swept before a push.
    recipe and air. Stage 8 touches Graphics/Client.Core and can be developed beside stages 4-7 once
    stage 2's profile/geometry interfaces are fixed, but its picture is merged only with sound
    complete, when stage 9 can place a trailer that is both seen and heard.
+
+   As built (2026-12-22): `OpenFPS.Graphics/TrailerBody.cs` draws the 48 ft dry van from
+   `TrailerGeometry` through `TrailerPicture.Figures` (Client.Core), never retyping a length, width,
+   height, axle, kingpin or landing-gear position: a shell with 24 in side posts (23 a side, period
+   spacing to confirm) and 23 roof bows, corner posts, top and bottom rails, a shallow-crowned roof,
+   the front wall with five amber FMVSS 108 upper marker lamps, two fixed swing rear doors with
+   eight hinges, four lock rods, eight keepers, four handles, six seals and four retainers, seven
+   red tail/stop, two amber turn and two white reverse lenses, six reflectors, 2 in red and white
+   conspicuity tape along both flanks and across the rear, a 2.1 m ICC underride guard, raised
+   landing gear (feet at 0.90 m), a sliding tandem frame with frame rails, crossmembers, slider
+   rails, spring hangers, leaf springs, axle tubes, shocks and mud flaps, a 1.1938 m fifth-wheel
+   recess and the kingpin at 6.4008 m. The shell is 54 triangles and the parts 2,722, 2,776 in all,
+   under the tractor's 4,600 exterior cap and 21,212 whole-mesh baseline. `MeasuredBodies.json`
+   adds three liveries weighted 55/30/15: `trailer white` (fleet white), `natural aluminium` (bare
+   aluminium) and `fleet blue stripe` (fleet blue with a fleet white stripe); over 600 ids the test
+   measured 314, 182 and 104. The materials are Aluminum, Wood, Steel, Rubber and Plastic, with no
+   Glass and opaque lenses. `TrailerWheels` builds four positions from `TrailerProfile`'s two
+   tandem axles in the follower's order: x = ±0.908 m, z = -4.458716 and -5.703316 m, radius
+   0.507 m, width 0.295 m, rim radius 0.28575 m, two tyres each. `ClientGraphicsSystem` keys its
+   trailer branch by `EntityDefinition.Trailer.Preset`, returns `BodyKind.Vehicle`, draws the body
+   at the wire pose with its mounted parts, wheels, Budd rims and livery by id, and lays
+   `TyreMarks` with `TrailerProfile`'s `TruckOnAsphalt` mechanics. `TrailerBodyTests` 10,
+   `TrailerWheelsTests` 2 and `TrailerPictureTests` 6 pass on the RTX 5070; `TyreMarks` measured 60
+   quads over 5 m from the four dual positions. The shadow test was written without a card and first
+   failed on one: from an eye 2 m up the car's side hides the road under its middle (that pixel read
+   2.150 of open road), while the trailer's 1.0668 m underside shows the road there in the box's
+   shade (0.475); it now asserts that, and the trailer's shadow covers 9,655 pixels to the car's 855.
+   Stills of the coupled pair in each livery from front, flank, rear, close behind the doors and
+   beside the tandem showed the kingpin seated on the fifth wheel and every part in place; at a
+   distance the 0.04 m side posts alias into uneven marks, and the blue livery's stripe runs about
+   1.4-1.7 m up, broken by the posts. Wire hash `212d7f7c18d6` and door fingerprint `afa3bf98cd2f`
+   are unchanged; no stored stream or render was regenerated.
 9. The tunnel truck on a loop with a trailer (decisions 6 and 8, answered). Move the Tunnel truck from its
    shuttle to a generated closed-loop route with turn radii above 15 m through `tools/gen_city.py`, hitch a
    trailer to it, regenerate `city.json` and `PhysicsBoundary/traffic.tsv.gz`, and verify the combination is

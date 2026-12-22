@@ -123,6 +123,50 @@ public static partial class MeasuredBody
     public static string LiveryNameFor(string preset, int id)
         => Data.Vehicles.TryGetValue(preset, out var v) ? LiveryChoice(v, id).Name : "";
 
+    /// <summary>The name of the livery trailer id <paramref name="id"/> wears for <paramref name="preset"/>
+    /// (docs/TRAILER.md section 5).</summary>
+    public static string TrailerLiveryNameFor(string preset, int id)
+        => Data.Trailers.TryGetValue(preset, out var t) && t.Choices.Count > 0 ? TrailerLiveryChoice(t, id).Name : "";
+
+    private static (string Name, Livery Livery) TrailerLiveryChoice(TrailerPreset t, int id)
+    {
+        if (t.Choices.Count == 1) return (t.Choices[0].Name, t.Choices[0].Livery);
+        float total = 0f;
+        foreach (var c in t.Choices) total += c.Weight;
+        float at = Paints.Unit(unchecked(id * 0x45D9F3B + 0x27D4EB2F)) * total;
+        foreach (var c in t.Choices)
+        {
+            if (at < c.Weight) return (c.Name, c.Livery);
+            at -= c.Weight;
+        }
+        return (t.Choices[^1].Name, t.Choices[^1].Livery);
+    }
+
+    internal static TrailerLivery TrailerLiveryFor(string preset, int id)
+    {
+        if (!Data.Trailers.TryGetValue(preset, out var t) || t.Choices.Count == 0)
+            throw new InvalidOperationException($"No trailer livery data for '{preset}'");
+        var (name, livery) = TrailerLiveryChoice(t, id);
+        var materials = new string[Enum.GetValues<Slot>().Length];
+        Array.Fill(materials, "Aluminum");
+        materials[(int)Slot.Glass] = "Plastic";
+        materials[(int)Slot.Floor] = "Wood";
+        materials[(int)Slot.Chrome] = "Steel";
+        materials[(int)Slot.Rubber] = "Rubber";
+        materials[(int)Slot.Plate] = "Plastic";
+        materials[(int)Slot.Trim] = "Plastic";
+        materials[(int)Slot.TailLamp] = "Plastic";
+        materials[(int)Slot.Indicator] = "Plastic";
+        materials[(int)Slot.HeadLamp] = "Plastic";
+        materials[(int)Slot.Bumper] = "Steel";
+        var coats = new List<Coat>();
+        foreach (var (slot, paint) in livery.Coats)
+            coats.Add(new Coat(Data.Paints[paint], 1u << (int)slot));
+        uint popular = 0;
+        foreach (var slot in livery.Popular) popular |= 1u << (int)slot;
+        return new TrailerLivery(name, materials, coats, popular, livery.Rims);
+    }
+
     private static (string Name, Livery Livery) LiveryChoice(Vehicle v, int id)
     {
         if (v.Liveries is not { Count: > 0 } choices) return (v.LiveryName, v.Livery);
@@ -1038,6 +1082,13 @@ public static partial class MeasuredBody
     /// <summary>A livery: the paint on each slot, the slots that take the paint the vehicle's id picks, and its rims.</summary>
     private sealed record Livery(IReadOnlyList<(Slot Slot, string Paint)> Coats, IReadOnlyList<Slot> Popular, IReadOnlyList<Rim> Rims);
 
+    private sealed record TrailerPreset(IReadOnlyList<(string Name, Livery Livery, float Weight)> Choices, IReadOnlyList<Rim> Rims);
+
+    /// <summary>A trailer's livery and materials (docs/TRAILER.md section 5): its slots are the dry van's, with
+    /// aluminium panels, a wood floor, steel trim and opaque lamp lenses and no glass.</summary>
+    internal sealed record TrailerLivery(string Name, string[] Materials, IReadOnlyList<Coat> Coats, uint PopularSlots,
+                                         IReadOnlyList<Rim> Rims);
+
     private sealed record Vehicle(string Body, Livery Livery, IReadOnlyList<(string Body, float Weight)> Bodies,
                                   bool Police = false, string LiveryName = "",
                                   IReadOnlyList<(string Name, Livery Livery, float Weight)>? Liveries = null);
@@ -1108,7 +1159,7 @@ public static partial class MeasuredBody
                                     IReadOnlyDictionary<string, CabinFigure> Cabins,
                                     IReadOnlyDictionary<string, string> CabinOfBodies,
                                     IReadOnlyDictionary<string, ImportedCabin> CabinOfImported,
-                                    CabinTrimData Trim);
+                                    CabinTrimData Trim, IReadOnlyDictionary<string, TrailerPreset> Trailers);
 
     /// <summary>The presets drawn as a measured body or a stand-in.</summary>
     public static IEnumerable<string> Presets => Data.Vehicles.Keys;
@@ -1256,6 +1307,31 @@ public static partial class MeasuredBody
             bool police = v.Value.TryGetProperty("police", out var pol) && pol.GetBoolean();
             vehicles[v.Name] = new Vehicle(main, livery, choices, police, liveryName, liveryChoices);
         }
+        var trailers = new Dictionary<string, TrailerPreset>(StringComparer.Ordinal);
+        if (root.TryGetProperty("trailers", out var trailerData))
+            foreach (var t in trailerData.EnumerateObject())
+            {
+                bool hasRims = t.Value.TryGetProperty("rims", out var ownRims);
+                var rims = hasRims ? RimsOf(ownRims) : Array.Empty<Rim>();
+                var choices = new List<(string Name, Livery Livery, float Weight)>();
+                if (t.Value.TryGetProperty("liveries", out var list))
+                    foreach (var c in list.EnumerateArray())
+                    {
+                        string name = c.ValueKind == JsonValueKind.String ? c.GetString()! : c.GetProperty("livery").GetString()!;
+                        float weight = c.ValueKind == JsonValueKind.Object && c.TryGetProperty("weight", out var w) ? w.GetSingle() : 1f;
+                        var choice = liveries[name];
+                        if (hasRims) choice = choice with { Rims = rims };
+                        choices.Add((name, choice, weight));
+                    }
+                else if (t.Value.TryGetProperty("livery", out var one))
+                {
+                    string name = one.GetString()!;
+                    var choice = liveries[name];
+                    if (hasRims) choice = choice with { Rims = rims };
+                    choices.Add((name, choice, 1f));
+                }
+                trailers[t.Name] = new TrailerPreset(choices, rims);
+            }
         var imported = new Dictionary<string, Imported>(StringComparer.Ordinal);
         if (root.TryGetProperty("imported", out var made))
             foreach (var i in made.EnumerateObject().Where(o => o.Value.ValueKind == JsonValueKind.Object))
@@ -1364,7 +1440,7 @@ public static partial class MeasuredBody
             trimWeights[w.Name] = w.Value.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetSingle(),
                                                                          StringComparer.Ordinal);
         var trimData = new CabinTrimData(trimRoot.GetProperty("about").GetString()!, trimColours, trimFinishes, trimWeights);
-        return new Catalogue(bodies, paints, vehicles, imported, makes, policeMake, cabins, cabinOfBodies, cabinOfImported, trimData);
+        return new Catalogue(bodies, paints, vehicles, imported, makes, policeMake, cabins, cabinOfBodies, cabinOfImported, trimData, trailers);
 
         Livery LiveryOf(JsonElement e)
         {

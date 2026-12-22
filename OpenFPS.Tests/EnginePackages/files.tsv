@@ -245,6 +245,8 @@ OpenFPS.Client.Core/Session/GameLoopPacer.cs	game
 OpenFPS.Client.Core/SnapshotSources.cs	game	
 OpenFPS.Client.Core/SpatialService.cs	game	
 OpenFPS.Client.Core/StrideAccumulator.cs	game	
+OpenFPS.Client.Core/TrailerPicture.cs	game	
+OpenFPS.Client.Core/TrailerWheels.cs	game	
 OpenFPS.Client.Core/TyreMarks.cs	game	
 OpenFPS.Client.Core/VehicleWheels.cs	game	
 OpenFPS.Client.Core/WorldAudioPlayer.cs	game	the wire's one-off sounds decoded for the audio world's OneOffSounds
@@ -382,6 +384,7 @@ OpenFPS.Graphics/Soiling.cs	Graphics
 OpenFPS.Graphics/Spike.cs	Graphics	
 OpenFPS.Graphics/SunMoon.cs	Graphics	
 OpenFPS.Graphics/SurfaceTextures.cs	Graphics	
+OpenFPS.Graphics/TrailerBody.cs	Graphics	
 OpenFPS.Graphics/Wardrobe.cs	Graphics	
 OpenFPS.Graphics/WetMap.cs	Graphics	
 OpenFPS.Graphics/Wetness.cs	Graphics	
@@ -795,6 +798,7 @@ OpenFPS.Sound/Spectrum.cs	Sound
 OpenFPS.Sound/StruckModes.cs	Sound	
 OpenFPS.Sound/StruckThings.cs	Sound	
 OpenFPS.Sound/TeleporterSounds.cs	Sound	
+OpenFPS.Sound/TrailerBodySpec.cs	Sound	
 OpenFPS.Sound/TrailerProfile.cs	Sound	
 OpenFPS.Sound/TrainSignals.cs	Sound	
 OpenFPS.Sound/Trains.cs	Sound	
