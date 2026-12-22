@@ -159,7 +159,18 @@ guards and a note in changes.md. A sighted look (Sean) is welcome at any step.
    Body chosen per vehicle by class; bumpers take the vehicle's paint.
 6. Cabins: seats, dashboard, wheel, rear-view mirror.
 7. Real vehicles from docs/VEHICLE_SOURCES.md, imported in the order Cody picks, the antiques first among them.
-8. The rest of the mix: SUVs, luxury saloon, taxi, the occasional muscle car, the semi rig.
+8. The rest of the mix: SUVs, luxury saloon, taxi, the occasional muscle car.
+9. The tractor unit (`diesel_truck`, the "Tunnel truck" on x=3), its own detailed body after the cabins (same files):
+   it is drawn today as its shell box with lamps. Cab, sleeper or day cab, fuel tanks, air tanks, battery box, steps,
+   grab handles, stack and air cleaner, fifth wheel, mud flaps, mirrors on arms, marker lamps, a make of our own for
+   heavy trucks. Its profile disagrees with itself (decision 4 below), so the body waits on Cody's answer.
+10. A trailer, if Cody wants one (decision 5): its own physics, sound and wire step.
+
+Tyres (2026-12-21): each sidewall is now a curved section from bead to shoulder instead of one flat ring. Cody's
+F9 of a pickup on 21 December showed tan tyres: the rubber is carbon black (0.023), and the lab drew the same tan
+(85,82,69 against the game's 80,76,63) once set to that day; the low winter sun behind the eye lights a vertical
+sidewall about twice as strongly as the road, and rough rubber's sheen at that angle doubles its diffuse share, so a
+flat sidewall came out as one even tan disc. The curved section shades from a lit shoulder to a dark lower bulge.
 
 ## 7. What does not change
 
@@ -180,3 +191,11 @@ physics and sound and is said so there.
 1. The makes' names: answered 2026-12-19, all of them (section 2).
 2. The era shares and type mix of section 3: answered 2026-12-19, as written ("continue with the plan as you outlined").
 3. Which real vehicles to import first, once docs/VEHICLE_SOURCES.md is in.
+4. The tractor's layout. Its profile is 6.4 m long but puts the front axle at +3.5 m and the drive tandem at
+   -2.35 and -3.65 m (a 6.5 m wheelbase), so the front tyre stands ahead of the nose and the last axle behind the
+   tail; the sound treats it as a cab-over (`EngineBaySpec.CabOver`), the chassis figures are a Cascadia's, a
+   conventional. Either a long-nose conventional (the axles kept, about 8.5 m long, the engine heard under a
+   bonnet) or a cab-over (6.4 m kept, the axles moved to a cab-over's, about a 4 m wheelbase). Both change the
+   physics; the first also changes the sound.
+5. A trailer: articulated on the fifth wheel, its own collider, ten more tyres, its own sound. A physics, sound and
+   wire step of its own.
