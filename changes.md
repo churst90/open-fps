@@ -1,6 +1,21 @@
 # Changes
 
 ## 2026-12-22
+- **Trailer stage 2: the trailer entity, wire and driven hitch (2026-12-22, physics; docs/TRAILER.md section 6 stage 2 as built).**
+  `TrailerComponent` (`Preset`, `TowedById`) is appended to `EntityDefinition` after `LoadKg` and copied
+  by `EntityDefinitionFactory`. `ModelSynth.Trailer` gets a `trailer` row (Body `Rolls`, working distance
+  7.5 m) and a minimal `TrailerProfile` (`dry_van_48`, 48 ft geometry, eight truck tyres, provisional
+  94 dB, no voice); vehicle lookups return null for it and `TrailerPreset`/`KnownTrailerPreset`/`Trailer`
+  resolve it, while `AudioWorld` and `VoiceBuilds` keep it silent until stage 4. `VehicleSystem.Trailers`
+  attaches a trailer as its own solid NPC entity at the coupled pose, keeps one follower per pair by
+  world, steps after the tractor for both driven and closed-route traffic, adds it to the tractor's
+  aboard list, resets at spawn and teleport, refuses a second trailer and a shuttle, writes transform,
+  velocity and four wire wheels, and logs an overlap with another solid (the stage's deliberate limit).
+  `TrailerEntityTests` 10 passed; the entity, vehicle and guard classes and the new
+  `city_trailer_turn.tsv` trailer replay case (305 ticks, 10.2 s) passed (16 with
+  `DrivingReplayTests` and `PhysicsCrossMachineTests`). Wire hash `bbd007506de3` -> `0c9a631d3e30` ->
+  `2bc905ce41dc` (server and Windows client deploy together); the door fingerprint stayed
+  `c3ce9bcdd8bc` and no existing stored track, stream or render changed.
 - **Trailer stage 1: geometry and follower (2026-12-22, physics; docs/TRAILER.md section 6 stage 1 as built).**
   `TrailerGeometry` holds the 48 ft dry van's figures with their sources, the tractor kingpin offset and lead
   and the minimum steady radius; `TrailerFollower` advances the trailer heading from the actual kingpin path

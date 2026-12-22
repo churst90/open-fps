@@ -668,6 +668,32 @@ changed since the last push is swept before a push.
    Sound, Models); both sides deploy together. Update `WorldWireBytesTests`; traffic/replays unchanged
    because no map has a trailer yet. Guards: standard plus `WorldWireBytes`, the new
    `DrivingReplayTests` trailer case and `PhysicsCrossMachineTests`, and the entity-factory tests.
+
+   As built (2026-12-22): `TrailerComponent` (`Preset`, `TowedById`) is appended to `EntityDefinition`
+   after `LoadKg` and copied by `EntityDefinitionFactory`; the definition sample hash moved
+   `6fca3b09e3dc5b01ff49a00bdf51da81348528037971db631dd2519228563e0f` to
+   `47bc3af2d04648565d2504e4c0adea9f0832bd9cd3d98d5a188d297ad82ac304`. `ModelSynth.Trailer` has a
+   `trailer` row (Body `Rolls`, road-vehicle working distance 7.5 m) and a minimal
+   `OpenFPS.Sound/TrailerProfile.cs` with `dry_van_48` (the 48 ft geometry, name, eight
+   `TruckOnAsphalt` tyres and a provisional 94 dB level, no voice). `VehiclePreset`/`KnownVehiclePreset`/
+   `Vehicle` return null for a trailer; `TrailerPreset`/`KnownTrailerPreset`/`Trailer` resolve it.
+   `AudioWorld` skips a trailer in the machine ranking and emitter pass and `VoiceBuilds.Make` returns
+   null, so `trailer:dry_van_48` builds no voice; `ClientGraphicsSystem.cs` gained a two-line guard
+   keeping a trailer off the NPC person stand-in (Claude merges this with the other client change).
+   `VehicleSystem.Trailers` attaches a trailer as its own NPC entity at the coupled pose with the solid
+   2.5908 x 4.1148 x 14.6304 m box, `TrailerComponent`, `Velocity`, `trailer:dry_van_48` sound emitter,
+   name/identity and no drive, seats, engine or occupant; it keeps the follower state by world, steps
+   after the tractor in `DrivingSystem` (adding the trailer id to the tractor's aboard list) and for
+   traffic on a closed route, resets on spawn and teleport, refuses a second trailer and a shuttle,
+   writes four wire wheels, and logs an overlap with another solid (the follower tests no walls in
+   this stage). `TrailerEntityTests` 10 passed; `WorldWireBytesTests` 4, `ModelKindTableTests` with
+   `LoudnessWorkingDistanceTests` and `TrailerEntityTests` 60, the entity and vehicle classes 120 and
+   the sound guards 46 passed. The driven replay adds `TrailerDrives`/`TrailerDrive` and
+   `OpenFPS.Tests/PhysicsBoundary/drives/city_trailer_turn.tsv` (305 ticks, 10.2 s: trailer pose,
+   heading, velocity and four wheel states in fixed units; the four existing drive tracks are
+   untouched), with `DrivingReplayTests` and `PhysicsCrossMachineTests` 16 passed. Wire hash moved
+   `bbd007506de3` -> `0c9a631d3e30` -> `2bc905ce41dc`; the door fingerprint stayed `c3ce9bcdd8bc`;
+   no existing stored track, stream or render changed.
 3. Traffic extents, optional map field and turn refusal. Replace symmetric half-length arithmetic
    with explicit front/rear extents in following, routes, junctions and crosswalks; add the optional
    generated `VehicleData.TrailerPreset` field; add the shuttle/turn-in-place refusal; add synthetic
