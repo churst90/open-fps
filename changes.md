@@ -1,6 +1,14 @@
 # Changes
 
 ## 2026-12-21
+- **Tyres have a section (2026-12-21, graphics).** `Wheels.Geometry` draws each sidewall as six rings along a
+  tyre's cross-section, widest near mid-height and rounded at the shoulder into a crown 0.8 of the section wide,
+  with normals square to that curve, instead of one flat ring. Cody's F9 pickup on 21 December had tan tyres: the
+  rubber is carbon black (0.023) and the lab drew the same tan on that day (sidewall 85,82,69 against the game's
+  80,76,63): the low sun behind the eye lit the flat sidewall as one even face. The shoulder now catches the light
+  and the lower bulge goes dark (34 against 48 in sRGB). +480 triangles a wheel. Wire 7a29cb65cacc and the door
+  fingerprint unchanged. docs/VEHICLE_FLEET.md: the tractor body as step 9, its layout and a trailer as
+  decisions 4 and 5.
 - **The makes: 17 names, grilles, emblems, wordmarks, trim and bonnet ornament (2026-12-21, graphics,
   docs/GRAPHICS.md "Stage 6, the makes, as built"; docs/VEHICLE_FLEET.md section 2 with emblem checks and model
   names).** `MeasuredBodies.json` gains `makes` (17 makes in Openfield Motors with body classes, sale years,
