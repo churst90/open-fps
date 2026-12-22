@@ -1,6 +1,9 @@
 # Changes
 
 ## 2026-12-21
+- Heard by Cody: cars and lorries passing on Main Street and Foundry Street with Sean's traffic fixes (2026-12-21,
+  "everything seems to sound fine"). His client log of that walk (17:18 to 17:27, 552 s) had no starved voice, no late
+  mixer block, no stuck sound and no recording that failed to start; the mixer averaged 47 % and peaked at 74 %.
 - **Tyres have a section (2026-12-21, graphics).** `Wheels.Geometry` draws each sidewall as six rings along a
   tyre's cross-section, widest near mid-height and rounded at the shoulder into a crown 0.8 of the section wide,
   with normals square to that curve, instead of one flat ring. Cody's F9 pickup on 21 December had tan tyres: the
