@@ -21,7 +21,10 @@
   broad run; five guard groups 197 passed; env-4 replays 37 passed). `OpenFPS.Graphics/BodyParts.Truck.cs` was
   added to `OpenFPS.Tests/EnginePackages/files.tsv` by hand. Picture only: no wire, physics or sound source changed,
   so the wire hash (`1e041280f40a` on its base) and the door fingerprint `c3ce9bcdd8bc` are unchanged by it; no
-  stored stream/render regenerated; no display here so no stills were drawn or seen.
+  stored stream/render regenerated. Lab stills drawn after the run (front three-quarter, flank, back of the cab, and
+  a transit bus) show the long square bonnet with its grille between rectangular lamps, door mirrors, the flat-top
+  sleeper, the tank under the door, the stack behind the cab, bare rails with the fifth-wheel plate, Budd wheels on
+  both tandem axles, mud flaps and tail lamps; from the side the bus's rear duals show their outer tyre.
 - **Trailer stage 1: geometry and follower (2026-12-22, physics; docs/TRAILER.md section 6 stage 1 as built).**
   `TrailerGeometry` holds the 48 ft dry van's figures with their sources, the tractor kingpin offset and lead
   and the minimum steady radius; `TrailerFollower` advances the trailer heading from the actual kingpin path
