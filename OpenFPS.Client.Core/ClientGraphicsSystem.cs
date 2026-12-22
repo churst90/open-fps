@@ -65,6 +65,8 @@ public sealed class ClientGraphicsSystem
     private readonly Dictionary<string, bool> _painted = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Preset, string Body, string Make, string Livery), MeasuredBody.Built?> _measured = new();
     private readonly Dictionary<(string Preset, string Body, string Make, string Livery), Task<MeasuredBody.Built?>> _importing = new();
+    // Each trailer preset's body by livery: ids sharing a livery share the mesh (docs/TRAILER.md section 5).
+    private readonly Dictionary<(string Preset, string Livery), TrailerBody.Built> _trailers = new();
     // Per geometry, its cabin-trimmed variants keyed by palette and finishes; they share the geometry's mesh and
     // ready meshes, so an id's trim only changes the coats and surface names.
     private readonly ConditionalWeakTable<MeasuredBody.Built, Dictionary<string, MeasuredBody.Built>> _trimmed = new();
@@ -1928,10 +1930,16 @@ public sealed class ClientGraphicsSystem
         var at = s.Transform.Position;
         if (Vector3.DistanceSquared(at, eye) > r2) return;
         if (BodyOf(def, s.Id, out var vehicle) is not { } shape) return;
-        if (Omit != LabOmit.None && ((Omit & LabOmit.People) != 0 && shape.Kind == BodyKind.Person || (Omit & LabOmit.Vehicles) != 0 && vehicle != null)) return;
-        var wheels = vehicle is { } profile ? WheelsOf(s, profile, now, into.Wheels) : null;
-        if (vehicle != null && s.Wheels != null)
-            _marks.Lay(s.Id, at, s.Transform.Rotation, vehicle.Mechanics.Tyres, FitsOf(vehicle), s.Wheels, now);
+        bool trailer = vehicle == null && shape.Kind == BodyKind.Vehicle;
+        if (Omit != LabOmit.None && ((Omit & LabOmit.People) != 0 && shape.Kind == BodyKind.Person || (Omit & LabOmit.Vehicles) != 0 && shape.Kind == BodyKind.Vehicle)) return;
+        var wheels = vehicle is { } profile ? WheelsOf(s, profile, now, into.Wheels)
+            : trailer ? WheelsOf(s, TrailerWheels.Of(), now, into.Wheels) : null;
+        if (vehicle is { } driven && s.Wheels != null)
+            _marks.Lay(s.Id, at, s.Transform.Rotation, driven.Mechanics.Tyres, FitsOf(driven), s.Wheels, now);
+        else if (trailer && s.Wheels != null)
+            _marks.Lay(s.Id, at, s.Transform.Rotation,
+                       TrailerProfile.ByName(def.Trailer.Preset ?? TrailerBody.Preset).Tyres.Mechanics,
+                       TrailerWheels.Of(), s.Wheels, now);
         List<Part>? parts = null;
         if (shape.Fit is { } fit && vehicle != null)
         {
@@ -1955,6 +1963,12 @@ public sealed class ClientGraphicsSystem
             if (state.Lamps) _beams.Add((s.Id, CarLights.BeamRank(eye, forward, at, s.Transform.Rotation)));
             if (flash is not null and not 0) _bars.Add((s.Id, distance));
             _placed[s.Id] = (fit, at, s.Transform.Rotation, flash ?? 0);
+        }
+        else if (shape.Fit is { } trailerFit && trailer)
+        {
+            // The trailer's doors and lenses are static mesh parts; no lamp or door state is added (docs/TRAILER.md 5).
+            parts = into.Parts();
+            AddDoors(s.Id, trailerFit, at, s.Transform.Rotation, now, parts);
         }
         // A person is their own body once it is made, a stand-in until then. Players too, by their id, until a
         // player's body is theirs to choose.
@@ -1990,8 +2004,10 @@ public sealed class ClientGraphicsSystem
     /// wheels were not sent) draw still, at no travel.
     /// </summary>
     private IReadOnlyList<Wheel> WheelsOf(in EntitySnapshot s, VehicleProfile vehicle, double now, Dictionary<int, Wheel[]> kept)
+        => WheelsOf(s, FitsOf(vehicle), now, kept);
+
+    private IReadOnlyList<Wheel> WheelsOf(in EntitySnapshot s, VehicleWheels.Fit[] fits, double now, Dictionary<int, Wheel[]> kept)
     {
-        var fits = FitsOf(vehicle);
         if (!_turning.TryGetValue(s.Id, out var turning) || turning.Angle.Length != fits.Length)
             _turning[s.Id] = turning = new Turning { Angle = new double[fits.Length], LastAt = now };
         double seconds = double.IsFinite(turning.LastAt) && now > turning.LastAt ? now - turning.LastAt : 0.0;
@@ -2050,6 +2066,13 @@ public sealed class ClientGraphicsSystem
         if (def.Type is EntityType.Beacon or EntityType.Trigger or EntityType.None) return null;
         // A vehicle first: one in traffic is an NPC on the wire, and was drawn as a person the size of its hull.
         string? preset = OpenFPS.Models.ModelKindTable.KnownVehiclePreset(def.SoundEmitter.SoundId);
+        if (preset == null && TrailerBody.Has(def.Trailer.Preset))
+        {
+            var built = TrailerOf(def.Trailer.Preset!, id);
+            var fit = new CarFittings.Fit(Array.Empty<CarFittings.Lamp>(), default, Array.Empty<CarFittings.DoorPanel>(),
+                                          Mounted: built.Mounted);
+            return (built.Mesh, built.Materials, built.PopularSlots, BodyKind.Vehicle, built.Coats, fit, built.Rims, null);
+        }
         if (preset == null && !OpenFPS.Models.ModelKindTable.Is(def.SoundEmitter.SoundId, OpenFPS.Models.ModelSynth.Trailer)
             && def.Type is EntityType.Player or EntityType.NPC)
         {
@@ -2086,6 +2109,19 @@ public sealed class ClientGraphicsSystem
         string material = def.Material.Material ?? "";
         if (!_boxes.TryGetValue((box, material), out var mesh)) _boxes[(box, material)] = mesh = Figures.Box(box);
         return (mesh, new[] { material }, 0u, BodyKind.Box, null, null, null, null);
+    }
+
+    /// <summary>
+    /// The trailer body id <paramref name="id"/> draws at <paramref name="preset"/>: its livery picks the paints from
+    /// the data, and ids sharing a livery share the mesh (docs/TRAILER.md section 5).
+    /// </summary>
+    private TrailerBody.Built TrailerOf(string preset, int id)
+    {
+        var key = (preset, TrailerBody.LiveryNameFor(id));
+        if (_trailers.TryGetValue(key, out var built)) return built;
+        built = TrailerBody.Build(TrailerPicture.Figures, id, preset);
+        _trailers[key] = built;
+        return built;
     }
 
     /// <summary>

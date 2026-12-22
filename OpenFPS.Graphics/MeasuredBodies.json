@@ -1080,6 +1080,8 @@
 ,
     "school bus yellow":  {"color": [0.91, 0.38, 0.0], "roughness": 0.35, "metallic": 0.0, "about": "National School Bus Glossy Yellow, FS 595 13432, sRGB about #F5A500"},
     "fleet white":        {"color": [0.78, 0.78, 0.76], "roughness": 0.40, "metallic": 0.0},
+    "bare aluminium":     {"color": [0.72, 0.73, 0.74], "roughness": 0.38, "metallic": 0.85, "about": "natural mill-finish aluminium trailer sheet, weathered duller than LightCards' Aluminium mill finish (0.916 metallic 1.0); an ESTIMATE"},
+    "fleet blue":         {"color": [0.02, 0.06, 0.17], "roughness": 0.38, "metallic": 0.0, "about": "a solid period fleet dark blue, an ESTIMATE for 1980s US fleet vans and trailers"},
     "owner stripe":       {"color": [0.72, 0.54, 0.20], "roughness": 0.28, "metallic": 0.5, "about": "a warm gold-cream owner-operator accent stripe (ESTIMATE for 1980s US owner-operator two-tone schemes)"},
     "wheel silver":       {"color": [0.55, 0.56, 0.57], "roughness": 0.30, "metallic": 1.0, "about": "a painted alloy wheel's silver"},
     "wheel black":        {"color": [0.015, 0.015, 0.015], "roughness": 0.35, "metallic": 0.0},
@@ -1243,7 +1245,10 @@
       {"kind": "Cover", "paint": "chrome"}]},
     "school bus": {"coats": {"Panel": "school bus yellow", "Door": "school bus yellow", "Roof": "school bus yellow", "Stripe": "school bus yellow", "Floor": "underbody", "Bumper": "gloss black", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody", "Chrome": "chrome", "Rubber": "rubber", "MirrorGlass": "mirror glass", "Plate": "plate", "Trim": "trim black"}, "rim": {"kind": "Steel", "paint": "wheel black"}},
     "fleet white": {"coats": {"Panel": "fleet white", "Door": "fleet white", "Roof": "fleet white", "Stripe": "fleet white", "Floor": "underbody", "Bumper": "black plastic", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody", "Chrome": "chrome", "Rubber": "rubber", "MirrorGlass": "mirror glass", "Plate": "plate", "Trim": "trim black"}, "rim": {"kind": "Steel", "paint": "wheel silver"}},
-    "owner operator": {"popular": ["Panel", "Door", "Roof"], "coats": {"Stripe": "owner stripe", "Floor": "underbody", "Bumper": "black plastic", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody", "Chrome": "chrome", "Rubber": "rubber", "MirrorGlass": "mirror glass", "Plate": "plate", "Trim": "trim black"}}
+    "owner operator": {"popular": ["Panel", "Door", "Roof"], "coats": {"Stripe": "owner stripe", "Floor": "underbody", "Bumper": "black plastic", "Grille": "black plastic", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Interior": "underbody", "Chrome": "chrome", "Rubber": "rubber", "MirrorGlass": "mirror glass", "Plate": "plate", "Trim": "trim black"}},
+    "trailer white": {"coats": {"Panel": "fleet white", "Door": "fleet white", "Roof": "fleet white", "Stripe": "fleet white", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Chrome": "chrome", "Rubber": "rubber", "Plate": "plate", "Trim": "trim black"}},
+    "natural aluminium": {"coats": {"Panel": "bare aluminium", "Door": "bare aluminium", "Roof": "bare aluminium", "Stripe": "bare aluminium", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Chrome": "chrome", "Rubber": "rubber", "Plate": "plate", "Trim": "trim black"}},
+    "fleet blue stripe": {"coats": {"Panel": "fleet blue", "Door": "fleet blue", "Roof": "fleet blue", "Stripe": "fleet white", "TailLamp": "red lens", "HeadLamp": "lamp", "Indicator": "amber lens", "Chrome": "chrome", "Rubber": "rubber", "Plate": "plate", "Trim": "trim black"}}
   },
   "vehicles": {
     "charger440": {"body": "coupe1969", "coats": {"Panel": "orange", "Door": "orange", "Roof": "orange", "Stripe": "gloss black",
@@ -1292,5 +1297,8 @@
     "school_bus": {"body": "schoolbus", "livery": "school bus"},
     "school_bus_na": {"body": "schoolbus", "livery": "school bus"},
     "transit_bus": {"body": "transitbus", "livery": "fleet white"}
+  },
+  "trailers": {
+    "dry_van_48": {"liveries": [{"livery": "trailer white", "weight": 55}, {"livery": "natural aluminium", "weight": 30}, {"livery": "fleet blue stripe", "weight": 15}], "rims": "truck"}
   }
 }

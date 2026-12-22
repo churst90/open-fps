@@ -2726,6 +2726,62 @@ Wire hash `7a29cb65cacc` and door fingerprint `90de782fe5a3` are unchanged; no s
 regenerated. No graphics card is present here, so no stills could be drawn or seen; the cabins' fit and look in the
 lab remain to be checked with a display.
 
+### Stage 6, the trailer, as built (2026-12-22)
+
+**Where the figures live.** `OpenFPS.Graphics/TrailerBody.cs` draws the 48 ft, 102 in, 13 ft 6 in dry van of
+docs/TRAILER.md section 5 from `TrailerGeometry` through `TrailerPicture.Figures` in Client.Core: length,
+width, height, deck, underside, nose and rear, kingpin, landing gear, tandem axles, wheel track, tyre radius,
+tyre width, rim radius and fifth-wheel height are read once there and never typed in the picture. The 24 in
+(0.6096 m) post and roof-bow spacing is the docs/TRAILER.md section 1 baseline, marked to confirm; rail,
+corner-post, post, crown, rib, stripe-band, tape, door-inset, recess and lamp sizes are ESTIMATES in one-line
+comments. FMVSS 108 gives the upper front identification lamps at 0.24 m spacing, side markers (amber front
+and mid, red rear) and reflectors, 2 in (0.0508 m) red and white conspicuity tape along the sides and rear,
+and the rear red tail/stop, amber turn and white reverse lenses; no maker's badge or name is drawn.
+
+**The body.** A thin aluminium shell (54 triangles) carries the stripe band and fixed rear doors, with 2,722
+triangles of parts: four corner posts, two top and two bottom rails, 23 side posts a side and 23 roof bows at
+24 in stations, five amber front markers, six side markers and six reflectors, six conspicuity-tape pieces
+(47 side segments a side and 7 across the rear), two fixed swing rear doors with eight hinges, four lock rods,
+eight keepers, four handles, six rubber seals and four retainers, seven red tail/stop, two amber turn and two
+white reverse lenses, a 2.1 m ICC underride guard beam at 0.45 to 0.62 m, landing gear with feet at 0.90 m
+(raised while hitched), frame rails, crossmembers, slider rails, spring hangers, leaf springs, axle tubes,
+shocks and mud flaps behind the rear tandem, the oak deck edge, plate and frame, and a 1.1938 m fifth-wheel
+recess under the kingpin at 6.4008 m. The whole body is 2,776 triangles, under the tractor's 4,600 exterior
+cap and 21,212 baseline. Materials are Aluminum, Wood, Steel, Rubber and Plastic; there is no Glass and the
+lenses are opaque. `MeasuredBodies.json` adds a `trailers` section and three liveries: `trailer white`
+(fleet white), `natural aluminium` (bare aluminium) and `fleet blue stripe` (fleet blue with a fleet white
+stripe), weighted 55/30/15; over 600 ids the test measured 314 white, 182 aluminium and 104 blue stripe.
+`TrailerBody.LiveryNameFor` and `TrailerBody.Build` resolve them from data.
+
+**Wheels, marks, shadows and the client branch.** `TrailerWheels.Of()` builds the four wire positions from
+`TrailerProfile`'s two tandem axles in `TrailerFollower`'s order (x = ±0.908 m, z = -4.458716 and -5.703316 m,
+radius 0.507 m, width 0.295 m, rim radius 0.28575 m, two tyres each) and `Wheels.Geometry.Of` draws each dual
+as two tyres and two Budd rims. `ClientGraphicsSystem.BodyOf` checks `TrailerBody.Has(def.Trailer.Preset)`
+before the person fallback and returns the trailer mesh, materials, coats and rim set through
+`BodyKind.Vehicle`; `Add` gives it `WheelsOf` with `TrailerWheels.Of()`, lays `TyreMarks` with
+`TrailerProfile.ByName(...).Tyres.Mechanics`, adds its mounted parts through `AddDoors` (no lamp or door
+state), and lets `CarShadows` join the body and wheels as for any vehicle. Trailer bodies are cached by
+`(preset, livery)`, so ids sharing a livery share the mesh; ids with different liveries share geometry and
+differ only in coats. `Omit.Vehicles` now omits by `BodyKind.Vehicle`, so it omits trailers too. A trailer
+entity with an empty `Trailer.Preset` falls back to its collider box rather than a trailer body.
+
+**Tests and what could not be run.** `TrailerBodyTests` 10 checks the body inside the geometry box, the post
+and rib rhythm, roof crown, front markers, fixed doors, rear lamps and underride guard, FMVSS 108 side
+markers and tape, raised landing gear and tandem frame, the kingpin under the fifth-wheel recess and over the
+tractor's fifth wheel at the coupled pose, the 2,776-triangle count, the three liveries and the wheels'
+place; `TrailerWheelsTests` 2 checks the four dual fits and `TyreMarks`; `TrailerPictureTests` 4 checks the
+trailer entity's drawn body, wheels, mounted parts and pose, that a car gets no trailer body, the three
+liveries by id, and `TyreMarks` from the trailer's wire wheels (60 quads over 5 m), with the trailer-versus-car
+road-shadow picture test skipped without Filament. The guard classes and the sound and render replays passed
+unchanged: wire hash `212d7f7c18d6` and door fingerprint `afa3bf98cd2f` are unchanged, and no stored stream,
+render or track was regenerated. Tests, Server, Client.Gtk, AudioLab and the Windows client build with 0
+warnings. No display or graphics card is present here: Vulkan found no physical device (`enumerate size
+error=-3`) and OpenGL found no X display, so no lab stills of the trailer or the coupled combination were
+drawn or seen. `OpenFPS.Graphics/TrailerBody.cs`, `OpenFPS.Client.Core/TrailerPicture.cs` and
+`OpenFPS.Client.Core/TrailerWheels.cs` were added to `OpenFPS.Tests/EnginePackages/files.tsv`, and the two
+Client.Core files to `OpenFPS.Tests/LibraryBoundary/files.tsv`, by hand; the surveys' `run.sh` is refused
+here, so Claude should rerun them.
+
 ### Stage 6, the tractor, as built (2026-12-22)
 
 The `diesel_truck` preset (the "Tunnel truck" on x=3 in `city.json`) now draws its own long-nosed American
