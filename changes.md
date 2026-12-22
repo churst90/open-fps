@@ -19,9 +19,9 @@
   Tests: `BodyPartsTests` 1,529, `MeasuredBodyTests` 503, `TractorTests` 11, `RimStylesTests` 104,
   `VehicleWheelsTests` 18, the other picture classes and guards passed (2,493 passed, 34 skipped in the final
   broad run; five guard groups 197 passed; env-4 replays 37 passed). `OpenFPS.Graphics/BodyParts.Truck.cs` was
-  added to `OpenFPS.Tests/EnginePackages/files.tsv` by hand. Picture only: wire hash `1e041280f40a` (the handoff's
-  `94a033c9b3d2` was already moved by the snow commit 0ac52cc7a) and door fingerprint `c3ce9bcdd8bc` unchanged;
-  no stored stream/render regenerated; no display here so no stills were drawn or seen.
+  added to `OpenFPS.Tests/EnginePackages/files.tsv` by hand. Picture only: no wire, physics or sound source changed,
+  so the wire hash (`1e041280f40a` on its base) and the door fingerprint `c3ce9bcdd8bc` are unchanged by it; no
+  stored stream/render regenerated; no display here so no stills were drawn or seen.
 - **Trailer stage 1: geometry and follower (2026-12-22, physics; docs/TRAILER.md section 6 stage 1 as built).**
   `TrailerGeometry` holds the 48 ft dry van's figures with their sources, the tractor kingpin offset and lead
   and the minimum steady radius; `TrailerFollower` advances the trailer heading from the actual kingpin path
@@ -34,7 +34,7 @@
   `OpenFPS.Physics/TrailerGeometry.cs` and `TrailerFollower.cs` were added to `EnginePackages/files.tsv` and
   `LibraryBoundary/files.tsv` and their types to `PhysicsBoundary/types.tsv` by hand, and both surveys, rerun,
   agree with them. Tests, Server, Client.Gtk, AudioLab and the Windows client build with 0 warnings. Wire hash
-  `94a033c9b3d2` -> `bbd007506de3`; the door fingerprint did not move and no stored stream or render was
+  `1e041280f40a` -> `bbd007506de3`; the door fingerprint did not move and no stored stream or render was
   regenerated.
 
 ## 2026-12-21
