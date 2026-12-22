@@ -8,7 +8,9 @@ using OpenFPS.Client.Core;
 using OpenFPS.Common.Networking;
 using OpenFPS.Environment;
 using OpenFPS.Geometry;
+using OpenFPS.Models;
 using OpenFPS.Physics;
+using OpenFPS.Sound.Core.Nature;
 using OpenFPS.Server.Core;
 using OpenFPS.Server.Repositories;
 using Arch.Core;
@@ -19,7 +21,8 @@ namespace OpenFPS.Tests;
 /// <summary>
 /// Leaf litter lifted by the wind, heard in the game (docs/PHYSICS_BOUNDARY.md 18.26): the cells moving round the
 /// ear are a few voices with the leaves the layer has aloft and the air over them, silent until the acoustic worker
-/// has answered for them and placed by that answer; wet litter, or no layer, is no voice.
+/// has answered for them and placed by that answer; wet litter, or no layer, is no voice. A tyre on dry leaves is
+/// the same voice driven the way a footstep drives it (docs/SNOW_AND_TRACTION.md 3, step 5).
 /// </summary>
 public class MovingLitterTests
 {
@@ -189,6 +192,69 @@ public class MovingLitterTests
             Assert.True(e.Occlusion > 0.1f, $"{e.PhysicalKey} at {e.Position} is barely behind the wall ({e.Occlusion:F2})");
     }
 
+    /// <summary>A car <paramref name="id"/> going north at x, y, z at 10 m/s, as the client's snapshot has it.</summary>
+    private static EntitySnapshot Car(int id, float x, float z, float y = 0f)
+        => new()
+        {
+            Id = id,
+            Definition = new EntityDefinition
+            {
+                EntityId = id,
+                Type = EntityType.NPC,
+                SoundEmitter = new SoundEmitterComponent { SoundId = "engine:i4_economy" },
+            },
+            Transform = new Transform { Position = new Vector3(x, y, z), Rotation = Quaternion.Identity, Scale = Vector3.One },
+            Velocity = new Vector3(0f, 0f, 10f),
+        };
+
+    /// <summary>A world of things on the move, as a client's snapshot holds them.</summary>
+    private static WorldSnapshot Moving(params EntitySnapshot[] things)
+    {
+        var w = World(things);
+        foreach (var t in things) w.DynamicEntities.Add(t);
+        return w;
+    }
+
+    [Fact]
+    public void A_tyre_on_dry_leaves_is_heard_where_it_rolls_at_a_footsteps_click_rate()
+    {
+        using var rig = new Rig();
+        const int cells = 32;
+        var calm = WindWeather.Steady(0f, 0f, 0f);
+        rig.Audio.Weather.Wind = calm;
+        var field = LitterField.Seed(new[] { new GroundPatch(0f, 0f, cells, cells, 2f, new byte[cells * cells], new[] { "Foliage" }) });
+        field.Step(calm, null, 0.0, 1f);
+
+        // Rolled as the client rolls it, a frame at a time, 4 m east of the ear.
+        double time = 10.0;
+        for (int f = 0; f <= 6; f++, time += 1.0 / 60)
+            ClientAudioSystem.RollLitter(field, Moving(Car(9, 36f, 28f + 10f * f / 60f)), time);
+        rig.Run(field, World());
+        var contacts = new List<TreadContact>();
+        field.ContactsInto(contacts);
+        var contact = Assert.Single(contacts);
+        var feed = LitterFeeds.Feed[LitterFeeds.Slots];
+        var synth = new LitterSynth(48000f, 1) { MovingLeaves = feed.MovingLeaves, AirSpeed = feed.AirSpeed };
+        synth.Control(1f);
+        float clicks = MovingLitter.ClicksPerSquareMetre * contact.CoveredSquareMetresPerSecond;
+        _o.WriteLine($"{contact.CoveredSquareMetresPerSecond:F2} m²/s pressed: {synth.StrikesPerSecond:F0} strikes/s ({clicks:F0} wanted), " +
+                     $"{feed.MovingLeaves:F0} leaves at {feed.AirSpeed:F2} m/s, {feed.NearMetres:F1}-{feed.FarMetres:F1} m");
+        Assert.Equal(1, rig.Litter.Sounding);
+        Assert.Equal(LitterSynth.FootstepAir, feed.AirSpeed);
+        Assert.Equal(LitterSynth.DryStrikeSpeed, LitterSynth.LeafSpeed(feed.AirSpeed), 4);
+        Assert.Equal(clicks, synth.StrikesPerSecond, clicks * 1e-3f);
+        var played = rig.Mixer.Played.Where(e => e.PhysicalKey == LitterFeeds.Key(LitterFeeds.Slots)).ToList();
+        Assert.NotEmpty(played);
+        Assert.Equal(36f, played[^1].Position.X, 1);
+        Assert.InRange(feed.NearMetres, Ear.Y, 4f);
+
+        // Gone from the leaves, it is let go.
+        ClientAudioSystem.RollLitter(field, Moving(), time + 1.0);
+        rig.Run(field, World(), frames: 1);
+        Assert.Equal(0, rig.Litter.Sounding);
+        Assert.Equal(0f, feed.MovingLeaves);
+    }
+
     [Fact]
     public void AVoiceMeasuresItsCellAndRendersAtItsReference()
     {
@@ -252,6 +318,49 @@ public class MovingLitterTests
         _o.WriteLine($"the bus in the lane at x {lane}: lifted {lifted:F2} over eight steps; at most {most} slots sounding at the spot");
         Assert.True(lifted > 0f, "the bus lifted nothing at the kerb");
         Assert.True(most > 0, "nothing heard at the spot");
+    }
+
+    /// <summary>A car up Main Street's lanes past the street tree at (8.2, 27), heard at the listening spot by the
+    /// leaves its wheels crush (docs/SNOW_AND_TRACTION.md 3, step 5): the kerb's cell reaches into the lanes.</summary>
+    [Theory]
+    [InlineData(4.5f)]
+    [InlineData(1.5f)]
+    public void A_car_up_Main_Street_is_heard_on_the_kerbs_leaves(float lane)
+    {
+        var prefabs = new PrefabRepository(Path.Combine(AppContext.BaseDirectory, "prefabs"));
+        var maps = new MapManager(new MapRepository(Path.Combine(AppContext.BaseDirectory, "maps")), prefabs);
+        maps.Initialize();
+        Assert.True(maps.TryGetMap("city", out World world, out _, out _, out _));
+        var snapshot = new WorldSnapshot();
+        foreach (var def in EntityDefinitionFactory.StaticDefinitions(world))
+            snapshot.Entities[def.EntityId] = new EntitySnapshot { Id = def.EntityId, Definition = def, Transform = def.Transform };
+        var field = ClientAudioSystem.SeedLitter(snapshot);
+        using var rig = new Rig();
+        var calm = WindWeather.Steady(0f, 0f, 0f);
+        rig.Audio.Weather.Wind = calm;
+        field.Step(calm, null, 0.0, 1f);
+        var ear = new Vector3(SpotX, SpotHeight + 1.6f, SpotNorth);
+        rig.Audio.UpdateListener(ear, Quaternion.Identity, Vector3.Zero, -1);
+
+        // 40 km/h, a frame at a time, from 30 m short of the spot to 30 m past it.
+        double time = 1.0;
+        int most = 0;
+        float cover = field.CoverAt(lane, 27f), rate = 0f;
+        var contacts = new List<TreadContact>();
+        for (float z = SpotNorth - 30f; z <= SpotNorth + 30f; z += 11.1f / 60f, time += 1.0 / 60)
+        {
+            ClientAudioSystem.RollLitter(field, Moving(Car(9, lane, z, SpotHeight)), time);
+            rig.Litter.Update(field, ear, SpotHeight, -1);
+            rig.Worker.UpdateWorld(snapshot);
+            rig.Worker.StepForTest();
+            rig.Audio.StepByHand();
+            field.ContactsInto(contacts);
+            if (contacts.Count > 0) rate = MathF.Max(rate, contacts[0].CoveredSquareMetresPerSecond);
+            most = Math.Max(most, rig.Litter.Sounding);
+        }
+        _o.WriteLine($"lane x {lane}: cover {cover:F2} by the tree, at most {rate:F2} m²/s of dry leaves pressed, {most} voice at the spot");
+        Assert.True(rate > 0f, "the car met no leaves");
+        Assert.Equal(1, most);
     }
 
     /// <summary>The listening spot on Main Street's east pavement by the tree at (8.2, 27): /tp 7.5 30.0 0.2, standable on

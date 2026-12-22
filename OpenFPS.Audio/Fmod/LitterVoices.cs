@@ -40,12 +40,19 @@ public static class LitterFeeds
     /// cell, it and the three it borders nearest are the ground within one cell of the ear.</summary>
     public const int Slots = 4;
 
+    /// <summary>The things heard on dry leaves at once, the nearest for their rate (MovingLitter): tyres crushing
+    /// them (docs/SNOW_AND_TRACTION.md 3), in the slots after the cells'.</summary>
+    public const int ContactSlots = 2;
+
+    /// <summary>Every slot, the cells' and the contacts'.</summary>
+    public const int AllSlots = Slots + ContactSlots;
+
     public static readonly LitterFeed[] Feed = MakeFeeds();
 
     private static LitterFeed[] MakeFeeds()
     {
-        var f = new LitterFeed[Slots];
-        for (int i = 0; i < Slots; i++) f[i] = new LitterFeed();
+        var f = new LitterFeed[AllSlots];
+        for (int i = 0; i < AllSlots; i++) f[i] = new LitterFeed();
         return f;
     }
 
@@ -57,7 +64,7 @@ public static class LitterFeeds
         return key.StartsWith(KeyPrefix, StringComparison.Ordinal)
                && int.TryParse(key.AsSpan(KeyPrefix.Length), System.Globalization.NumberStyles.Integer,
                                System.Globalization.CultureInfo.InvariantCulture, out slot)
-               && slot >= 0 && slot < Slots;
+               && slot >= 0 && slot < AllSlots;
     }
 }
 

@@ -80,8 +80,7 @@ public sealed class LitterSynth
     {
         _rate = sampleRate;
         _sum = new EventSum(sampleRate, seed);
-        float leafArea = LeafAreaCm2 * 1e-4f;
-        _leafLength = MathF.Sqrt(leafArea * 1.6f);
+        _leafLength = LeafLengthMetres;
         // A strike's closing speed is the leaf's speed times a uniform cosine: scaled so its mean energy is the
         // leaf's speed's.
         _angleNorm = MathF.Sqrt(2f * FoliageSynth.StrikeSpeedPower + 1f);
@@ -89,6 +88,21 @@ public sealed class LitterSynth
 
     /// <summary>Leaf speed over the bed at this air, m/s.</summary>
     public static float LeafSpeed(float air) => CreepShare * MathF.Max(0f, air);
+
+    /// <summary>The air at which a moving leaf strikes at <see cref="DryStrikeSpeed"/>, m/s: a leaf struck the way a
+    /// heel strikes it, for a caller that drives this voice from a contact (a tyre, docs/SNOW_AND_TRACTION.md 3).</summary>
+    public static float FootstepAir => DryStrikeSpeed / CreepShare;
+
+    /// <summary>The <see cref="MovingLeaves"/> that strike <paramref name="strikesPerSecond"/> times a second in
+    /// <paramref name="air"/>: <see cref="Control"/>'s rate turned round.</summary>
+    public static float MovingLeavesFor(float strikesPerSecond, float air)
+    {
+        float speed = LeafSpeed(air);
+        return speed > 0f && strikesPerSecond > 0f ? strikesPerSecond * LeafLengthMetres / (2f * speed) : 0f;
+    }
+
+    /// <summary>A moving leaf's length, m: a 40 cm² leaf 1.6 times as long as it is wide; a turn is a length.</summary>
+    private static readonly float LeafLengthMetres = MathF.Sqrt(LeafAreaCm2 * 1e-4f * 1.6f);
 
     /// <summary>Glides the moving count and sets the strike rate: call every few milliseconds.</summary>
     public void Control(float dt)

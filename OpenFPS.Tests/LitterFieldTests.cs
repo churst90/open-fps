@@ -5,6 +5,7 @@ using OpenFPS.Client.Core;
 using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Environment;
+using OpenFPS.Models;
 using OpenFPS.Physics;
 using OpenFPS.Server.Core;
 using OpenFPS.Server.Repositories;
@@ -16,7 +17,8 @@ namespace OpenFPS.Tests;
 /// <summary>
 /// The leaf-litter layer (docs/PHYSICS_BOUNDARY.md 5.3 and 18.20, step 6): dry broadleaf litter from
 /// tree cover, the measured lift band, wet litter held, the carry, determinism, seeding from the land
-/// cover and from the crowns, hedges and woods (the city's park), and the step's cost on a city's worth of cover.
+/// cover and from the crowns, hedges and woods (the city's park), the step's cost on a city's worth of cover, and
+/// tyres crushing and throwing the leaves they roll over (docs/SNOW_AND_TRACTION.md 3, step 5).
 /// </summary>
 public class LitterFieldTests
 {
@@ -174,6 +176,113 @@ public class LitterFieldTests
         var wet = LitterField.Seed(new[] { Patch(0f, 0f, 8, 100) }, moisture: 1f);
         wet.Step(calm, null, 1000.0, movers: new[] { bus });
         Assert.Equal(0f, wet.LiftedLastStep);
+    }
+
+    private const string Car = "engine:i4_economy";
+
+    /// <summary>A car up the strip's middle column (x 12) from z 40 to z 160 at <paramref name="speed"/>, rolled every
+    /// 50 ms from <paramref name="start"/>, s; returns the time it ended.</summary>
+    private static double Drive(LitterField field, float speed, double start, int id = 3)
+    {
+        var wheels = SnowFootprints.Of(Car, onFoot: false)!;
+        var treads = SnowFootprints.TreadsOf(Car);
+        double time = start;
+        for (float z = 40f; z <= 160f; z += speed * 0.05f, time += 0.05)
+            field.Roll(id, time, new Vector3(12f, 0f, z), Quaternion.Identity, wheels, treads);
+        return time;
+    }
+
+    [Fact]
+    public void A_tyre_crushes_some_leaves_at_each_pass_and_throws_them_only_at_speed()
+    {
+        var treads = SnowFootprints.TreadsOf(Car);
+        Assert.Equal(4, treads.Length);
+        Assert.All(treads, w => Assert.InRange(w, 0.15f, 0.3f));
+        Assert.Empty(SnowFootprints.TreadsOf("trailer:dry_van_48"));
+        Assert.Empty(SnowFootprints.TreadsOf(null));
+
+        // A walking pace: under every cell's threshold, so the pass only presses. A car crossing a cell presses
+        // four treads by 8 m of its 64 m², and half of that is broken.
+        var calm = Wind(0f);
+        var slow = LitterField.Seed(new[] { Patch(0f, 0f, 8, 100) });
+        float before = slow.CoverAt(12f, 100f);
+        double end = Drive(slow, 0.5f, 1000.0);
+        slow.Step(calm, null, end);
+        float pressed = treads.Sum() * LitterField.DefaultCellMetres / (LitterField.DefaultCellMetres * LitterField.DefaultCellMetres);
+        float after = slow.CoverAt(12f, 100f);
+        _o.WriteLine($"cover {before:F3} -> {after:F3} at a walk ({1f - after / before:P1} broken, {LitterField.CrushSharePerPass * pressed:P1} expected); " +
+                     $"crushed {slow.CrushedLastStep:F3}, thrown {slow.ThrownLastStep:F3}");
+        Assert.Equal(1f - LitterField.CrushSharePerPass * pressed, after / before, 2);
+        Assert.Equal(0f, slow.ThrownLastStep);
+        Assert.Equal(0f, slow.AloftTotal);
+        Assert.Equal(before, slow.CoverAt(4f, 100f));      // the next column is not under it
+
+        // At 20 m/s it throws some behind it, and breaks less, the thrown share no longer lying under it.
+        var fast = LitterField.Seed(new[] { Patch(0f, 0f, 8, 100) });
+        end = Drive(fast, 20f, 1000.0);
+        fast.Step(calm, null, end);
+        _o.WriteLine($"at 20 m/s: thrown {fast.ThrownLastStep:F3} (lifted {fast.LiftedLastStep:F3}), crushed {fast.CrushedLastStep:F3}, aloft {fast.AloftTotal:F3}");
+        Assert.True(fast.ThrownLastStep > 0f);
+        Assert.True(fast.AloftTotal > 0f);
+        Assert.InRange(fast.ThrownLastStep / slow.CrushedLastStep, 0.2f, 0.6f);
+        Assert.True(fast.CrushedLastStep < slow.CrushedLastStep);
+
+        // Pass after pass, a lane wears into the leaves.
+        var lane = LitterField.Seed(new[] { Patch(0f, 0f, 8, 100) });
+        double time = 1000.0;
+        for (int car = 0; car < 30; car++) { time = Drive(lane, 0.5f, time, id: car) + 1.0; lane.Step(calm, null, time); }
+        _o.WriteLine($"after 30 cars at a walk: cover {lane.CoverAt(12f, 100f):F3} of {before:F3}");
+        Assert.InRange(lane.CoverAt(12f, 100f) / before, 0.15f, 0.35f);
+    }
+
+    [Fact]
+    public void Wet_leaves_are_pressed_not_broken_and_a_jump_rolls_nothing()
+    {
+        var calm = Wind(0f);
+        var wet = LitterField.Seed(new[] { Patch(0f, 0f, 8, 100) }, moisture: 1f);
+        float before = wet.CoverAt(12f, 100f);
+        double end = Drive(wet, 20f, 1000.0);
+        var contacts = new List<TreadContact>();
+        wet.ContactsInto(contacts);
+        Assert.Empty(contacts);
+        wet.Step(calm, null, end);
+        Assert.Equal(before, wet.CoverAt(12f, 100f));
+        Assert.Equal(0f, wet.ThrownLastStep + wet.CrushedLastStep);
+
+        // A thing set down 100 m on in a twentieth of a second was moved, not driven: nothing under it is pressed.
+        var dry = LitterField.Seed(new[] { Patch(0f, 0f, 8, 100) });
+        var wheels = SnowFootprints.Of(Car, onFoot: false)!;
+        var treads = SnowFootprints.TreadsOf(Car);
+        dry.Roll(3, 1000.0, new Vector3(12f, 0f, 40f), Quaternion.Identity, wheels, treads);
+        dry.Roll(3, 1000.05, new Vector3(12f, 0f, 140f), Quaternion.Identity, wheels, treads);
+        dry.Step(calm, null, 1001.0);
+        Assert.Equal(0f, dry.CrushedLastStep);
+        Assert.Equal(before, dry.CoverAt(12f, 100f));
+    }
+
+    [Fact]
+    public void A_contact_is_where_the_wheels_press_dry_leaves_now_and_goes_when_they_leave()
+    {
+        var field = LitterField.Seed(new[] { Patch(0f, 0f, 8, 100) });
+        var wheels = SnowFootprints.Of(Car, onFoot: false)!;
+        var treads = SnowFootprints.TreadsOf(Car);
+        field.Roll(3, 1000.0, new Vector3(12f, 0f, 100f), Quaternion.Identity, wheels, treads);
+        field.Roll(3, 1000.1, new Vector3(12f, 0f, 101f), Quaternion.Identity, wheels, treads);
+        field.Rolled(1000.1);
+        var contacts = new List<TreadContact>();
+        field.ContactsInto(contacts);
+        var contact = Assert.Single(contacts);
+        float cover = field.CoverAt(12f, 100f);
+        _o.WriteLine($"contact at ({contact.At.X:F2}, {contact.At.Z:F2}), spread {contact.SpreadMetres:F2} m, {contact.CoveredSquareMetresPerSecond:F2} m²/s");
+        Assert.Equal(3, contact.Id);
+        Assert.Equal(treads.Sum() * 10f * cover, contact.CoveredSquareMetresPerSecond, 2);
+        Assert.Equal(12f, contact.At.X, 2);
+        Assert.InRange(contact.SpreadMetres, 1f, 2.5f);
+
+        // A round of rolls without it lets it go.
+        field.Rolled(1000.1 + LitterField.ContactSeconds + 0.01);
+        field.ContactsInto(contacts);
+        Assert.Empty(contacts);
     }
 
     [Theory]

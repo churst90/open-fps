@@ -1,6 +1,21 @@
 # Changes
 
 ## 2026-12-22
+- **Snow step 5: tyres on leaves (2026-12-22; docs/SNOW_AND_TRACTION.md section 3 as built).** Each tick the
+  server, and each frame a client, rolls every vehicle's wheels over its own copy of the litter layer
+  (`LitterField.Roll`, from `LitterSystem.Roll` and `ClientAudioSystem.RollLitter`), with the tread widths that
+  press snow (`SnowFootprints.TreadsOf`). The layer's step takes the pressed ground: in a dry cell a quarter is
+  thrown aloft above the lift threshold and half the rest is broken for good; wet leaves are pressed, not broken.
+  One car at a walk breaks 4.9 % of an 8 m cell's cover, thirty leave 22 %; at 20 m/s a pass throws 0.37 of what
+  a walk breaks and breaks 0.55. Where a vehicle's wheels press dry leaves now is its contact, and `MovingLitter`
+  hears the two strongest in two new slots, driving the unchanged `LitterSynth` at a footstep's heel speed and
+  2,200 clicks per square metre pressed (the economy car at 10 m/s on full cover: 7.8 m²/s, 17,160 clicks a
+  second). On the city a car up either Main Street lane is heard at `/tp 7.5 30.0 0.2` by the kerb's leaves.
+  The guards (203), the replays (38) and the 4-core replays (38) passed before the merge with main, and the sweep
+  by subject (litter, snow, client audio, weather, driving sounds, the server) 411 with 5 skipped; after it the
+  guards with the litter and trailer classes passed 300 with 2 skipped. Five builds at 0 warnings. Wire hash `0d69eaa551e6` -> `87ae9c384f6f` (the server and the Windows client deploy
+  together); the door fingerprint `afa3bf98cd2f` and the engine fingerprint do not move; no stored stream or
+  render changed.
 - **Trailer stage 8: the trailer's picture (2026-12-22, picture only; docs/TRAILER.md section 6 stage 8 as built).**
   `TrailerBody` (Graphics) draws the 48 ft dry van from `TrailerGeometry` through `TrailerPicture.Figures`
   in Client.Core: a shell and 2,722 part triangles, 2,776 in all, under the tractor's 4,600 exterior cap and

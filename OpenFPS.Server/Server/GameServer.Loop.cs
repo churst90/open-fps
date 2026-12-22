@@ -346,12 +346,15 @@ public partial class GameServer
                                          id => SyncAudioComponent(mapId, id)));
                 // The air the bodies moved this tick, after the last of them has moved.
                 _faults.Run(mapId, "server.map.air", () => _airFields.Update(mapId, world));
-                // The ground's loose layer: its step is a second's, not a tick's. Nothing reads the server's
-                // yet, so it runs only with the moving-air lever on.
+                // The ground's loose layer: the wheels roll over it every tick, its step is a second's. Nothing reads
+                // the server's yet, so it runs only with the moving-air lever on.
                 if (LitterSystem.Running)
                     _faults.Run(mapId, "server.map.litter", () =>
+                    {
+                        _litter.Roll(mapId, world, now);
                         _litter.Update(mapId, world, weather, _environment.RainRate(weather),
-                                       now, _environment.WindTravel, dt, _airFields.Of(mapId)));
+                                       now, _environment.WindTravel, dt, _airFields.Of(mapId));
+                    });
             }
             finally
             {
