@@ -1,5 +1,28 @@
 # Changes
 
+## 2026-12-22
+- **The tractor (2026-12-22, graphics, docs/GRAPHICS.md "Stage 6, the tractor, as built").** The `diesel_truck`
+  preset now draws its own long-nosed American conventional tractor, an Anvil 1987 model with a 1.524 m flat-top
+  sleeper on the profile's 8.5 m x 2.5 m x 2.85 m box and its +3.5 m front and -2.352/-3.648 m tandem axles.
+  `MeasuredBodies.json` adds the `tractor` outline, a `truck` body class on Anvil, the stack height/offset from
+  the profile, a side stripe band and cited sources (Freightliner FLD 120 launch/FLD SD, Kenworth Heavy Duty Body
+  Builder Manual 2012/2015, Peterbilt March 2015, Tramec Sloan/Automann air tanks, Phillips/Tectran air coils,
+  FMVSS 108, Accuride/Alcoa 22.5 in wheel drawings, Tire & Rim Association 13.2 in dual spacing, SAF-HOLLAND
+  fifth wheel); estimates and current/later sheets are marked. `BodyParts.Truck.cs` adds 18 part kinds for the
+  visor, split divider, five amber roof lamps, arm mirrors/grab handles/steps, frame rails, deck, fifth wheel and
+  brackets, two strapped 100 gal tanks, two air tanks, battery box, stack, air cleaner, three coiled gladhands,
+  mud flaps and quarter fenders; the chassis spine and rear cap are underbody dark. The truck has a new livery
+  pair chosen by id, 60% fleet white and 40% owner operator with the id's popular paint and a gold-cream side
+  stripe; `RimKind.Budd` draws 22.5 in disc wheels with five hand holes, ten lug nuts and a bright hub cover, and
+  the tandem's duals draw as two tyres per side with the 13.2 in minimum dual spacing. Exterior parts total
+  4,542 triangles against the 4,600 bus budget; the whole tractor is 21,212 triangles against its new baseline.
+  Tests: `BodyPartsTests` 1,529, `MeasuredBodyTests` 503, `TractorTests` 11, `RimStylesTests` 104,
+  `VehicleWheelsTests` 18, the other picture classes and guards passed (2,493 passed, 34 skipped in the final
+  broad run; five guard groups 197 passed; env-4 replays 37 passed). `OpenFPS.Graphics/BodyParts.Truck.cs` was
+  added to `OpenFPS.Tests/EnginePackages/files.tsv` by hand. Picture only: wire hash `1e041280f40a` (the handoff's
+  `94a033c9b3d2` was already moved by the snow commit 0ac52cc7a) and door fingerprint `c3ce9bcdd8bc` unchanged;
+  no stored stream/render regenerated; no display here so no stills were drawn or seen.
+
 ## 2026-12-21
 - **The cabins (2026-12-21, graphics, docs/GRAPHICS.md "Stage 6, the cabins, as built").** `MeasuredBodies.json`
   gains a `cabins` table of twelve classes (front/rear H-points, bench or bucket rows, cushion and back sizes, head

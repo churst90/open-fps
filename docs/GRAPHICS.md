@@ -2726,6 +2726,105 @@ Wire hash `7a29cb65cacc` and door fingerprint `90de782fe5a3` are unchanged; no s
 regenerated. No graphics card is present here, so no stills could be drawn or seen; the cabins' fit and look in the
 lab remain to be checked with a display.
 
+### Stage 6, the tractor, as built (2026-12-22)
+
+The `diesel_truck` preset (the "Tunnel truck" on x=3 in `city.json`) now draws its own long-nosed American
+conventional tractor for the 8.5 m, 2.5 m wide, 2.85 m high profile, instead of its shell box. The profile's
+front axle +3.5 m and drive tandem -2.352/-3.648 m stay the physics and sound; the picture is the only change.
+The fifth wheel is left free and no trailer is drawn (docs/TRAILER.md, later step 10).
+
+**Where the figures live.** `MeasuredBodies.json` gains a `tractor` outline of class `truck`, model year 1987
+and make Anvil, a member of the existing make list (the handoff allowed Anvil from the existing list; its
+earlier check against real makers is recorded in docs/VEHICLE_OUTLINES.md, where Anvil is a motorcycle-business
+clash, so the name remains Cody's existing truck make rather than a new checked truck-only name). The outline's
+curves are in the outline's station s = z + 3.648 m: wheelbase 7.148 m, rear tip -0.602 m, front tip 7.898 m,
+width 2.5 m, height 2.85 m, camber 0.05 m, arch 0.05 m, a 1.524 m (60 in) flat-top sleeper whose back is at
+s=3.374, the 1.40 m cab from s=4.898 to 6.298, windscreen 6.04 to 6.298, a one-piece current roof from 3.374 to
+6.04, a split screen on the 1987 cabinet (a divider is drawn before 1990), one side window and one door a side,
+and a degenerate rear window. The cab width and height follow the 120 in bumper-to-back-of-cab and 98.5 in
+cab / 82 in cab-height figures in the Freightliner FLD 120 launch and FLD SD brochure and the Kenworth W900B
+Heavy Duty Body Builder Manual (2012), with the profile's 0.756 m frame bottom and the truck's 2.85 m roof; the
+1987 year follows the FLD 120 launch and the period conventional cab vocabulary. Frame rails are the Peterbilt
+Heavy Duty Body Builder Manual (March 2015) 34 in overall width, 10 5/8 in high, 3.45 in flange and 0.313 in web.
+The 24.5 in diameter, 50 in long 100 US gal round tank is the Kenworth Heavy Duty Body Builder Manual (2015)
+Table 5-2, and its 18 in battery box is from the same manual's layout tables. The 47 in (1.1938 m) fifth-wheel
+top height and the -2.627 m kingpin point are the docs/TRAILER.md baseline, with the 0.56 m setback ahead of the
+drive tandem and the free five-wheel plate from the SAF-HOLLAND fifth-wheel catalog and HL-FW20231 installation
+guide. A 60 in flat-top sleeper shares the 2.85 m roof; a 70 in mid-roof sleeper is reported around 11 ft by
+period-owner accounts (TruckersReport forum, 2011), not a factory sheet, and stays to confirm. Widths, arch
+stations, names, lens sizes, the stack's 5 in/7 in pipe and shield, tank clearance, air-coil sizes and all other
+unmarked dimensions in the JSON notes and sources are ESTIMATES from period drawings and photographs; the
+sources are marked current/later where they are not period sheets. The stack's top is the profile's
+`ExhaustHeight` 4.0 m and its offset the profile's `ExhaustOffsetZ` -0.47 m, stored beside the outline and
+tested against the profile rather than duplicated in the drawing.
+
+**The cab and its fittings.** All existing body-part families are reused: the West Coast mirror pair (outline
+`"mirror": "bus"`), black handles, wipers, grille, Anvil's black badge and chrome surround, lamps, plates and the
+split windscreen divider. New truck parts in `OpenFPS.Graphics/BodyParts.Truck.cs`: a curved roof sun visor,
+the pre-1990 centre divider, five amber FMVSS 108 roof lamps (three identification lamps at 0.24 m / 9.4 in
+spacing, two clearance lamps, 76 x 40 mm oval lenses), two chrome A-pillar grab handles with feet, and two
+cab steps a side ahead of the fuel tank (0.30 x 0.26 m treads at 0.52 and 0.84 m). The cab keeps the existing
+door shut lines, handles, locks, surround trim and glass. No truck cabin figure is in the `cabins` table yet;
+like the buses, the tractor draws no seats or interior parts.
+
+**Behind the cab.** The loft's rear frame spine and rear end cap take the underbody `Floor` slot, so the chassis
+behind the sleeper is dark rather than a white box. The parts are two C-section frame-rail boxes at 34 in
+overall width, three crossmembers, an aluminium deck plate, a horseshoe fifth-wheel plate with its throat
+opening rearward on two brackets (top 1.1938 m, centre -2.627 m), two strapped round aluminium 100 gal fuel
+tanks under the doors (24.5 in diameter, 50 in long, 0.32 m clear of the road), two steel air reservoirs under
+the frame (12 in x 29.5 in, Tramec Sloan / Automann), a left-side battery box (18 in long), a single chrome
+exhaust stack behind the sleeper at the profile's offset with its top at 4.0 m, a cylindrical air cleaner beside
+the right cowl, three coiled lines (red and blue air, black electrical; 12 ft working coils and 6 to 12 in
+leads, Phillips Industries / Tectran guides) at the back of the cab with gladhands, two rubber mud flaps behind
+the drive tandem, and a black quarter-fender pair over the rear upper tandem tyres. The tank straps, coil
+diameters, mud-flap/quarter-fender sizes and air-cleaner dimensions are ESTIMATES from period photographs and
+drawings.
+
+**Wheels.** `RimKind.Budd` is added after the motorcycle styles from the Accuride 51487/51408 22.5 x 8.25 steel
+wheel and Alcoa 88067x 22.5 x 8.25 aluminium wheel drawings: 10 bolt holes on a 285.75 mm bolt circle, 220 mm hub
+bore, five oval hand holes over a dark well, ten hex lug nuts and a bright one-piece hub cover. The `truck` rim
+set offers chrome (polished aluminium), wheel silver (steel) and wheel black (steel) Budd wheels, all with
+chrome trim; `VehicleWheels.Fit` carries the chassis' `TyresPerWheel`, and `Wheels.Geometry.Of` draws a dual as
+two tyres and two rims with the 0.0403 m clear gap (295/75R22.5's 13.2 in minimum dual spacing, Tire & Rim
+Association tables, less its 0.295 m section width) on any tyre with `Tyres=2`, while the wire keeps one state
+per wheel position. The front steer axle draws single tyres, the two drive axles draw dual pairs; the client's
+`_wheelShapes` and `CarShadow` cache keys include the tyres count and `ClientGraphicsSystem.WheelsOf` carries
+it into each `Wheel`. The tyre radius is the profile's 0.507 m and rim radius 22.5 in / 2 = 0.28575 m. The
+`TractorTests` and `VehicleWheelsTests` checks cover the 34 in rails, tank and stack figures, the fifth wheel
+clear of the deck and trailer, the three coils, the mud flaps/fenders, no part inside a tyre, the front singles,
+tandem duals, the 0.3353 m dual pitch and the bright hub cover. The truck wears its own `truck` rim set.
+
+**Liveries.** `diesel_truck` chooses by vehicle id between the existing `fleet white` livery and a new
+`owner operator` livery, weighted 60/40 in the JSON `liveries` list. Fleet white is plain white, including the
+side band; owner-operator trucks take the id's popular paint on the Panel, Door and Roof slots and a warm
+gold-cream `owner stripe` paint on the Stripe slots. The tractor outline carries `sideStripe: [1.68, 2.04]`,
+which the existing `SlotOf` side-band rule draws from the 1.68 to 2.04 m band over the bonnet, cab and sleeper
+flank; all other vehicles' body data is unchanged. `MeasuredBody` resolves the weighted livery with `Paints.Unit`
+mixed separately from the body and paint picks, exposes `LiveryNameFor`; `ClientGraphicsSystem` caches the
+geometry by `(preset, body, make, livery)` so ids sharing a livery share the mesh. The new coat/paint is
+`owner stripe`; no new surface slot, material or coat enum entry is needed.
+
+**Triangles and tests.** Exterior parts total 4,542 triangles on the tractor under the 4,600 cap the bus bodies
+keep (the transit bus peaks at 4,466 with RIDGEBACK, the existing guard's comment); the tractor's whole mesh
+plus parts is 21,212 triangles, recorded as its new `TriangleBaseline`. The cab, chassis, wheels and liveries
+add 18 `BodyParts.Kind`s: SunVisor, WindshieldDivider, RoofMarker, GrabHandle, CabStep, FrameRail, FifthWheel,
+FifthWheelBracket, DeckPlate, FuelTank, TankStrap, AirTank, BatteryBox, ExhaustStack, AirCleaner, Gladhand,
+MudFlap and QuarterFender. `MeasuredBodyTests`' `diesel_truck` cases now say the preset has a body; it was
+removed from `A_preset_without_a_body_keeps_its_shell` and added to `Every_car_pickup_van_and_bus_has_a_body`,
+and the `truck` class joins `bus` in the cabin-class test's exemption because no cab figure exists yet. New
+tests: `TractorTests` 11 and the wheel/rim checks in `VehicleWheelsTests` and `RimStylesTests`. `BodyPartsTests`
+counts 1,529, `MeasuredBodyTests` 503, `TractorTests` 11, `RimStylesTests` 104, `VehicleWheelsTests` 18,
+`ImportedBodyTests` 223 (15 skipped), `WorldPictureTests` 32 (8 skipped), the other picture classes `CarLights`
+16 (2 skipped), `BusNightPictureTests` 4 (1 skipped), and `TyreMarksTests` 8 (1 skipped); the final broad run
+passed 2,493, skipped 34 (graphics without a display). The render/sound guards passed unchanged: `RenderFingerprintTests`
+19, `EmitterStreamReplayTests` 20, `SpokenLinesReplayTests` 7; final guard classes passed (70, 18, 40, 42, 27
+in the five groups) and the five replays with `DOTNET_PROCESSOR_COUNT=4` passed 37 (`DrivingReplayTests` 6,
+`RailReplayTests` 2, `MovementReplayTests` 20, `PhysicsCrossMachineTests` 8, `PeopleReplayTests` 1). All five
+builds had 0 warnings. The wire hash is `1e041280f40a` (the handoff's `94a033c9b3d2` predates main's earlier
+snow commit 0ac52cc7a, which moved it; this work changed no wire, sound or physics source), and the door
+fingerprint is `c3ce9bcdd8bc`, unchanged. No stored stream or render was regenerated. No display is present
+here, so the lab's stills of the cab front, the tank flank and the rear of the cab were not drawn or seen.
+
 ### Stage 7, step 1, standing bodies, as built (2026-12-10)
 
 **Where the bodies come from.** `tools/people/bake.py` takes MakeHuman's base mesh, the targets adults are shaped by
