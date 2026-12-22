@@ -789,6 +789,7 @@ OpenFPS.Sound/Spectrum.cs	Sound
 OpenFPS.Sound/StruckModes.cs	Sound	
 OpenFPS.Sound/StruckThings.cs	Sound	
 OpenFPS.Sound/TeleporterSounds.cs	Sound	
+OpenFPS.Sound/TrailerProfile.cs	Sound	
 OpenFPS.Sound/TrainSignals.cs	Sound	
 OpenFPS.Sound/Trains.cs	Sound	
 OpenFPS.Sound/TransientSound.cs	Sound	

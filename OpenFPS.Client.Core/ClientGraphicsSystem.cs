@@ -2050,7 +2050,8 @@ public sealed class ClientGraphicsSystem
         if (def.Type is EntityType.Beacon or EntityType.Trigger or EntityType.None) return null;
         // A vehicle first: one in traffic is an NPC on the wire, and was drawn as a person the size of its hull.
         string? preset = OpenFPS.Models.ModelKindTable.KnownVehiclePreset(def.SoundEmitter.SoundId);
-        if (preset == null && def.Type is EntityType.Player or EntityType.NPC)
+        if (preset == null && !OpenFPS.Models.ModelKindTable.Is(def.SoundEmitter.SoundId, OpenFPS.Models.ModelSynth.Trailer)
+            && def.Type is EntityType.Player or EntityType.NPC)
         {
             var size = def.Collider.Size;
             if (!(size.Y > 0f)) size = Figures.PersonSize;

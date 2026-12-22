@@ -1373,6 +1373,8 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             if (!_sources.TryGet(entityId, out var src)) continue;
             ref readonly var em = ref src.Spec;
             if (!em.IsSynth || em.SoundId == null) continue;
+            // A trailer has no voice yet (docs/TRAILER.md stage 2): never ranked as a machine or an engine.
+            if (OpenFPS.Models.ModelKindTable.Is(em.SoundId, OpenFPS.Models.ModelSynth.Trailer)) continue;
             if (!PhysicalLevel(VoiceKey(em), out float levelDb, out float extent))
             {
                 // A slide (ContactSlides) is ranked by the level its solver measures as its voice is made: made now,
@@ -3561,6 +3563,9 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             ProcessCart(world, src, cartBuild, eyePos);
             return;
         }
+
+        // A trailer is silent until its own voice is built in stage 4; it never takes the machine or engine path.
+        if (spec.IsSynth && OpenFPS.Models.ModelKindTable.Is(spec.SoundId, OpenFPS.Models.ModelSynth.Trailer)) return;
 
         // A physical model outside the budget (ChooseLiveMachines, this frame) is not worked out either:
         // this bails before the path is read, or the city's 116 unvoiced machines cost a frame's work each.

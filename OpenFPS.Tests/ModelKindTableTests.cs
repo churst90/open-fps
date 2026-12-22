@@ -6,6 +6,7 @@ using OpenFPS.Server.Core;
 using OpenFPS.Server.Repositories;
 using OpenFPS.Server.Systems;
 using Xunit.Abstractions;
+using OpenFPS.Audio.Fmod;
 using OpenFPS.Sound;
 using OpenFPS.Materials;
 using OpenFPS.Models;
@@ -167,6 +168,7 @@ public class ModelKindTableTests
     [Theory]
     [InlineData("engine:school_bus", ModelSynth.Engine, ModelBody.Rolls)]
     [InlineData("ENGINE:school_bus", ModelSynth.Engine, ModelBody.Rolls)]
+    [InlineData("trailer:dry_van_48", ModelSynth.Trailer, ModelBody.Rolls)]
     [InlineData("aircraft:piston_single", ModelSynth.Aircraft, ModelBody.Flies)]
     [InlineData("rail:light_rail/a/0", ModelSynth.Rail, ModelBody.Rails)]
     [InlineData("machine:ac_condenser", ModelSynth.Machine, ModelBody.Fixed)]
@@ -274,6 +276,33 @@ public class ModelKindTableTests
         Assert.Equal(110f, Honk.LevelDb("air:no_such_horn_for_the_table_test", ModelLibrary.Presets));
         Assert.True(ModelKindTable.Failures.ContainsKey("horn:klaxon:no_such_horn_for_the_table_test"));
         Assert.True(ModelKindTable.Failures.ContainsKey("horn:air:no_such_horn_for_the_table_test"));
+    }
+
+    /// <summary>
+    /// A trailer is a road vehicle to the table and to scope, but its own lookup: never a vehicle preset,
+    /// never logged as an unknown vehicle, and stage 2 builds no engine voice for it.
+    /// </summary>
+    [Fact]
+    public void ATrailerIsARoadVehicleWithItsOwnLookupAndNoEngine()
+    {
+        const string id = "trailer:dry_van_48";
+        Assert.True(ModelKindTable.IsVehicle(id));
+        Assert.Equal(ModelBody.Rolls, ModelKindTable.BodyOf(id));
+        Assert.Null(ModelKindTable.VehiclePreset(id));
+        Assert.Null(ModelKindTable.KnownVehiclePreset(id));
+        Assert.Null(ModelKindTable.Vehicle(id));
+        Assert.False(ModelKindTable.Failures.ContainsKey(id), "a trailer was logged as an unknown vehicle");
+        Assert.Equal("dry_van_48", ModelKindTable.TrailerPreset(id));
+        Assert.Equal("dry_van_48", ModelKindTable.KnownTrailerPreset(id));
+        var profile = TrailerProfile.ByName("dry_van_48");
+        Assert.Equal(profile, ModelKindTable.Trailer(id));
+        Assert.False(VehicleProfile.Presets.ContainsKey("dry_van_48"));
+        Assert.True(ModelKindTable.TryLevel(id, out float level, out float extent));
+        Assert.Equal((profile.SourceLevelDb, profile.ExtentMetres), (level, extent));
+        Assert.Equal(Loudness.RoadVehicleWorkingMetres, ModelKindTable.WorkingDistanceOf(id));
+        Assert.True(ModelKindTable.Resolves(id, out _));
+        Assert.False(VoiceBuilds.Makes(ModelSynth.Trailer));
+        Assert.Null(VoiceBuilds.Make(ModelSynth.Trailer, id, 1, 0f, 48000, new StopwatchAudioClock()));
     }
 
     /// <summary>

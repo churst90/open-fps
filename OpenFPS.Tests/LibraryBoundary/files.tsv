@@ -573,6 +573,7 @@ OpenFPS.Sound/Spectrum.cs	lib	Sound
 OpenFPS.Sound/StruckModes.cs	lib	Sound	
 OpenFPS.Sound/StruckThings.cs	lib	Sound	
 OpenFPS.Sound/TeleporterSounds.cs	lib	Sound	
+OpenFPS.Sound/TrailerProfile.cs	lib	Sound	
 OpenFPS.Sound/TrainSignals.cs	lib	Sound	
 OpenFPS.Sound/Trains.cs	lib	Sound	
 OpenFPS.Sound/TransientSound.cs	lib	Sound	

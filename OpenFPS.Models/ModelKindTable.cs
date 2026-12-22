@@ -23,7 +23,7 @@ public enum ModelBody : byte
 /// <summary>Which synth makes a model's voice. The client's provider has one constructor for each.</summary>
 public enum ModelSynth : byte
 {
-    Engine, Machine, Aircraft, Rail, Siren, Bell, Gate, Water, Fire, Foliage, Flow, Shore, Wood, Rain, Stove, Horn, Contact, Litter,
+    Engine, Machine, Aircraft, Rail, Siren, Bell, Gate, Water, Fire, Foliage, Flow, Shore, Wood, Rain, Stove, Horn, Contact, Litter, Trailer,
 }
 
 /// <summary>
@@ -80,6 +80,12 @@ public static class ModelKindTable
         new() { Prefix = "engine", Synth = ModelSynth.Engine, Body = ModelBody.Rolls, LibraryKind = ModelLibrary.Kinds.Vehicle,
                 WorkingDistance = Loudness.RoadVehicleWorkingMetres,
                 Knows = id => MachineRegistry.Knows(id[7..]) },
+        // A trailer is a separate road-vehicle source with its own profile and no engine (docs/TRAILER.md 3-4);
+        // stage 2 only resolves its provisional level and keeps it out of the vehicle presets.
+        new() { Prefix = "trailer", Synth = ModelSynth.Trailer, Body = ModelBody.Rolls,
+                WorkingDistance = Loudness.RoadVehicleWorkingMetres,
+                Level = id => { var p = TrailerProfile.ByName(id[8..]); return (p.SourceLevelDb, p.ExtentMetres); },
+                Knows = id => TrailerProfile.Knows(id[8..]) },
         new() { Prefix = "machine", Synth = ModelSynth.Machine, LibraryKind = ModelLibrary.Kinds.SmallMachine,
                 Level = id => { var s = ModelLibrary.Presets.SmallMachine(id[8..]); return (s.SourceLevelDb, s.ExtentMetres); } },
         new() { Prefix = "aircraft", Synth = ModelSynth.Aircraft, Body = ModelBody.Flies, Level = AircraftLevel },
@@ -221,12 +227,21 @@ public static class ModelKindTable
     public static bool IsVehicle(string? soundId) => KindOf(soundId)?.Body == ModelBody.Rolls;
 
     /// <summary>The vehicle preset a sound id names ("engine:school_bus" is "school_bus"), known or not; null
-    /// for anything that is not a road vehicle.</summary>
+    /// for anything that is not a road vehicle and for a trailer, which has its own lookup.</summary>
     public static string? VehiclePreset(string? soundId)
-        => KindOf(soundId) is { Body: ModelBody.Rolls } kind ? Presets.GetOrAdd(soundId!, static (id, k) => k.Rest(id), kind) : null;
+        => KindOf(soundId) is { Body: ModelBody.Rolls, Synth: not ModelSynth.Trailer } kind
+            ? Presets.GetOrAdd(soundId!, static (id, k) => k.Rest(id), kind) : null;
 
     // The preset of each vehicle id, made once: the placement pass asks for it of every vehicle every frame.
     private static readonly ConcurrentDictionary<string, string> Presets = new();
+
+    /// <summary>The trailer preset a sound id names ("trailer:dry_van_48" is "dry_van_48"), known or not; null
+    /// for anything that is not a trailer.</summary>
+    public static string? TrailerPreset(string? soundId)
+        => KindOf(soundId) is { Synth: ModelSynth.Trailer } kind
+            ? TrailerPresets.GetOrAdd(soundId!, static (id, k) => k.Rest(id), kind) : null;
+
+    private static readonly ConcurrentDictionary<string, string> TrailerPresets = new();
 
     /// <summary>The vehicle preset a sound id names, when MachineRegistry knows it; an unknown one is logged once.</summary>
     public static string? KnownVehiclePreset(string? soundId)
@@ -240,6 +255,19 @@ public static class ModelKindTable
     /// <summary>The profile of the vehicle a sound id names, or null for anything that is not a known vehicle.</summary>
     public static VehicleProfile? Vehicle(string? soundId)
         => KnownVehiclePreset(soundId) is { } preset ? MachineRegistry.VehicleFor(preset) : null;
+
+    /// <summary>The trailer preset a sound id names, when TrailerProfile knows it; an unknown one is logged once.</summary>
+    public static string? KnownTrailerPreset(string? soundId)
+    {
+        if (TrailerPreset(soundId) is not { } preset) return null;
+        if (TrailerProfile.Knows(preset)) return preset;
+        Fail(soundId!, "names a trailer that is not known");
+        return null;
+    }
+
+    /// <summary>The trailer profile a sound id names, or null for anything that is not a known trailer.</summary>
+    public static TrailerProfile? Trailer(string? soundId)
+        => KnownTrailerPreset(soundId) is { } preset ? TrailerProfile.ByName(preset) : null;
 
     // ── Resolving ───────────────────────────────────────────────────────────────────────────────
 
