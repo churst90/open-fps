@@ -1,5 +1,21 @@
 # Changes
 
+## 2026-12-22
+- **Trailer stage 1: geometry and follower (2026-12-22, physics; docs/TRAILER.md section 6 stage 1 as built).**
+  `TrailerGeometry` holds the 48 ft dry van's figures with their sources, the tractor kingpin offset and lead
+  and the minimum steady radius; `TrailerFollower` advances the trailer heading from the actual kingpin path
+  with eight fixed explicit-midpoint substeps and a ±90 degree articulation clamp, and outputs the body
+  centre and velocity, tandem centre, four wheel positions and wheel spin rate. Tests agreed with the
+  offtracking table at 12, 15, 20 and 25 m, the 11.475756 m minimum (tandem radius 0.0631 m), reverse
+  divergence (1.4354 s e-fold at 8 m/s) and clamp at 7.6333 s, reset at any pose, the 1/30 s city turn
+  against a 1/3000 s reference (3.705e-4 rad), and bit-identical repeated runs. `PhysicsTrailerGeometryTests`
+  1 and `PhysicsTrailerFollowerTests` 7 passed; the guard and boundary classes and all replays passed.
+  `OpenFPS.Physics/TrailerGeometry.cs` and `TrailerFollower.cs` were added to `EnginePackages/files.tsv` and
+  `LibraryBoundary/files.tsv` and their types to `PhysicsBoundary/types.tsv` by hand (Claude should rerun the
+  surveys). Tests, Server, Client.Gtk, AudioLab and the Windows client build with 0 warnings. Wire hash
+  `94a033c9b3d2` -> `bbd007506de3`; the door fingerprint did not move and no stored stream or render was
+  regenerated.
+
 ## 2026-12-21
 - **The cabins (2026-12-21, graphics, docs/GRAPHICS.md "Stage 6, the cabins, as built").** `MeasuredBodies.json`
   gains a `cabins` table of twelve classes (front/rear H-points, bench or bucket rows, cushion and back sizes, head
