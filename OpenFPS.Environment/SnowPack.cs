@@ -6,7 +6,7 @@ namespace OpenFPS.Environment;
 // water it holds and the ice a refreeze has made, each by its published law. Worked out on the server and sent
 // to every client (WorldStateUpdate.Snow), as the road water is, so a player who arrives after a snowfall finds
 // what fell. Every cell of a bed has had the same weather, so the pack is one column a bed; where snow cannot lie
-// (under a roof, on water) is read at the place, and what wheels and feet press is each cell's own (step 3).
+// (under a roof, on water) is read at the place, and what wheels and feet press is each cell's own (SnowTracks).
 
 /// <summary>Where snow lies, as the pack keeps it: open ground (and roofs, lawns, pavements), and the roads,
 /// which have their two stand-ins (<see cref="SnowPack"/>).</summary>
@@ -290,25 +290,34 @@ public static class SnowGround
 public sealed class SnowLying
 {
     /// <summary>Nothing lying anywhere.</summary>
-    public static readonly SnowLying None = new(null, null);
+    public static readonly SnowLying None = new(null, null, null);
 
     /// <summary>Each bed's top material, or null where none is the surface.</summary>
     public readonly string? Open, Road;
 
-    private SnowLying(string? open, string? road) { Open = open; Road = road; }
+    /// <summary>What wheels and feet have pressed (step 3), read at a place; null where nothing keeps it.</summary>
+    public readonly SnowTracks? Tracks;
+
+    private SnowLying(string? open, string? road, SnowTracks? tracks) { Open = open; Road = road; Tracks = tracks; }
 
     /// <summary>Whether snow or ice is the surface anywhere: without it no reader casts a ray.</summary>
     public bool Any => Open != null || Road != null;
 
-    /// <summary>What lies on a pack's beds; <paramref name="last"/> again when nothing changed, so nothing is made.</summary>
-    public static SnowLying Of(SnowPack pack, SnowLying? last = null)
+    /// <summary>What lies on a pack's beds, pressed as <paramref name="tracks"/> keeps it; <paramref name="last"/> again
+    /// when nothing changed, so nothing is made.</summary>
+    public static SnowLying Of(SnowPack pack, SnowLying? last = null, SnowTracks? tracks = null)
     {
         string? open = SnowGround.Top(pack[SnowBed.Open]), road = SnowGround.Top(pack[SnowBed.Road]);
         if (open == null && road == null) return None;
-        return last != null && last.Open == open && last.Road == road ? last : new SnowLying(open, road);
+        return last != null && last.Open == open && last.Road == road && last.Tracks == tracks ? last : new SnowLying(open, road, tracks);
     }
 
     /// <summary>What lies on <paramref name="material"/> under the open sky, or null: water takes none.</summary>
     public string? On(string? material)
         => !Any || AcousticRegistry.IsLiquid(material) ? null : SnowGround.BedOf(material) == SnowBed.Road ? Road : Open;
+
+    /// <summary>What lies on <paramref name="material"/> under the open sky at (<paramref name="x"/>, <paramref name="z"/>),
+    /// or null: the bed's top, or Ice where the snow pressed there has refrozen (<see cref="SnowTracks.TopAt"/>).</summary>
+    public string? At(string? material, float x, float z)
+        => On(material) is not { } top ? null : Tracks is { } tracks ? tracks.TopAt(SnowGround.BedOf(material), x, z, top) : top;
 }

@@ -4781,14 +4781,14 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
 
     /// <summary>
     /// The surface at <paramref name="at"/> with the snow lying taken into account (docs/SNOW_AND_TRACTION.md 2): the
-    /// weather's top on the bed of <paramref name="material"/> where nothing roofs the spot over, else the material
-    /// itself. With no snow lying no ray is cast and nothing changes.
+    /// weather's top on the bed of <paramref name="material"/>, or the ice its pressed snow has refrozen to there, where
+    /// nothing roofs the spot over, else the material itself. With no snow lying no ray is cast and nothing changes.
     /// </summary>
     public string SurfaceAt(Vector3 at, string material) => SurfaceAt(_groundWorld, at, material);
 
     private string SurfaceAt(IAcousticWorld? world, Vector3 at, string material)
     {
-        if (world == null || _audio.Weather.Snow.On(material) is not { } top) return material;
+        if (world == null || _audio.Weather.Snow.At(material, at.X, at.Z) is not { } top) return material;
         AcousticRays.FirstSurfaces(world, at + new Vector3(0f, 0.1f, 0f), _skyRay, SnowGround.SkyMetres, _skyDist, _skyAbs, _skyMat,
                                    staticOnly: true);
         return _skyDist[0] < SnowGround.SkyMetres ? material : top;

@@ -126,6 +126,42 @@ changes a surface.
 - Not yet: the trailer's wheels and the carts keep the ground's surface; the picture is left to the graphics
   session (the Snow light card is there); Ice footsteps play the Tile recordings, unheard, as none of ice was made.
 
+**As built (step 3, 2026-12-22).** Wheels and feet press the snow, and a thaw then a frost turns what they pressed
+to ice: the black ice. With nothing lying, nothing is pressed or kept, so the replays are as they were.
+
+- `SnowTracks` (`OpenFPS.Environment/SnowTracks.cs`): metre cells, kept only where something pressed, each holding
+  per bed the share of its snow pressed, the share of that wetted by a thaw, and the share refrozen. A metre is
+  about a tyre's track across, so a lane's two wheel tracks are cells of their own and the crown between stays loose.
+- Each pass presses a hundredth of the loose share left, so a lane is 26 % packed after 30 passes and 95 % after
+  300: the plan's "a few hundred". Each point rolls over the cells between its last sample and this one, in half-cell
+  pieces, so a far car sent five times a second presses the same cells as one sent every tick. Faster than 120 m/s
+  between samples is a jump (a teleport, a respawn) and presses nothing.
+- A foot presses as a tyre does: a stand-in until step 4 gives each its own pressure and sinkage.
+- The weather on the cells, once a second: new snow buries what was pressed in the share it adds; a thaw wets the
+  packed snow not yet ice while the bed holds water; a frost freezes the wetted share in the share the bed's own held
+  water freezes (the pack's HBV refreeze), the water binding the grains it holds. A bed melted or cleared bare takes
+  its cells with it.
+- A cell reads Ice where its ice outweighs its snow, as a bed's top is read: the bed's ice plus the refrozen share
+  against the rest. Measured: two hours of moderate snow at -5 °C, 300 passes, three hours at +2 °C and twelve at
+  -8 °C leave the lane 76 % refrozen, Ice, and the snow a metre beside it Snow. The next snowfall covers it again.
+- Packed snow reads as Snow, whose grip in the table is already packed snow's (0.2); loose snow's lower grip and
+  its drag wait on step 4.
+- Who presses (`SnowFootprints`, in `OpenFPS.Models`, so the server and the clients read the same): a known
+  vehicle at each wheel, front axle first and left before right as the wire has them; a body on foot at its middle.
+  Riders press nothing, nor a player in the air. Trailers keep the ground's surface, as their wheels did in step 2.
+- Cody's decision 2: the server presses its own copy each tick after the traffic, from its entities
+  (`SnowSystem.Press`), for the grip it drives with; each client presses from the states it is sent, as it folds
+  them in (`ClientWorldState.HoldThrough`), and steps its copy with the weather on each world update. Nothing new
+  crosses the wire. Fed the same states, server and client press the same cells to four places.
+- Readers: `SnowLying.At(material, x, z)` is the top at a place, so footsteps, landings and the ground's answer
+  (`AudioWorld.SurfaceAt`) and a driven car's tyres (`DrivingSystem.SnowUnder`) read the cell under them. Traffic
+  reads the cell each of its wheels last pressed (`SnowTracks.TopUnder`), a tick behind.
+- Where a client's copy differs, it is because it saw less: it joined late, or a thing was out of its range. A
+  client knows another player is seated only from that player's definition, which boarding does not resend; a
+  seated player it takes for a walker presses one point beside the car. Accepted with the decision.
+- Not yet: the trailers and the carts press nothing; the picture of a lane is the graphics session's; ploughs and
+  grit are decision 3's, later.
+
 ## 3. A tyre in loose ground
 
 **On leaves.** A wheel over a litter cell:
@@ -212,7 +248,7 @@ blows in a gust. That needs loose things to read `AirSample` (stage 5's last rea
    - Done 2026-12-22 for footsteps, the ground's answer and tyres; the picture waits on the graphics session
      (section 2).
 3. **Wheels and feet pack it.** Lanes turn to packed snow, then to ice after a refreeze. This is the black
-   ice.
+   ice. Done 2026-12-22: the server and each client press their own copy from the same things (section 2).
 4. **Sinkage and rolling resistance.** Bekker's law in `WheelDynamics`: deep powder slows and stops a car.
 5. **Tyres on leaves.** Crushing, throwing up, and driving `LitterSynth` from the contact.
 6. **Snow's own crunch and squeak**, as a new synthesis, judged by ear.
