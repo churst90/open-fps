@@ -444,6 +444,7 @@ OpenFPS.Physics/ExternalBallistics.cs	Physics
 OpenFPS.Physics/Footing.cs	Physics	
 OpenFPS.Physics/Gearbox.cs	Physics	
 OpenFPS.Physics/HingedLeaf.cs	Physics	
+OpenFPS.Physics/HitchLash.cs	Physics	
 OpenFPS.Physics/Immersion.cs	Physics	
 OpenFPS.Physics/OnFoot.cs	Physics	
 OpenFPS.Physics/PhysicsState.cs	Physics	
