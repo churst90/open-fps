@@ -4,9 +4,8 @@ using OpenFPS.Physics;
 namespace OpenFPS.Sound;
 
 /// <summary>
-/// One trailer as the sound hears it (docs/TRAILER.md section 4): the stage-2 skeleton holds its geometry,
-/// name and provisional level, with no engine, gearbox, horn or cabin. The voice and its tyres and body
-/// arrive in stage 4; nothing here is used to build a voice yet.
+/// One trailer as the sound hears it (docs/TRAILER.md section 4): its geometry, tyres and two dual axles,
+/// with no engine, gearbox, horn, cabin, body resonator or air of its own.
 /// </summary>
 public sealed record TrailerProfile
 {
@@ -22,17 +21,26 @@ public sealed record TrailerProfile
 
     /// <summary>The tyres as the sound hears them; their mechanics are the trailer's mechanics' too.</summary>
     public TyreProfile Tyres { get; init; } = TyreProfile.TruckOnAsphalt;
+    /// <summary>The two sliding tandem axles, both on 295/75R22.5 duals from TrailerGeometry.</summary>
+    public IReadOnlyList<AxleSpec> Axles { get; init; } = DefaultAxles;
     /// <summary>How many tyres are on the road: two tandem axles, four dual wheel positions, eight tyres.</summary>
     public int TyreCount { get; init; } = TrailerGeometry.TyreCount;
 
     /// <summary>
-    /// The level the ModelKindTable row resolves, dB SPL at a metre. Provisional: eight TruckOnAsphalt
-    /// tyres at their 85 dB reference sum to 85 + 10 log10(8) = 94.0 dB, with no voice built yet; stage 4
-    /// measures the trailer's own voice and replaces it.
+    /// The level the ModelKindTable row resolves, dB SPL at a metre: the tyres' 85 dB reference plus
+    /// 10 log10(TyreCount), the law the vehicles' rolling-tyre power uses (EngineProcessor).
     /// </summary>
-    public float SourceLevelDb { get; init; } = 94f;
+    public float SourceLevelDb => Tyres.ReferenceDb + 10f * MathF.Log10(Math.Max(1, TyreCount));
     /// <summary>The size that radiates, metres: the body's length, as a bus's length is its size.</summary>
     public float ExtentMetres { get; init; } = TrailerGeometry.BodyLengthMetres;
+
+    private static readonly AxleSpec[] DefaultAxles =
+    {
+        new() { Z = TrailerGeometry.TandemAxleForwardZ, TrackMetres = TrailerGeometry.WheelTrackMetres,
+                Tyre = TrailerGeometry.Tyre, TyresPerWheel = 2 },
+        new() { Z = TrailerGeometry.TandemAxleRearZ, TrackMetres = TrailerGeometry.WheelTrackMetres,
+                Tyre = TrailerGeometry.Tyre, TyresPerWheel = 2 },
+    };
 
     /// <summary>The 48 ft, 102 in, 13 ft 6 in dry van, empty.</summary>
     public static TrailerProfile DryVan48 => new() { Name = "48 ft dry van", Description = "a 48 ft dry van trailer" };

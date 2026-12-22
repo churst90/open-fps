@@ -27,6 +27,31 @@ public class TrailerEntityTests
     private const float Dt = PhysicsConstants.FixedDeltaTime;
     private const string MapId = "trailer_test";
 
+    /// <summary>The 48 ft profile is two tandem dual axles on 295/75R22.5 tyres, eight TruckOnAsphalt tyres in all,
+    /// and its level follows the same reference-plus-count law as the vehicles' rolling noise.</summary>
+    [Fact]
+    public void TheProfileHoldsItsEightTruckTyresOnTwoDualAxles()
+    {
+        var profile = TrailerProfile.ByName("dry_van_48");
+        Assert.Equal(8, profile.TyreCount);
+        Assert.Equal(TyreProfile.TruckOnAsphalt, profile.Tyres);
+        Assert.Equal(2, profile.Axles.Count);
+        Assert.Equal(TrailerGeometry.TandemAxleForwardZ, profile.Axles[0].Z);
+        Assert.Equal(TrailerGeometry.TandemAxleRearZ, profile.Axles[1].Z);
+        Assert.All(profile.Axles, axle =>
+        {
+            Assert.Equal(TrailerGeometry.WheelTrackMetres, axle.TrackMetres);
+            Assert.Equal(TrailerGeometry.Tyre, axle.Tyre);
+            Assert.Equal("295/75R22.5", axle.Tyre.Code);
+            Assert.Equal(2, axle.TyresPerWheel);
+            Assert.Equal(2, axle.Wheels);
+        });
+        Assert.Equal(profile.TyreCount, profile.Axles.Sum(a => a.Wheels * a.TyresPerWheel));
+        float expected = TyreProfile.TruckOnAsphalt.ReferenceDb + 10f * MathF.Log10(8f);
+        Assert.Equal(expected, profile.SourceLevelDb, 4);
+        Assert.False(VehicleProfile.Presets.ContainsKey("dry_van_48"));
+    }
+
     /// <summary>The definition a client is sent carries the trailer's preset and tractor.</summary>
     [Fact]
     public void TheFactoryCopiesTheTrailerComponent()

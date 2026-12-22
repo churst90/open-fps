@@ -32,6 +32,7 @@ public class PhysicsTrailerGeometryTests
         Near(0.373f, TrailerGeometry.TractorKingpinLeadMetres);
         Near(0.507f, TrailerGeometry.TyreUnloadedRadiusMetres);
         Near(TyreSize.Parse("295/75R22.5").UnloadedRadiusMetres, TrailerGeometry.TyreUnloadedRadiusMetres);
+        Assert.Equal(TyreSize.Parse("295/75R22.5"), TrailerGeometry.Tyre);
         float minimum = MathF.Sqrt(TrailerGeometry.KingpinToTandemMetres * TrailerGeometry.KingpinToTandemMetres
                                    - TrailerGeometry.TractorKingpinLeadMetres * TrailerGeometry.TractorKingpinLeadMetres);
         Near(minimum, TrailerGeometry.MinTandemRadiusMetres, 1e-3f);
