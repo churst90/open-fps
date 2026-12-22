@@ -55,6 +55,14 @@ public class WorldEnvironmentSystem
     private float _scenarioTempOffset = 0.0f;
     private float _scenarioTempCeiling = float.MaxValue;
 
+    /// <summary>How far a front with a ceiling has come in (0 to 1), and that ceiling, °C: a snow front brings every
+    /// map's air under freezing whatever the map adds to the season (the city adds 22 °C), as fast as the air follows
+    /// the season, and lets it go as slowly when it clears.</summary>
+    private float _ceilingShare, _ceiling = float.MaxValue;
+
+    /// <summary>The air set by hand (/weather temperature), °C on every map, or null.</summary>
+    private float? _heldTemperature;
+
     private WeatherType _currentScenario = WeatherType.Clear;
     private readonly Random _random;
 
@@ -167,7 +175,8 @@ public class WorldEnvironmentSystem
         float targetTemp = seasonalBaseTemp + (dailyFactor * 5.0f) + _scenarioTempOffset;
         if (targetTemp > _scenarioTempCeiling) targetTemp = _scenarioTempCeiling;
 
-        _env.Temperature = MathHelper.Lerp(_env.Temperature, targetTemp, dt * 0.1f);
+        _env.Temperature = _heldTemperature ?? MathHelper.Lerp(_env.Temperature, targetTemp, dt * 0.1f);
+        _ceilingShare = MathHelper.Lerp(_ceilingShare, _scenarioTempCeiling < float.MaxValue ? 1f : 0f, MathF.Min(1f, dt * 0.1f));
         float rate = dt * _weatherRate;
         _env.Humidity = MathHelper.Lerp(_env.Humidity, _targetHumidity, MathF.Min(1f, rate * 0.05f));
         _env.PrecipitationIntensity = MathHelper.Lerp(_env.PrecipitationIntensity, _targetPrecipitation, MathF.Min(1f, rate * 0.02f));
@@ -241,6 +250,7 @@ public class WorldEnvironmentSystem
                 _scenarioTempCeiling = -1.0f; // Snow does not fall above freezing
                 break;
         }
+        if (_scenarioTempCeiling < float.MaxValue) _ceiling = _scenarioTempCeiling;
     }
 
     /// <summary>
@@ -327,10 +337,25 @@ public class WorldEnvironmentSystem
         return new Precipitation(state.Temperature < Rainfall.SnowBelowCelsius ? PrecipitationKind.Snow : PrecipitationKind.Rain, rate);
     }
 
+    /// <summary>
+    /// The air set by hand (/weather temperature), °C: every map's air at once, whatever the map adds to the season
+    /// and whatever the front, held until <see cref="Unpin"/>. Holds the weather too, as the wind does.
+    /// </summary>
+    public void PinTemperature(float celsius)
+    {
+        _heldTemperature = celsius;
+        _env.Temperature = celsius;
+        FrontProbabilityPerTick = 0;
+    }
+
+    /// <summary>The air set by hand, °C, or null.</summary>
+    public float? HeldTemperature => _heldTemperature;
+
     /// <summary>Lets the weather roll on its own again from what it is now.</summary>
     public void Unpin()
     {
         _held = null;
+        _heldTemperature = null;
         _windByHand = false;
         FrontProbabilityPerTick = DefaultFrontProbabilityPerTick;
         _weatherRate = 1f;
@@ -432,6 +457,9 @@ public class WorldEnvironmentSystem
     {
         var state = _env;
         state.Temperature = _env.Temperature + (map.Temperature - BaselineTemperature);
+        // The front's ceiling holds over the map's own warmth too: the season's air under it plus the map's is not.
+        if (_ceilingShare > 0f)
+            state.Temperature += (MathF.Min(state.Temperature, _ceiling) - state.Temperature) * _ceilingShare;
         state.Humidity = Math.Clamp(_env.Humidity + (map.Humidity - BaselineHumidity), 0f, 1f);
         state.AirPressure = map.AirPressure;
         state.AirAbsorptionMultiplier = map.AirAbsorptionMultiplier;
@@ -447,6 +475,7 @@ public class WorldEnvironmentSystem
             state.WindGustiness = gustiness;
             state.Temperature = MathF.Min(state.Temperature + offset, ceiling);
         }
+        if (_heldTemperature is float air) state.Temperature = air;
         return state;
     }
 

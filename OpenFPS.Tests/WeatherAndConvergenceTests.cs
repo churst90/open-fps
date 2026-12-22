@@ -15,6 +15,7 @@ using OpenFPS.Sound.Core;
 using OpenFPS.Materials;
 using OpenFPS.Physics;
 using OpenFPS.Environment;
+using OpenFPS.Words;
 
 namespace OpenFPS.Tests;
 
@@ -176,6 +177,76 @@ public class WeatherAndConvergenceTests
         var plain = env.GetStateForMap(MapAtmosphere.Default);
         Assert.Equal(global.Temperature, plain.Temperature, 4);
         Assert.Equal(global.Humidity, plain.Humidity, 4);
+    }
+
+    /// <summary>The city's air: authored 22 °C over the baseline so the winter calendar does not freeze it.</summary>
+    private static readonly MapAtmosphere WarmCity = new(
+        Temperature: WorldEnvironmentSystem.BaselineTemperature + 22f,
+        Humidity: WorldEnvironmentSystem.BaselineHumidity,
+        AirPressure: WorldEnvironmentSystem.SeaLevelPressureMb,
+        AirAbsorptionMultiplier: 1f);
+
+    [Fact]
+    public void A_snow_front_brings_a_warm_maps_air_under_freezing_and_lets_it_go_when_it_clears()
+    {
+        // Cody, 2026-12-22: /weather snow on the city said 45 °F; the front's ceiling held the world's air under
+        // freezing, and the city's own 22 °C went on top of it.
+        var env = NewPinnedSystem(seed: 5);
+        for (int i = 0; i < 400; i++) env.Update(0.25f);
+        float before = env.GetStateForMap(WarmCity).Temperature;
+        Assert.True(before > 0f, $"the city starts warm ({before:F1} °C)");
+
+        env.PinScenario(WeatherType.Snow);
+        env.Update(1f / 30f);
+        float first = env.GetStateForMap(WarmCity).Temperature;
+        Assert.True(first > 0f, "the air cooled at once, not over the front's arrival");
+        for (int i = 0; i < 60 * 30; i++) env.Update(1f / 30f);
+        Assert.True(env.GetStateForMap(WarmCity).Temperature <= -0.9f, $"the city's air under snow: {env.GetStateForMap(WarmCity).Temperature:F2} °C");
+        Assert.True(env.GetStateForMap(MapAtmosphere.Default).Temperature <= -0.9f);
+
+        env.PinScenario(WeatherType.Clear);
+        for (int i = 0; i < 60 * 30; i++) env.Update(1f / 30f);
+        Assert.True(env.GetStateForMap(WarmCity).Temperature > 0f, "the city stayed frozen after the snow cleared");
+    }
+
+    [Fact]
+    public void The_air_set_by_hand_is_every_maps_until_auto()
+    {
+        var env = NewPinnedSystem(seed: 5);
+        for (int i = 0; i < 400; i++) env.Update(0.25f);
+        env.PinTemperature(-4f);
+        env.Update(0.25f);
+        Assert.Equal(-4f, env.GetStateForMap(WarmCity).Temperature);
+        Assert.Equal(-4f, env.GetStateForMap(MapAtmosphere.Default).Temperature);
+        Assert.True(env.Pinned);
+        Assert.Equal(-4f, env.HeldTemperature);
+
+        env.Unpin();
+        Assert.Null(env.HeldTemperature);
+        for (int i = 0; i < 400; i++) env.Update(0.25f);
+        Assert.True(env.GetStateForMap(WarmCity).Temperature > 0f);
+    }
+
+    [Theory]
+    [InlineData("25", UnitSystem.US, -3.89f)]
+    [InlineData("-4", UnitSystem.Metric, -4f)]
+    [InlineData("-4c", UnitSystem.US, -4f)]
+    [InlineData("77 degrees fahrenheit", UnitSystem.Metric, 25f)]
+    [InlineData("32 F", UnitSystem.Metric, 0f)]
+    public void The_temperature_is_read_in_the_players_degrees_unless_it_says(string typed, UnitSystem units, float celsius)
+    {
+        Assert.True(OpenFPS.Server.Core.CommandHandler.TryParseTemperature(typed.Split(' '), units, out float read, out _));
+        Assert.Equal(celsius, read, 2);
+    }
+
+    [Theory]
+    [InlineData("warm")]
+    [InlineData("200")]
+    [InlineData("")]
+    public void A_temperature_out_of_reach_or_not_a_number_is_refused(string typed)
+    {
+        Assert.False(OpenFPS.Server.Core.CommandHandler.TryParseTemperature(typed.Split(' ', StringSplitOptions.RemoveEmptyEntries), UnitSystem.US, out _, out string error));
+        Assert.NotEmpty(error);
     }
 
     // ── Units at the map boundary ───────────────────────────────────────────────────────────────
