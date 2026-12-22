@@ -75,6 +75,27 @@ public static partial class Wheels
         private static readonly Face AlloyFace = new(5, 0.28f, 0.86f, 0.38f, 0.045f);
         private static readonly Face SteelFace = new(10, 0.45f, 0.72f, 0.70f, 0.025f);
 
+        // A tyre's cross-section from the bead (Up 0, at the rim) to the tread (Up 1), each point's half width a share of
+        // the section's: widest near mid-height and rounded at the shoulder into a crown 0.8 of the section wide, a
+        // choice judged from passenger radials' cut sections. A flat sidewall shaded as one plane, the lit ground's
+        // colour across the whole face; a curved one shades as a tyre.
+        private static readonly (float Up, float Half)[] Section =
+            [(0f, 0.96f), (0.2f, 0.995f), (0.45f, 1f), (0.7f, 0.975f), (0.85f, 0.93f), (0.95f, 0.86f), (1f, 0.8f)];
+
+        // A sidewall ring of the section: its offset along the axle, its radius, and its normal as (along the axle,
+        // outward), square to the curve through its neighbours.
+        private static (float X, float R, Vector2 Normal) Wall(int k, float side, float half, float rim, float radius)
+        {
+            static Vector2 At(int i, float half, float rim, float radius)
+                => new(half * Section[i].Half, rim + (radius - rim) * Section[i].Up);
+            var before = At(Math.Max(k - 1, 0), half, rim, radius);
+            var after = At(Math.Min(k + 1, Section.Length - 1), half, rim, radius);
+            var along = after - before;
+            var normal = Vector2.Normalize(new Vector2(along.Y, -along.X));
+            var here = At(k, half, rim, radius);
+            return (side * here.X, here.Y, new Vector2(side * normal.X, normal.Y));
+        }
+
         public static Geometry Of(float radius, float width, float rimRadius, RimKind kind = RimKind.Disc)
         {
             float half = width * 0.5f;
@@ -93,15 +114,21 @@ public static partial class Wheels
                 var n0 = new Vector3(0f, c0, s0);
                 var n1 = new Vector3(0f, c1, s1);
 
-                // The tread, a tube's outside, and the two sidewalls as rings from the rim to the tread.
-                tyre.Quad(new(-half, radius * c0, radius * s0), new(-half, radius * c1, radius * s1),
-                          new(half, radius * c1, radius * s1), new(half, radius * c0, radius * s0), n0, n1, n1, n0);
-                tyre.Quad(new(half, rim * c0, rim * s0), new(half, rim * c1, rim * s1),
-                          new(half, radius * c1, radius * s1), new(half, radius * c0, radius * s0),
-                          Vector3.UnitX, Vector3.UnitX, Vector3.UnitX, Vector3.UnitX);
-                tyre.Quad(new(-half, rim * c0, rim * s0), new(-half, rim * c1, rim * s1),
-                          new(-half, radius * c1, radius * s1), new(-half, radius * c0, radius * s0),
-                          -Vector3.UnitX, -Vector3.UnitX, -Vector3.UnitX, -Vector3.UnitX);
+                // The tread, a tube's outside as wide as the section's crown, and the two sidewalls in the section's
+                // curve from the rim to the shoulder.
+                float tread = half * Section[^1].Half;
+                tyre.Quad(new(-tread, radius * c0, radius * s0), new(-tread, radius * c1, radius * s1),
+                          new(tread, radius * c1, radius * s1), new(tread, radius * c0, radius * s0), n0, n1, n1, n0);
+                foreach (float side in new[] { -1f, 1f })
+                    for (int k = 0; k + 1 < Section.Length; k++)
+                    {
+                        var (x0, r0, m0) = Wall(k, side, half, rim, radius);
+                        var (x1, r1, m1) = Wall(k + 1, side, half, rim, radius);
+                        tyre.Quad(new(x0, r0 * c0, r0 * s0), new(x0, r0 * c1, r0 * s1),
+                                  new(x1, r1 * c1, r1 * s1), new(x1, r1 * c0, r1 * s0),
+                                  new(m0.X, m0.Y * c0, m0.Y * s0), new(m0.X, m0.Y * c1, m0.Y * s1),
+                                  new(m1.X, m1.Y * c1, m1.Y * s1), new(m1.X, m1.Y * c0, m1.Y * s0));
+                    }
 
                 // The rim: a short cylinder with a cap at each end, the caps what a side view sees.
                 metal.Quad(new(-rimHalf, rimOuter * c0, rimOuter * s0), new(-rimHalf, rimOuter * c1, rimOuter * s1),
