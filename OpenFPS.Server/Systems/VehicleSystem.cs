@@ -1108,6 +1108,9 @@ public sealed partial class VehicleSystem
         if (v.Route == null) return;
         var (leg, along) = v.Route.LegAt(v.Lap * v.RouteScale);
         var seg = v.Route.Legs[leg].Segment;
+        // Snow lying on the carriageway is what the tyres meet. The roads know no tunnels or bridges over them, as
+        // their water does not, so it lies on every lane.
+        string? snow = SnowSystem.LyingOn(v.MapId).Road;
         for (int i = 0; i < body.Wheels.Length; i++)
         {
             ref var w = ref body.Wheels[i];
@@ -1124,6 +1127,7 @@ public sealed partial class VehicleSystem
             float alongRoad = seg.StartAlongRoad + dir * Math.Clamp(at, 0f, seg.LengthMetres);
             float lateral = seg.Lane.OffsetMetres + dir * (w.Y + v.KerbShift);
             body.SetWater(i, RoadWaterSystem.WaterOn(v.MapId, seg.Road, alongRoad, lateral, w.Surface));
+            if (snow != null) body.SetSurface(i, RoadSurfaces.IndexOf(snow));
         }
     }
 
@@ -1133,8 +1137,16 @@ public sealed partial class VehicleSystem
     {
         var body = v.Wheels!;
         var water = RoadWaterSystem.WaterOf(v.MapId);
+        // A line is a road too: snow lying on the carriageway is its surface, gone again when the snow is, and the
+        // water is the road's own (asphalt).
+        string? snow = SnowSystem.LyingOn(v.MapId).Road;
+        byte road = RoadSurfaces.IndexOf(RoadSurfaces.Default);
         for (int i = 0; i < body.Wheels.Length; i++)
-            body.SetWater(i, water?.WaterMm(body.Wheels[i].Surface, 2f, float.PositiveInfinity, 0f) ?? 0f);
+        {
+            if (snow != null) body.SetSurface(i, RoadSurfaces.IndexOf(snow));
+            else if (OpenFPS.Environment.SnowGround.IsSnow(RoadSurfaces.NameOf(body.Wheels[i].Surface))) body.SetSurface(i, road);
+            body.SetWater(i, water?.WaterMm(snow != null ? road : body.Wheels[i].Surface, 2f, float.PositiveInfinity, 0f) ?? 0f);
+        }
     }
 
     private static void EncodeWheels(DemoVehicle v)
