@@ -336,6 +336,7 @@ OpenFPS.Geometry/Vector3Converter.cs	Geometry
 OpenFPS.Geometry/WallBuild.cs	Geometry	
 OpenFPS.Graphics/Axes.cs	Graphics	
 OpenFPS.Graphics/BodyParts.cs	Graphics	
+OpenFPS.Graphics/BodyParts.Cabins.cs	Graphics	
 OpenFPS.Graphics/CarFittings.cs	Graphics	
 OpenFPS.Graphics/CarLights.cs	Graphics	
 OpenFPS.Graphics/CarShadows.cs	Graphics	

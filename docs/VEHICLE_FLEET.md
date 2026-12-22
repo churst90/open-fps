@@ -157,7 +157,9 @@ guards and a note in changes.md. A sighted look (Sean) is welcome at any step.
 5. The 1990s bodies (done 2026-12-20, seen in stills 2026-12-20: aero saloon and compact rounded in plan): the aero saloon, the minivan
    (outline only, listed on no preset), the compact, the sports coupe with pop-up lamps, the rounded pickup.
    Body chosen per vehicle by class; bumpers take the vehicle's paint.
-6. Cabins: seats, dashboard, wheel, rear-view mirror.
+6. Cabins (done 2026-12-21, not yet seen in stills: no display; seats, dashboard, console, door cards, steering
+   wheel, rear-view mirror, carpet, headliner, parcel shelf, colour-keyed textured trim and the nine imported
+   bodies' fitted cabins; docs/GRAPHICS.md "Stage 6, the cabins, as built").
 7. Real vehicles from docs/VEHICLE_SOURCES.md, imported in the order Cody picks, the antiques first among them.
 8. The rest of the mix: SUVs, luxury saloon, taxi, the occasional muscle car, the semi rig.
 

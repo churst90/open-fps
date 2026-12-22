@@ -2625,6 +2625,107 @@ AudioLab, Tests and the Windows client build with 0 warnings; wire hash `7a29cb6
 `90de782fe5a3` are unchanged and no stored stream or render was regenerated. No graphics card is present here, so
 no stills could be drawn or seen; the makes' fit and look in the lab remain to be checked with a display.
 
+### Stage 6, the cabins, as built (2026-12-21)
+
+**Where the figures live.** `MeasuredBodies.json` has a `cabins` table beside `bodies`, `imported` and `cabinTrim`:
+twelve classes (saloon, hatch, estate, coupe, compact, pickup, van, minivan, luxury, sports, coupe1969 and police)
+with front and rear H-points, row kinds and widths by era, cushion and back sizes, head restraints, split backs,
+dash top and depth, wheel diameter, rake and centre, mirror place, shifter kind, parcel shelf and upholstery and
+wheel finishes. H-points are `[height over the floor, distance behind the windscreen foot]` in metres in the body
+frame; one-row classes (pickup, van, sports) have no rear row. The H-points are derived from published SAE J1100
+interior dimensions (H30, H61, H33/H34 legroom and W3-W6 shoulder and hip room) and published US and Japanese spec
+sheets: 1984 Caprice/Impala, 1995 Taurus/Sable, 1983 Golf/Rabbit, 1995 Civic hatchback and sedan, 1985
+Quantum/Passat and 1984 LTD Country Squire, 1995 Mustang coupe, 1995 C/K pickup, 1986 G10/Econoline, 1995
+Caravan/Voyager, 1984 DeVille/Fleetwood, 1984 Corvette and 1995 sports coupe, 1969 Charger, and the 1986 Caprice
+police package (with the 2011 Police Interceptor closely similar); the table's `sources` note each class's sheet.
+The cited sheets give headroom, legroom, shoulder room and hip room (inches converted to metres); the H-points
+behind the windscreen foot, cushion and back sizes, dash top and depth, wheel geometry and mirror place are
+ESTIMATES derived from those dimensions and period photographs, as the table's `about` says. All US cars are
+left-hand drive; only the AE86 is right-hand drive. `forBodies` maps the built body outlines and `forImported`
+maps the nine imported body names to a class and year (sports_coupe sports 2015; civic_hatch compact 1995;
+corolla_saloon saloon 1990; golf_hatch hatch 1990; golf_estate estate 1990; tacoma_pickup pickup 1995;
+mustang_coupe coupe 1990; r8_supercar sports 1995; ae86_hatch hatch 1985, `rhd: true`). The three imported bodies
+with their own interiors (hellcat_saloon, cadillac_saloon, ram_van) stay out of the table, as do the bus and
+step-van saloons. In brief, the front/rear H-points are: saloon 0.32/0.62 and 0.33/1.62 m (bench to 1990s bucket);
+hatch 0.31/0.58 and 0.32/1.42; estate 0.32/0.64 and 0.33/1.66; coupe 0.29/0.60 and 0.29/1.42; compact 0.30/0.57
+and 0.31/1.42; pickup 0.34/0.62 one bench; van 0.35/0.63 one bench; minivan 0.34/0.67 and 0.35/1.62; luxury
+0.33/0.66 and 0.34/1.66; sports 0.26/0.55 one bucket pair; coupe1969 0.30/0.64 and 0.30/1.46; police 0.32/0.62
+and 0.33/1.64 m. Dash tops/depths run 0.63x0.30 (sports) to 0.76x0.40 m (van); wheel diameters/rakes 0.36 m/
+26° (sports) to 0.40 m/30° (van); the shifter is column or floor by class and era, and parcel shelves are listed
+for saloon, coupe, compact, luxury, coupe1969 and police.
+
+**Seats and cabin parts.** `BodyParts.Cabins.cs` builds the cabin from those figures inside the same outline and
+fit as the exterior: front and rear rows where the class has them, cushions and backs as rounded pads with bolsters
+on 1990s buckets and shallow grooves on 1980s velour and luxury seats, split bench backs, head restraints and
+posts, and runners between the axles. The cushion thickness, shoulder taper and the 10° seat lean are clamped
+under the roof; the head-room test requires at least 0.55 m from each row's H-point to the ceiling, the cited
+period headroom figures converted to metres. The dashboard sits under the windscreen foot with an instrument
+binnacle hood in front of the wheel, centre stack, console, floor or column shifter, glovebox line and four
+recessed vent slots (two on the dash top and two in the stack). Door cards follow the body's door polygons and
+move with the doors as the shut lines do (armrest, pull, window crank before 1990 or switch pod from 1990); a body
+with no opening doors, such as the van, gets fixed cards along its cab walls. The steering wheel is a 14-segment
+torus with two to four spokes by era, a hub or 1990s airbag pad and a column, on the driver's side (`Rhd` for the
+AE86). The rear-view mirror sits on the windscreen's top centre with its glass in `MirrorGlass`. Carpet covers
+the floor from the firewall to the rear of the cabin with a centre hump and narrowing over the wheel arches; the
+headliner is a downward-facing grid under the roof; a parcel shelf is added behind the rear seat where the class
+lists one.
+
+**Slots, trim and textures.** Five slots follow `Badge`: `Seat`, `Dash`, `Carpet`, `Headliner` and `Wheel`, with
+defaults Fabric, Plastic, Carpet, Fabric and Plastic; they are stripped from livery coats and popular slots so no
+paint or livery covers them. `cabinTrim` in `MeasuredBodies.json` holds the period palette (grey, blue, tan,
+burgundy, black; linear RGB), finishes with a surface and roughness, and weights by era and class (eighties,
+nineties, luxury, sports, police, utility). The palette follows period US order-guide colour-and-trim offerings
+(1984 Cadillac DeVille/Fleetwood and 1980s-1990s domestic order guides); the weights and exact dye colours are
+ESTIMATES. Roughnesses follow Physically Based (physicallybased.info): woven cloth/carpet 0.8-1.0, leather 0.4-0.7,
+moulded plastic 0.3-0.6; vinyl uses the `Leather` texture set at roughness 0.45 (the smooth end of the grained
+polymer range), fabric uses `Fabric`, plastic `Plastic`, carpet `Carpet` and leather `Leather`. `CabinTrimFor`
+picks the palette and finishes deterministically from the vehicle id with `Paints.Unit` and a mix separate from
+the paint's, then emits five coats whose paint names carry the palette and finish and whose colours agree across
+seats, dash, carpet, headliner and wheel rim; leather/vinyl choices follow the class and police/luxury habits.
+`WithCabinTrim` swaps only the cabin coats and material names and shares the mesh; `ClientGraphicsSystem` caches
+the untrimmed geometry per `(preset, body, make)` and a trimmed variant per id, so many vehicles of one body do not
+rebuild it.
+
+**Imported bodies.** `ImportedBodies.CabinOutline` samples a baked car's fitted skin into a loft outline for the
+same `BodyParts.BuildCabin`: top and underside heights and side widths from the fitted triangles, side-glass
+height and fore/aft bounds for the roof and window ranges, and glass extents for the windscreen foot and rear
+window. Low-roof sports shells clamp the wheel vertically by its raked radius, clamp the dash under the cowl and
+slide the seat row back until it has the same 0.55 m head room; `Baked` keeps those adaptations from changing the
+built bodies' approved interiors. The nine named imported bodies gain the full cabin (counts below); the AE86
+puts its wheel and driver's seat on the right, all other imported cars on the left. The Hellcat, Cadillac and van
+keep their own interiors and gain no cabin pieces. `tools/vehicles/bake.py` and `Vehicles.bin.br` are unchanged;
+the physics shape, sound, wire and exterior outlines, parts, makes, badges and lamps did not move.
+
+**Triangles and tests.** One preset each, total drawn triangles (mesh plus parts) before the cabin pieces -> after:
+`coupe1969` on `charger440` 13,572 -> 15,928; `saloon1984` on `i4_midsize` 14,396 -> 16,796; `landau1984` on
+`i4_midsize` 13,322 -> 15,646; `hatch1983` on `i4_turbo` 11,980 -> 14,476; `compact1995` on `i4_economy` 12,300 ->
+14,496; `coupe1995` on `i4_sport_street` 11,616 -> 13,634; `estate1985` on `boxer4` 13,428 -> 15,764;
+`pickup1982` on `pickup_v8_flowmaster` 13,890 -> 15,622; `pickup1995` on `diesel_cummins_na` 14,404 -> 15,912;
+`police1986` on `police_v8` 14,404 -> 16,804; `aero1995` on `i6` 13,940 -> 16,112; `saloon2011` on
+`police_interceptor` 14,784 -> 16,948; `minivan1995` on `v6` 13,534 -> 15,624; `pickup` on `duramax_compound`
+15,504 -> 17,160; `van` on `mail_truck` 15,388 -> 16,932; the buses (`school_bus_na`, `transit_bus`) gain no
+cabin pieces (24,636 and 26,376 unchanged). Every cabin is under 3,000 triangles: 1,508-2,496 on the built
+bodies and 1,484-2,300 on the imported cars (sports 1,596, compact 2,036, pack_sedan 2,012, pack_hatchback 1,980,
+pack_wagon 1,900, pack_pickup 1,508, pack_coupe 2,012, pack_sport 1,484, ae86 2,300). `BodyPartsTests`' exterior
+parts guard now counts only non-cabin pieces (1..4,600, because the transit bus exterior reaches 4,466 with
+RIDGEBACK) and a new cabin guard counts only cabin pieces (0 for the buses and the three own-interior imported
+cars, 1..2,999 otherwise); the old total-baseline guard keeps all drawn triangles under 1.6 times its baseline.
+`BodyPartsTests` (1,498), `MeasuredBodyTests` (490) and `ImportedBodyTests` (208 passed, 15 graphics tests skipped)
+passed together (2,196 passed, 15 skipped); `WorldPictureTests`, `CarLightsTests`, `RimStylesTests` and
+`BusNightPictureTests` passed (139 passed, 11 skipped); the sound and render guards `EmitterStreamReplayTests`,
+`SpokenLinesReplayTests` and `RenderFingerprintTests` passed (46 passed, none skipped). The full guard list passed:
+`LibraryBoundaryTests`, `EnginePackagesTests`, `PhysicsBoundaryTests` and `ModelKindTableTests` 70; `MaterialNameTests`,
+`OneConstantPerLawTests`, `MapScopedStateTests` and `WorldWireBytesTests` 18; `EnvironmentWireBytesTests`,
+`RicochetTableTests`, `VoiceIdBandTests` and `VoiceRegistryTests` 40; `VoiceStopTests`, `BinauralStagesTests`,
+`ReverbBusPanningTests` and `RenderFingerprintTests` 42; `EmitterStreamReplayTests` and `SpokenLinesReplayTests` 27.
+With `DOTNET_PROCESSOR_COUNT=4`, `DrivingReplayTests` passed 6, `RailReplayTests` 2, `MovementReplayTests` 20,
+`PhysicsCrossMachineTests` 8 and `PeopleReplayTests` 1, all with no skips. `OpenFPS.Graphics/BodyParts.Cabins.cs`
+was added to `OpenFPS.Tests/EnginePackages/files.tsv` by hand (the survey's `run.sh` is refused in this sandbox;
+Claude should rerun the surveys). Tests, Server, Client.Gtk, AudioLab and the Windows client build with 0 warnings.
+Wire hash `7a29cb65cacc` and door fingerprint `90de782fe5a3` are unchanged; no stored stream or render was
+regenerated. No graphics card is present here, so no stills could be drawn or seen; the cabins' fit and look in the
+lab remain to be checked with a display.
+
 ### Stage 7, step 1, standing bodies, as built (2026-12-10)
 
 **Where the bodies come from.** `tools/people/bake.py` takes MakeHuman's base mesh, the targets adults are shaped by
