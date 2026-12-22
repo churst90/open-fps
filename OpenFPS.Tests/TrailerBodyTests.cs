@@ -331,6 +331,9 @@ public class TrailerBodyTests
         var names = Enumerable.Range(1, 600).Select(TrailerBody.LiveryNameFor).ToList();
         Assert.Equal(new[] { "fleet blue stripe", "natural aluminium", "trailer white" },
                      names.Distinct().Order().ToArray());
+        _out.WriteLine($"liveries over 600 ids: white {names.Count(n => n == "trailer white")}, "
+                     + $"aluminium {names.Count(n => n == "natural aluminium")}, "
+                     + $"blue stripe {names.Count(n => n == "fleet blue stripe")}");
         Assert.InRange(names.Count(n => n == "trailer white") / 600f, 0.45f, 0.65f);
         Assert.InRange(names.Count(n => n == "natural aluminium") / 600f, 0.20f, 0.40f);
         Assert.InRange(names.Count(n => n == "fleet blue stripe") / 600f, 0.08f, 0.22f);

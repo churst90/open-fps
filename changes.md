@@ -1,6 +1,34 @@
 # Changes
 
 ## 2026-12-22
+- **Trailer stage 8: the trailer's picture (2026-12-22, picture only; docs/TRAILER.md section 6 stage 8 as built).**
+  `TrailerBody` (Graphics) draws the 48 ft dry van from `TrailerGeometry` through `TrailerPicture.Figures`
+  in Client.Core: a shell and 2,722 part triangles, 2,776 in all, under the tractor's 4,600 exterior cap and
+  21,212 baseline, with 24 in side posts and roof bows, corner posts and rails, crowned roof, front marker
+  lamps, two fixed swing rear doors with hinges, lock rods, handles, seals and retainers, rear lenses and
+  reflectors, ICC underride guard, FMVSS 108 side markers and conspicuity tape, raised landing gear, sliding
+  tandem frame and mud flaps, a fifth-wheel recess and the kingpin at 6.4008 m. `MeasuredBodies.json` adds
+  three liveries (trailer white 55, natural aluminium 30, fleet blue stripe 15; 314/182/104 over 600 ids) and
+  materials Aluminum, Wood, Steel, Rubber and Plastic with no Glass. `TrailerWheels` builds four positions
+  from `TrailerProfile`'s two dual axles (x = ±0.908 m, z = -4.458716/-5.703316 m, 0.507 m radius, 0.295 m
+  width, 0.28575 m rim, two tyres each, Budd rims), and `ClientGraphicsSystem` gains a trailer branch keyed
+  by `TrailerComponent.Preset` that draws the body at the wire pose, adds mounted parts, wheels, livery by id
+  and `TyreMarks` (60 quads over 5 m measured). `TrailerBodyTests` 10, `TrailerWheelsTests` 2 and
+  `TrailerPictureTests` 4 passed with 1 graphics shadow test skipped here; `MeasuredBodyTests` 503,
+  `BodyPartsTests` 1529, `ImportedBodyTests` 208 (15 skipped), `TractorTests` 11, `VehicleWheelsTests` 18,
+  `RimStylesTests` 104, `PaintsTests` 5, `ModelKindTableTests` 28, `BusNightPictureTests` 3 (1 skipped),
+  `CarLightsTests` 14 (2 skipped), `MaterialNameTests` 5, `EnginePackagesTests` 23, `LibraryBoundaryTests`
+  14, `EmitterStreamReplayTests` 20, `SpokenLinesReplayTests` 7 and `RenderFingerprintTests` 19 passed; the
+  final broad run over every class touching the changed types and the guards was 2,919 total, 2,833 passed,
+  86 skipped, and the 4-core replays passed 39 (`DrivingReplayTests` 7, `RailReplayTests` 2,
+  `MovementReplayTests` 20, `PhysicsCrossMachineTests` 9, `PeopleReplayTests` 1). Wire hash
+  `212d7f7c18d6` and door fingerprint `afa3bf98cd2f` are unchanged; no stored stream, render or track was
+  regenerated. Tests, Server, Client.Gtk, AudioLab and the Windows client build with 0 warnings. No display
+  or graphics card is present here (Vulkan found no device, OpenGL found no X display), so no lab stills were
+  drawn or seen.
+  `OpenFPS.Graphics/TrailerBody.cs`, `OpenFPS.Client.Core/TrailerPicture.cs` and
+  `OpenFPS.Client.Core/TrailerWheels.cs` were added to `OpenFPS.Tests/EnginePackages/files.tsv`, and the two
+  Client.Core files to `OpenFPS.Tests/LibraryBoundary/files.tsv`, by hand; Claude should rerun the surveys.
 - **Trailer stage 4: the trailer's tyres and voice (2026-12-22, sound; docs/TRAILER.md section 6 stage 4 as built).**
   `TrailerProfile` is complete: two tandem dual axles on `TrailerGeometry`'s 295/75R22.5 tyres, eight
   tyres at four dual positions, and a 94.03 dB level derived as 85 + 10 log10(8) from its

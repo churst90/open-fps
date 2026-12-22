@@ -806,6 +806,32 @@ changed since the last push is swept before a push.
    recipe and air. Stage 8 touches Graphics/Client.Core and can be developed beside stages 4-7 once
    stage 2's profile/geometry interfaces are fixed, but its picture is merged only with sound
    complete, when stage 9 can place a trailer that is both seen and heard.
+
+   As built (2026-12-22): `OpenFPS.Graphics/TrailerBody.cs` draws the 48 ft dry van from
+   `TrailerGeometry` through `TrailerPicture.Figures` (Client.Core), never retyping a length, width,
+   height, axle, kingpin or landing-gear position: a shell with 24 in side posts (23 a side, period
+   spacing to confirm) and 23 roof bows, corner posts, top and bottom rails, a shallow-crowned roof,
+   the front wall with five amber FMVSS 108 upper marker lamps, two fixed swing rear doors with
+   eight hinges, four lock rods, eight keepers, four handles, six seals and four retainers, seven
+   red tail/stop, two amber turn and two white reverse lenses, six reflectors, 2 in red and white
+   conspicuity tape along both flanks and across the rear, a 2.1 m ICC underride guard, raised
+   landing gear (feet at 0.90 m), a sliding tandem frame with frame rails, crossmembers, slider
+   rails, spring hangers, leaf springs, axle tubes, shocks and mud flaps, a 1.1938 m fifth-wheel
+   recess and the kingpin at 6.4008 m. The shell is 54 triangles and the parts 2,722, 2,776 in all,
+   under the tractor's 4,600 exterior cap and 21,212 whole-mesh baseline. `MeasuredBodies.json`
+   adds three liveries weighted 55/30/15: `trailer white` (fleet white), `natural aluminium` (bare
+   aluminium) and `fleet blue stripe` (fleet blue with a fleet white stripe); over 600 ids the test
+   measured 314, 182 and 104. The materials are Aluminum, Wood, Steel, Rubber and Plastic, with no
+   Glass and opaque lenses. `TrailerWheels` builds four positions from `TrailerProfile`'s two
+   tandem axles in the follower's order: x = ±0.908 m, z = -4.458716 and -5.703316 m, radius
+   0.507 m, width 0.295 m, rim radius 0.28575 m, two tyres each. `ClientGraphicsSystem` keys its
+   trailer branch by `EntityDefinition.Trailer.Preset`, returns `BodyKind.Vehicle`, draws the body
+   at the wire pose with its mounted parts, wheels, Budd rims and livery by id, and lays
+   `TyreMarks` with `TrailerProfile`'s `TruckOnAsphalt` mechanics. `TrailerBodyTests` 10,
+   `TrailerWheelsTests` 2 and `TrailerPictureTests` 4 passed with 1 graphics shadow test skipped
+   here; `TyreMarks` measured 60 quads over 5 m from the four dual positions. Wire hash
+   `212d7f7c18d6` and door fingerprint `afa3bf98cd2f` are unchanged; no stored stream or render was
+   regenerated. No stills could be drawn here: Vulkan found no device and OpenGL found no X display.
 9. The tunnel truck on a loop with a trailer (decisions 6 and 8, answered). Move the Tunnel truck from its
    shuttle to a generated closed-loop route with turn radii above 15 m through `tools/gen_city.py`, hitch a
    trailer to it, regenerate `city.json` and `PhysicsBoundary/traffic.tsv.gz`, and verify the combination is
