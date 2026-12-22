@@ -20,7 +20,8 @@ public static partial class PhysicsReplays
     /// <c>a</c>/<c>d</c> steer, <c>j</c> the handbrake key, <c>-</c> hands off; <c>wd40</c> is throttle and
     /// right for 40 ticks. The engine is switched on at the first tick and cranks for its second.
     /// </summary>
-    public sealed record DriveScript(string Name, string Map, Vector3 At, float Heading, string Preset, string Script, string Note);
+    public sealed record DriveScript(string Name, string Map, Vector3 At, float Heading, string Preset, string Script, string Note,
+                                     string? TrailerPreset = null);
 
     public static readonly DriveScript[] Drives =
     {
@@ -33,6 +34,21 @@ public static partial class PhysicsReplays
         new("magnolia_hill", "magnolia_tx", new(-66.2f, 213.2f, float.NaN), 0f, "i4_economy", "-30 w120 -30 s45 -15",
             "up the steepest smooth ground near Magnolia's spawn (7 % on dirt), the pose pitching with it"),
     };
+
+    /// <summary>
+    /// Driven tractor-and-trailer rigs: a separate set and stored file from <see cref="Drives"/>, with the
+    /// trailer's pose and four wheel states appended, so the four existing drive tracks and their header
+    /// stay untouched (docs/TRAILER.md section 2, stage 2).
+    /// </summary>
+    public static readonly DriveScript[] TrailerDrives =
+    {
+        new("city_trailer_turn", "city", new(3f, -160f, 0.05f), 0f, "diesel_truck",
+            "-30 w150 wd15 w20 wa20 w40 -30",
+            "the long-nosed tractor away from a standstill up Main Street with the 48 ft dry van hitched, a right turn and a correction left",
+            TrailerPreset: "dry_van_48"),
+    };
+
+    public const string TrailerDriveHeader = "tick\tkeys\tx\ty\tz\theading\tspeed\tvx\tvy\tvz\tqx\tqy\tqz\tqw\tthen per wheel: load_daN angular slip_ratio slip_angle surface demand water travel travel_speed";
 
     public const string DriveHeader = "tick\tkeys\tx\ty\tz\theading\tspeed\tsteer\tthrottle\tbrake\tqx\tqy\tqz\tqw\tdemand\tthen per wheel: load_daN angular slip_ratio slip_angle surface demand water travel travel_speed";
 
@@ -100,6 +116,91 @@ public static partial class PhysicsReplays
         }
         finally
         {
+            ecs.Destroy(driver);
+            ecs.Destroy(car);
+            grid.Clear();
+            DrivingSystem.Update(ecs, grid, map.Data.WalkMin, map.Data.WalkMax, PhysicsConstants.FixedDeltaTime);   // forgets the car
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>
+    /// One driven trailer replay through DriverSystem.Update and the server's attach helper, with the
+    /// tractor's command script and the trailer's pose and wheel states in the same fixed units. A separate
+    /// parser path from <see cref="Drive"/> keeps the existing four tracks byte-identical.
+    /// </summary>
+    public static string TrailerDrive(LoadedMap map, DriveScript script, Func<int, float>? stepOf = null)
+    {
+        var ecs = map.World;
+        var grid = map.Grid;
+        var start = StartOf(map, script.At);
+        float yaw = script.Heading * MathF.PI / 180f;
+        var profile = MachineRegistry.VehicleFor(script.Preset);
+        var car = ecs.Create(
+            new Transform { Position = start, Rotation = Quaternion.CreateFromYawPitchRoll(yaw, 0, 0), Scale = Vector3.One },
+            new DriveComponent { Preset = script.Preset, Heading = yaw },
+            new Velocity(), new MaterialComponent { Material = "Metal" },
+            new ColliderComponent { Shape = ColliderShape.Box, Size = new Vector3(profile.WidthMetres, profile.HeightMetres, profile.LengthMetres), IsSolid = true });
+        map.Maps.IndexEntity(map.Id, car);
+        var driver = ecs.Create(new Transform { Position = start, Rotation = Quaternion.Identity, Scale = Vector3.One },
+                                new OccupantComponent { RootEntityId = car.Id, SeatIndex = 0, Controls = true });
+        Entity trailer = Entity.Null;
+        var trailers = new VehicleSystem();
+        var sb = new StringBuilder();
+        sb.Append("# ").Append(script.Name).Append(": ").Append(script.Note).Append('\n');
+        sb.Append("# map ").Append(script.Map).Append(", ").Append(script.Preset)
+          .Append(script.TrailerPreset is { Length: > 0 } tp ? " + trailer " + tp : "")
+          .Append(", start ").Append(F(start.X, 3)).Append(' ')
+          .Append(F(start.Y, 3)).Append(' ').Append(F(start.Z, 3)).Append(", heading ").Append(F(script.Heading, 0))
+          .Append(", script ").Append(script.Script).Append('\n');
+        sb.Append(TrailerDriveHeader).Append('\n');
+        try
+        {
+            DrivingSystem.SetIgnition(ecs, car, true, null);
+            if (script.TrailerPreset is { Length: > 0 } preset)
+            {
+                trailer = trailers.AttachTrailer(map.Maps, map.Id, ecs, car, preset);
+                if (trailer == Entity.Null) throw new InvalidOperationException($"trailer preset '{preset}' could not be attached");
+            }
+            float fixedDt = PhysicsConstants.FixedDeltaTime;
+            int tick = 0;
+            foreach (var token in script.Script.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                int digits = token.Length;
+                while (digits > 0 && char.IsDigit(token[digits - 1])) digits--;
+                string keys = token[..digits];
+                int n = int.Parse(token[digits..], Inv);
+                var move = Vector3.Zero;
+                foreach (char k in keys)
+                    move += k switch { 'w' => Vector3.UnitZ, 's' => -Vector3.UnitZ, 'a' => -Vector3.UnitX, 'd' => Vector3.UnitX, _ => Vector3.Zero };
+                for (int i = 0; i < n; i++)
+                {
+                    tick++;
+                    float dt = stepOf?.Invoke(tick) ?? fixedDt;
+                    grid.Clear();
+                    ecs.Query(new QueryDescription().WithAll<Transform, ColliderComponent>().WithAny<Velocity, PlayerComponent>(),
+                        (Entity e, ref Transform t, ref ColliderComponent c) => grid.AddOverlapping(t.Position, c.Size, t.Rotation, e, false));
+                    DrivingSystem.ApplyControls(ecs, car, new ClientInputUpdate { SequenceId = tick, DeltaTime = dt, MoveDirection = move, Jump = keys.Contains('j') });
+                    DrivingSystem.Update(ecs, grid, map.Data.WalkMin, map.Data.WalkMax, dt);
+                    if (trailer == Entity.Null) continue;
+                    var t = ecs.Get<Transform>(trailer);
+                    var vel = ecs.Get<Velocity>(trailer);
+                    MathHelper.ToYawPitch(t.Rotation, out float heading, out _);
+                    var forward = new Vector3(MathF.Sin(heading), 0f, MathF.Cos(heading));
+                    float speed = Vector3.Dot(vel.Linear, forward);
+                    DrivingSystem.TryGetWheels(ecs, trailer, out var wheels);
+                    sb.Append(tick).Append('\t').Append(keys).Append('\t')
+                      .Append(F(t.Position.X, 4)).Append('\t').Append(F(t.Position.Y, 4)).Append('\t').Append(F(t.Position.Z, 4)).Append('\t')
+                      .Append(F(heading, 5)).Append('\t').Append(F(speed, 4)).Append('\t')
+                      .Append(F(vel.Linear.X, 4)).Append('\t').Append(F(vel.Linear.Y, 4)).Append('\t').Append(F(vel.Linear.Z, 4)).Append('\t')
+                      .Append(F(t.Rotation.X, 5)).Append('\t').Append(F(t.Rotation.Y, 5)).Append('\t').Append(F(t.Rotation.Z, 5)).Append('\t')
+                      .Append(F(t.Rotation.W, 5)).Append('\t').Append(Wheels(wheels)).Append('\n');
+                }
+            }
+        }
+        finally
+        {
+            if (trailer != Entity.Null) trailers.DetachTrailer(map.Maps, map.Id, ecs, car);
             ecs.Destroy(driver);
             ecs.Destroy(car);
             grid.Clear();

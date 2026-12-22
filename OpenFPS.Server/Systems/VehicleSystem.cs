@@ -588,7 +588,7 @@ public sealed partial class VehicleSystem
     /// <summary>OPENFPS_TRACE_SHUTTLE, read once: it was read from the environment per vehicle per tick.</summary>
     private static readonly string? TraceShuttle = System.Environment.GetEnvironmentVariable("OPENFPS_TRACE_SHUTTLE");
 
-    public void Update(string mapId, World world, float dt, double? now = null)
+    public void Update(string mapId, World world, float dt, double? now = null, SpatialGrid<Entity>? grid = null)
     {
         using (PerfProbe.Measure("traffic.ensure")) { EnsureDrivers(mapId, world); EnsureWalkerMinds(mapId, world); }
         using (PerfProbe.Measure("traffic.streetlife")) UpdateStreetLife(mapId, world, dt);
@@ -596,6 +596,7 @@ public sealed partial class VehicleSystem
         using (PerfProbe.Measure("traffic.manners")) _manners.Update(mapId, world, dt);
         using (PerfProbe.Measure("traffic.index")) { IndexLanes(mapId); IndexCrosswalks(mapId); }
         using (PerfProbe.Measure("traffic.restore")) RestoreWalkers(mapId, world);
+        var physicsView = grid != null ? ServerPhysicsView.Of(world, grid) : null;
         using (PerfProbe.Measure("traffic.loop"))
         foreach (var v in _vehicles)
         {
@@ -605,17 +606,19 @@ public sealed partial class VehicleSystem
                 if (v.OnStreet) RemoveDriver(mapId, v);
                 continue;
             }
+            ref var t = ref world.Get<Transform>(v.Entity);
+            ref var vel = ref world.Get<Velocity>(v.Entity);
             // Somebody shot dead stops where they fell until they are taken off the street (RetireWalker).
             // Frozen by the admin gun: held still, as the dead are, until it wears off.
             if (world.Has<DeadComponent>(v.Entity) || world.Has<OpenFPS.Server.Core.FrozenComponent>(v.Entity))
             {
                 v.Speed = 0f;
-                world.Get<Velocity>(v.Entity).Linear = Vector3.Zero;
+                vel.Linear = Vector3.Zero;
+                MathHelper.ToYawPitch(t.Rotation, out float heldHeading, out _);
+                StepAttachedTrailer(world, v.Entity, new TractorPose(t.Position, heldHeading), Vector3.Zero, dt, physicsView);
                 continue;
             }
             if (v.IsWalker && WalkerMindStep(mapId, world, v, dt, now)) continue;
-            ref var t = ref world.Get<Transform>(v.Entity);
-            ref var vel = ref world.Get<Velocity>(v.Entity);
             // An empty driver's seat is not driven: the car stands where it is.
             if (v.OnStreet && (v.DriverPerson == Entity.Null || !world.IsAlive(v.DriverPerson)))
             {
@@ -625,6 +628,8 @@ public sealed partial class VehicleSystem
                 v.Wheels?.Halt();
                 if (v.Wheels != null) EncodeWheels(v);
                 if (world.Has<VehicleComponent>(v.Entity)) world.Get<VehicleComponent>(v.Entity).Speed = 0f;
+                MathHelper.ToYawPitch(t.Rotation, out float emptyHeading, out _);
+                StepAttachedTrailer(world, v.Entity, new TractorPose(t.Position, emptyHeading), Vector3.Zero, dt, physicsView);
                 continue;
             }
             v.Phase += dt;
@@ -661,6 +666,8 @@ public sealed partial class VehicleSystem
                     ref var rvc = ref world.Get<VehicleComponent>(v.Entity);
                     rvc.Speed = v.Speed;
                 }
+                MathHelper.ToYawPitch(t.Rotation, out float heading, out _);
+                StepAttachedTrailer(world, v.Entity, new TractorPose(t.Position, heading), vel.Linear, dt, physicsView);
                 continue;
             }
 
@@ -796,8 +803,15 @@ public sealed partial class VehicleSystem
                 ref var vc = ref world.Get<VehicleComponent>(v.Entity);
                 vc.Speed = v.Speed;
             }
+            StepAttachedTrailer(world, v.Entity, new TractorPose(t.Position, HeadingOfTransform(in t)), vel.Linear, dt, physicsView);
         }
         using (PerfProbe.Measure("traffic.apart")) KeepPeopleApart(mapId, world, dt);
+    }
+
+    private static float HeadingOfTransform(in Transform t)
+    {
+        MathHelper.ToYawPitch(t.Rotation, out float heading, out _);
+        return heading;
     }
 
     /// <summary>An aircraft's power lever from what it is being flown through (MachinePower.AircraftLever).</summary>

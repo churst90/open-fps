@@ -51,6 +51,7 @@ public static class EntityDefinitionFactory
         if (world.Has<OccupantComponent>(e)) def.RidingEntityId = world.Get<OccupantComponent>(e).RootEntityId;
         // A container's load: the cart's stored takes are chosen by it, so a full cart is heard full.
         if (world.Has<ContainerComponent>(e)) def.LoadKg = world.Get<ContainerComponent>(e).LoadKg;
+        if (world.Has<TrailerComponent>(e)) def.Trailer = world.Get<TrailerComponent>(e);
         return def;
     }
 

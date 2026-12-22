@@ -85,11 +85,18 @@ public static class DrivingSystem
     /// <summary>The water on the map's roads at a point, for the wheels: the map being stepped's.</summary>
     private static readonly Func<Vector3, byte, float> WaterOnTheRoad = (at, surface) => RoadWaterSystem.WaterAt(_mapId!, at, surface);
 
-    /// <summary>A driven car's wheels as last worked out, for the wire.</summary>
+    /// <summary>A driven car's wheels as last worked out, for the wire; a trailer's come from its
+    /// attached follower state.</summary>
     public static bool TryGetWheels(World world, Entity car, out WheelState[]? wheels)
     {
-        wheels = _maps.TryGetValue(world, out var cars) && cars.Step.TryGet(car.Id, car.Version, out var c) ? c!.Wire : null;
-        return wheels != null;
+        if (_maps.TryGetValue(world, out var cars) && cars.Step.TryGet(car.Id, car.Version, out var c) && c!.Wire != null)
+        {
+            wheels = c.Wire;
+            return true;
+        }
+        if (VehicleSystem.TryGetTrailerWheels(world, car, out wheels)) return true;
+        wheels = null;
+        return false;
     }
 
     /// <summary>
@@ -232,10 +239,11 @@ public static class DrivingSystem
         float rate = dt / (returning ? SteerSecondsToCentre : SteerSecondsToLock);
         drive.Steer += Math.Clamp(target - drive.Steer, -rate, rate);
 
-        // Its own parts and occupants are not the road, nor anything it can drive into.
+        // Its own parts, occupants and attached trailer are not the road, nor anything it can drive into.
         var aboard = new List<int>();
         foreach (var e in CompositeService.MembersOf(world, root.Id)) aboard.Add(e.Id);
         foreach (var e in CompositeService.OccupantsOf(world, root.Id)) aboard.Add(e.Id);
+        if (VehicleSystem.TryGetTrailer(world, root, out var trailer)) aboard.Add(trailer.Id);
 
         var input = new VehicleStep.Input
         {
@@ -272,6 +280,8 @@ public static class DrivingSystem
         transform.Rotation = output.Rotation;
         transform.IsDirty = true;
         world.Get<Velocity>(root).Linear = output.Velocity;
+        // The trailer follows the tractor's end-of-tick pose by the same law as traffic.
+        VehicleSystem.StepAttachedTrailer(world, root, new TractorPose(output.Position, state.Heading), output.Velocity, dt, view);
 
         // Hitting something stops it, and is heard (ImpactAcoustics).
         if (output.Struck is { } struck)

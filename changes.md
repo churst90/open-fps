@@ -1,6 +1,21 @@
 # Changes
 
 ## 2026-12-22
+- **Trailer stage 2: the trailer entity, wire and driven hitch (2026-12-22, physics; docs/TRAILER.md section 6 stage 2 as built).**
+  `TrailerComponent` (`Preset`, `TowedById`) is appended to `EntityDefinition` after `LoadKg` and copied
+  by `EntityDefinitionFactory`. `ModelSynth.Trailer` gets a `trailer` row (Body `Rolls`, working distance
+  7.5 m) and a minimal `TrailerProfile` (`dry_van_48`, 48 ft geometry, eight truck tyres, provisional
+  94 dB, no voice); vehicle lookups return null for it and `TrailerPreset`/`KnownTrailerPreset`/`Trailer`
+  resolve it, while `AudioWorld` and `VoiceBuilds` keep it silent until stage 4. `VehicleSystem.Trailers`
+  attaches a trailer as its own solid NPC entity at the coupled pose, keeps one follower per pair by
+  world, steps after the tractor for both driven and closed-route traffic, adds it to the tractor's
+  aboard list, resets at spawn and teleport, refuses a second trailer and a shuttle, writes transform,
+  velocity and four wire wheels, and logs an overlap with another solid (the stage's deliberate limit).
+  `TrailerEntityTests` 10 passed; the entity, vehicle and guard classes and the new
+  `city_trailer_turn.tsv` trailer replay case (305 ticks, 10.2 s) passed (16 with
+  `DrivingReplayTests` and `PhysicsCrossMachineTests`). Wire hash `bbd007506de3` -> `0c9a631d3e30` ->
+  `2bc905ce41dc` (server and Windows client deploy together); the door fingerprint stayed
+  `c3ce9bcdd8bc` and no existing stored track, stream or render changed.
 - **The tractor (2026-12-22, graphics, docs/GRAPHICS.md "Stage 6, the tractor, as built").** The `diesel_truck`
   preset now draws its own long-nosed American conventional tractor, an Anvil 1987 model with a 1.524 m flat-top
   sleeper on the profile's 8.5 m x 2.5 m x 2.85 m box and its +3.5 m front and -2.352/-3.648 m tandem axles.

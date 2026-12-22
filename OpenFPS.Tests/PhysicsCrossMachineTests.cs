@@ -38,6 +38,19 @@ public class PhysicsCrossMachineTests
         Assert.True(diff == null, $"a minute of traffic rounded differently every step is outside the rule for other maths:\n{diff}");
     }
 
+    /// <summary>The driven trailer rig rounded differently every tick stays within the trailer's other-maths rule.</summary>
+    [Fact]
+    public void ATrailerDriveRoundedDifferentlyEveryStepIsWithinTheRule()
+    {
+        var script = PhysicsReplays.TrailerDrives[0];
+        var map = PhysicsReplays.Load(script.Map, PhysicsStore.Folders);
+        string stored = PhysicsStore.ReadStored(PhysicsStore.PathOf("drives", script.Name + ".tsv")).Text;
+        string run = PhysicsReplays.TrailerDrive(map, script, RoundedDifferently);
+        string? diff = DrivingReplayTests.TrailerDriveOtherMaths.Compare(stored, run, out int slipped);
+        _o.WriteLine($"trailer rounded differently: {slipped} rows as slips");
+        Assert.True(diff == null, $"a trailer drive rounded differently every step is outside the rule for other maths:\n{diff}");
+    }
+
     /// <summary>The fastest wheeled mover at second 30 that runs to the end, and its rows by line.</summary>
     private static (string[] Lines, int Mover, Dictionary<int, int> RowOf) Car()
     {

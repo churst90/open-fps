@@ -264,7 +264,7 @@ public partial class GameServer
                 // Fire in the same weather: the rain that wets the roads wets the fuel.
                 _faults.Run(mapId, "server.map.fires", () =>
                     Fires.Update(_maps, mapId, world, weather, _environment.RainRate(weather), dt, _environment.WindTravel));
-                _faults.Run(mapId, "server.map.traffic", () => _vehicles.Update(mapId, world, dt, now));
+                _faults.Run(mapId, "server.map.traffic", () => _vehicles.Update(mapId, world, dt, now, grid));
                 // Before the seats carry anybody: Alex gets on and off the bus here.
                 if (_characters.Count > 0)
                     _faults.Run(mapId, "server.map.characters", () =>
