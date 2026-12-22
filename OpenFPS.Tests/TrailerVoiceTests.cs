@@ -25,10 +25,11 @@ public class TrailerVoiceTests
     private const string Key = "trailer:dry_van_48";
     private static readonly TrailerProfile Profile = TrailerProfile.ByName("dry_van_48");
 
-    internal static TrailerVoiceState Make(int seed = 11, float speed = Speed)
+    internal static TrailerVoiceState Make(int seed = 11, float speed = Speed, bool body = false)
     {
         var voice = Assert.IsType<TrailerVoiceState>(VoiceBuilds.Make(ModelSynth.Trailer, Key, seed, 0f, Rate, new StopwatchAudioClock()));
         voice.TargetSpeed = speed;
+        voice.BodyMix = body ? 1f : 0f;
         return voice;
     }
 
@@ -58,8 +59,8 @@ public class TrailerVoiceTests
         return (rmsDb, peakDb, bands, peaks);
     }
 
-    internal static (float RmsDb, float PeakDb, float[] BandsDb, (float Hz, float Db)[] Peaks) Measure(float speed, int seed = 11, float seconds = 3f)
-        => MeasureVoice(Make(seed, speed), seconds);
+    internal static (float RmsDb, float PeakDb, float[] BandsDb, (float Hz, float Db)[] Peaks) Measure(float speed, int seed = 11, float seconds = 3f, bool body = false)
+        => MeasureVoice(Make(seed, speed, body), seconds);
 
     /// <summary>Hann-windowed band RMS in dB SPL and the strongest spectral bins, 100 Hz..8 kHz.</summary>
     private static (float[] BandsDb, (float Hz, float Db)[] Peaks) Analyse(float[] pcm, float rate, int fft = 4096)
@@ -217,6 +218,63 @@ public class TrailerVoiceTests
     }
 
     /// <summary>
+    /// The trailer with its empty box body at the stage 4 cruise and distances: the tyres plus the box's
+    /// low panel and cavity modes and its ring, driven by the road and the wheel strikes.
+    /// </summary>
+    [Fact]
+    public void TheTrailerWithItsBodyFingerprint()
+    {
+        var m = Measure(Speed, body: true);
+        float at75 = m.RmsDb - 20f * MathF.Log10(7.5f);
+        _o.WriteLine($"with body at {Speed} m/s, 1 m: {Say(m)}");
+        _o.WriteLine($"with body at {Speed} m/s, 7.5 m: RMS {at75:F2} dB SPL, peak {m.PeakDb - 20f * MathF.Log10(7.5f):F2}");
+        var tyres = Measure(Speed);
+        _o.WriteLine($"tyres alone at {Speed} m/s, 1 m: {Say(tyres)}");
+        Assert.InRange(m.RmsDb, 93.3f, 94.0f);
+        Assert.InRange(m.PeakDb, 105.3f, 106.9f);
+        Assert.InRange(at75, 75.4f, 76.7f);
+        float[] expectedBands = { 58.6f, 66.7f, 76.4f, 83.2f, 90.5f, 88.1f, 83.9f, 77.1f, 69.9f };
+        for (int b = 0; b < expectedBands.Length; b++)
+            Assert.True(MathF.Abs(m.BandsDb[b] - expectedBands[b]) < 0.8f,
+                $"{Spectrum.BandName(b)} measured {m.BandsDb[b]:F1} dB, fingerprint {expectedBands[b]:F1}");
+        Assert.InRange(m.Peaks[0].Hz, 597f, 622f);
+        Assert.InRange(m.Peaks[0].Db, 83.9f, 85.4f);
+        Assert.True(m.BandsDb[0] > tyres.BandsDb[0] + 0.8f,
+            $"the box lifted the 30-60 Hz band only from {tyres.BandsDb[0]:F1} to {m.BandsDb[0]:F1} dB");
+    }
+
+    /// <summary>A wheel strike drives the box: with the tyres silent and the body on, the box rings on after
+    /// the 0.25 s strike has ended; with BodyMix off it is silent then.</summary>
+    [Fact]
+    public void TheTrailerBodyRingsAfterAWheelStrike()
+    {
+        static float[] AfterStrike(float bodyMix)
+        {
+            var clock = new SteppedAudioClock();
+            var voice = new TrailerVoiceState(Profile, Rate, 11) { TargetSpeed = 0f, BodyMix = bodyMix, Clock = clock };
+            var warm = new float[Rate / 2];
+            voice.Render(warm);
+            voice.QueueStrikes(new[] { new WheelStrike(0, clock.Now, 20f, 0.01f) });
+            var buf = new float[Rate];
+            voice.Render(buf);
+            return buf;
+        }
+        float Energy(float[] pcm, int from, int to)
+        {
+            double sum = 0;
+            for (int i = from; i < to; i++) { float pa = pcm[i] * 0.02f; sum += pa * pa; }
+            return (float)sum;
+        }
+        var withBody = AfterStrike(1f);
+        var tyresOnly = AfterStrike(0f);
+        // 0.3 s to 0.9 s after the strike: the strike itself has ended at 0.25 s, the box is still ringing.
+        float ring = Energy(withBody, (int)(0.3f * Rate), (int)(0.9f * Rate));
+        float none = Energy(tyresOnly, (int)(0.3f * Rate), (int)(0.9f * Rate));
+        _o.WriteLine($"box energy after the strike {ring:E3} against {none:E3} without the body");
+        Assert.True(ring > none * 10f, $"the box did not ring on after a strike: {ring:E3} against {none:E3}");
+    }
+
+    /// <summary>
     /// The wire's wheels drive the trailer's road speed, water and tread phase, not the emitter's fallback:
     /// a wheel spinning at 20 rad/s on a 40 m/s emitter sounds at 20 rad/s, and water on the wire wheels sprays.
     /// </summary>
@@ -225,7 +283,7 @@ public class TrailerVoiceTests
     {
         float load = Profile.EmptyMassKg * OpenFPS.Physics.Earth.StandardGravity / 4f;
         const float Spin = 20f;
-        var voice = new TrailerVoiceState(Profile, Rate, 11) { TargetSpeed = 40f };
+        var voice = new TrailerVoiceState(Profile, Rate, 11) { TargetSpeed = 40f, BodyMix = 0f };
         voice.Wheels = new[] { Wheel(load, Spin), Wheel(load, Spin), Wheel(load, Spin), Wheel(load, Spin) };
         var dry = MeasureVoice(voice);
         _o.WriteLine($"wire spin {Spin} rad/s with TargetSpeed 40: {Say(dry)}");
@@ -235,7 +293,7 @@ public class TrailerVoiceTests
         Assert.InRange(dry.RmsDb, expectedLevel - 1.2f, expectedLevel + 0.8f);
         Assert.InRange(dry.Peaks[0].Hz, blockHz - 12f, blockHz + 12f);
 
-        var wetVoice = new TrailerVoiceState(Profile, Rate, 11) { TargetSpeed = 40f };
+        var wetVoice = new TrailerVoiceState(Profile, Rate, 11) { TargetSpeed = 40f, BodyMix = 0f };
         wetVoice.Wheels = new[] { Wheel(load, Spin, 2f), Wheel(load, Spin, 2f), Wheel(load, Spin, 2f), Wheel(load, Spin, 2f) };
         var wet = MeasureVoice(wetVoice);
         _o.WriteLine($"wire water 2 mm, spin {Spin}: RMS {wet.RmsDb:F2} dB SPL");

@@ -4,8 +4,8 @@ using OpenFPS.Physics;
 namespace OpenFPS.Sound;
 
 /// <summary>
-/// One trailer as the sound hears it (docs/TRAILER.md section 4): its geometry, tyres and two dual axles,
-/// with no engine, gearbox, horn, cabin, body resonator or air of its own.
+/// One trailer as the sound hears it (docs/TRAILER.md section 4): its geometry, tyres, two dual axles and
+/// its empty box body, with no engine, gearbox, horn, cabin or air of its own.
 /// </summary>
 public sealed record TrailerProfile
 {
@@ -21,6 +21,8 @@ public sealed record TrailerProfile
 
     /// <summary>The tyres as the sound hears them; their mechanics are the trailer's mechanics' too.</summary>
     public TyreProfile Tyres { get; init; } = TyreProfile.TruckOnAsphalt;
+    /// <summary>The empty box's body resonator (docs/TRAILER.md stage 5).</summary>
+    public TrailerBodySpec Body { get; init; } = TrailerBodySpec.DryVan48;
     /// <summary>The two sliding tandem axles, both on 295/75R22.5 duals from TrailerGeometry.</summary>
     public IReadOnlyList<AxleSpec> Axles { get; init; } = DefaultAxles;
     /// <summary>How many tyres are on the road: two tandem axles, four dual wheel positions, eight tyres.</summary>

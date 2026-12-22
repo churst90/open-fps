@@ -11,8 +11,9 @@ namespace OpenFPS.Audio.Fmod;
 
 /// <summary>
 /// A trailer's own voice (docs/TRAILER.md section 4): eight tyres in four dual positions, rolling and wet
-/// spray by the tyre and water laws, and road strikes by the trailer's own wheels. No engine, exhaust,
-/// intake, fan, horn or cabin is made here; the tractor keeps its engine voice.
+/// spray by the tyre and water laws, road strikes by the trailer's own wheels, and the empty box body
+/// driven by its road and strikes. No engine, exhaust, intake, fan, horn or cabin is made here; the
+/// tractor keeps its engine voice.
 /// </summary>
 public sealed class TrailerVoiceState : PhysicalVoiceState
 {
@@ -29,8 +30,11 @@ public sealed class TrailerVoiceState : PhysicalVoiceState
     public volatile float RoadWaterMm;
     /// <summary>The mixer's pitch rate, for a strike timed against what is played.</summary>
     public volatile float ConsumeRate = 1f;
+    /// <summary>How much of the box's own ringing reaches the mix, 0..1; one normally.</summary>
+    public float BodyMix = 1f;
 
     private readonly int _n;
+    private readonly TrailerBodyResonator _body;
     private readonly VehicleSynth.TyreVoice[] _tyre;
     private readonly Random[] _rng;
     private readonly float[] _rollingPa, _radius, _speed, _spin, _demand, _stickSlip;
@@ -48,6 +52,7 @@ public sealed class TrailerVoiceState : PhysicalVoiceState
     {
         PlacementThread.Heavy("A trailer's voice");
         Profile = profile;
+        _body = new TrailerBodyResonator(profile.Body, sampleRate);
         var axles = profile.Axles;
         int n = 0;
         foreach (var axle in axles) n += Math.Max(0, axle.Wheels);
@@ -162,19 +167,23 @@ public sealed class TrailerVoiceState : PhysicalVoiceState
 
     protected override float StepSynth()
     {
-        float pa = 0f;
+        float road = 0f;
         for (int p = 0; p < _n; p++)
-            pa += VehicleSynth.Tyre(Profile.Tyres, _speed[p], _demand[p], _rng[p], ref _tyre[p],
-                                    _rollingPa[p], _radius[p], sampleRate: SampleRate,
-                                    stickSlip: _stickSlip[p], wheelSpinRadPerSec: _spin[p]);
+            road += VehicleSynth.Tyre(Profile.Tyres, _speed[p], _demand[p], _rng[p], ref _tyre[p],
+                                      _rollingPa[p], _radius[p], sampleRate: SampleRate,
+                                      stickSlip: _stickSlip[p], wheelSpinRadPerSec: _spin[p]);
+        float pa = road;
         _wet.Step();
         pa += _wet.Front + _wet.Rear;
+        float struck = 0f;
         if (_strikes.Busy)
         {
             _strikes.Advance(_strikeSample);
-            for (int k = 0; k < _n; k++) pa += _strikes.Out(k);
+            for (int k = 0; k < _n; k++) struck += _strikes.Out(k);
         }
         _strikeSample++;
+        // The box rings from the road and its wheel strikes, as a vehicle's body rings from its exhaust.
+        if (BodyMix > 0f) pa += _body.Process(road + struck) * BodyMix;
         return pa;
     }
 }
