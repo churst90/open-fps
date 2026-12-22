@@ -910,19 +910,35 @@ public sealed partial class WorldPicture
 
     // A part's box: a door in the body's door face's look, a lamp as its lens until its glow is set, anything else flat;
     // a mounted body part its own mesh in its slot's material and coat.
-    private static int MakePart(Scene scene, in Body b, Part part)
+    private int MakePart(Scene scene, in Body b, Part part)
     {
         if (part.Kind == PartKind.Mounted && part.Shape is { } shapeRef)
         {
             var shape = shapeRef.Mesh;
             string mountedMaterial = part.Slot < b.Materials.Count ? b.Materials[part.Slot] ?? "Metal" : "Metal";
             var mountedCard = LightCards.Of(mountedMaterial);
+            var mountedCoat = CoatOf(part.Slot, b.Paint, b.PaintedSurfaces, b.Coats);
+            // A named surface, as a cabin's cloth or leather names Fabric or Leather, is drawn with that texture set at
+            // the coat's own colour and roughness, flat in the coat's colour until the set arrives (PatternOrWait).
+            var printed = mountedCoat is { Surface: { } named } && Textures != null
+                          && SurfaceSets.TryGet(named, out var mountedSet) && Textures.Want(mountedSet.Id)
+                ? (Coat: mountedCoat.Value, Set: mountedSet) : ((Paint Coat, SurfaceSet Set)?)null;
+            var (mountedColor, mountedRough, mountedMetal) = printed is { } pc
+                ? (pc.Coat.Color, pc.Coat.Roughness, pc.Coat.Metallic)
+                : mountedCoat is { } flat ? (flat.Color, flat.Roughness, flat.Metallic)
+                : (mountedCard.Color, mountedCard.Roughness, mountedCard.Metallic);
             scene.CensusKind = "part";
             var (cornerAt, cornerNormal, cornerOrder) = Flat.Corners(shape);
-            int mountedMesh = scene.Mesh(cornerAt, cornerNormal, cornerOrder, mountedCard.Color,
-                                         mountedCard.Roughness, mountedCard.Metallic, part.CastsShadow);
-            if (mountedMesh != 0 && CoatOf(part.Slot, b.Paint, b.PaintedSurfaces, b.Coats) is { } mountedCoat)
-                scene.Paint(mountedMesh, mountedCoat.Color, mountedCoat.Roughness, mountedCoat.Metallic, Paints.ClearCoatRoughness);
+            int mountedMesh = scene.Mesh(cornerAt, cornerNormal, cornerOrder, mountedColor, mountedRough, mountedMetal,
+                                         part.CastsShadow);
+            if (mountedMesh == 0) return mountedMesh;
+            if (printed is { } film)
+                PatternOrWait(scene, mountedMesh, mountedCard with
+                {
+                    Color = film.Coat.Color, Roughness = film.Coat.Roughness, Metallic = film.Coat.Metallic,
+                }, film.Set);
+            else if (mountedCoat is { } mountedFlat)
+                scene.Paint(mountedMesh, mountedFlat.Color, mountedFlat.Roughness, mountedFlat.Metallic, Paints.ClearCoatRoughness);
             return mountedMesh;
         }
         var (positions, normals, indices) = Shapes.Box(part.Size);

@@ -11,7 +11,7 @@ namespace OpenFPS.Graphics;
 /// gets them without hand-placed coordinates. A body's model year selects the period's kind and finish; its JSON may
 /// override a kind or finish where its real counterpart differed.
 /// </summary>
-internal static class BodyParts
+internal static partial class BodyParts
 {
     internal enum Kind
     {
@@ -23,7 +23,16 @@ internal static class BodyParts
         FritBand,
         GrilleBar, GrilleSurround, GrillePanel,
         BadgeBase, BadgeEnamel, Wordmark, WingBadgeBase, WingBadgeEnamel, BonnetOrnament,
+        SeatCushion, SeatBack, HeadRestraint, HeadRestraintPost, SeatRunner,
+        Dashboard, BinnacleHood, CentreStack, Console, Shifter, Vent, VentFrame, GloveLine,
+        DoorCard, ArmRest, DoorPull, WindowCrank, SwitchPod,
+        SteeringWheel, SteeringSpoke, SteeringHub, SteeringColumn,
+        RearViewMirror, RearViewGlass, RearViewStem,
+        Carpet, Headliner, ParcelShelf,
     }
+
+    /// <summary>The pieces that fill a body's cabin from inside, rather than dressing its exterior.</summary>
+    internal static bool IsCabin(Kind kind) => kind >= Kind.SeatCushion;
 
     /// <summary>One piece of a body's fittings in the body's frame, one material slot each, with the outward hint of
     /// each of its triangles for the test that checks it is wound out.</summary>
@@ -53,6 +62,16 @@ internal static class BodyParts
             AddBadges(o, fit, make, pieces);
             if (make.Ornament) AddBonnetOrnament(o, fit, pieces);
         }
+        AddCabin(o, fit, pieces);
+        return new Made(pieces, Group(pieces), pieces.Sum(p => p.Shape.TriangleCount));
+    }
+
+    /// <summary>The cabin alone, for a baked body that has no loft of its own: the same seats, dash, console, cards,
+    /// wheel, mirror, carpet and headliner fitted to <paramref name="o"/> at <paramref name="fit"/>.</summary>
+    internal static Made BuildCabin(Outline o, Fit fit)
+    {
+        var pieces = new List<Piece>();
+        AddCabin(o, fit, pieces);
         return new Made(pieces, Group(pieces), pieces.Sum(p => p.Shape.TriangleCount));
     }
 

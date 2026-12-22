@@ -1,6 +1,31 @@
 # Changes
 
 ## 2026-12-21
+- **The cabins (2026-12-21, graphics, docs/GRAPHICS.md "Stage 6, the cabins, as built").** `MeasuredBodies.json`
+  gains a `cabins` table of twelve classes (front/rear H-points, bench or bucket rows, cushion and back sizes, head
+  restraints, dash top/depth, wheel diameter/rake/centre, mirror, shifter and parcel shelf from published SAE
+  J1100 interior dimensions and period spec sheets, with estimates marked) and a `cabinTrim` palette/finish table
+  from period US order guides and Physically Based roughness ranges. Five slots follow `Badge` (`Seat`, `Dash`,
+  `Carpet`, `Headliner`, `Wheel`), never livery-painted, each with a colour-keyed textured coat chosen per vehicle
+  id and shared geometry per body/make. `BodyParts.Cabins` builds seats, dash, console, vents, door cards that move
+  with doors, torus steering wheel with spokes and hub/airbag pad, top-centre mirror, carpet, headliner and parcel
+  shelf inside the loft; imported bodies without cabins (sports, compact, pack_sedan, pack_hatchback, pack_wagon,
+  pack_pickup, pack_coupe, pack_sport, ae86) fit the same pieces from their baked skin, the AE86 right-hand drive,
+  while Hellcat, Cadillac, van, buses and step-van saloons keep their own interiors and the bake is untouched.
+  Cabin pieces are under 3,000 triangles (built 1,508-2,496; imported 1,484-2,300), the exterior parts guard now
+  excludes cabin pieces at 1..4,600 and a cabin guard holds 0..2,999; total triangles stay under 1.6 times the old
+  baseline. `BodyPartsTests` 1,498, `MeasuredBodyTests` 490 and `ImportedBodyTests` 208 (15 skipped) passed
+  together (2,196 passed, 15 skipped), 139 other picture classes passed (11 skipped), the full guard list passed
+  (`LibraryBoundaryTests`/`EnginePackagesTests`/`PhysicsBoundaryTests`/`ModelKindTableTests` 70,
+  `MaterialNameTests`/`OneConstantPerLawTests`/`MapScopedStateTests`/`WorldWireBytesTests` 18,
+  `EnvironmentWireBytesTests`/`RicochetTableTests`/`VoiceIdBandTests`/`VoiceRegistryTests` 40,
+  `VoiceStopTests`/`BinauralStagesTests`/`ReverbBusPanningTests`/`RenderFingerprintTests` 42,
+  `EmitterStreamReplayTests`/`SpokenLinesReplayTests` 27) and the replays with `DOTNET_PROCESSOR_COUNT=4` passed
+  (`DrivingReplayTests` 6, `RailReplayTests` 2, `MovementReplayTests` 20, `PhysicsCrossMachineTests` 8,
+  `PeopleReplayTests` 1); `OpenFPS.Graphics/BodyParts.Cabins.cs` was added to `EnginePackages/files.tsv` by hand
+  (Claude should rerun the surveys). Tests, Server, Client.Gtk, AudioLab and the Windows client build with 0
+  warnings. Wire hash `7a29cb65cacc` and door fingerprint `90de782fe5a3` unchanged; no stored stream or render
+  regenerated; no stills drawn without a display.
 - **Snow lies (2026-12-21, environment; docs/SNOW_AND_TRACTION.md step 1).** Snow that falls now lies, on the open
   ground and on the roads, and settles, melts, holds its melt water and refreezes into a crust by published laws
   (Hedstrom and Pomeroy, Hock's degree-days, Anderson's settling, HBV's refreeze). A bare road melts the first 2 mm,

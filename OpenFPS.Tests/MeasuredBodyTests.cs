@@ -581,6 +581,35 @@ public class MeasuredBodyTests
         Assert.Equal("Kingsmere", MeasuredBody.For(preset, "landau1984", fit, panel, "Kingsmere")!.Make);
     }
 
+    [Fact]
+    public void The_client_trims_each_id_without_rebuilding_its_body_and_the_same_id_keeps_its_trim()
+    {
+        const string preset = "v6";
+        var ids = Enumerable.Range(1, 5000).Where(id => MeasuredBody.BodyFor(preset, id) == "saloon1984").ToList();
+        int a = ids.First();
+        string make = MeasuredBody.MakeFor(preset, "saloon1984", a);
+        int b = ids.First(id => id != a && MeasuredBody.MakeFor(preset, "saloon1984", id) == make
+                                        && MeasuredBody.CabinTrimFor(preset, "saloon1984", id).Key
+                                           != MeasuredBody.CabinTrimFor(preset, "saloon1984", a).Key);
+        var graphics = new ClientGraphicsSystem(new LocalPlayerState());
+        var snap = new WorldSnapshot();
+        snap.DynamicEntities.Add(Car(a, "engine:" + preset));
+        snap.DynamicEntities.Add(Car(b, "engine:" + preset));
+        var bodies = graphics.BodiesOf(snap, -1, new Vector3(0f, 1.5f, 10f));
+        var bodyA = bodies.Single(x => x.Id == a);
+        var bodyB = bodies.Single(x => x.Id == b);
+        Assert.Same(bodyA.Shape, bodyB.Shape);
+        foreach (var b2 in new[] { bodyA, bodyB })
+        {
+            var trim = MeasuredBody.CabinTrimFor(preset, "saloon1984", b2.Id);
+            var seatCoat = Assert.Single(b2.Coats!, c => (c.Surfaces & (1u << (int)MeasuredBody.Slot.Seat)) != 0);
+            Assert.Equal(trim.Colour, seatCoat.Paint.Color);
+            Assert.Equal(trim.Palette, MeasuredBody.CabinTrimFor(preset, "saloon1984", b2.Id).Palette);
+        }
+        Assert.NotEqual(bodyA.Coats!.First(c => (c.Surfaces & (1u << (int)MeasuredBody.Slot.Seat)) != 0).Paint.Color,
+                        bodyB.Coats!.First(c => (c.Surfaces & (1u << (int)MeasuredBody.Slot.Seat)) != 0).Paint.Color);
+    }
+
     [Theory, MemberData(nameof(AllBuiltBodies))]
     public void Every_built_body_gets_a_make_that_builds_its_class_and_sells_in_its_year(string preset, string choice)
     {
@@ -1228,6 +1257,247 @@ public class MeasuredBodyTests
         // The 1969 coupe's lamps hide behind its grille doors, not under a cover: no pod there.
         var (charger, _) = Build("charger440");
         Assert.All(charger.Fittings.Lamps, l => Assert.Equal(0f, l.Raised));
+    }
+
+    [Theory, MemberData(nameof(AllBuiltBodies))]
+    public void Every_car_body_gets_seats_between_its_axles_and_the_bus_saloons_stay(string preset, string body)
+    {
+        var (built, fit) = Build(preset, body);
+        var outline = MeasuredBody.Bodies[body];
+        var cabin = built.PartPieces.Where(p => BodyParts.IsCabin(p.Kind)).ToList();
+        if (outline.Class == "bus")
+        {
+            Assert.Empty(cabin);
+            return;
+        }
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.SeatCushion);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.SeatBack);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.SeatRunner);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.Dashboard);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.CentreStack);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.Console);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.Vent);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.DoorCard);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.SteeringWheel);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.RearViewGlass);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.Carpet);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.Headliner);
+        foreach (var p in cabin.Where(p => p.Kind is BodyParts.Kind.SeatCushion or BodyParts.Kind.SeatRunner))
+            Assert.All(p.Shape.Vertices, v => Assert.InRange(v.Z, fit.Rear.Z, fit.Front.Z));
+        uint cabinBits = (1u << (int)MeasuredBody.Slot.Seat) | (1u << (int)MeasuredBody.Slot.Dash)
+                         | (1u << (int)MeasuredBody.Slot.Carpet) | (1u << (int)MeasuredBody.Slot.Headliner)
+                         | (1u << (int)MeasuredBody.Slot.Wheel);
+        Assert.Equal(0u, built.PopularSlots & cabinBits);
+        foreach (var coat in built.Coats.Where(c => (c.Surfaces & cabinBits) != 0))
+            Assert.NotNull(coat.Paint.Surface);
+    }
+
+    [Theory, MemberData(nameof(AllBuiltBodies))]
+    public void Every_cabin_has_a_colour_keyed_textured_trim_no_livery_paints(string preset, string body)
+    {
+        var outline = MeasuredBody.Bodies[body];
+        if (outline.Class == "bus") return;
+        var (built, fit) = Build(preset, body);
+        var slots = new[]
+        {
+            MeasuredBody.Slot.Seat, MeasuredBody.Slot.Dash, MeasuredBody.Slot.Carpet,
+            MeasuredBody.Slot.Headliner, MeasuredBody.Slot.Wheel,
+        };
+        uint bits = 0;
+        foreach (var slot in slots)
+        {
+            bits |= 1u << (int)slot;
+            Assert.DoesNotContain(slot, MeasuredBody.LiverySlots);
+        }
+        Assert.Equal(0u, built.PopularSlots & bits);
+        var trim = MeasuredBody.CabinTrimFor(preset, body, 0);
+        Assert.NotEmpty(trim.Palette);
+        var seenColours = new HashSet<Vector3>();
+        foreach (var slot in slots)
+        {
+            var coat = Assert.Single(built.Coats, c => (c.Surfaces & (1u << (int)slot)) != 0);
+            Assert.NotNull(coat.Paint.Surface);
+            Assert.True(OpenFPS.Materials.SurfaceSets.TryGet(coat.Paint.Surface!, out _),
+                        $"{preset}/{body}: {slot} coat names surface {coat.Paint.Surface} with no texture set");
+            Assert.Equal(trim.Colour, coat.Paint.Color);
+            Assert.Equal(coat.Paint.Surface, built.Materials[(int)slot]);
+            seenColours.Add(coat.Paint.Color);
+        }
+        Assert.Single(seenColours);
+
+        var geometry = MeasuredBody.GeometryFor(preset, body, fit, MachineRegistry.Shell(preset).MaterialOf(BodyFace.Panel), built.Make);
+        Assert.NotNull(geometry);
+        var first = MeasuredBody.WithCabinTrim(geometry, preset, body, 12345);
+        var again = MeasuredBody.WithCabinTrim(geometry, preset, body, 12345);
+        Assert.Same(geometry.Mesh, first.Mesh);
+        Assert.Same(geometry.Mesh, again.Mesh);
+        Assert.Equal(MeasuredBody.CabinTrimFor(preset, body, 12345).Palette,
+                     MeasuredBody.CabinTrimFor(preset, body, 12345).Palette);
+        Assert.Equal(first.Coats.Select(c => c.Paint), again.Coats.Select(c => c.Paint));
+        Assert.All(first.Coats.Where(c => (c.Surfaces & bits) != 0), c => Assert.Equal(
+            MeasuredBody.CabinTrimFor(preset, body, 12345).Colour, c.Paint.Color));
+    }
+
+    [Fact]
+    public void Trim_uses_period_colours_by_era_and_class_and_luxury_leans_to_leather_and_light_colours()
+    {
+        var table = MeasuredBody.TrimTable;
+        Assert.Contains("order guides", table.About);
+        Assert.Contains("Physically Based", table.About);
+        Assert.Equal(new[] { "black", "blue", "burgundy", "grey", "tan" }, table.Colours.Keys.Order().ToArray());
+        Assert.All(table.Finishes.Values, f =>
+        {
+            Assert.True(OpenFPS.Materials.SurfaceSets.TryGet(f.Surface, out _));
+            Assert.NotEmpty(f.About);
+        });
+        foreach (var body in MeasuredBody.Bodies.Keys)
+        {
+            var spec = MeasuredBody.CabinOf(body);
+            if (spec == null) continue;
+            for (int id = 0; id < 20; id++)
+            {
+                var trim = MeasuredBody.CabinTrimFor("v6", body, id);
+                string expectedSeat = spec.Upholstery switch
+                {
+                    "fabric" => "fabric", "vinyl" => "vinyl", "leather" => "leather",
+                    "choice" => spec.Name == "police" ? "vinyl" : "fabric", _ => "fabric",
+                };
+                Assert.Equal(expectedSeat, trim.SeatFinish);
+                Assert.Equal(spec.WheelFinish == "leather" ? "rimLeather" : "rimPlastic", trim.WheelFinish);
+                Assert.Equal(trim.Palette, MeasuredBody.CabinTrimFor("v6", body, id).Palette);
+                Assert.Contains(trim.Palette, new[] { "grey", "blue", "tan", "burgundy", "black" });
+            }
+        }
+        int Count(string body, int n, Func<MeasuredBody.CabinTrim, bool> test)
+            => Enumerable.Range(1, n).Count(id => test(MeasuredBody.CabinTrimFor("v6", body, id)));
+        Assert.Equal(400, Count("landau1984", 400, t => t.SeatFinish == "leather"));
+        Assert.True(Count("landau1984", 400, t => t.Palette is "tan" or "grey") > 210);
+        Assert.Equal(400, Count("supercar", 400, t => t.SeatFinish == "leather"));
+        Assert.True(Count("police1986", 400, t => t.SeatFinish == "vinyl") == 400);
+        Assert.True(Count("police1986", 400, t => t.Palette is "grey" or "blue") > 240);
+        Assert.Equal(400, Count("van", 400, t => t.SeatFinish == "vinyl"));
+        // An id gets the same trim on a repeat lookup, and across different ids the five period palettes all appear.
+        var palettes = Enumerable.Range(1, 500).Select(id => MeasuredBody.CabinTrimFor("v6", "saloon1984", id).Palette).ToHashSet();
+        Assert.Equal(new[] { "black", "blue", "burgundy", "grey", "tan" }, palettes.Order().ToArray());
+        int some = 42;
+        var one = MeasuredBody.CabinTrimFor("v6", "saloon1984", some);
+        var two = MeasuredBody.CabinTrimFor("v6", "saloon1984", some);
+        Assert.Equal(one.Palette, two.Palette);
+        Assert.Equal(one.Colour, two.Colour);
+        Assert.Equal(one.Coats.Select(c => c.Paint), two.Coats.Select(c => c.Paint));
+        Assert.Equal(one.Colour, one.Coats[0].Paint.Color);
+        Assert.All(one.Coats, c => Assert.Equal(one.Colour, c.Paint.Color));
+    }
+
+    [Fact]
+    public void The_cabins_table_has_the_twelve_classes_of_the_fleet_plan()
+    {
+        string[] expected =
+        {
+            "saloon", "hatch", "estate", "coupe", "compact", "pickup", "van", "minivan", "luxury", "sports",
+            "coupe1969", "police",
+        };
+        Assert.Equal(expected.OrderBy(n => n), MeasuredBody.Cabins.Keys.OrderBy(n => n));
+        foreach (var (name, cabin) in MeasuredBody.Cabins)
+        {
+            Assert.Equal(name, cabin.Name);
+            Assert.False(string.IsNullOrWhiteSpace(cabin.About));
+            Assert.True(cabin.Sources.Count >= 2, $"{name} has {cabin.Sources.Count} sources");
+            Assert.Contains(cabin.Sources, s => s.Contains("SAE J1100", StringComparison.Ordinal));
+            Assert.Contains(cabin.Sources, s => s.Contains("published", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(cabin.Sources, s => s.Contains("ESTIMATE", StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    [Fact]
+    public void Every_car_body_and_each_bare_import_has_a_cabin_class()
+    {
+        foreach (var (body, outline) in MeasuredBody.Bodies)
+        {
+            if (outline.Class == "bus")
+            {
+                Assert.False(MeasuredBody.CabinOfBodies.ContainsKey(body), $"{body}: the bus saloon stays");
+                continue;
+            }
+            Assert.True(MeasuredBody.CabinOfBodies.TryGetValue(body, out var name), $"{body} has no cabin class");
+            Assert.True(MeasuredBody.Cabins.ContainsKey(name), $"{body} names unknown cabin {name}");
+        }
+        Assert.All(MeasuredBody.CabinOfBodies, pair => Assert.True(MeasuredBody.Bodies.ContainsKey(pair.Key), pair.Key));
+        string[] withOwnInterior = { "hellcat_saloon", "cadillac_saloon", "ram_van" };
+        string[] needCabin =
+        {
+            "sports_coupe", "civic_hatch", "corolla_saloon", "golf_hatch", "golf_estate", "tacoma_pickup",
+            "mustang_coupe", "r8_supercar", "ae86_hatch",
+        };
+        Assert.Equal(needCabin.OrderBy(n => n), MeasuredBody.CabinOfImported.Keys.OrderBy(n => n));
+        foreach (var name in withOwnInterior)
+        {
+            Assert.True(MeasuredBody.CabinOfImported.ContainsKey(name) == false, $"{name} keeps its own interior");
+            Assert.True(MeasuredBody.Bodies.ContainsKey(name) == false);
+        }
+        foreach (var (name, imported) in MeasuredBody.CabinOfImported)
+        {
+            Assert.True(MeasuredBody.Cabins.ContainsKey(imported.Cabin), $"{name} names unknown cabin {imported.Cabin}");
+            Assert.InRange(imported.Year, 1960, 2030);
+            Assert.Equal(name == "ae86_hatch", imported.Rhd);
+        }
+    }
+
+    [Fact]
+    public void Cabin_figures_sit_in_ranges_for_a_car_of_this_era()
+    {
+        foreach (var (name, cabin) in MeasuredBody.Cabins)
+        {
+            foreach (var (rowName, row) in new[] { ("front", cabin.Front), ("rear", cabin.Rear) })
+            {
+                if (row is null) continue;
+                Assert.Contains(row.Kind, new[] { "bench", "bucket" });
+                if (row.Kind1990s != null) Assert.Contains(row.Kind1990s, new[] { "bench", "bucket" });
+                Assert.InRange(row.HPoint, 0.20f, 0.55f);
+                Assert.InRange(row.BehindWindscreen, 0.40f, 2.20f);
+                Assert.InRange(row.Width, 0.40f, 1.70f);
+                if (row.Width1990s is { } width1990s) Assert.InRange(width1990s, 0.40f, 1.70f);
+                Assert.True(row.Kind == "bucket" ? row.Width <= 0.70f : row.Width >= 0.90f,
+                            $"{name} {rowName} {row.Kind} width {row.Width}");
+                if (row.Kind1990s == "bucket" && row.Width1990s is { } wb) Assert.True(wb <= 0.70f);
+                if (row.Kind1990s == "bench" && row.Width1990s is { } wc) Assert.True(wc >= 0.90f);
+                Assert.InRange(row.CushionLength, 0.35f, 0.65f);
+                Assert.InRange(row.CushionThickness, 0.08f, 0.20f);
+                Assert.InRange(row.BackHeight, 0.40f, 0.75f);
+                Assert.InRange(row.BackThickness, 0.08f, 0.20f);
+            }
+            if (cabin.Rear != null)
+                Assert.True(cabin.Rear.BehindWindscreen - cabin.Front.BehindWindscreen >= 0.55f,
+                            $"{name}: rows overlap in plan");
+            Assert.InRange(cabin.DashTop, 0.45f, 0.95f);
+            Assert.InRange(cabin.DashDepth, 0.20f, 0.55f);
+            Assert.InRange(cabin.Wheel.Diameter, 0.30f, 0.45f);
+            Assert.InRange(cabin.Wheel.Rake, 5f, 45f);
+            Assert.InRange(cabin.Wheel.Centre.X, -0.50f, -0.25f);
+            Assert.InRange(cabin.Wheel.Centre.Y, 0.45f, 0.85f);
+            Assert.InRange(cabin.Wheel.Centre.Z, 0.25f, 0.55f);
+            Assert.InRange(cabin.Wheel.Spokes, 2, 4);
+            if (cabin.Wheel.Spokes1990s is { } s90) Assert.InRange(s90, 2, 4);
+            Assert.InRange(cabin.Mirror.Width, 0.15f, 0.30f);
+            Assert.InRange(cabin.Mirror.Height, 0.035f, 0.09f);
+            Assert.InRange(cabin.Mirror.Drop, 0.03f, 0.30f);
+            if (cabin.Mirror.Width1990s is { } mw) Assert.InRange(mw, 0.15f, 0.30f);
+            if (cabin.Mirror.Height1990s is { } mh) Assert.InRange(mh, 0.035f, 0.09f);
+            Assert.Contains(cabin.Shifter, new[] { "column", "floor" });
+            if (cabin.Shifter1990s != null) Assert.Contains(cabin.Shifter1990s, new[] { "column", "floor" });
+            Assert.Contains(cabin.Upholstery, new[] { "fabric", "vinyl", "leather", "choice" });
+            Assert.Contains(cabin.WheelFinish, new[] { "plastic", "leather" });
+        }
+        string[] oneRow = { "pickup", "van", "sports" };
+        foreach (var name in oneRow) Assert.Null(MeasuredBody.Cabins[name].Rear);
+        foreach (var (name, cabin) in MeasuredBody.Cabins)
+            Assert.Equal(!oneRow.Contains(name), cabin.Rear != null);
+        // Era habits visible in the data: bench saloon in the 1980s, buckets by the 1990s.
+        var saloon = MeasuredBody.Cabins["saloon"];
+        Assert.Equal("bench", saloon.Front.KindFor(1984));
+        Assert.Equal("bucket", saloon.Front.KindFor(1995));
+        Assert.Equal("column", saloon.ShifterFor(1984));
+        Assert.Equal("floor", saloon.ShifterFor(1995));
     }
 
     private static string CoatOf(MeasuredBody.Built body, MeasuredBody.Slot slot)

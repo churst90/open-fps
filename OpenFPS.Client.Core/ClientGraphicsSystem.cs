@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Diagnostics;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using OpenFPS.Astronomy;
 using OpenFPS.Common;
 using OpenFPS.Common.Components;
@@ -64,6 +65,9 @@ public sealed class ClientGraphicsSystem
     private readonly Dictionary<string, bool> _painted = new(StringComparer.Ordinal);
     private readonly Dictionary<(string Preset, string Body, string Make), MeasuredBody.Built?> _measured = new();
     private readonly Dictionary<(string Preset, string Body, string Make), Task<MeasuredBody.Built?>> _importing = new();
+    // Per geometry, its cabin-trimmed variants keyed by palette and finishes; they share the geometry's mesh and
+    // ready meshes, so an id's trim only changes the coats and surface names.
+    private readonly ConditionalWeakTable<MeasuredBody.Built, Dictionary<string, MeasuredBody.Built>> _trimmed = new();
     // Each vehicle kind's wheels, and the angle each drawn wheel has been carried through between states.
     private readonly Dictionary<VehicleProfile, VehicleWheels.Fit[]> _fits = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<int, Turning> _turning = new();
@@ -2063,9 +2067,12 @@ public sealed class ClientGraphicsSystem
                     ? forced : MeasuredBody.BodyFor(preset, id);
                 string make = ForcedMakes != null && ForcedMakes.TryGetValue(id, out var forcedMake)
                     ? forcedMake : MeasuredBody.MakeFor(preset, body, id);
-                if (MeasuredOf(preset, body, make, vehicle, shell) is { } measured)
+                if (MeasuredOf(preset, body, make, vehicle, shell) is { } geometry)
+                {
+                    var measured = TrimmedOf(preset, body, id, geometry);
                     return (measured.Mesh, measured.Materials, measured.PopularSlots, BodyKind.Vehicle, measured.Coats,
                             measured.Fittings, measured.Rims, measured.Ready);
+                }
                 if (!_painted.TryGetValue(preset, out bool painted))
                     _painted[preset] = painted = TakesPopularPaint(vehicle);
                 if (!_fittings.TryGetValue(preset, out var fit)) _fittings[preset] = fit = CarFittings.Of(shell.Shell.Spec);
@@ -2096,16 +2103,27 @@ public sealed class ClientGraphicsSystem
             {
                 // An imported body is forty thousand triangles: made off this thread, and its stand-in drawn until it is.
                 if (!_importing.TryGetValue(key, out var task))
-                    _importing[key] = task = OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => MeasuredBody.For(preset, body, fit, panel, make), name: "Imported body");
+                    _importing[key] = task = OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => MeasuredBody.GeometryFor(preset, body, fit, panel, make), name: "Imported body");
                 if (!task.IsCompleted) return MeasuredBody.StandIn(preset, body, fit, panel);
                 if (task.IsFaulted) Serilog.Log.Warning(task.Exception, "Graphics: the imported body {Body} of {Preset} could not be made", body, preset);
                 built = task.IsCompletedSuccessfully ? task.Result : MeasuredBody.StandIn(preset, body, fit, panel);
             }
             else
-                built = MeasuredBody.For(preset, body, fit, panel, make);
+                built = MeasuredBody.GeometryFor(preset, body, fit, panel, make);
         }
         _measured[key] = built;
         return built;
+    }
+
+    private MeasuredBody.Built TrimmedOf(string preset, string body, int id, MeasuredBody.Built geometry)
+    {
+        var trim = MeasuredBody.CabinTrimFor(preset, body, id);
+        if (trim.Coats.Count == 0) return geometry;
+        var variants = _trimmed.GetOrCreateValue(geometry);
+        if (variants.TryGetValue(trim.Key, out var trimmed)) return trimmed;
+        trimmed = MeasuredBody.WithCabinTrim(geometry, trim);
+        variants[trim.Key] = trimmed;
+        return trimmed;
     }
 
     /// <summary>

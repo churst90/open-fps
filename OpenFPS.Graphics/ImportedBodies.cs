@@ -143,6 +143,215 @@ public static class ImportedBodies
         return new Fitted(mesh, normals, new CarFittings.Fit(lamps, bar, Array.Empty<CarFittings.DoorPanel>()));
     }
 
+    /// <summary>
+    /// A loft outline for the same cabin parts on a baked car: its curves sampled from the fitted skin, its roof from
+    /// the top of the side glass, its windscreen foot from the front-most glass and its rear window from the rear-most
+    /// glass. Fitted to <paramref name="fit"/>, so <see cref="BodyParts.BuildCabin"/> puts the seats, wheel, mirror,
+    /// carpet and headliner inside the baked shell.
+    /// </summary>
+    internal static MeasuredBody.Outline CabinOutline(Car car, Fitted fitted, MeasuredBody.Fit fit, string cabin,
+                                                       int year, bool rhd)
+    {
+        var mesh = fitted.Mesh;
+        var verts = mesh.Vertices;
+        var idx = mesh.Indices;
+        var slots = mesh.TriangleSurface;
+        float halfW = fit.Width / 2f - 0.012f;
+        var sideGlass = new List<Vector3>();
+        var allGlass = new List<Vector3>();
+        for (int t = 0; t < mesh.TriangleCount; t++)
+        {
+            if (slots[t] != (byte)MeasuredBody.Slot.Glass) continue;
+            var a = verts[idx[3 * t]];
+            var b = verts[idx[3 * t + 1]];
+            var c = verts[idx[3 * t + 2]];
+            allGlass.Add(a); allGlass.Add(b); allGlass.Add(c);
+            var n = Vector3.Cross(b - a, c - a);
+            float len = n.Length();
+            if (len > 1e-8f && MathF.Abs(n.X) / len > 0.55f)
+            {
+                sideGlass.Add(a); sideGlass.Add(b); sideGlass.Add(c);
+            }
+        }
+        float zMin = mesh.BoundsMin.Z, zMax = mesh.BoundsMax.Z;
+        float sOfZ(float z) => z - fit.Rear.Z;
+        float LinearZ(float carZ)
+        {
+            float wb = MathF.Max(car.FrontZ - car.RearZ, 1e-3f);
+            if (carZ <= car.RearZ)
+                return fit.Rear.Z + (carZ - car.RearZ) * (fit.Rear.Z + fit.Length / 2f) / MathF.Max(car.RearZ + car.Length / 2f, 1e-3f);
+            if (carZ <= car.FrontZ)
+                return fit.Rear.Z + (carZ - car.RearZ) * (fit.Front.Z - fit.Rear.Z) / wb;
+            return fit.Front.Z + (carZ - car.FrontZ) * (fit.Length / 2f - fit.Front.Z) / MathF.Max(car.Length / 2f - car.FrontZ, 1e-3f);
+        }
+        float roofRearZ, roofFrontZ, waist;
+        if (sideGlass.Count > 0)
+        {
+            float sy0 = sideGlass.Min(p => p.Y), sy1 = sideGlass.Max(p => p.Y);
+            waist = sy0;
+            float cut = sy0 + 0.70f * (sy1 - sy0);
+            var high = sideGlass.Where(p => p.Y >= cut).ToList();
+            roofRearZ = high.Min(p => p.Z);
+            roofFrontZ = high.Max(p => p.Z);
+        }
+        else
+        {
+            roofRearZ = LinearZ(car.CabinRear);
+            roofFrontZ = LinearZ(car.CabinFront) - 0.20f;
+            waist = LinearZ(car.Waist);
+        }
+        if (roofFrontZ <= roofRearZ + 0.10f) roofFrontZ = MathF.Min(zMax - 0.10f, roofRearZ + 0.60f);
+        float footZ = roofFrontZ + 0.35f;
+        float baseZ = roofRearZ - 0.30f;
+        if (allGlass.Count > 0)
+        {
+            footZ = MathF.Min(zMax - 0.04f, MathF.Max(allGlass.Max(p => p.Z), roofFrontZ + 0.10f));
+            baseZ = MathF.Min(allGlass.Min(p => p.Z), roofRearZ - 0.05f);
+        }
+        if (footZ <= roofFrontZ + 0.08f) footZ = MathF.Min(zMax - 0.04f, roofFrontZ + 0.30f);
+        float hubFit = (fit.Front.HubY + fit.Rear.HubY) / 2f;
+        float heightFit = fit.Height > 0f ? fit.Height : car.Height * hubFit / MathF.Max(car.HubY, 1e-3f);
+        float MapY(float y) => y <= car.HubY
+            ? y * hubFit / MathF.Max(car.HubY, 1e-3f)
+            : hubFit + (y - car.HubY) * (heightFit - hubFit) / MathF.Max(car.Height - car.HubY, 1e-3f);
+        float underside = MapY(car.Underside);
+        float floorBase = MathF.Max(0.06f, MathF.Min(underside + 0.005f, waist - 0.10f));
+
+        float VerticalAt(float z, float x, bool highest, List<int> tris)
+        {
+            float best = highest ? float.NegativeInfinity : float.PositiveInfinity;
+            foreach (int t in tris)
+            {
+                var a = verts[idx[3 * t]];
+                var b = verts[idx[3 * t + 1]];
+                var c = verts[idx[3 * t + 2]];
+                float det = (b.X - a.X) * (c.Z - a.Z) - (b.Z - a.Z) * (c.X - a.X);
+                if (MathF.Abs(det) < 1e-8f) continue;
+                float dx = x - a.X, dz = z - a.Z;
+                float u = (dx * (c.Z - a.Z) - dz * (c.X - a.X)) / det;
+                float v = ((b.X - a.X) * dz - (b.Z - a.Z) * dx) / det;
+                if (u < -1e-5f || v < -1e-5f || u + v > 1f + 1e-5f) continue;
+                float y = a.Y + u * (b.Y - a.Y) + v * (c.Y - a.Y);
+                if (highest ? y > best : y < best) best = y;
+            }
+            return best;
+        }
+        float TopAt(float z, List<int> tris)
+        {
+            float best = float.NegativeInfinity;
+            foreach (float x in new[] { 0f, 0.12f, -0.12f })
+            {
+                float y = VerticalAt(z, x, true, tris);
+                if (!float.IsNegativeInfinity(y) && y > best) best = y;
+            }
+            return float.IsNegativeInfinity(best) ? fit.Height : best;
+        }
+        float LowAt(float z, List<int> tris)
+        {
+            float best = float.PositiveInfinity;
+            void Edge(Vector3 p, Vector3 q)
+            {
+                if (MathF.Abs(p.Z - q.Z) < 1e-8f)
+                {
+                    if (MathF.Abs(p.Z - z) < 1e-4f) { best = MathF.Min(best, MathF.Min(p.Y, q.Y)); }
+                    return;
+                }
+                if ((p.Z - z) * (q.Z - z) > 1e-10f) return;
+                float t = (z - p.Z) / (q.Z - p.Z);
+                if (t < -1e-4f || t > 1f + 1e-4f) return;
+                float y = p.Y + (q.Y - p.Y) * t;
+                if (y < best) best = y;
+            }
+            foreach (int t in tris)
+            {
+                var a = verts[idx[3 * t]];
+                var b = verts[idx[3 * t + 1]];
+                var c = verts[idx[3 * t + 2]];
+                Edge(a, b); Edge(b, c); Edge(c, a);
+            }
+            return float.IsPositiveInfinity(best) ? floorBase : best;
+        }
+        float SideAtZ(float z, List<int> tris)
+        {
+            float best = 0f;
+            foreach (float f in new[] { 0.35f, 0.65f, 0.95f })
+            {
+                float y = floorBase + (waist - floorBase) * f;
+                foreach (int t in tris)
+                {
+                    var a = verts[idx[3 * t]];
+                    var b = verts[idx[3 * t + 1]];
+                    var c = verts[idx[3 * t + 2]];
+                    if (y < MathF.Min(a.Y, MathF.Min(b.Y, c.Y)) || y > MathF.Max(a.Y, MathF.Max(b.Y, c.Y))) continue;
+                    float det = (b.Y - a.Y) * (c.Z - a.Z) - (b.Z - a.Z) * (c.Y - a.Y);
+                    if (MathF.Abs(det) < 1e-8f) continue;
+                    float dy = y - a.Y, dz = z - a.Z;
+                    float u = (dy * (c.Z - a.Z) - dz * (c.Y - a.Y)) / det;
+                    float v = ((b.Y - a.Y) * dz - (b.Z - a.Z) * dy) / det;
+                    if (u < -1e-5f || v < -1e-5f || u + v > 1f + 1e-5f) continue;
+                    float x = a.X + u * (b.X - a.X) + v * (c.X - a.X);
+                    if (x > best) best = x;
+                }
+            }
+            return Math.Clamp(best > 0.05f ? best : halfW, 0.28f, halfW);
+        }
+        var zStations = new List<float>();
+        for (int i = 0; i < 18; i++) zStations.Add(zMin + (zMax - zMin) * (i + 0.5f) / 18f);
+        foreach (float special in new[] { roofRearZ, roofFrontZ, footZ, baseZ })
+            zStations.Add(Math.Clamp(special, zMin + 0.01f, zMax - 0.01f));
+        zStations.Sort();
+        for (int i = zStations.Count - 1; i > 0; i--)
+            if (zStations[i] - zStations[i - 1] < 0.025f) zStations.RemoveAt(i);
+        int count = zStations.Count;
+        var near = new List<int>[count];
+        for (int i = 0; i < count; i++) near[i] = new List<int>();
+        for (int t = 0; t < mesh.TriangleCount; t++)
+        {
+            var a = verts[idx[3 * t]];
+            var b = verts[idx[3 * t + 1]];
+            var c = verts[idx[3 * t + 2]];
+            float z0 = MathF.Min(a.Z, MathF.Min(b.Z, c.Z)) - 1e-4f;
+            float z1 = MathF.Max(a.Z, MathF.Max(b.Z, c.Z)) + 1e-4f;
+            for (int i = 0; i < count; i++)
+                if (zStations[i] >= z0 && zStations[i] <= z1) near[i].Add(t);
+        }
+        var top = new Vector2[count];
+        var belt = new Vector2[count];
+        var sideHalf = new Vector2[count];
+        var beltHalf = new Vector2[count];
+        var topHalf = new Vector2[count];
+        var sill = new Vector2[count];
+        for (int i = 0; i < count; i++)
+        {
+            float z = zStations[i];
+            float s = sOfZ(z);
+            top[i] = new Vector2(s, MathF.Max(TopAt(z, near[i]), floorBase + 0.22f));
+            float topY = top[i].Y;
+            belt[i] = new Vector2(s, MathF.Max(floorBase + 0.06f, MathF.Min(waist, topY - 0.04f)));
+            float w = SideAtZ(z, near[i]);
+            sideHalf[i] = new Vector2(s, w);
+            beltHalf[i] = new Vector2(s, w * 0.93f);
+            topHalf[i] = new Vector2(s, w * 0.70f);
+            float floor = z < fit.Rear.Z - 0.02f
+                ? MathF.Max(floorBase, LowAt(z, near[i]) + 0.03f)
+                : floorBase;
+            floor = MathF.Min(floor, belt[i].Y - 0.12f);
+            sill[i] = new Vector2(s, floor);
+        }
+        float wb = fit.Front.Z - fit.Rear.Z;
+        float rearTip = -fit.Length / 2f - fit.Rear.Z;
+        float frontTip = fit.Length / 2f - fit.Rear.Z;
+        var windscreen = new Vector2(sOfZ(roofFrontZ), sOfZ(footZ));
+        var backWindow = new Vector2(sOfZ(baseZ), sOfZ(roofRearZ));
+        var roof = new Vector2(sOfZ(roofRearZ), sOfZ(roofFrontZ));
+        return new MeasuredBody.Outline(wb, rearTip, frontTip, fit.Width,
+            fit.Height > 0f ? fit.Height : mesh.BoundsMax.Y,
+            top, belt, sill, sideHalf, beltHalf, topHalf, 0.05f, 0.04f, windscreen, backWindow, roof,
+            Array.Empty<Vector2[]>(), Array.Empty<Vector2[]>(), Array.Empty<MeasuredBody.Fitting>(),
+            Bed: null, FitHeight: false, Year: year, Parts: null, SideStripe: null, Coats: null, Painted: null,
+            Class: "", Cabin: cabin, Rhd: rhd, Baked: true);
+    }
+
     // Whether a point is inside either tyre of an axle: its hub's height is the tyre's unloaded radius.
     private static bool InTyre(Vector3 p, MeasuredBody.Axle axle)
     {
