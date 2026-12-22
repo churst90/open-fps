@@ -36,6 +36,7 @@ internal static partial class BodyParts
         public float WindscreenFootZ => ZOf(O, Fit, O.Windscreen.Y);
         public float WindscreenTopZ => ZOf(O, Fit, O.Windscreen.X);
         public float CabinRearZ => ZOf(O, Fit, O.BackWindow.X);
+        public float RoofRearZ => ZOf(O, Fit, O.BackWindow.Y);
 
         public float FloorAt(float z) => At(O.Sill, SOfZ(O, Fit, z));
 
@@ -85,6 +86,91 @@ internal static partial class BodyParts
         AddSeats(space, pieces);
         AddDashboardAndConsole(space, rows, pieces);
         AddDoorCards(space, rows, pieces);
+        AddSteeringWheel(space, rows, pieces);
+        AddRearViewMirror(space, pieces);
+        AddCarpetHeadlinerAndShelf(space, rows, pieces);
+    }
+
+    private static void AddCarpetHeadlinerAndShelf(CabinSpace space, IReadOnlyList<RowLayout> rows, List<Piece> pieces)
+    {
+        var o = space.O;
+        var fit = space.Fit;
+        float foot = space.WindscreenFootZ;
+        float zFront = foot - 0.03f;
+        float zRear = MathF.Min(space.CabinRearZ + 0.04f, zFront - 0.45f);
+        const int nx = 4, nz = 6;
+        var carpet = new MeshBuilder();
+        var ci = new int[(nz + 1) * (nx + 1)];
+        for (int iz = 0; iz <= nz; iz++)
+        {
+            float z = zRear + (zFront - zRear) * iz / nz;
+            float floor = space.FloorAt(z);
+            float lowSide = MathF.Min(space.SideAt(z, floor + 0.004f), space.SideAt(z, floor + 0.013f)) - 0.07f;
+            float half = MathF.Max(0.06f, lowSide);
+            for (int ix = 0; ix <= nx; ix++)
+            {
+                float ux = -1f + 2f * ix / nx;
+                float x = ux * half;
+                float hump = 0.018f * (1f - ux * ux);
+                ci[iz * (nx + 1) + ix] = carpet.Add(new Vector3(x, floor + 0.012f + hump, z));
+            }
+        }
+        for (int iz = 0; iz < nz; iz++)
+            for (int ix = 0; ix < nx; ix++)
+            {
+                int a = ci[iz * (nx + 1) + ix], b = ci[iz * (nx + 1) + ix + 1];
+                int c = ci[(iz + 1) * (nx + 1) + ix + 1], d = ci[(iz + 1) * (nx + 1) + ix];
+                carpet.Quad(a, b, c, d, Vector3.UnitY);
+            }
+        carpet.Into(pieces, Kind.Carpet, Slot.Carpet, -1, 0);
+
+        float hFront = space.WindscreenTopZ - 0.01f;
+        float hRear = ZOf(o, fit, o.BackWindow.Y) + 0.025f;
+        if (hFront - hRear < 0.25f) hRear = MathF.Max(hFront - 0.25f, ZOf(o, fit, o.BackWindow.X));
+        var headliner = new MeshBuilder();
+        var hi = new int[(nz + 1) * (nx + 1)];
+        for (int iz = 0; iz <= nz; iz++)
+        {
+            float z = hRear + (hFront - hRear) * iz / nz;
+            float s = SOfZ(o, fit, z);
+            float half = MathF.Max(0.08f, At(o.TopHalf, s) * space.Across - 0.03f);
+            for (int ix = 0; ix <= nx; ix++)
+            {
+                float ux = -1f + 2f * ix / nx;
+                float x = ux * half;
+                hi[iz * (nx + 1) + ix] = headliner.Add(new Vector3(x, space.CeilingAt(x, z) - 0.004f, z));
+            }
+        }
+        for (int iz = 0; iz < nz; iz++)
+            for (int ix = 0; ix < nx; ix++)
+            {
+                int a = hi[iz * (nx + 1) + ix], b = hi[iz * (nx + 1) + ix + 1];
+                int c = hi[(iz + 1) * (nx + 1) + ix + 1], d = hi[(iz + 1) * (nx + 1) + ix];
+                headliner.Quad(a, b, c, d, -Vector3.UnitY);
+            }
+        headliner.Into(pieces, Kind.Headliner, Slot.Headliner, -1, 0);
+
+        if (!space.Spec.ParcelShelf) return;
+        var rear = rows.FirstOrDefault(r => !r.Front);
+        if (rear == null) return;
+        float sFront = rear.Z - CushionBack - MathF.Sin(SeatLean) * rear.BackHeight
+                       - MathF.Cos(SeatLean) * rear.Row.BackThickness - 0.012f;
+        float sRear = space.CabinRearZ + 0.025f;
+        if (sFront < sRear + 0.08f) sFront = sRear + 0.08f;
+        float y = At(o.Top, o.BackWindow.X) - 0.025f;
+        y = MathF.Min(y, space.CeilingAt(0f, sRear) - 0.02f);
+        y = MathF.Max(y, rear.CushionTop + 0.10f);
+        float minSide = float.MaxValue;
+        for (int i = 0; i <= 4; i++)
+        {
+            float z = sRear + (sFront - sRear) * i / 4f;
+            minSide = MathF.Min(minSide, space.SideAt(z, y) - 0.02f);
+        }
+        float halfW = MathF.Max(0.16f, minSide);
+        float zc = (sFront + sRear) / 2f;
+        AddPad(pieces, Kind.ParcelShelf, Slot.Carpet, new Vector3(0f, y, zc),
+               Vector3.UnitX, Vector3.UnitZ, Vector3.UnitY, halfW, (sFront - sRear) / 2f, 0.018f,
+               4, 2, false, false, 0.010f);
     }
 
     internal sealed record WheelSetup(Vector3 Hub, float Diameter, float Rake, int Spokes, bool AirbagPad, float DriverX,
@@ -109,6 +195,105 @@ internal static partial class BodyParts
         y = MathF.Min(y, ceil - 0.10f - w.Diameter / 2f);
         return new WheelSetup(new Vector3(x, y, zW), w.Diameter, w.Rake, w.SpokesFor(space.Year),
                               space.Year >= 1990 && w.AirbagPad, x, floor);
+    }
+
+    private static void AddSteeringWheel(CabinSpace space, IReadOnlyList<RowLayout> rows, List<Piece> pieces)
+    {
+        var wheel = DriverWheel(space, rows.First(r => r.Front));
+        float rake = wheel.Rake * MathF.PI / 180f;
+        var right = Vector3.UnitX;
+        var up = new Vector3(0f, MathF.Cos(rake), MathF.Sin(rake));
+        var normal = new Vector3(0f, MathF.Sin(rake), -MathF.Cos(rake));
+        float minor = space.Year < 1990 ? 0.015f : 0.018f;
+        float major = MathF.Max(0.05f, wheel.Diameter / 2f - minor);
+        var rim = new MeshBuilder();
+        AddTorus(rim, wheel.Hub, right, up, normal, major, minor, 14, 6);
+        rim.Into(pieces, Kind.SteeringWheel, Slot.Wheel, -1, 0);
+
+        var spokes = new MeshBuilder();
+        int count = wheel.Spokes;
+        float[] angles = count switch
+        {
+            2 => new[] { 0f, MathF.PI },
+            4 => new[] { 0f, MathF.PI / 2f, MathF.PI, -MathF.PI / 2f },
+            _ => new[] { 0f, MathF.PI, -MathF.PI / 2f },
+        };
+        float startR = wheel.AirbagPad ? 0.045f : 0.038f;
+        float endR = major - minor * 0.55f;
+        foreach (float a in angles)
+        {
+            var radial = right * MathF.Cos(a) + up * MathF.Sin(a);
+            AddTube(spokes, wheel.Hub + radial * startR, wheel.Hub + radial * endR, 0.011f, 0.009f, 6);
+        }
+        spokes.Into(pieces, Kind.SteeringSpoke, Slot.Dash, -1, 0);
+
+        if (wheel.AirbagPad)
+            AddPad(pieces, Kind.SteeringHub, Slot.Dash, wheel.Hub + normal * 0.045f, right, up, normal,
+                   0.075f, 0.062f, 0.055f, 2, 2, false, false, 0.018f);
+        else
+        {
+            var hub = new MeshBuilder();
+            AddOvalDisc(hub, wheel.Hub, normal, right, up, 0.055f, 0.055f, 0.040f, 8);
+            hub.Into(pieces, Kind.SteeringHub, Slot.Dash, -1, 0);
+        }
+
+        var column = new MeshBuilder();
+        AddTube(column, wheel.Hub - normal * 0.035f, wheel.Hub - normal * 0.24f, 0.024f, 0.030f, 6);
+        column.Into(pieces, Kind.SteeringColumn, Slot.Dash, -1, 0);
+    }
+
+    private static void AddTorus(MeshBuilder b, Vector3 centre, Vector3 right, Vector3 up, Vector3 normal,
+                                 float major, float minor, int segments, int sides)
+    {
+        var grid = new int[segments, sides];
+        for (int i = 0; i < segments; i++)
+        {
+            float theta = 2f * MathF.PI * i / segments;
+            var radial = right * MathF.Cos(theta) + up * MathF.Sin(theta);
+            var ring = centre + radial * major;
+            for (int k = 0; k < sides; k++)
+            {
+                float phi = 2f * MathF.PI * k / sides;
+                var outward = radial * MathF.Cos(phi) + normal * MathF.Sin(phi);
+                grid[i, k] = b.Add(ring + outward * minor);
+            }
+        }
+        for (int i = 0; i < segments; i++)
+            for (int k = 0; k < sides; k++)
+            {
+                float theta = 2f * MathF.PI * (i + 0.5f) / segments;
+                float phi = 2f * MathF.PI * (k + 0.5f) / sides;
+                var radial = right * MathF.Cos(theta) + up * MathF.Sin(theta);
+                var hint = radial * MathF.Cos(phi) + normal * MathF.Sin(phi);
+                int i1 = (i + 1) % segments, k1 = (k + 1) % sides;
+                b.Quad(grid[i, k], grid[i1, k], grid[i1, k1], grid[i, k1], hint);
+            }
+    }
+
+    private static void AddRearViewMirror(CabinSpace space, List<Piece> pieces)
+    {
+        var spec = space.Spec.Mirror;
+        int year = space.Year;
+        float width = spec.WidthFor(year), height = spec.HeightFor(year);
+        float wsTop = space.WindscreenTopZ;
+        float zMirror = wsTop - 0.035f;
+        float ceiling = space.CeilingAt(0f, zMirror);
+        float y = ceiling - spec.Drop;
+        float inner = space.InnerHalfAt(zMirror, y);
+        width = MathF.Min(width, MathF.Max(0.14f, 2f * inner - 0.05f));
+        height = MathF.Min(height, 0.085f);
+        AddPad(pieces, Kind.RearViewMirror, Slot.Trim, new Vector3(0f, y, zMirror),
+               Vector3.UnitX, Vector3.UnitY, -Vector3.UnitZ, width / 2f, height / 2f, 0.030f, 2, 2, false, false, 0.010f);
+        AddPad(pieces, Kind.RearViewGlass, Slot.MirrorGlass, new Vector3(0f, y, zMirror - 0.004f),
+               Vector3.UnitX, Vector3.UnitY, -Vector3.UnitZ,
+               MathF.Max(0.03f, width / 2f - 0.009f), MathF.Max(0.015f, height / 2f - 0.007f),
+               0.006f, 2, 2, false, false, 0.002f);
+        float zMount = wsTop - 0.008f;
+        float yMount = MathF.Min(y + height / 2f + 0.085f, space.CeilingAt(0f, zMount) - 0.006f);
+        var stem = new MeshBuilder();
+        AddTube(stem, new Vector3(0f, yMount, zMount), new Vector3(0f, y + height / 2f - 0.004f, zMirror + 0.012f),
+                0.009f, 0.011f, 6);
+        stem.Into(pieces, Kind.RearViewStem, Slot.Trim, -1, 0);
     }
 
     private static void AddDashboardAndConsole(CabinSpace space, IReadOnlyList<RowLayout> rows, List<Piece> pieces)

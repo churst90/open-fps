@@ -1397,6 +1397,139 @@ public class BodyPartsTests
         }
     }
 
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_cabin_has_a_steering_wheel_on_the_driver_side_and_a_rear_view_mirror(string preset, string choice)
+    {
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
+        if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
+        var space = BodyParts.SpaceOf(outline, fit);
+        var pieces = body.PartPieces;
+        if (space == null)
+        {
+            Assert.DoesNotContain(pieces, p => p.Kind is BodyParts.Kind.SteeringWheel or BodyParts.Kind.RearViewGlass);
+            return;
+        }
+        var rows = BodyParts.RowLayouts(space);
+        var front = rows.First(r => r.Front);
+        var wheel = BodyParts.DriverWheel(space, front);
+        int driverSign = space.Rhd ? 1 : -1;
+        Assert.True(wheel.DriverX * driverSign > 0.05f, $"{preset}/{choice}: wheel is not on the driver's side");
+        Assert.True(wheel.Hub.Z > front.Z, $"{preset}/{choice}: wheel is not in front of the driver's seat");
+        if (front.Kind == "bucket")
+            Assert.Equal(driverSign * front.Offset, wheel.DriverX, 3);
+        else
+            Assert.InRange(MathF.Abs(wheel.DriverX), 0.05f, front.Width / 2f);
+        Assert.InRange(wheel.Hub.Y, front.CushionTop + 0.15f, space.CeilingAt(wheel.DriverX, wheel.Hub.Z) - 0.10f);
+
+        var rim = Assert.Single(pieces, p => p.Kind == BodyParts.Kind.SteeringWheel);
+        Assert.Equal(MeasuredBody.Slot.Wheel, rim.Slot);
+        float spanX = rim.Shape.Vertices.Max(v => v.X) - rim.Shape.Vertices.Min(v => v.X);
+        Assert.InRange(spanX, wheel.Diameter - 0.02f, wheel.Diameter + 0.02f);
+        Assert.InRange((rim.Shape.Vertices.Max(v => v.X) + rim.Shape.Vertices.Min(v => v.X)) / 2f,
+                       wheel.Hub.X - 0.015f, wheel.Hub.X + 0.015f);
+        Assert.InRange((rim.Shape.Vertices.Max(v => v.Y) + rim.Shape.Vertices.Min(v => v.Y)) / 2f,
+                       wheel.Hub.Y - 0.015f, wheel.Hub.Y + 0.015f);
+        Assert.InRange((rim.Shape.Vertices.Max(v => v.Z) + rim.Shape.Vertices.Min(v => v.Z)) / 2f,
+                       wheel.Hub.Z - 0.015f, wheel.Hub.Z + 0.015f);
+        Assert.Equal(MeasuredBody.Slot.Dash, Assert.Single(pieces, p => p.Kind == BodyParts.Kind.SteeringSpoke).Slot);
+        Assert.Equal(MeasuredBody.Slot.Dash, Assert.Single(pieces, p => p.Kind == BodyParts.Kind.SteeringColumn).Slot);
+        var hub = Assert.Single(pieces, p => p.Kind == BodyParts.Kind.SteeringHub);
+        float hubW = hub.Shape.Vertices.Max(v => v.X) - hub.Shape.Vertices.Min(v => v.X);
+        if (wheel.AirbagPad) Assert.True(hubW > 0.13f, $"{preset}/{choice}: airbag pad is too small ({hubW:F3})");
+        else Assert.True(hubW < 0.13f, $"{preset}/{choice}: horn hub is too large ({hubW:F3})");
+
+        var glass = Assert.Single(pieces, p => p.Kind == BodyParts.Kind.RearViewGlass);
+        Assert.Equal(MeasuredBody.Slot.MirrorGlass, glass.Slot);
+        Assert.Equal(0f, glass.Shape.Vertices.Average(v => v.X), 3);
+        float ez = space.WindscreenTopZ - 0.035f;
+        float ey = space.CeilingAt(0f, ez) - space.Spec.Mirror.Drop;
+        Assert.InRange(glass.Shape.Vertices.Average(v => v.Y), ey - 0.03f, ey + 0.03f);
+        Assert.InRange(glass.Shape.Vertices.Average(v => v.Z), ez - 0.01f, ez + 0.01f);
+        float frontZ = glass.Shape.Vertices.Min(v => v.Z);
+        float area = 0f, facingBack = 0f;
+        for (int t = 0; t < glass.Shape.TriangleCount; t++)
+        {
+            var a = glass.Shape.Vertices[glass.Shape.Indices[t * 3]];
+            var b = glass.Shape.Vertices[glass.Shape.Indices[t * 3 + 1]];
+            var c = glass.Shape.Vertices[glass.Shape.Indices[t * 3 + 2]];
+            if (MathF.Max(a.Z, MathF.Max(b.Z, c.Z)) > frontZ + 0.005f) continue;
+            var n = Vector3.Cross(b - a, c - a);
+            float mag = n.Length() / 2f;
+            area += mag;
+            facingBack += Vector3.Dot(n, Vector3.UnitZ) / 2f;
+        }
+        Assert.True(area > 0f && facingBack < -0.6f * area,
+                    $"{preset}/{choice}: mirror glass does not face the cabin");
+        var housing = Assert.Single(pieces, p => p.Kind == BodyParts.Kind.RearViewMirror);
+        Assert.Equal(MeasuredBody.Slot.Trim, housing.Slot);
+        Assert.True(housing.Shape.Vertices.Max(v => v.X) - housing.Shape.Vertices.Min(v => v.X) > 0.12f);
+        Assert.Equal(MeasuredBody.Slot.Trim, Assert.Single(pieces, p => p.Kind == BodyParts.Kind.RearViewStem).Slot);
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_cabin_has_carpet_a_headliner_and_a_parcel_shelf_where_listed(string preset, string choice)
+    {
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
+        if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
+        var space = BodyParts.SpaceOf(outline, fit);
+        var pieces = body.PartPieces;
+        if (space == null)
+        {
+            Assert.DoesNotContain(pieces, p => p.Kind is BodyParts.Kind.Carpet or BodyParts.Kind.Headliner or BodyParts.Kind.ParcelShelf);
+            return;
+        }
+        var rows = BodyParts.RowLayouts(space);
+        var carpet = Assert.Single(pieces, p => p.Kind == BodyParts.Kind.Carpet);
+        Assert.Equal(MeasuredBody.Slot.Carpet, carpet.Slot);
+        Assert.True(carpet.Shape.Vertices.Max(v => v.Z) >= space.WindscreenFootZ - 0.10f,
+                    $"{preset}/{choice}: carpet does not reach the firewall");
+        var front = rows.First(r => r.Front);
+        float back = (rows.FirstOrDefault(r => !r.Front)?.Z ?? front.Z) - 0.25f;
+        Assert.True(carpet.Shape.Vertices.Min(v => v.Z) <= back,
+                    $"{preset}/{choice}: carpet stops short of the cabin back");
+        Assert.All(carpet.Shape.Vertices, v =>
+            Assert.InRange(v.Y - space.FloorAt(v.Z), 0.005f, 0.06f));
+
+        var headliner = Assert.Single(pieces, p => p.Kind == BodyParts.Kind.Headliner);
+        Assert.Equal(MeasuredBody.Slot.Headliner, headliner.Slot);
+        Assert.All(headliner.Shape.Vertices, v =>
+        {
+            float ceil = space.CeilingAt(v.X, v.Z);
+            Assert.InRange(v.Y, ceil - 0.02f, ceil + 0.002f);
+        });
+        Assert.True(headliner.Shape.Vertices.Max(v => v.Z) >= space.WindscreenTopZ - 0.08f,
+                    $"{preset}/{choice}: headliner does not reach the windscreen top");
+        Assert.True(headliner.Shape.Vertices.Min(v => v.Z) <= space.RoofRearZ + 0.10f,
+                    $"{preset}/{choice}: headliner does not reach the rear window top");
+        float hArea = 0f, hDown = 0f;
+        for (int t = 0; t < headliner.Shape.TriangleCount; t++)
+        {
+            var a = headliner.Shape.Vertices[headliner.Shape.Indices[t * 3]];
+            var b = headliner.Shape.Vertices[headliner.Shape.Indices[t * 3 + 1]];
+            var c = headliner.Shape.Vertices[headliner.Shape.Indices[t * 3 + 2]];
+            var n = Vector3.Cross(b - a, c - a);
+            hArea += n.Length() / 2f;
+            hDown += -n.Y / 2f;
+        }
+        Assert.True(hDown > 0.8f * hArea, $"{preset}/{choice}: headliner does not face down into the cabin");
+
+        bool wantShelf = space.Spec.ParcelShelf && rows.Any(r => !r.Front);
+        if (!wantShelf)
+        {
+            Assert.DoesNotContain(pieces, p => p.Kind == BodyParts.Kind.ParcelShelf);
+            return;
+        }
+        var shelf = Assert.Single(pieces, p => p.Kind == BodyParts.Kind.ParcelShelf);
+        Assert.Equal(MeasuredBody.Slot.Carpet, shelf.Slot);
+        var rear = rows.First(r => !r.Front);
+        Assert.InRange(shelf.Shape.Vertices.Average(v => v.Z), space.CabinRearZ, rear.Z);
+        Assert.True(shelf.Shape.Vertices.Average(v => v.Y) > rear.CushionTop + 0.05f,
+                    $"{preset}/{choice}: parcel shelf is below the rear seat back");
+        Assert.True(shelf.Shape.Vertices.Max(v => v.Y) <= space.CeilingAt(0f, shelf.Shape.Vertices.Average(v => v.Z)) + 0.001f);
+    }
+
     private static string CoatOf(MeasuredBody.Built body, MeasuredBody.Slot slot)
         => body.Coats.First(c => (c.Surfaces & (1u << (int)slot)) != 0).Paint.Name;
 }

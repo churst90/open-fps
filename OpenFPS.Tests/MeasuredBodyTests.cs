@@ -1249,6 +1249,10 @@ public class MeasuredBodyTests
         Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.Console);
         Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.Vent);
         Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.DoorCard);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.SteeringWheel);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.RearViewGlass);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.Carpet);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.Headliner);
         foreach (var p in cabin.Where(p => p.Kind is BodyParts.Kind.SeatCushion or BodyParts.Kind.SeatRunner))
             Assert.All(p.Shape.Vertices, v => Assert.InRange(v.Z, fit.Rear.Z, fit.Front.Z));
         uint cabinBits = (1u << (int)MeasuredBody.Slot.Seat) | (1u << (int)MeasuredBody.Slot.Dash)
