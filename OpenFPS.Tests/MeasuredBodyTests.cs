@@ -1410,13 +1410,30 @@ public class MeasuredBodyTests
     }
 
     [Fact]
+    public void The_tractor_figures_are_in_data_and_in_the_profile()
+    {
+        var o = MeasuredBody.Bodies["tractor"];
+        Assert.Equal("truck", o.Class);
+        Assert.InRange(o.Year, 1980, 1989);
+        Assert.Equal(8.5f, o.FrontTip - o.RearTip, 3);
+        Assert.Equal(2.5f, o.Width, 3);
+        Assert.Equal(2.85f, o.Height, 3);
+        Assert.Equal(7.148f, o.Wheelbase, 3);
+        Assert.Equal(2.85f, MeasuredBody.At(o.Top, 3.374f), 3);
+        Assert.Equal(2.85f, MeasuredBody.At(o.Top, 4.898f), 3);
+        Assert.Equal(1.82f, MeasuredBody.At(o.Top, 7.148f), 3);
+        Assert.Equal(6.298f, o.Windscreen.Y, 3);
+        Assert.True(MeasuredBody.Makes["Anvil"].Builds("truck"));
+    }
+
+    [Fact]
     public void Every_car_body_and_each_bare_import_has_a_cabin_class()
     {
         foreach (var (body, outline) in MeasuredBody.Bodies)
         {
-            if (outline.Class == "bus")
+            if (outline.Class is "bus" or "truck")
             {
-                Assert.False(MeasuredBody.CabinOfBodies.ContainsKey(body), $"{body}: the bus saloon stays");
+                Assert.False(MeasuredBody.CabinOfBodies.ContainsKey(body), $"{body}: a bus or the tractor keeps no cabin class yet");
                 continue;
             }
             Assert.True(MeasuredBody.CabinOfBodies.TryGetValue(body, out var name), $"{body} has no cabin class");
