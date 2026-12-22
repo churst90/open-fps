@@ -704,6 +704,7 @@ Synth video (inbox, transcribed): ours is the more physical model; these are wha
   bump; an empty or loose trailer bounces on its own springs and lands. The city has no tractor-trailer or towed
   trailer yet; the riding mower's is a prefab. Needs suspension (physics stage 6) and joints (gap 11); the same
   mechanism as a freight train's slack run-in (gap 18).
+  Planned in docs/TRAILER.md (2026-12-21): the 1985-1995 dry van's figures, follower law, wire, sound, picture, stages and decisions.
 - Drivetrain: gear whine at the mesh frequency (teeth times shaft speed), helical against straight-cut,
   differential whine, clutch engagement, driveline clunk on load reversal, a dog-box's clunk, the synchro.
 - Tyres: tread-block noise from the pattern, the tyre cavity's air resonance (about 200-250 Hz), stones
