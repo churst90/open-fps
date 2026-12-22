@@ -85,15 +85,17 @@ public static class DrivingSystem
     /// <summary>The water on the map's roads at a point, for the wheels: the map being stepped's.</summary>
     /// <summary>The surface a tyre meets at <paramref name="at"/> over <paramref name="surface"/>: the snow lying on its
     /// bed, or the ice its packed snow has refrozen to, where no static solid roofs the spot over (a deck, a tunnel, a
-    /// car park's floor), else the surface.</summary>
-    private static byte SnowUnder(OpenFPS.Environment.SnowLying snow, IPhysicsWorld world, Vector3 at, byte surface)
+    /// car park's floor), else the surface; and the loose snow there it sinks into.</summary>
+    private static (byte, float, float) SnowUnder(OpenFPS.Environment.SnowLying snow, IPhysicsWorld world, Vector3 at, byte surface)
     {
-        if (snow.At(RoadSurfaces.NameOf(surface), at.X, at.Z) is not { } top) return surface;
+        string material = RoadSurfaces.NameOf(surface);
+        if (snow.At(material, at.X, at.Z) is not { } top) return (surface, 0f, 0f);
         var filter = new BodyFilter(world, int.MinValue);
         if (world.Triangles is { } solids
             && solids.Any(at + new Vector3(0f, 0.1f, 0f), Vector3.UnitY, OpenFPS.Environment.SnowGround.SkyMetres, GeometryLayers.Physical, RayFaces.Both, ref filter))
-            return surface;
-        return RoadSurfaces.IndexOf(top);
+            return (surface, 0f, 0f);
+        var (loose, density) = snow.LooseAt(material, at.X, at.Z);
+        return (RoadSurfaces.IndexOf(top), loose, density);
     }
 
     private static readonly Func<Vector3, byte, float> WaterOnTheRoad = (at, surface) => RoadWaterSystem.WaterAt(_mapId!, at, surface);

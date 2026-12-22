@@ -223,6 +223,34 @@ public sealed class SnowTracks
         return TopAt(bed, p.X, p.Z, bedTop);
     }
 
+    /// <summary>
+    /// The loose snow on <paramref name="bed"/> at (<paramref name="x"/>, <paramref name="z"/>), metres deep and kg/m³:
+    /// the bed's snow less the share pressed there, what a tyre still sinks into (SnowSinkage). None where ice is the top.
+    /// </summary>
+    public (float Metres, float Density) LooseAt(SnowBed bed, float x, float z)
+        => Loose(bed, _cells.TryGetValue(CellOf(x, z), out var c) ? c : default);
+
+    /// <summary>The loose snow under the point <paramref name="part"/> of the thing <paramref name="id"/> as it last
+    /// pressed, or the bed's own, untouched, where it has not (<see cref="LooseAt"/>).</summary>
+    public (float Metres, float Density) LooseUnder(int id, int part, SnowBed bed)
+    {
+        Presser p;
+        lock (_lock)
+            if (!_pressers.TryGetValue(KeyOf(id, part), out p)) return Loose(bed, default);
+        return LooseAt(bed, p.X, p.Z);
+    }
+
+    private (float Metres, float Density) Loose(SnowBed bed, in Cell c)
+    {
+        var s = bed == SnowBed.Road ? c.Road : c.Open;
+        var beds = Volatile.Read(ref _beds);
+        var column = bed == SnowBed.Road ? beds.Road : beds.Open;
+        if (!(column.SnowMm > 0f) || !(column.Density > 0f)) return (0f, 0f);
+        float ice = column.IceMm + s.Iced * column.SnowMm, snow = (1f - s.Iced) * column.SnowMm;
+        if (ice > snow) return (0f, 0f);
+        return ((1f - Math.Clamp(s.Packed, 0f, 1f)) * column.SnowMm / column.Density, column.Density);
+    }
+
     private string Top(SnowBed bed, in Cell c, string bedTop)
     {
         var s = bed == SnowBed.Road ? c.Road : c.Open;
