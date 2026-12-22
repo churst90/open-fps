@@ -127,6 +127,11 @@ public sealed class WetTyres
     /// <param name="sampleRate">The producer's rate, Hz.</param>
     /// <param name="seed">Seeds the noise and the event sums.</param>
     public WetTyres(VehicleProfile v, bool[] wheelFront, int[] wheelAxle, float sampleRate, int seed)
+        : this(v.Tyres, wheelFront, wheelAxle, v.Running.Axles, sampleRate, seed)
+    { }
+
+    /// <summary>A trailer's own tyres and axles, with the same water law as a vehicle's (docs/TRAILER.md 4).</summary>
+    public WetTyres(TyreProfile tyres, bool[] wheelFront, int[] wheelAxle, IReadOnlyList<AxleSpec> axles, float sampleRate, int seed)
     {
         _rate = sampleRate;
         _n = wheelFront.Length;
@@ -136,15 +141,14 @@ public sealed class WetTyres
         _hp1 = new float[_n]; _hp2 = new float[_n]; _hpIn1 = new float[_n]; _hpIn2 = new float[_n];
         _lp1 = new float[_n]; _lp2 = new float[_n]; _bowLp = new float[_n]; _bowHp = new float[_n];
         _ampE = new float[_n]; _ampB = new float[_n]; _groove = new double[_n]; _cabinShare = new float[_n];
-        var axles = v.Running.Axles;
         for (int i = 0; i < _n; i++)
         {
-            var axle = axles[Math.Clamp(wheelAxle[i], 0, axles.Length - 1)];
+            var axle = axles[Math.Clamp(wheelAxle[i], 0, axles.Count - 1)];
             // Duals throw twice the water from one place.
             _widthShare[i] = axle.Tyre.WidthMm / 1000f / ReferenceWidth * Math.Max(1, axle.TyresPerWheel);
             _radius[i] = MathF.Max(0.1f, axle.Tyre.RollingRadiusMetres);
             // The grooves empty once per tread block.
-            _grooves[i] = Math.Max(0, v.Tyres.TreadBlocks);
+            _grooves[i] = Math.Max(0, tyres.TreadBlocks);
             _gain[i] = 1f;
             _cabinShare[i] = 1f;
         }

@@ -3653,6 +3653,12 @@ public partial class FmodAudioProvider : IAudioProvider
                 return;
             }
             machineState.Running = emitter.EngineRunning;
+            if (machineState is TrailerVoiceState trailerState)
+            {
+                trailerState.Clock = Clock;
+                trailerState.Follow(emitter);
+                if (emitter.WheelStrikes != null) trailerState.QueueStrikes(emitter.WheelStrikes);
+            }
             if (ListenerInMachineFrame(emitter.Position, emitter.Direction, emitter.Velocity, out var mlocal))
                 machineState.SetListener(mlocal);
             if (MachineProcessor.CreateDSP(_system, machineState, out engineDsp, out engineHandle) != RESULT.OK) return;
@@ -4125,7 +4131,16 @@ public partial class FmodAudioProvider : IAudioProvider
                 {
                     active.MachineState.Running = emitter.EngineRunning;
                     // The power lever slot, read off the climb angle in ClientAudioSystem for an aircraft.
-                    if (active.MachineState is SirenVoiceState sirenv)
+                    if (active.MachineState is TrailerVoiceState trailerVoice)
+                    {
+                        trailerVoice.Follow(emitter);
+                        if (emitter.WheelStrikes != null && !ReferenceEquals(emitter.WheelStrikes, active.LastStrikes))
+                        {
+                            trailerVoice.QueueStrikes(emitter.WheelStrikes);
+                            active.LastStrikes = emitter.WheelStrikes;
+                        }
+                    }
+                    else if (active.MachineState is SirenVoiceState sirenv)
                     {
                         // For a siren it carries the mode: a dashboard switch, nothing to slew.
                         sirenv.TargetMode = (int)MathF.Round(emitter.PowerLever);
@@ -5182,6 +5197,7 @@ public partial class FmodAudioProvider : IAudioProvider
             // What reads this voice in step is told its rate: its play position moves in whole blocks
             // (EngineVoiceState.ConsumeRate).
             if (active.EngineState != null) active.EngineState.ConsumeRate = basePitch * doppler;
+            else if (active.MachineState is TrailerVoiceState trailerVoice) trailerVoice.ConsumeRate = basePitch * doppler;
             if (active.TapState != null) active.TapState.ChannelRate = basePitch * doppler;
             // The channel's clock against its parent's, once started: puts the vehicle you sit in and
             // its cabin taps on one time line (EngineVoiceState.BlockAt).

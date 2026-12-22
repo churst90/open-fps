@@ -58,7 +58,7 @@ public sealed class WheelStrikes
     /// (<see cref="StrikePeak"/>), so a strike's peak is about the pascals it was asked for.</summary>
     private readonly float[][] _peaks;
     private const int PeakSteps = 16;
-    private uint _noise = 0x9E3779B9u;
+    private uint _noise;
     private int _active;
 
     /// <summary>Damping of the tread band's mode and the cavity's, seconds (Q about 4 and 9).</summary>
@@ -88,9 +88,11 @@ public sealed class WheelStrikes
 
     /// <param name="radius">Each wheel's rolling radius, metres, in the order the wire sends the wheels.</param>
     /// <param name="sampleRate">The voice's rate, Hz.</param>
-    public WheelStrikes(IReadOnlyList<float> radius, float sampleRate)
+    /// <param name="seed">Seeds this source's strike noise (the trailer entity's own); zero is the original.</param>
+    public WheelStrikes(IReadOnlyList<float> radius, float sampleRate, int seed = 0)
     {
         int n = radius.Count;
+        _noise = 0x9E3779B9u ^ (uint)seed;
         _dt = 1f / sampleRate;
         _t = new float[n]; _amp = new float[n]; _onset = new float[n]; _f1 = new float[n]; _f2 = new float[n];
         _z1 = new float[n]; _z2 = new float[n]; _thump = new float[n];

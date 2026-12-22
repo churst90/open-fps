@@ -231,6 +231,9 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
 
     /// <summary>Which physical models have a live voice now (and, below, when each started).</summary>
     private readonly HashSet<int> _liveMachines = new();
+    /// <summary>Test hooks: which budget a source holds a live voice in.</summary>
+    internal bool IsLiveMachine(int entityId) => _liveMachines.Contains(entityId);
+    internal bool IsLiveEngine(int entityId) => _liveEngines.Contains(entityId);
     /// <summary>The ids whose acoustic path is asked for this frame. See step 5.</summary>
     private readonly HashSet<int> _pathIds = new();
     private readonly Dictionary<int, double> _machineStarted = new();
@@ -1373,8 +1376,6 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             if (!_sources.TryGet(entityId, out var src)) continue;
             ref readonly var em = ref src.Spec;
             if (!em.IsSynth || em.SoundId == null) continue;
-            // A trailer has no voice yet (docs/TRAILER.md stage 2): never ranked as a machine or an engine.
-            if (OpenFPS.Models.ModelKindTable.Is(em.SoundId, OpenFPS.Models.ModelSynth.Trailer)) continue;
             if (!PhysicalLevel(VoiceKey(em), out float levelDb, out float extent))
             {
                 // A slide (ContactSlides) is ranked by the level its solver measures as its voice is made: made now,
@@ -1403,13 +1404,16 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             // A line cut into pieces is as loud as the law over its whole length, not its middle alone: stood at
             // one end of a stretch you are beside it.
             float line = LineHeard(src, voiceKey, reference, eyePos, d);
+            var kindOf = OpenFPS.Models.ModelKindTable.KindOf(voiceKey);
+            // A trailer is a moving road source: past its earshot it has no voice, and comes back when heard again.
+            if (kindOf?.Synth == OpenFPS.Models.ModelSynth.Trailer && d > range) continue;
             float level = OpenFPS.Audio.Core.VoiceManager.HeardLevel(_audio.Hearing,
                 gain * em.Volume * chorus * line, reference, range, d, UnaskedOcclusion, levelDb, PhysicalKeyOf(src, voiceKey), physical: true, OpenFPS.Models.ModelKindTable.WorkingDistanceOf(voiceKey));
             _heardInRanking[entityId] = level;
-            // Switched off by the server (a crossing's bell between trains) and within earshot: the voice it
-            // would start with is made now, off the threads that place sounds, so it starts when switched on.
-            if (!em.SynthRunning && d < range && !_liveMachines.Contains(entityId)
-                && OpenFPS.Audio.Fmod.VoiceBuilds.Makes(OpenFPS.Models.ModelKindTable.KindOf(voiceKey)?.Synth))
+            // Switched off by the server (a crossing's bell between trains), or a trailer whose voice is
+            // made ahead, and within earshot: its starting voice is made now, off the threads that place sounds.
+            if ((!em.SynthRunning || kindOf?.Synth == OpenFPS.Models.ModelSynth.Trailer) && d < range && !_liveMachines.Contains(entityId)
+                && OpenFPS.Audio.Fmod.VoiceBuilds.Makes(kindOf?.Synth))
                 _audio.PrepareVoice(PhysicalKeyOf(src, voiceKey), VoiceRegistry.SeedOf(OwnVoiceKind(em, entityId, true), entityId));
 
             // A water feature's taps are one fountain the same way, and come and go together.
@@ -2923,10 +2927,15 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     /// renders ahead (PhysicalVoiceState.MaxLeadSeconds 0.7).</summary>
     private const double StrikeWithinSeconds = 0.9;
 
-    /// <summary>A preset's wheels where the server's model puts them (WheelDynamics), from the entity's middle.</summary>
+    /// <summary>
+    /// A road source's wheels where the server's model puts them (WheelDynamics for a vehicle, TrailerGeometry
+    /// and the trailer profile for a trailer), from the entity's middle.
+    /// </summary>
     private (Vector3[] At, float[] Load, float[] Radius, TyreEnvelopeKey[] Tyre) WheelLayout(string preset)
     {
         if (_wheelLayouts.TryGetValue(preset, out var l)) return l;
+        if (OpenFPS.Models.ModelKindTable.Trailer(preset) is { } trailer)
+            return TrailerWheelLayout(preset, trailer);
         var v = OpenFPS.Models.MachineRegistry.VehicleFor(preset);
         var body = new WheelDynamics(v.Mechanics);
         float cog = v.Running.CentreOfGravityZ;
@@ -2943,6 +2952,30 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
                 (int)MathF.Round(l.Load[i] / Math.Max(1, axle.TyresPerWheel) / LoadBucketNewtons));
         }
         _wheelLayouts[preset] = l;
+        return l;
+    }
+
+    private (Vector3[] At, float[] Load, float[] Radius, TyreEnvelopeKey[] Tyre) TrailerWheelLayout(string key, TrailerProfile profile)
+    {
+        int n = 0;
+        foreach (var axle in profile.Axles) n += Math.Max(0, axle.Wheels);
+        var l = (At: new Vector3[n], Load: new float[n], Radius: new float[n], Tyre: new TyreEnvelopeKey[n]);
+        float load = profile.EmptyMassKg * OpenFPS.Physics.Earth.StandardGravity / Math.Max(1, n);
+        int at = 0;
+        foreach (var axle in profile.Axles)
+        {
+            float half = 0.5f * axle.TrackMetres;
+            for (int w = 0; w < axle.Wheels && at < n; w++, at++)
+            {
+                float across = axle.Wheels == 2 ? (w == 0 ? -half : half) : 0f;
+                l.At[at] = new Vector3(across, 0f, axle.Z);
+                l.Load[at] = load;
+                l.Radius[at] = MathF.Max(0.05f, axle.Tyre.RollingRadiusMetres);
+                l.Tyre[at] = new TyreEnvelopeKey(axle.Tyre, (int)MathF.Round(profile.Tyres.Mechanics.InflationKPa),
+                    (int)MathF.Round(load / Math.Max(1, axle.TyresPerWheel) / LoadBucketNewtons));
+            }
+        }
+        _wheelLayouts[key] = l;
         return l;
     }
 
@@ -3564,9 +3597,6 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             return;
         }
 
-        // A trailer is silent until its own voice is built in stage 4; it never takes the machine or engine path.
-        if (spec.IsSynth && OpenFPS.Models.ModelKindTable.Is(spec.SoundId, OpenFPS.Models.ModelSynth.Trailer)) return;
-
         // A physical model outside the budget (ChooseLiveMachines, this frame) is not worked out either:
         // this bails before the path is read, or the city's 116 unvoiced machines cost a frame's work each.
         if (spec.IsSynth
@@ -3873,7 +3903,9 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             // full-slide threshold of 1.45: every car rendered a broadband skid in every corner.
             TyreSlip = src.State.TyreDemand,
             Wheels = src.State.Wheels,
-            WheelStrikes = engineKey.Length > 0 ? RoadStrikes(src, engineKey, _sources.SampledAt) : null,
+            WheelStrikes = engineKey.Length > 0 ? RoadStrikes(src, engineKey, _sources.SampledAt)
+                         : physicalKey.Length > 0 && OpenFPS.Models.ModelKindTable.KindOf(resolvedSoundId)?.Synth == OpenFPS.Models.ModelSynth.Trailer
+                           ? RoadStrikes(src, physicalKey, _sources.SampledAt) : null,
             // The water on the roads, for the vehicles whose wheels the server does not send.
             RoadWaterMm = _sources.RoadWaterMm,
 

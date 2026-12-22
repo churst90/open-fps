@@ -127,6 +127,12 @@ public abstract class PhysicalVoiceState : IRenderedVoice, IGuardedUnit
     /// <summary>Samples rendered and not yet played: how long the voice can go on without rendering.</summary>
     protected long Buffered => Volatile.Read(ref _written) - Volatile.Read(ref _played);
 
+    /// <summary>The next sample the producer will write: the block's first sample while Control runs.</summary>
+    protected long WrittenSample => Volatile.Read(ref _written);
+
+    /// <summary>The next sample the mixer will play.</summary>
+    protected long PlayedSample => Volatile.Read(ref _played);
+
     /// <inheritdoc/>
     /// <remarks>A voice not yet heard has nothing to lose by waiting, so it queues behind those playing.</remarks>
     public float AheadSeconds => _primed ? Math.Max(0f, Buffered / SampleRate) : MaxLeadSeconds;

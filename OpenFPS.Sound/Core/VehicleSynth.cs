@@ -444,11 +444,14 @@ public static class VehicleSynth
     /// <param name="stickSlip">The surface's stick-slip, 0..1 (RoadSurfaces.StickSlipOf), as <see cref="WheelSqueal"/>
     /// takes it: on dry asphalt or concrete, 1, a tyre past its limit keeps squealing; only loose or icy ground turns
     /// the slide to noise. One is dry asphalt, what a road is where nothing says otherwise.</param>
+    /// <param name="wheelSpinRadPerSec">The wheel's own spin for the tread phase, rad/s, signed; NaN takes
+    /// it from <paramref name="speed"/> and <paramref name="rollingRadius"/>, as a wheel free to roll does.</param>
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public static float Tyre(TyreProfile t, float speed, float slip, Random rng, ref TyreVoice v, float rollingPa = 0f,
                              float rollingRadius = 0.337f, float sliding = 0f, float sampleRate = SampleRate,
                              float squealScale = 1f, float toneScale = 1f, float[]? octaves = null,
-                             float treadShare = 0f, float[]? treadEdges = null, float stickSlip = 1f)
+                             float treadShare = 0f, float[]? treadEdges = null, float stickSlip = 1f,
+                             float wheelSpinRadPerSec = float.NaN)
     {
         // A tyre lets go on the instant and settles over a couple of hundred milliseconds; a stepped
         // demand would click at every corner entry.
@@ -473,9 +476,12 @@ public static class VehicleSynth
         float tone = 0f;
         if (t.TreadBlocks > 0)
         {
-            float blockHz = speed / (2f * MathF.PI * MathF.Max(0.05f, rollingRadius)) * t.TreadBlocks;
+            float blockHz = float.IsNaN(wheelSpinRadPerSec)
+                ? speed / (2f * MathF.PI * MathF.Max(0.05f, rollingRadius)) * t.TreadBlocks
+                : wheelSpinRadPerSec / (2f * MathF.PI) * t.TreadBlocks;
             v.TreadPhase += 2.0 * Math.PI * blockHz / sampleRate;
-            if (v.TreadPhase > 2.0 * Math.PI) v.TreadPhase -= 2.0 * Math.PI;
+            if (v.TreadPhase > 2.0 * MathF.PI) v.TreadPhase -= 2.0 * MathF.PI;
+            else if (v.TreadPhase < -2.0 * MathF.PI) v.TreadPhase += 2.0 * MathF.PI;
             tone = (float)(Math.Sin(v.TreadPhase) * 0.34 + Math.Sin(v.TreadPhase * 2) * 0.16);
             tone *= 1f - t.SurfaceRoughness * 0.55f;
         }

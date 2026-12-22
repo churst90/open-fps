@@ -141,4 +141,37 @@ public class VoiceStopTests
         Assert.Equal(1, provider.Stopped.Count(s => s == id));
         Assert.False(provider.IsPlaying(id));
     }
+
+    /// <summary>A trailer voice let go by the budget fades on the synth's envelope, is brought back before
+    /// silence, and when let go for good is stopped only after the fade, never cut.</summary>
+    [Fact]
+    public void ATrailerVoiceFadesOutAndStopsOrRevivesBeforeSilence()
+    {
+        var h = new ClientAudioHarness();
+        h.StandAt(Vector3.Zero);
+        const int Trailer = 702;
+        h.AddTrailer(Trailer, new Vector3(0f, 0f, 10f), new Vector3(0f, 0f, 10f));
+        Assert.True(h.TickUntil(() => h.Mixer.WasStarted(Trailer), 60));
+        h.Mixer.FadeCalls = 2;
+
+        h.MoveTo(Trailer, new Vector3(0f, 0f, 4000f), Vector3.Zero);
+        h.Tick();
+        Assert.True(h.Audio.World.Voices.IsRetiring(Trailer));
+        Assert.True(h.Mixer.Live.Contains(Trailer));
+
+        h.MoveTo(Trailer, new Vector3(0f, 0f, 10f), new Vector3(0f, 0f, 10f));
+        h.Tick();
+        Assert.False(h.Audio.World.Voices.IsRetiring(Trailer));
+        Assert.Contains(Trailer, h.Mixer.Revived);
+        Assert.DoesNotContain(Trailer, h.Mixer.Stopped);
+        Assert.True(h.Mixer.Live.Contains(Trailer));
+
+        h.MoveTo(Trailer, new Vector3(0f, 0f, 4000f), Vector3.Zero);
+        h.Tick();
+        Assert.True(h.Audio.World.Voices.IsRetiring(Trailer));
+        Assert.DoesNotContain(Trailer, h.Mixer.Stopped);
+        h.Tick(6);
+        Assert.Contains(Trailer, h.Mixer.Stopped);
+        Assert.False(h.Mixer.Live.Contains(Trailer));
+    }
 }

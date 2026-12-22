@@ -157,6 +157,7 @@ OpenFPS.Audio/Fmod/SynthProcessor.cs	lib	Audio
 OpenFPS.Audio/Fmod/TakeLevels.cs	lib	Audio	
 OpenFPS.Audio/Fmod/TalkerVoice.cs	lib	Audio	
 OpenFPS.Audio/Fmod/TracedStages.cs	lib	Audio	
+OpenFPS.Audio/Fmod/TrailerVoiceState.cs	lib	Audio	
 OpenFPS.Audio/Fmod/VoiceBuilds.cs	lib	Audio	
 OpenFPS.Audio/Fmod/WorldMuffle.cs	lib	Audio	
 OpenFPS.Audio/NearDrops.cs	lib	Audio	

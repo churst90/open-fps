@@ -301,8 +301,8 @@ public class ModelKindTableTests
         Assert.Equal((profile.SourceLevelDb, profile.ExtentMetres), (level, extent));
         Assert.Equal(Loudness.RoadVehicleWorkingMetres, ModelKindTable.WorkingDistanceOf(id));
         Assert.True(ModelKindTable.Resolves(id, out _));
-        Assert.False(VoiceBuilds.Makes(ModelSynth.Trailer));
-        Assert.Null(VoiceBuilds.Make(ModelSynth.Trailer, id, 1, 0f, 48000, new StopwatchAudioClock()));
+        Assert.True(VoiceBuilds.Makes(ModelSynth.Trailer));
+        Assert.IsType<TrailerVoiceState>(VoiceBuilds.Make(ModelSynth.Trailer, id, 1, 0f, 48000, new StopwatchAudioClock()));
     }
 
     /// <summary>

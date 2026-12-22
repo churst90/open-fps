@@ -26,7 +26,7 @@ public sealed class VoiceBuilds
     /// made anywhere and ahead. The rest are made where they start: they are cheap (a gate, a hob) or
     /// made from other voices' state (a tree's outer places, the rain's feeds, a train's voices).</summary>
     public static bool Makes(ModelSynth? kind) => kind is ModelSynth.Siren or ModelSynth.Bell or ModelSynth.Horn
-        or ModelSynth.Machine or ModelSynth.Aircraft or ModelSynth.Contact;
+        or ModelSynth.Machine or ModelSynth.Aircraft or ModelSynth.Contact or ModelSynth.Trailer;
 
     /// <summary>What a model is made from.</summary>
     private readonly record struct Recipe(ModelSynth Kind, string Key, int Seed, float Lever, int Rate);
@@ -67,6 +67,8 @@ public sealed class VoiceBuilds
                 : null,
             // A slide: its solver settled and its head rendered, which measures its level (LooseContacts.Begin).
             ModelSynth.Contact => ContactVoiceState.Begin(physicalKey, rate),
+            // A trailer's eight tyres at its four dual positions; it has no engine voice (TrailerVoiceState).
+            ModelSynth.Trailer => new TrailerVoiceState(TrailerProfile.ByName(preset), rate, seed),
             _ => null,
         };
     }
