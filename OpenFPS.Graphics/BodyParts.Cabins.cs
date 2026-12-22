@@ -1,4 +1,5 @@
 using System.Numerics;
+using OpenFPS.Geometry;
 using static OpenFPS.Graphics.MeasuredBody;
 
 namespace OpenFPS.Graphics;
@@ -20,14 +21,16 @@ internal static partial class BodyParts
         public CabinFigure Spec { get; }
         public int Year { get; }
         public float Across { get; }
+        public bool Rhd { get; }
 
-        public CabinSpace(Outline o, Fit fit, CabinFigure spec, int year)
+        public CabinSpace(Outline o, Fit fit, CabinFigure spec, int year, bool rhd = false)
         {
             O = o;
             Fit = fit;
             Spec = spec;
             Year = year;
             Across = fit.Width / o.Width;
+            Rhd = rhd;
         }
 
         public float WindscreenFootZ => ZOf(O, Fit, O.Windscreen.Y);
@@ -78,7 +81,380 @@ internal static partial class BodyParts
     private static void AddCabin(Outline o, Fit fit, List<Piece> pieces)
     {
         if (SpaceOf(o, fit) is not { } space) return;
+        var rows = RowLayouts(space);
         AddSeats(space, pieces);
+        AddDashboardAndConsole(space, rows, pieces);
+        AddDoorCards(space, rows, pieces);
+    }
+
+    internal sealed record WheelSetup(Vector3 Hub, float Diameter, float Rake, int Spokes, bool AirbagPad, float DriverX,
+                                      float Floor);
+
+    internal static WheelSetup DriverWheel(CabinSpace space, RowLayout? front = null)
+    {
+        front ??= RowLayouts(space).First(r => r.Front);
+        var w = space.Spec.Wheel;
+        float side = space.Rhd ? 1f : -1f;
+        float x = side * MathF.Abs(w.Centre.X);
+        if (front.Kind == "bucket") x = side * front.Offset;
+        else
+        {
+            float hi = MathF.Max(0.05f, front.Width / 2f - 0.15f);
+            x = Math.Clamp(x, -hi, hi);
+        }
+        float zW = space.WindscreenFootZ - w.Centre.Z;
+        float floor = space.FloorAt(zW);
+        float y = floor + w.Centre.Y;
+        float ceil = space.CeilingAt(x, zW);
+        y = MathF.Min(y, ceil - 0.10f - w.Diameter / 2f);
+        return new WheelSetup(new Vector3(x, y, zW), w.Diameter, w.Rake, w.SpokesFor(space.Year),
+                              space.Year >= 1990 && w.AirbagPad, x, floor);
+    }
+
+    private static void AddDashboardAndConsole(CabinSpace space, IReadOnlyList<RowLayout> rows, List<Piece> pieces)
+    {
+        var spec = space.Spec;
+        var front = rows.First(r => r.Front);
+        float footZ = space.WindscreenFootZ;
+        float floor = space.FloorAt(footZ - MathF.Min(spec.DashDepth * 0.5f, 0.20f));
+        float zFront = footZ - 0.01f;
+        float zRear = zFront - spec.DashDepth;
+        float dashTop = floor + spec.DashTop;
+        float cowl = space.RoofAt(0f, footZ) - 0.035f;
+        dashTop = MathF.Min(dashTop, cowl);
+        dashTop = MathF.Max(dashTop, floor + 0.42f);
+        float dashBottom = MathF.Min(dashTop - 0.10f, front.CushionTop + 0.05f);
+        dashBottom = MathF.Max(dashBottom, floor + 0.20f);
+        float inner = float.MaxValue;
+        for (int i = 0; i <= 4; i++)
+        {
+            float zz = zRear + (zFront - zRear) * i / 4f;
+            for (int j = 0; j <= 3; j++)
+            {
+                float yy = dashBottom + (dashTop - dashBottom) * j / 3f;
+                inner = MathF.Min(inner, space.InnerHalfAt(zz, yy));
+            }
+        }
+        float dashHalf = MathF.Max(0.22f, inner - 0.015f);
+        AddPad(pieces, Kind.Dashboard, Slot.Dash, new Vector3(0f, dashTop, (zFront + zRear) / 2f),
+               Vector3.UnitX, Vector3.UnitZ, Vector3.UnitY, dashHalf, (zFront - zRear) / 2f,
+               dashTop - dashBottom, 8, 2, false, false, 0.028f);
+
+        var wheel = DriverWheel(space, front);
+        float hoodZ = footZ - spec.DashDepth * 0.45f;
+        float hoodX = Math.Clamp(wheel.Hub.X, -(dashHalf - 0.18f), dashHalf - 0.18f);
+        if (dashHalf < 0.20f) hoodX = 0f;
+        float hoodInner = space.InnerHalfAt(hoodZ, dashTop + 0.05f);
+        float hoodHalfW = MathF.Min(0.17f, MathF.Max(0.08f, MathF.Min(hoodInner - 0.02f, dashHalf - MathF.Abs(hoodX) - 0.02f)));
+        float hoodTop = MathF.Min(dashTop + 0.055f, space.CeilingAt(hoodX, hoodZ) - 0.03f);
+        if (hoodTop > dashTop + 0.015f)
+            AddPad(pieces, Kind.BinnacleHood, Slot.Dash, new Vector3(hoodX, hoodTop, hoodZ),
+                   Vector3.UnitX, Vector3.UnitZ, Vector3.UnitY, hoodHalfW, MathF.Min(0.11f, spec.DashDepth * 0.32f),
+                   hoodTop - (dashTop - 0.005f), 4, 2, false, false, 0.018f);
+
+        float stackHalf = MathF.Min(0.13f, MathF.Max(0.08f, dashHalf * 0.22f));
+        float stackTop = dashTop - 0.025f;
+        float stackBottom = MathF.Max(floor + 0.22f, front.CushionTop - 0.08f);
+        float stackZ = zRear - 0.004f;
+        if (stackTop - stackBottom > 0.12f)
+            AddPad(pieces, Kind.CentreStack, Slot.Dash, new Vector3(0f, (stackTop + stackBottom) / 2f, stackZ),
+                   Vector3.UnitX, Vector3.UnitY, -Vector3.UnitZ, stackHalf, (stackTop - stackBottom) / 2f, 0.05f,
+                   2, 4, false, false, 0.014f);
+
+        // Console: between buckets, or the low tunnel ahead of a bench.
+        float gapHalf = front.Kind == "bucket" ? front.Offset - front.Width / 2f - 0.012f : 0f;
+        float cZ0, cZ1, cHalf, cTop;
+        if (front.Kind == "bucket" && gapHalf >= 0.035f)
+        {
+            cHalf = MathF.Min(0.10f, gapHalf);
+            cZ0 = front.Z - 0.06f;
+            cZ1 = zRear + 0.01f;
+            cTop = floor + 0.25f;
+        }
+        else
+        {
+            float benchFront = front.Z + front.Row.CushionLength - CushionBack;
+            cHalf = 0.10f;
+            cZ0 = benchFront + 0.03f;
+            cZ1 = MathF.Max(cZ0 + 0.12f, zFront - 0.03f);
+            cTop = MathF.Min(floor + 0.21f, dashBottom - 0.05f);
+        }
+        if (cZ1 > cZ0 + 0.08f)
+        {
+            AddPad(pieces, Kind.Console, Slot.Dash, new Vector3(0f, cTop, (cZ0 + cZ1) / 2f),
+                   Vector3.UnitX, Vector3.UnitZ, Vector3.UnitY, cHalf, (cZ1 - cZ0) / 2f,
+                   MathF.Max(0.05f, cTop - (floor + 0.03f)), 2, 3, false, false, 0.018f);
+        }
+        if (spec.ShifterFor(space.Year) == "floor" && cZ1 > cZ0 + 0.08f)
+        {
+            float shiftZ = cZ1 - MathF.Min(0.16f, (cZ1 - cZ0) * 0.35f);
+            AddPad(pieces, Kind.Shifter, Slot.Dash, new Vector3(0f, cTop + 0.01f, shiftZ),
+                   Vector3.UnitX, Vector3.UnitZ, Vector3.UnitY, 0.03f, 0.04f, 0.03f, 2, 2, false, false, 0.01f);
+            var b = new MeshBuilder();
+            AddTube(b, new Vector3(0f, cTop, shiftZ), new Vector3(0f, cTop + 0.16f, shiftZ - 0.04f), 0.012f, 0.012f, 6);
+            AddTube(b, new Vector3(0f, cTop + 0.16f, shiftZ - 0.04f), new Vector3(0f, cTop + 0.20f, shiftZ - 0.05f),
+                    0.020f, 0.020f, 6);
+            b.Into(pieces, Kind.Shifter, Slot.Dash, -1, 0);
+        }
+        else
+        {
+            float towardCentre = space.Rhd ? -1f : 1f;
+            Vector3 a = wheel.Hub + new Vector3(towardCentre * 0.04f, -0.06f, -0.015f);
+            Vector3 c = a + new Vector3(towardCentre * 0.17f, -0.045f, -0.045f);
+            var b = new MeshBuilder();
+            AddTube(b, a, c, 0.010f, 0.010f, 6);
+            AddTube(b, c, c + new Vector3(towardCentre * 0.025f, -0.006f, -0.006f), 0.019f, 0.019f, 6);
+            b.Into(pieces, Kind.Shifter, Slot.Dash, -1, 0);
+        }
+
+        // Vents as recessed dark slots inside a raised frame, on the dash top and the centre stack.
+        float ventX = MathF.Min(0.29f, dashHalf * 0.56f);
+        float ventZ = zFront - MathF.Min(0.10f, spec.DashDepth * 0.28f);
+        foreach (float x in new[] { -ventX, ventX })
+            AddTopVent(pieces, x, dashTop, ventZ);
+        foreach (float x in new[] { -stackHalf * 0.48f, stackHalf * 0.48f })
+            AddRearVent(pieces, x, stackTop - 0.075f, stackZ);
+
+        float passenger = space.Rhd ? -1f : 1f;
+        float lineX0 = passenger * 0.14f, lineX1 = passenger * MathF.Max(0.20f, dashHalf - 0.07f);
+        float lineY = MathF.Max(dashBottom + 0.04f, dashTop - 0.17f);
+        if (MathF.Abs(lineX1 - lineX0) > 0.06f)
+        {
+            var b = new MeshBuilder();
+            AddAxisBox(b, new Vector3(MathF.Min(lineX0, lineX1), lineY - 0.003f, zRear - 0.006f),
+                       new Vector3(MathF.Max(lineX0, lineX1), lineY + 0.003f, zRear - 0.001f));
+            b.Into(pieces, Kind.GloveLine, Slot.Trim, -1, 0);
+        }
+    }
+
+    private static void AddTopVent(List<Piece> pieces, float x, float top, float z)
+    {
+        const float halfW = 0.075f, halfL = 0.032f, lip = 0.012f, rimH = 0.010f, slotH = 0.004f;
+        var frame = new MeshBuilder();
+        AddAxisBox(frame, new Vector3(x - halfW - lip, top - 0.002f, z - halfL - lip),
+                   new Vector3(x + halfW + lip, top + rimH, z - halfL));
+        AddAxisBox(frame, new Vector3(x - halfW - lip, top - 0.002f, z + halfL),
+                   new Vector3(x + halfW + lip, top + rimH, z + halfL + lip));
+        AddAxisBox(frame, new Vector3(x - halfW - lip, top - 0.002f, z - halfL),
+                   new Vector3(x - halfW, top + rimH, z + halfL));
+        AddAxisBox(frame, new Vector3(x + halfW, top - 0.002f, z - halfL),
+                   new Vector3(x + halfW + lip, top + rimH, z + halfL));
+        frame.Into(pieces, Kind.VentFrame, Slot.Dash, -1, 0);
+        var slot = new MeshBuilder();
+        int a = slot.Add(new Vector3(x - halfW, top + slotH, z - halfL));
+        int b = slot.Add(new Vector3(x + halfW, top + slotH, z - halfL));
+        int c = slot.Add(new Vector3(x + halfW, top + slotH, z + halfL));
+        int d = slot.Add(new Vector3(x - halfW, top + slotH, z + halfL));
+        slot.Quad(a, b, c, d, Vector3.UnitY);
+        slot.Into(pieces, Kind.Vent, Slot.Trim, -1, 0);
+    }
+
+    private static void AddRearVent(List<Piece> pieces, float x, float y, float z)
+    {
+        const float halfW = 0.048f, halfH = 0.022f, lip = 0.009f, rim = 0.010f, slotRecess = 0.002f;
+        var frame = new MeshBuilder();
+        AddAxisBox(frame, new Vector3(x - halfW - lip, y - halfH - lip, z - rim),
+                   new Vector3(x + halfW + lip, y - halfH, z + 0.001f));
+        AddAxisBox(frame, new Vector3(x - halfW - lip, y + halfH, z - rim),
+                   new Vector3(x + halfW + lip, y + halfH + lip, z + 0.001f));
+        AddAxisBox(frame, new Vector3(x - halfW - lip, y - halfH, z - rim),
+                   new Vector3(x - halfW, y + halfH, z + 0.001f));
+        AddAxisBox(frame, new Vector3(x + halfW, y - halfH, z - rim),
+                   new Vector3(x + halfW + lip, y + halfH, z + 0.001f));
+        frame.Into(pieces, Kind.VentFrame, Slot.Dash, -1, 0);
+        var slot = new MeshBuilder();
+        int a = slot.Add(new Vector3(x - halfW, y - halfH, z - slotRecess));
+        int b = slot.Add(new Vector3(x + halfW, y - halfH, z - slotRecess));
+        int c = slot.Add(new Vector3(x + halfW, y + halfH, z - slotRecess));
+        int d = slot.Add(new Vector3(x - halfW, y + halfH, z - slotRecess));
+        slot.Quad(a, b, c, d, -Vector3.UnitZ);
+        slot.Into(pieces, Kind.Vent, Slot.Trim, -1, 0);
+    }
+
+    private static void AddDoorCards(CabinSpace space, IReadOnlyList<RowLayout> rows, List<Piece> pieces)
+    {
+        var o = space.O;
+        var fit = space.Fit;
+        int nDoors = o.Doors.Length;
+        if (nDoors > 0)
+        {
+            for (int sideIndex = 0; sideIndex < 2; sideIndex++)
+            {
+                int side = sideIndex == 0 ? -1 : 1;
+                for (int d = 0; d < nDoors; d++)
+                {
+                    var raw = o.Doors[d];
+                    float sMid = (raw.Min(p => p.X) + raw.Max(p => p.X)) / 2f;
+                    float belt = At(o.Belt, sMid);
+                    float floor = space.FloorAt(ZOf(o, fit, sMid));
+                    var clipped = ClipTop(raw, belt - 0.04f);
+                    var card = Shrink(ClipBottom(clipped, floor + 0.03f), 0.93f);
+                    if (card.Length < 3) continue;
+                    float zMid = ZOf(o, fit, sMid);
+                    var row = rows.OrderBy(r => MathF.Abs(r.Z - zMid)).First();
+                    int doorIndex = sideIndex * nDoors + d;
+                    AddCard(space, row, side, card, doorIndex, pieces);
+                }
+            }
+            return;
+        }
+        // A body without opening doors (the van) still gets fixed side cards along its cab walls.
+        var front = rows.First(r => r.Front);
+        float zFront = space.WindscreenFootZ - 0.18f;
+        float zRear = front.Z - 0.46f;
+        float sA = SOfZ(o, fit, zRear), sB = SOfZ(o, fit, zFront);
+        if (sB - sA < 0.15f) return;
+        foreach (int side in new[] { -1, 1 })
+        {
+            float zMid = (zFront + zRear) / 2f;
+            float floor = space.FloorAt(zMid);
+            float y0 = MathF.Max(floor + 0.12f, front.CushionTop + 0.04f);
+            float y1 = At(o.Belt, (sA + sB) / 2f) - 0.04f;
+            if (y1 - y0 < 0.12f) continue;
+            var rect = new[] { new Vector2(sA, y0), new Vector2(sB, y0), new Vector2(sB, y1), new Vector2(sA, y1) };
+            AddCard(space, front, side, rect, -1, pieces);
+        }
+    }
+
+    private static Vector2[] ClipTop(Vector2[] poly, float yMax) => ClipY(poly, yMax, keepBelow: true);
+    private static Vector2[] ClipBottom(Vector2[] poly, float yMin) => ClipY(poly, yMin, keepBelow: false);
+
+    private static Vector2[] ClipY(Vector2[] poly, float edge, bool keepBelow)
+    {
+        var result = new List<Vector2>();
+        bool Inside(Vector2 p) => keepBelow ? p.Y <= edge : p.Y >= edge;
+        for (int i = 0; i < poly.Length; i++)
+        {
+            var a = poly[i];
+            var c = poly[(i + 1) % poly.Length];
+            bool ia = Inside(a), ic = Inside(c);
+            if (ia) result.Add(a);
+            if (ia != ic && MathF.Abs(c.Y - a.Y) > 1e-6f)
+            {
+                float t = (edge - a.Y) / (c.Y - a.Y);
+                result.Add(new Vector2(a.X + (c.X - a.X) * t, edge));
+            }
+        }
+        return result.ToArray();
+    }
+
+    private static Vector2[] Shrink(Vector2[] poly, float factor)
+    {
+        if (poly.Length < 3) return poly;
+        var c = Vector2.Zero;
+        foreach (var p in poly) c += p;
+        c /= poly.Length;
+        return poly.Select(p => c + (p - c) * factor).ToArray();
+    }
+
+    private static bool InPoly(Vector2[] poly, float x, float y)
+    {
+        bool inside = false;
+        for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
+        {
+            var a = poly[i];
+            var b = poly[j];
+            if ((a.Y > y) != (b.Y > y) && x < (b.X - a.X) * (y - a.Y) / (b.Y - a.Y) + a.X)
+                inside = !inside;
+        }
+        return inside;
+    }
+
+    private static Vector2 SafePoint(Vector2[] poly, float x, float y)
+    {
+        if (InPoly(poly, x, y)) return new Vector2(x, y);
+        var c = Vector2.Zero;
+        foreach (var p in poly) c += p;
+        c /= poly.Length;
+        for (int k = 1; k <= 20; k++)
+        {
+            var p = Vector2.Lerp(new Vector2(x, y), c, k / 20f);
+            if (InPoly(poly, p.X, p.Y)) return p;
+        }
+        return c;
+    }
+
+    private static void AddCard(CabinSpace space, RowLayout row, int side, Vector2[] poly, int door,
+                                List<Piece> pieces)
+    {
+        var o = space.O;
+        var fit = space.Fit;
+        const float inset = 0.045f;
+        var ordered = poly.ToArray();
+        float area = 0f;
+        for (int i = 0; i < ordered.Length; i++)
+        {
+            var c = ordered[(i + 1) % ordered.Length];
+            area += ordered[i].X * c.Y - c.X * ordered[i].Y;
+        }
+        if (area < 0f) Array.Reverse(ordered);
+        Vector3 CardPoint(float s, float y)
+        {
+            float z = ZOf(o, fit, s);
+            float outer = space.SideAt(z, y);
+            return new Vector3(side * MathF.Max(0.02f, outer - inset), y, z);
+        }
+        var b = new MeshBuilder();
+        var at = new int[ordered.Length];
+        for (int i = 0; i < ordered.Length; i++)
+            at[i] = b.Add(CardPoint(ordered[i].X, ordered[i].Y));
+        var outline = ordered.Select(p => new Point2(p.X, p.Y)).ToList();
+        var tris = Polygons.Triangulate(outline);
+        for (int t = 0; t + 2 < tris.Count; t += 3)
+            b.Tri(at[tris[t]], at[tris[t + 1]], at[tris[t + 2]], new Vector3(-side, 0f, 0f));
+        b.Into(pieces, Kind.DoorCard, Slot.Seat, door, side);
+
+        float minS = ordered.Min(p => p.X), maxS = ordered.Max(p => p.X);
+        float minY = ordered.Min(p => p.Y), maxY = ordered.Max(p => p.Y);
+        float sMid = (minS + maxS) / 2f;
+        var armPt = SafePoint(ordered, sMid + 0.02f,
+            Math.Clamp(row.CushionTop + 0.06f, minY + 0.05f, maxY - 0.05f));
+        Vector3 inward = new Vector3(-side, 0f, 0f);
+        float armLen = MathF.Min(0.55f, MathF.Max(0.18f, 0.60f * (maxS - minS)));
+        Vector3 FittingPoint(float s, float y, float halfLenZ, float halfH)
+        {
+            float z = ZOf(o, fit, s);
+            float minSide = float.MaxValue;
+            for (int i = -2; i <= 2; i++)
+                for (int j = -1; j <= 1; j++)
+                {
+                    float zz = z + halfLenZ * i / 2f;
+                    float yy = Math.Clamp(y + halfH * j, minY, maxY);
+                    minSide = MathF.Min(minSide, space.SideAt(zz, yy));
+                }
+            float x = side * MathF.Max(0.02f, minSide - inset);
+            return new Vector3(x, y, z);
+        }
+        var armP = FittingPoint(armPt.X, armPt.Y, armLen / 2f, 0.03f);
+        var arm = new MeshBuilder();
+        AddRoundedBar(arm, armP, Vector3.UnitZ, Vector3.UnitY, inward, armLen, 0.055f, 0.068f, 0.002f, 6, 3f);
+        arm.Into(pieces, Kind.ArmRest, Slot.Seat, door, side);
+
+        var pullPt = SafePoint(ordered, armPt.X + armLen * 0.25f,
+            MathF.Min(armPt.Y + 0.14f, maxY - 0.045f));
+        var pullP = FittingPoint(pullPt.X, pullPt.Y, 0.08f, 0.02f);
+        var pull = new MeshBuilder();
+        AddRoundedBar(pull, pullP, Vector3.UnitZ, Vector3.UnitY, inward, 0.16f, 0.032f, 0.030f, 0.002f, 6, 3f);
+        pull.Into(pieces, Kind.DoorPull, Slot.Dash, door, side);
+
+        if (space.Year < 1990)
+        {
+            var crankPt = SafePoint(ordered, armPt.X - 0.14f, MathF.Max(minY + 0.05f, minY + (armPt.Y - minY) * 0.55f));
+            var crankP = FittingPoint(crankPt.X, crankPt.Y, 0.04f, 0.025f);
+            var crank = new MeshBuilder();
+            AddOvalDisc(crank, crankP, inward, Vector3.UnitZ, Vector3.UnitY, 0.022f, 0.022f, 0.016f, 6);
+            Vector3 hub = crankP + inward * 0.018f;
+            AddTube(crank, hub, hub + Vector3.UnitZ * 0.060f - Vector3.UnitY * 0.016f, 0.010f, 0.013f, 6);
+            crank.Into(pieces, Kind.WindowCrank, Slot.Dash, door, side);
+        }
+        else
+        {
+            var podPt = SafePoint(ordered, pullPt.X + 0.02f, pullPt.Y);
+            var podP = FittingPoint(podPt.X, podPt.Y, 0.065f, 0.02f);
+            var pod = new MeshBuilder();
+            AddRoundedBar(pod, podP, Vector3.UnitZ, Vector3.UnitY, inward, 0.13f, 0.028f, 0.026f, 0.002f, 6, 3f);
+            pod.Into(pieces, Kind.SwitchPod, Slot.Dash, door, side);
+        }
     }
 
     internal static IReadOnlyList<RowLayout> RowLayouts(CabinSpace space)

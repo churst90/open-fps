@@ -1198,7 +1198,7 @@ public class BodyPartsTests
             foreach (var v in piece.Shape.Vertices)
             {
                 var (dist, inside) = ToBodySurface(outline, fit, across, v);
-                Assert.True(inside, $"{preset}/{choice}: {piece.Kind} at {v} is outside the skin (distance {dist:F3})");
+                Assert.True(inside, $"{preset}/{choice}: {piece.Kind} at {v} is outside the skin (distance {dist:F3}, side {space.SideAt(v.Z, v.Y):F3}, fit wide {fit.Width:F3}/{outline.Width:F3}, side {piece.Side}, door {piece.Door})");
                 Assert.True(v.Y > space.FloorAt(v.Z) + 0.002f,
                             $"{preset}/{choice}: {piece.Kind} at {v} is below the floor {space.FloorAt(v.Z):F3}");
             }
@@ -1268,6 +1268,132 @@ public class BodyPartsTests
                 .Where(p => p.Shape.Vertices.Average(v => v.Z) is var z
                     && MathF.Abs(z - (splitRow.Z - 0.20f)) < 0.25f).ToList();
             Assert.True(rowBacks.Count >= 2, $"{preset}/{choice}: the split bench has no split back");
+        }
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_cabin_has_a_dash_console_vents_shifter_and_glovebox_line(string preset, string choice)
+    {
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
+        if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
+        var space = BodyParts.SpaceOf(outline, fit);
+        var pieces = body.PartPieces;
+        if (space == null)
+        {
+            Assert.DoesNotContain(pieces, p => p.Kind is BodyParts.Kind.Dashboard or BodyParts.Kind.CentreStack
+                or BodyParts.Kind.Console or BodyParts.Kind.Vent or BodyParts.Kind.DoorCard);
+            return;
+        }
+        var dash = Assert.Single(pieces, p => p.Kind == BodyParts.Kind.Dashboard);
+        Assert.Equal(MeasuredBody.Slot.Dash, dash.Slot);
+        float foot = space.WindscreenFootZ;
+        Assert.True(dash.Shape.Vertices.Max(v => v.Z) <= foot + 0.02f, $"{preset}/{choice}: dash is ahead of the windscreen foot");
+        Assert.True(dash.Shape.Vertices.Min(v => v.Z) < foot - space.Spec.DashDepth * 0.5f,
+                    $"{preset}/{choice}: dash is too shallow");
+        var rows = BodyParts.RowLayouts(space);
+        var wheel = BodyParts.DriverWheel(space, rows[0]);
+        var hood = Assert.Single(pieces, p => p.Kind == BodyParts.Kind.BinnacleHood);
+        Assert.True(hood.Shape.Vertices.Average(v => v.Z) > wheel.Hub.Z,
+                    $"{preset}/{choice}: binnacle hood is not in front of the wheel");
+        Assert.True(MathF.Abs(hood.Shape.Vertices.Average(v => v.X) - wheel.DriverX) < 0.25f);
+        Assert.Single(pieces, p => p.Kind == BodyParts.Kind.CentreStack);
+        Assert.Single(pieces, p => p.Kind == BodyParts.Kind.Console);
+        Assert.Contains(pieces, p => p.Kind == BodyParts.Kind.Shifter);
+        var glove = Assert.Single(pieces, p => p.Kind == BodyParts.Kind.GloveLine);
+        Assert.Equal(MeasuredBody.Slot.Trim, glove.Slot);
+        float passenger = space.Rhd ? -1f : 1f;
+        Assert.True(glove.Shape.Vertices.Average(v => v.X) * passenger > 0f,
+                    $"{preset}/{choice}: glovebox line is on the driver's side");
+        var vents = pieces.Where(p => p.Kind == BodyParts.Kind.Vent).ToList();
+        var frames = pieces.Where(p => p.Kind == BodyParts.Kind.VentFrame).ToList();
+        Assert.Equal(4, vents.Count);
+        Assert.Equal(4, frames.Count);
+        Assert.All(vents, v => Assert.Equal(MeasuredBody.Slot.Trim, v.Slot));
+        Assert.All(frames, f => Assert.Equal(MeasuredBody.Slot.Dash, f.Slot));
+        foreach (var vent in vents)
+        {
+            Vector3 vc = vent.Shape.Vertices.Aggregate(Vector3.Zero, (s, v) => s + v) / vent.Shape.Vertices.Length;
+            var frame = frames.OrderBy(f =>
+            {
+                Vector3 fc = f.Shape.Vertices.Aggregate(Vector3.Zero, (s, v) => s + v) / f.Shape.Vertices.Length;
+                return Vector3.Distance(fc, vc);
+            }).First();
+            float vh = vent.Shape.Vertices.Max(v => v.Y) - vent.Shape.Vertices.Min(v => v.Y);
+            if (vh < 0.002f)
+                Assert.True(frame.Shape.Vertices.Max(v => v.Y) > vent.Shape.Vertices.Max(v => v.Y) + 0.004f,
+                            $"{preset}/{choice}: dash-top vent is not recessed below its frame");
+            else
+                Assert.True(frame.Shape.Vertices.Min(v => v.Z) < vent.Shape.Vertices.Min(v => v.Z) - 0.004f,
+                            $"{preset}/{choice}: stack vent is not recessed behind its frame");
+        }
+        var shifter = pieces.Where(p => p.Kind == BodyParts.Kind.Shifter).ToList();
+        Assert.NotEmpty(shifter);
+        float shifterX = shifter.SelectMany(p => p.Shape.Vertices).Average(v => v.X);
+        if (space.Spec.ShifterFor(space.Year) == "floor")
+            Assert.InRange(shifterX, -0.2f, 0.2f);
+        else
+            Assert.True(shifterX * wheel.DriverX > 0f && MathF.Abs(shifterX - wheel.DriverX) < 0.35f,
+                        $"{preset}/{choice}: column shifter is not beside the column");
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void Door_cards_and_their_fittings_are_on_every_door_and_swing_with_it(string preset, string choice)
+    {
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
+        if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
+        var space = BodyParts.SpaceOf(outline, fit);
+        var pieces = body.PartPieces;
+        if (space == null)
+        {
+            Assert.DoesNotContain(pieces, p => p.Kind == BodyParts.Kind.DoorCard);
+            return;
+        }
+        int nDoors = outline.Doors.Length;
+        var cards = pieces.Where(p => p.Kind == BodyParts.Kind.DoorCard).ToList();
+        bool early = outline.Year < 1990;
+        if (nDoors == 0)
+        {
+            Assert.Equal(2, cards.Count);
+            Assert.All(cards, c => Assert.Equal(-1, c.Door));
+            Assert.Equal(2, pieces.Count(p => p.Kind == BodyParts.Kind.ArmRest && p.Door == -1));
+            Assert.Equal(2, pieces.Count(p => p.Kind == BodyParts.Kind.DoorPull && p.Door == -1));
+            Assert.Equal(2, pieces.Count(p => p.Kind == (early ? BodyParts.Kind.WindowCrank : BodyParts.Kind.SwitchPod) && p.Door == -1));
+            return;
+        }
+        Assert.Equal(2 * nDoors, cards.Count);
+        Assert.Equal(Enumerable.Range(0, 2 * nDoors).Order(), cards.Select(c => c.Door).Order());
+        foreach (int side in new[] { -1, 1 })
+            Assert.Equal(nDoors, cards.Count(c => c.Side == side));
+        for (int door = 0; door < 2 * nDoors; door++)
+        {
+            Assert.Contains(pieces, p => p.Kind == BodyParts.Kind.ArmRest && p.Door == door);
+            Assert.Contains(pieces, p => p.Kind == BodyParts.Kind.DoorPull && p.Door == door);
+            if (early)
+            {
+                Assert.Contains(pieces, p => p.Kind == BodyParts.Kind.WindowCrank && p.Door == door);
+                Assert.DoesNotContain(pieces, p => p.Kind == BodyParts.Kind.SwitchPod && p.Door == door);
+            }
+            else
+            {
+                Assert.Contains(pieces, p => p.Kind == BodyParts.Kind.SwitchPod && p.Door == door);
+                Assert.DoesNotContain(pieces, p => p.Kind == BodyParts.Kind.WindowCrank && p.Door == door);
+            }
+        }
+        var doorPanels = body.Fittings.Doors;
+        foreach (var piece in pieces.Where(p => p.Door >= 0 && BodyParts.IsCabin(p.Kind)))
+        {
+            var panel = doorPanels[piece.Door];
+            var c = piece.Shape.Vertices.Aggregate(Vector3.Zero, (s, v) => s + v) / piece.Shape.Vertices.Length;
+            var (at, turn) = CarFittings.Swing(panel, 0.5f);
+            var moved = at + Vector3.Transform(c, turn);
+            float r0 = MathF.Sqrt((c.X - panel.HingeX) * (c.X - panel.HingeX) + (c.Z - panel.HingeZ) * (c.Z - panel.HingeZ));
+            float r1 = MathF.Sqrt((moved.X - panel.HingeX) * (moved.X - panel.HingeX) + (moved.Z - panel.HingeZ) * (moved.Z - panel.HingeZ));
+            Assert.Equal(r0, r1, 3);
+            Assert.Equal(c.Y, moved.Y, 3);
+            Assert.True((moved.X - c.X) * panel.Side > 0.003f,
+                        $"{preset}/{choice}: {piece.Kind} on door {piece.Door} does not swing outward");
         }
     }
 
