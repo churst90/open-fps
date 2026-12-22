@@ -423,6 +423,7 @@ public partial class GameServer
                     RoadWater = RoadWaterSystem.WaterOf(session.CurrentMapId)?.Save(),
                     GroundWater = _maps.GroundWater.WaterOf(session.CurrentMapId)?.Save(),
                     DayOfYear = state.DayOfYear,
+                    Snow = SnowSystem.PackOf(session.CurrentMapId)?.Save(),
                 };
                 perMap[session.CurrentMapId] = update;
             }
