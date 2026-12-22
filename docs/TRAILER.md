@@ -852,10 +852,16 @@ changed since the last push is swept before a push.
    trailer branch by `EntityDefinition.Trailer.Preset`, returns `BodyKind.Vehicle`, draws the body
    at the wire pose with its mounted parts, wheels, Budd rims and livery by id, and lays
    `TyreMarks` with `TrailerProfile`'s `TruckOnAsphalt` mechanics. `TrailerBodyTests` 10,
-   `TrailerWheelsTests` 2 and `TrailerPictureTests` 4 passed with 1 graphics shadow test skipped
-   here; `TyreMarks` measured 60 quads over 5 m from the four dual positions. Wire hash
-   `212d7f7c18d6` and door fingerprint `afa3bf98cd2f` are unchanged; no stored stream or render was
-   regenerated. No stills could be drawn here: Vulkan found no device and OpenGL found no X display.
+   `TrailerWheelsTests` 2 and `TrailerPictureTests` 6 pass on the RTX 5070; `TyreMarks` measured 60
+   quads over 5 m from the four dual positions. The shadow test was written without a card and first
+   failed on one: from an eye 2 m up the car's side hides the road under its middle (that pixel read
+   2.150 of open road), while the trailer's 1.0668 m underside shows the road there in the box's
+   shade (0.475); it now asserts that, and the trailer's shadow covers 9,655 pixels to the car's 855.
+   Stills of the coupled pair in each livery from front, flank, rear, close behind the doors and
+   beside the tandem showed the kingpin seated on the fifth wheel and every part in place; at a
+   distance the 0.04 m side posts alias into uneven marks, and the blue livery's stripe runs about
+   1.4-1.7 m up, broken by the posts. Wire hash `212d7f7c18d6` and door fingerprint `afa3bf98cd2f`
+   are unchanged; no stored stream or render was regenerated.
 9. The tunnel truck on a loop with a trailer (decisions 6 and 8, answered). Move the Tunnel truck from its
    shuttle to a generated closed-loop route with turn radii above 15 m through `tools/gen_city.py`, hitch a
    trailer to it, regenerate `city.json` and `PhysicsBoundary/traffic.tsv.gz`, and verify the combination is
