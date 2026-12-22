@@ -25,7 +25,8 @@ public static partial class MeasuredBody
     public enum Slot : byte
     {
         Panel, Door, Glass, Roof, Floor, Bumper, Grille, HeadLamp, TailLamp, Stripe, Interior, Indicator,
-        Chrome, Rubber, MirrorGlass, Plate, Trim, Badge
+        Chrome, Rubber, MirrorGlass, Plate, Trim, Badge,
+        Seat, Dash, Carpet, Headliner, Wheel
     }
 
     /// <summary>Where the vehicle puts the body: its length and width, and its axles in its own frame (x right, y up
@@ -209,10 +210,17 @@ public static partial class MeasuredBody
         materials[(int)Slot.Plate] = "Plastic";
         materials[(int)Slot.Trim] = "Plastic";
         materials[(int)Slot.Badge] = "Metal";
+        materials[(int)Slot.Seat] = "Fabric";
+        materials[(int)Slot.Dash] = "Plastic";
+        materials[(int)Slot.Carpet] = "Carpet";
+        materials[(int)Slot.Headliner] = "Fabric";
+        materials[(int)Slot.Wheel] = "Plastic";
         var coats = new List<Coat>();
         uint owned = 0, bodyPaint = 0;
         uint badgeBit = 1u << (int)Slot.Badge;
         uint bumperBit = 1u << (int)Slot.Bumper;
+        uint cabinBits = (1u << (int)Slot.Seat) | (1u << (int)Slot.Dash) | (1u << (int)Slot.Carpet)
+                         | (1u << (int)Slot.Headliner) | (1u << (int)Slot.Wheel);
         if (own != null)
             foreach (var (slot, paint) in own)
             {
@@ -246,13 +254,14 @@ public static partial class MeasuredBody
         }
         foreach (var (slot, paint) in v.Livery.Coats)
             // A 1990s bumper or fascia takes the vehicle's own paint, not the livery's chrome or black plastic. An
-            // enamel badge is the make's, never the livery's.
-            if (slot != Slot.Badge && (owned & (1u << (int)slot)) == 0 && (bodyPaint & (1u << (int)slot)) == 0)
+            // enamel badge and a cabin are never the livery's.
+            if (slot != Slot.Badge && (cabinBits & (1u << (int)slot)) == 0
+                && (owned & (1u << (int)slot)) == 0 && (bodyPaint & (1u << (int)slot)) == 0)
                 coats.Add(new Coat(Data.Paints[paint], 1u << (int)slot));
         uint popular = 0;
         foreach (var slot in v.Livery.Popular) popular |= 1u << (int)slot;
         popular |= bodyPaint;
-        popular &= ~badgeBit;
+        popular &= ~(badgeBit | cabinBits);
         // The id's paint would cover a vinyl roof or woodgrain side the body owns.
         return (materials, coats, popular & ~owned);
     }
@@ -822,7 +831,7 @@ public static partial class MeasuredBody
         Vector2[][] SideWindows, Vector2[][] Doors, IReadOnlyList<Fitting> Fittings, Bed? Bed = null, bool FitHeight = false,
         int Year = 1995, PartOverrides? Parts = null, Vector2? SideStripe = null,
         IReadOnlyList<(Slot Slot, string Paint)>? Coats = null, IReadOnlyList<Slot>? Painted = null,
-        string Class = "")
+        string Class = "", string Cabin = "")
     {
         /// <summary>The outline <paramref name="k"/> times as tall: every height in it, its arches' clearance aside.</summary>
         public Outline Scaled(float k)
@@ -1131,6 +1140,8 @@ public static partial class MeasuredBody
                 cabinOfImported[i.Name] = new ImportedCabin(i.Value.GetProperty("cabin").GetString()!,
                     i.Value.GetProperty("year").GetInt32(),
                     i.Value.TryGetProperty("rhd", out var rhd) && rhd.GetBoolean());
+            foreach (var (body, cabin) in cabinOfBodies)
+                if (bodies.TryGetValue(body, out var outline)) bodies[body] = outline with { Cabin = cabin };
         }
         string policeMake = root.TryGetProperty("policeMake", out var pm) ? pm.GetString()! : "";
         return new Catalogue(bodies, paints, vehicles, imported, makes, policeMake, cabins, cabinOfBodies, cabinOfImported);

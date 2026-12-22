@@ -736,8 +736,11 @@ public class BodyPartsTests
     public void The_badge_slot_comes_last_after_trim_and_the_stroke_font_draws_every_capital()
     {
         var slots = Enum.GetValues<MeasuredBody.Slot>();
-        Assert.Equal(MeasuredBody.Slot.Trim, slots[^2]);
-        Assert.Equal(MeasuredBody.Slot.Badge, slots[^1]);
+        Assert.Equal(MeasuredBody.Slot.Trim, slots[(int)MeasuredBody.Slot.Badge - 1]);
+        Assert.Equal(MeasuredBody.Slot.Badge, slots[(int)MeasuredBody.Slot.Badge]);
+        Assert.Equal(new[] { MeasuredBody.Slot.Seat, MeasuredBody.Slot.Dash, MeasuredBody.Slot.Carpet,
+                             MeasuredBody.Slot.Headliner, MeasuredBody.Slot.Wheel },
+                     slots.Skip((int)MeasuredBody.Slot.Seat).ToArray());
         Assert.Equal(26, BodyParts.Glyphs.Count);
         for (char c = 'A'; c <= 'Z'; c++)
         {
@@ -758,7 +761,9 @@ public class BodyPartsTests
         if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
         float across = fit.Width / outline.Width;
         var newSlots = new[] { MeasuredBody.Slot.Chrome, MeasuredBody.Slot.Rubber, MeasuredBody.Slot.MirrorGlass,
-                               MeasuredBody.Slot.Plate, MeasuredBody.Slot.Trim, MeasuredBody.Slot.Badge };
+                               MeasuredBody.Slot.Plate, MeasuredBody.Slot.Trim, MeasuredBody.Slot.Badge,
+                               MeasuredBody.Slot.Seat, MeasuredBody.Slot.Dash, MeasuredBody.Slot.Carpet,
+                               MeasuredBody.Slot.Headliner, MeasuredBody.Slot.Wheel };
         foreach (var slot in newSlots)
             Assert.DoesNotContain(body.Mesh.TriangleSurface, s => s == (byte)slot);
         Assert.Equal(body.PartPieces.Sum(p => p.Shape.TriangleCount),
@@ -775,6 +780,9 @@ public class BodyPartsTests
                 Assert.True(Vector3.Dot(Vector3.Normalize(n), piece.Outward[t]) > 0f,
                             $"{preset}: {piece.Kind} has an inward-wound face");
             }
+            // Cabin pieces belong inside the shell: their own guard checks that they stay in the skin and above the
+            // floor, the inverse of the exterior parts' outside-and-near-the-skin check.
+            if (BodyParts.IsCabin(piece.Kind)) continue;
             if (piece.Kind is BodyParts.Kind.LampBezel or BodyParts.Kind.LampLens
                 or BodyParts.Kind.LampReflector or BodyParts.Kind.LampRecess) continue;
             float maxAllowed = piece.Kind switch
@@ -959,12 +967,22 @@ public class BodyPartsTests
     public void All_the_parts_fit_a_few_thousand_triangles(string preset, string choice)
     {
         var (body, _) = Build(preset, choice);
-        int total = body.PartPieces.Sum(p => p.Shape.TriangleCount);
+        int total = body.PartPieces.Where(p => !BodyParts.IsCabin(p.Kind)).Sum(p => p.Shape.TriangleCount);
         _out.WriteLine($"TRI {preset} {total} " + string.Join(" ",
-            body.PartPieces.GroupBy(p => p.Kind).OrderByDescending(g => g.Sum(p => p.Shape.TriangleCount))
+            body.PartPieces.Where(p => !BodyParts.IsCabin(p.Kind)).GroupBy(p => p.Kind).OrderByDescending(g => g.Sum(p => p.Shape.TriangleCount))
                 .Select(g => $"{g.Key}={g.Sum(p => p.Shape.TriangleCount)}")));
-        // The transit bus is the most: 4,466 with RIDGEBACK in flat-faced letters (2026-12-21).
+        // The exterior parts guard counts only the exterior parts: the transit bus is the most, 4,466 with RIDGEBACK
+        // in flat-faced letters (2026-12-21). Cabins are inside the shell and have their own 3,000 triangle limit.
         Assert.InRange(total, 1, 4600);
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_cabin_stays_under_three_thousand_triangles(string preset, string choice)
+    {
+        var (body, _) = Build(preset, choice);
+        int total = body.PartPieces.Where(p => BodyParts.IsCabin(p.Kind)).Sum(p => p.Shape.TriangleCount);
+        if (MeasuredBody.CabinOf(choice) == null) Assert.Equal(0, total);
+        else Assert.InRange(total, 1, 2999);
     }
 
     [Theory, MemberData(nameof(Presets))]
@@ -1149,6 +1167,108 @@ public class BodyPartsTests
                     float radial = new Vector2(v.Z - wheel.Z, v.Y - wheel.Y).Length();
                     Assert.True(radial >= wheel.Radius - 1e-4f, $"{preset}/{choice}: {piece.Kind} at {v} is inside a tyre at {wheel.Z}");
                 }
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void Every_cabin_piece_is_inside_the_skin_above_the_floor_and_faces_outward(string preset, string choice)
+    {
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
+        if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
+        float across = fit.Width / outline.Width;
+        var space = BodyParts.SpaceOf(outline, fit);
+        var cabin = body.PartPieces.Where(p => BodyParts.IsCabin(p.Kind)).ToList();
+        if (space == null)
+        {
+            Assert.Empty(cabin);
+            return;
+        }
+        Assert.NotEmpty(cabin);
+        foreach (var piece in cabin)
+        {
+            for (int t = 0; t < piece.Shape.TriangleCount; t++)
+            {
+                var a = piece.Shape.Vertices[piece.Shape.Indices[t * 3]];
+                var b = piece.Shape.Vertices[piece.Shape.Indices[t * 3 + 1]];
+                var c = piece.Shape.Vertices[piece.Shape.Indices[t * 3 + 2]];
+                var n = Vector3.Cross(b - a, c - a);
+                Assert.True(Vector3.Dot(Vector3.Normalize(n), piece.Outward[t]) > 0f,
+                            $"{preset}/{choice}: {piece.Kind} has an inward-wound face");
+            }
+            foreach (var v in piece.Shape.Vertices)
+            {
+                var (dist, inside) = ToBodySurface(outline, fit, across, v);
+                Assert.True(inside, $"{preset}/{choice}: {piece.Kind} at {v} is outside the skin (distance {dist:F3})");
+                Assert.True(v.Y > space.FloorAt(v.Z) + 0.002f,
+                            $"{preset}/{choice}: {piece.Kind} at {v} is below the floor {space.FloorAt(v.Z):F3}");
+            }
+        }
+    }
+
+    [Theory, MemberData(nameof(Presets))]
+    public void Seats_stand_between_the_axles_behind_the_windscreen_and_under_the_roof_with_head_room(
+        string preset, string choice)
+    {
+        var (body, fit) = Build(preset, choice);
+        var outline = MeasuredBody.Bodies[choice];
+        if (outline.FitHeight && fit.Height > 0f) outline = outline.Scaled(fit.Height / outline.Height);
+        var space = BodyParts.SpaceOf(outline, fit);
+        if (space == null)
+        {
+            Assert.DoesNotContain(body.PartPieces, p => p.Kind is BodyParts.Kind.SeatCushion or BodyParts.Kind.SeatBack);
+            return;
+        }
+        var rows = BodyParts.RowLayouts(space);
+        Assert.Equal(space.Spec.Rear == null ? 1 : 2, rows.Count);
+        Assert.True(rows[0].Front);
+        if (rows.Count == 2) Assert.False(rows[1].Front);
+        int cushions = 0, backs = 0, headrests = 0, runners = 0;
+        foreach (var row in rows)
+        {
+            Assert.True(row.Z < space.WindscreenFootZ - 0.10f,
+                        $"{preset}/{choice}: row H-point {row.Z:F3} is not behind the windscreen foot {space.WindscreenFootZ:F3}");
+            Assert.InRange(row.Z, fit.Rear.Z + 0.02f, fit.Front.Z - 0.02f);
+            Assert.True(row.Z - 0.13f >= fit.Rear.Z && row.Z + row.Row.CushionLength - 0.13f <= fit.Front.Z,
+                        $"{preset}/{choice}: {(row.Front ? "front" : "rear")} cushion base is outside the axles");
+            Assert.True(row.Headroom >= 0.55f,
+                        $"{preset}/{choice}: {(row.Front ? "front" : "rear")} row head room {row.Headroom:F3} m from the H-point to the headliner is too small (z {row.Z:F2}, cushion top {row.CushionTop:F2}, foot {space.WindscreenFootZ:F2}, rear axle {fit.Rear.Z:F2}, x {row.CeilingX:F2})");
+            bool bench = row.Kind == "bench";
+            cushions += bench ? 1 : 2;
+            backs += bench && !(row.SplitBack && row.Width > 0.80f) ? 1 : 2;
+            if (row.HeadRestraints && row.HeadHeight > 0.04f) headrests += 2;
+            runners += bench ? 2 : 4;
+        }
+        var pieces = body.PartPieces;
+        Assert.Equal(cushions, pieces.Count(p => p.Kind == BodyParts.Kind.SeatCushion));
+        Assert.Equal(backs, pieces.Count(p => p.Kind == BodyParts.Kind.SeatBack));
+        Assert.Equal(headrests, pieces.Count(p => p.Kind == BodyParts.Kind.HeadRestraint));
+        Assert.Equal(runners, pieces.Count(p => p.Kind == BodyParts.Kind.SeatRunner));
+        foreach (var piece in pieces.Where(p => p.Kind is BodyParts.Kind.SeatCushion or BodyParts.Kind.SeatBack
+                                                    or BodyParts.Kind.HeadRestraint or BodyParts.Kind.HeadRestraintPost
+                                                    or BodyParts.Kind.SeatRunner))
+        {
+            foreach (var v in piece.Shape.Vertices)
+            {
+                // Cushions and their runners stand between the axles; a backrest leans over the rear axle under the
+                // roof, and every seat part stays behind the windscreen foot and below the headliner.
+                if (piece.Kind is BodyParts.Kind.SeatCushion or BodyParts.Kind.SeatRunner)
+                    Assert.True(v.Z >= fit.Rear.Z - 1e-3f && v.Z <= fit.Front.Z + 1e-3f,
+                                $"{preset}/{choice}: {piece.Kind} at {v} is outside the axles {fit.Rear.Z:F2}..{fit.Front.Z:F2}");
+                Assert.True(v.Z < space.WindscreenFootZ,
+                            $"{preset}/{choice}: {piece.Kind} at {v} is ahead of the windscreen foot");
+                Assert.True(v.Y <= space.CeilingAt(v.X, v.Z) + 1e-3f,
+                            $"{preset}/{choice}: {piece.Kind} at {v} stands above the headliner");
+            }
+        }
+        // The split bench back is two pads with a small gap around the centre line.
+        if (rows.Any(r => r.Kind == "bench" && r.SplitBack && r.Width > 0.80f))
+        {
+            var splitRow = rows.First(r => r.Kind == "bench" && r.SplitBack && r.Width > 0.80f);
+            var rowBacks = pieces.Where(p => p.Kind == BodyParts.Kind.SeatBack)
+                .Where(p => p.Shape.Vertices.Average(v => v.Z) is var z
+                    && MathF.Abs(z - (splitRow.Z - 0.20f)) < 0.25f).ToList();
+            Assert.True(rowBacks.Count >= 2, $"{preset}/{choice}: the split bench has no split back");
+        }
     }
 
     private static string CoatOf(MeasuredBody.Built body, MeasuredBody.Slot slot)

@@ -1230,6 +1230,30 @@ public class MeasuredBodyTests
         Assert.All(charger.Fittings.Lamps, l => Assert.Equal(0f, l.Raised));
     }
 
+    [Theory, MemberData(nameof(AllBuiltBodies))]
+    public void Every_car_body_gets_seats_between_its_axles_and_the_bus_saloons_stay(string preset, string body)
+    {
+        var (built, fit) = Build(preset, body);
+        var outline = MeasuredBody.Bodies[body];
+        var cabin = built.PartPieces.Where(p => BodyParts.IsCabin(p.Kind)).ToList();
+        if (outline.Class == "bus")
+        {
+            Assert.Empty(cabin);
+            return;
+        }
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.SeatCushion);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.SeatBack);
+        Assert.Contains(cabin, p => p.Kind == BodyParts.Kind.SeatRunner);
+        foreach (var p in cabin.Where(p => p.Kind is BodyParts.Kind.SeatCushion or BodyParts.Kind.SeatRunner))
+            Assert.All(p.Shape.Vertices, v => Assert.InRange(v.Z, fit.Rear.Z, fit.Front.Z));
+        uint cabinBits = (1u << (int)MeasuredBody.Slot.Seat) | (1u << (int)MeasuredBody.Slot.Dash)
+                         | (1u << (int)MeasuredBody.Slot.Carpet) | (1u << (int)MeasuredBody.Slot.Headliner)
+                         | (1u << (int)MeasuredBody.Slot.Wheel);
+        Assert.Equal(0u, built.PopularSlots & cabinBits);
+        foreach (var coat in built.Coats.Where(c => (c.Surfaces & cabinBits) != 0))
+            Assert.NotNull(coat.Paint.Surface);
+    }
+
     [Fact]
     public void The_cabins_table_has_the_twelve_classes_of_the_fleet_plan()
     {
