@@ -25,6 +25,7 @@ public sealed partial class VehicleSystem
     {
         public required Entity Tractor;
         public required int TractorId;
+        public DemoVehicle? Towed;
         public required Entity Trailer;
         public required string Preset;
         public TrailerFollowerState Follower;
@@ -42,7 +43,37 @@ public sealed partial class VehicleSystem
     }
 
     private static readonly ConditionalWeakTable<World, MapTrailers> _trailers = new();
-    private static readonly TrailerFollower Echelon = new();
+    private static readonly TrailerFollower _follower = new();
+
+    /// <summary>The trailer's rear behind the tractor origin when coupled straight, derived from the geometry.</summary>
+    private static float CombinationRearMetres
+        => TrailerGeometry.BodyCentreBehindKingpinMetres - TrailerGeometry.RearZ - TrailerGeometry.TractorKingpinZ;
+
+    /// <summary>Drops a hitch and puts its traffic tractor's rear extent back to half its own length.</summary>
+    private static void ForgetHitch(MapTrailers state, TrailerHitch hitch)
+    {
+        state.ByTractor.Remove(hitch.TractorId);
+        state.ByTrailer.Remove(hitch.Trailer.Id);
+        if (hitch.Towed != null && hitch.Towed.Entity == hitch.Tractor)
+            hitch.Towed.RearMetres = 0.5f * hitch.Towed.LengthMetres;
+    }
+
+    /// <summary>
+    /// Removes an attached trailer when its tractor is destroyed outside VehicleSystem.Forget
+    /// (MapManager.DestroyEntity): removing a tractor takes its trailer by the same rule.
+    /// </summary>
+    public static void OnEntityDestroyed(MapManager maps, string mapId, World world, Entity entity)
+    {
+        if (!_trailers.TryGetValue(world, out var state)) return;
+        if (state.ByTractor.TryGetValue(entity.Id, out var hitch) && hitch.Tractor == entity)
+        {
+            ForgetHitch(state, hitch);
+            if (hitch.Trailer != entity && world.IsAlive(hitch.Trailer)) maps.DestroyEntity(mapId, hitch.Trailer);
+            return;
+        }
+        if (state.ByTrailer.TryGetValue(entity.Id, out var hit) && hit.Trailer == entity)
+            ForgetHitch(state, hit);
+    }
 
     [ThreadStatic] private static List<PhysicsBody>? _overlapBodies;
 
@@ -88,8 +119,7 @@ public sealed partial class VehicleSystem
                 Log.Warning("Map {Map}: tractor entity {Tractor} already pulls a trailer; second attach refused.", mapId, tractor.Id);
                 return Entity.Null;
             }
-            state.ByTractor.Remove(tractor.Id);
-            state.ByTrailer.Remove(existing.Trailer.Id);
+            ForgetHitch(state, existing);
         }
 
         var profile = TrailerProfile.ByName(preset);
@@ -97,7 +127,7 @@ public sealed partial class VehicleSystem
         MathHelper.ToYawPitch(transform.Rotation, out float heading, out _);
         var pace = new TractorPose(transform.Position, heading);
         var follower = new TrailerFollowerState();
-        var pose = Echelon.Reset(ref follower, pace);
+        var pose = _follower.Reset(ref follower, pace);
         string soundId = ModelKindTable.IdOf(ModelSynth.Trailer, preset);
         float range = Loudness.AudibleRange(profile.SourceLevelDb, Loudness.ShippedCompression,
                                             Loudness.WorkingDistanceInForce(ModelKindTable.WorkingDistanceOf(soundId)));
@@ -125,10 +155,12 @@ public sealed partial class VehicleSystem
             }));
         if (trailer == Entity.Null) return Entity.Null;
 
+        _byEntity.TryGetValue((mapId, tractor.Id), out var towed);
         var hitch = new TrailerHitch
         {
             Tractor = tractor,
             TractorId = tractor.Id,
+            Towed = towed,
             Trailer = trailer,
             Preset = preset,
             Follower = follower,
@@ -140,6 +172,7 @@ public sealed partial class VehicleSystem
         EncodeTrailerWheels(world, hitch, pose.WheelSpinRadPerSec);
         state.ByTractor[tractor.Id] = hitch;
         state.ByTrailer[trailer.Id] = hitch;
+        if (towed != null) towed.RearMetres = CombinationRearMetres;
         CheckTrailerOverlap(world, hitch, pose, null);
         Log.Information("Map {Map}: trailer '{Preset}' (entity {Trailer}) attached behind entity {Tractor}.", mapId, preset, trailer.Id, tractor.Id);
         return trailer;
@@ -148,8 +181,8 @@ public sealed partial class VehicleSystem
     /// <summary>Removes the trailer and its follower from the tractor; the trailer entity is destroyed.</summary>
     public bool DetachTrailer(MapManager maps, string mapId, World world, Entity tractor)
     {
-        if (!_trailers.TryGetValue(world, out var state) || !state.ByTractor.Remove(tractor.Id, out var hitch)) return false;
-        state.ByTrailer.Remove(hitch.Trailer.Id);
+        if (!_trailers.TryGetValue(world, out var state) || !state.ByTractor.TryGetValue(tractor.Id, out var hitch)) return false;
+        ForgetHitch(state, hitch);
         if (world.IsAlive(hitch.Trailer)) maps.DestroyEntity(mapId, hitch.Trailer);
         return true;
     }
@@ -194,14 +227,12 @@ public sealed partial class VehicleSystem
         if (!_trailers.TryGetValue(world, out var state) || !state.ByTractor.TryGetValue(tractor.Id, out var hitch)) return;
         if (!world.IsAlive(tractor) || hitch.Tractor != tractor)
         {
-            state.ByTractor.Remove(tractor.Id);
-            state.ByTrailer.Remove(hitch.Trailer.Id);
+            ForgetHitch(state, hitch);
             return;
         }
         if (!world.IsAlive(hitch.Trailer))
         {
-            state.ByTractor.Remove(tractor.Id);
-            state.ByTrailer.Remove(hitch.Trailer.Id);
+            ForgetHitch(state, hitch);
             return;
         }
 
@@ -214,13 +245,13 @@ public sealed partial class VehicleSystem
         TrailerPose trailerPose;
         if (teleport)
         {
-            trailerPose = Echelon.Reset(ref hitch.Follower, pose);
+            trailerPose = _follower.Reset(ref hitch.Follower, pose);
             hitch.Started = true;
         }
         else
         {
             float yawRate = dt > 0f ? headingChange / dt : 0f;
-            trailerPose = Echelon.Step(ref hitch.Follower, pose, velocity, yawRate, dt);
+            trailerPose = _follower.Step(ref hitch.Follower, pose, velocity, yawRate, dt);
         }
 
         hitch.LastTractorPosition = pose.Position;

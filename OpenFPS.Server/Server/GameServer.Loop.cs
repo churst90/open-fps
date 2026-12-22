@@ -265,6 +265,8 @@ public partial class GameServer
                 _faults.Run(mapId, "server.map.fires", () =>
                     Fires.Update(_maps, mapId, world, weather, _environment.RainRate(weather), dt, _environment.WindTravel));
                 _faults.Run(mapId, "server.map.traffic", () => _vehicles.Update(mapId, world, dt, now, grid));
+                // The snow pressed where the wheels and feet are now: traffic reads its wheels' cells next tick.
+                _faults.Run(mapId, "server.map.snow", () => SnowSystem.Press(mapId, world, now));
                 // Before the seats carry anybody: Alex gets on and off the bus here.
                 if (_characters.Count > 0)
                     _faults.Run(mapId, "server.map.characters", () =>

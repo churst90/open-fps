@@ -296,6 +296,7 @@ OpenFPS.Environment/Rain.cs	Environment
 OpenFPS.Environment/RoadWater.cs	Environment	
 OpenFPS.Environment/Runoff.cs	Environment	
 OpenFPS.Environment/SnowPack.cs	Environment	
+OpenFPS.Environment/SnowTracks.cs	Environment	
 OpenFPS.Environment/Water/Drainage.cs	Environment	
 OpenFPS.Environment/Water/DrainageNetwork.cs	Environment	
 OpenFPS.Environment/Water/GroundWaterSystem.cs	Environment	
@@ -401,6 +402,7 @@ OpenFPS.Models/Machines.cs	Models
 OpenFPS.Models/ModelKindTable.cs	Models	
 OpenFPS.Models/ModelLibrary.cs	Models	
 OpenFPS.Models/Scopes.cs	Models	
+OpenFPS.Models/SnowFootprints.cs	Models	
 OpenFPS.Models/Speech/Speech.cs	Models	
 OpenFPS.Models/VehicleSpec.cs	Models	
 OpenFPS.Native/Filament/Filament.cs	Native	

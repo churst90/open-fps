@@ -397,6 +397,19 @@ Rendered files in ~/openfps-listen, each folder with a README.txt saying what to
 ## Listen in the game
 Built and measured, not heard in the game. Restart the server and update the client first. The /tp spots
 here are checked to stand on (docs/LISTENING_SPOTS.md).
+- Lanes packed to black ice (2026-12-22, docs/SNOW_AND_TRACTION.md step 3). Packed snow still reads as Snow, so
+  under `/weather snow` nothing should sound different from step 2: on the city, `/tp 7.5 108.0 0.2` is the Main
+  Street pavement, open sky; listen that the traffic, your steps and a car you drive are as they were, and that
+  nothing stutters as the cars press their lanes. The black ice itself needs a real thaw (above 0 °C while snow lies)
+  and then a frost, which no command sets yet: then the lanes the traffic ran in, and the paths you walked, should
+  turn to ice (your steps on the tile recordings, a stand-in; a car you drive sliding) while the snow a metre aside
+  stays snow. Checked with AudioLab --walk-pair.
+- Snow quietens the street (2026-12-22, docs/SNOW_AND_TRACTION.md step 2), the first snow to hear. On the city,
+  `/tp 7.5 108.0 0.2` is the Main Street pavement, open sky. Listen to the street first, then `/weather snow` and wait
+  until `/weather` says over a centimetre lies (ten minutes or so). The traffic should lose its hard edge off the
+  ground, your steps should be in snow, and a car you drive should slide where it gripped. Then `/tp -66.0 62.0 0.3`,
+  level 0 of the parking garage under its deck: your steps on concrete, as before. Ice steps play the tile
+  recordings, a stand-in. Both spots checked with AudioLab --walk-pair.
 - Snow lies (2026-12-21, docs/SNOW_AND_TRACTION.md step 1). Nothing sounds different yet; this is a check of the
   words. On the city, `/tp 7.5 108.0 0.2` is the Main Street pavement. Type `/weather snow`, wait a few minutes,
   then `/weather`: it should end with the snow lying, about a centimetre for each ten minutes of the front, "powder",

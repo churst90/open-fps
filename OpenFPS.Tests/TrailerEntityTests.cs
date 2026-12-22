@@ -179,6 +179,22 @@ public class TrailerEntityTests
         Assert.Contains(wheels!, w => w.AngularSpeedRadPerSec > 0.5f);
     }
 
+    /// <summary>Removing a tractor outside traffic (MapManager.DestroyEntity, not VehicleSystem.Forget)
+    /// takes its trailer with it, never leaving it standing.</summary>
+    [Fact]
+    public void DestroyingATractorOutsideTrafficTakesItsTrailer()
+    {
+        using var r = new Rig();
+        var trailer = r.Vehicles.AttachTrailer(r.Maps, MapId, r.World, r.Tractor);
+        Assert.NotEqual(Entity.Null, trailer);
+        r.Maps.DestroyEntity(MapId, r.Tractor);
+        Assert.False(r.World.IsAlive(trailer), "the trailer was left standing when its tractor was destroyed");
+        Assert.False(VehicleSystem.TryGetTrailer(r.World, r.Tractor, out _));
+        int trailers = 0;
+        r.World.Query(new QueryDescription().WithAll<TrailerComponent>(), (ref TrailerComponent _) => trailers++);
+        Assert.Equal(0, trailers);
+    }
+
     /// <summary>Driving on, then a jump in the tractor's pose resets the follower straight behind it.</summary>
     [Fact]
     public void TheFollowerResetsOnATractorTeleport()

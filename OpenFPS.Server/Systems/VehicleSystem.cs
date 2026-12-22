@@ -72,6 +72,10 @@ public sealed partial class VehicleSystem
         public float LaneOffset;
         /// <summary>Bumper to bumper, metres, from the preset.</summary>
         public float LengthMetres = 4.6f;
+        /// <summary>Nose ahead of the origin, metres: half its own length.</summary>
+        public float FrontMetres = 2.3f;
+        /// <summary>Tail behind the origin, metres: half its own length, or the trailer's rear when hitched.</summary>
+        public float RearMetres = 2.3f;
         public float Lap;                      // metres round the circuit
         public int Laps;
         public string DisplayName = "";
@@ -473,6 +477,7 @@ public sealed partial class VehicleSystem
                 v.TrackId = vd.Track ?? "";
                 v.LaneOffset = vd.LaneOffsetMetres;
                 if (profile != null) v.LengthMetres = profile.LengthMetres;
+                v.FrontMetres = v.RearMetres = 0.5f * v.LengthMetres;
                 v.Horn = profile != null ? VehicleProfile.HornFor(profile) : "";
                 v.Air = air;
                 if (air != null) v.Lever = MachinePower.FlightLever(Vector3.Zero);
@@ -483,6 +488,8 @@ public sealed partial class VehicleSystem
                 if (data.StreetLife != null) _streetLife[mapId] = data.StreetLife;
                 _vehicles.Add(v);
                 _byEntity[(mapId, e.Id)] = v;
+                if (!string.IsNullOrEmpty(vd.TrailerPreset))
+                    AttachTrailer(maps, mapId, e, vd.TrailerPreset);
                 if (line != null)
                     Log.Information("Map {Map}: {Name} (entity {Id}) laps '{Track}' — {Length:F0} m lap, {Min:F0}-{Max:F0} km/h, starting {At:F0} m round",
                                     mapId, display, e.Id, vd.Track, line.Length, line.MinSpeed * 3.6f, line.MaxSpeed * 3.6f, vd.StartOffsetMetres);
@@ -1101,6 +1108,10 @@ public sealed partial class VehicleSystem
         if (v.Route == null) return;
         var (leg, along) = v.Route.LegAt(v.Lap * v.RouteScale);
         var seg = v.Route.Legs[leg].Segment;
+        // Snow lying on the carriageway is what the tyres meet, or the ice it has been pressed and refrozen to under
+        // each wheel. The roads know no tunnels or bridges over them, as their water does not, so it lies on every lane.
+        var lying = SnowSystem.LyingOn(v.MapId);
+        string? snow = lying.Road;
         for (int i = 0; i < body.Wheels.Length; i++)
         {
             ref var w = ref body.Wheels[i];
@@ -1117,8 +1128,14 @@ public sealed partial class VehicleSystem
             float alongRoad = seg.StartAlongRoad + dir * Math.Clamp(at, 0f, seg.LengthMetres);
             float lateral = seg.Lane.OffsetMetres + dir * (w.Y + v.KerbShift);
             body.SetWater(i, RoadWaterSystem.WaterOn(v.MapId, seg.Road, alongRoad, lateral, w.Surface));
+            if (snow != null) body.SetSurface(i, RoadSurfaces.IndexOf(TopUnder(lying, v, i, snow)));
         }
     }
+
+    /// <summary>The snow or ice under wheel <paramref name="i"/> of <paramref name="v"/> as it last pressed the snow
+    /// (SnowSystem.Press), where the road bed's top is <paramref name="road"/>.</summary>
+    private static string TopUnder(OpenFPS.Environment.SnowLying lying, DemoVehicle v, int i, string road)
+        => lying.Tracks?.TopUnder(v.Entity.Id, i, OpenFPS.Environment.SnowBed.Road, road) ?? road;
 
     /// <summary>The water under each wheel of a vehicle held to a line off the roads (a track): the
     /// surface's own texture and a sheet a lane's width down the cross-fall.</summary>
@@ -1126,8 +1143,17 @@ public sealed partial class VehicleSystem
     {
         var body = v.Wheels!;
         var water = RoadWaterSystem.WaterOf(v.MapId);
+        // A line is a road too: snow lying on the carriageway is its surface, gone again when the snow is, and the
+        // water is the road's own (asphalt).
+        var lying = SnowSystem.LyingOn(v.MapId);
+        string? snow = lying.Road;
+        byte road = RoadSurfaces.IndexOf(RoadSurfaces.Default);
         for (int i = 0; i < body.Wheels.Length; i++)
-            body.SetWater(i, water?.WaterMm(body.Wheels[i].Surface, 2f, float.PositiveInfinity, 0f) ?? 0f);
+        {
+            if (snow != null) body.SetSurface(i, RoadSurfaces.IndexOf(TopUnder(lying, v, i, snow)));
+            else if (OpenFPS.Environment.SnowGround.IsSnow(RoadSurfaces.NameOf(body.Wheels[i].Surface))) body.SetSurface(i, road);
+            body.SetWater(i, water?.WaterMm(snow != null ? road : body.Wheels[i].Surface, 2f, float.PositiveInfinity, 0f) ?? 0f);
+        }
     }
 
     private static void EncodeWheels(DemoVehicle v)

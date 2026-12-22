@@ -95,8 +95,11 @@ public static class CrossingRules
     public static float WalkerNeeds(StreetLifeData life, float walkSeconds, float waited)
         => walkSeconds + (waited > life.PedestrianRiskSeconds ? 0f : life.PedestrianStartUpSeconds);
 
-    /// <summary>How far either side of a crossing's middle a vehicle's body is over it, metres.</summary>
-    public static float Reach(float lengthMetres, float halfBand) => 0.5f * lengthMetres + halfBand + 0.5f;
+    /// <summary>How far either side of a crossing's middle a symmetric body is over it, metres.</summary>
+    public static float Reach(float lengthMetres, float halfBand) => ReachFront(0.5f * lengthMetres, halfBand);
+
+    /// <summary>How far ahead of a crossing's middle a vehicle's nose reaches, metres.</summary>
+    public static float ReachFront(float frontMetres, float halfBand) => frontMetres + halfBand + 0.5f;
 
     /// <summary>A driver who has stood for a crossing this long has given its turn; one that has stood at the
     /// kerb this long asserts it.</summary>
@@ -118,9 +121,13 @@ public static class CrossingRules
     public static bool LetsAcross(StreetLifeData life, float ahead, float laneLeft, float waited, float longestWait)
         => ahead <= laneLeft && !TurnTaken(life, waited) && longestWait > life.PedestrianAssertSeconds;
 
-    /// <summary>Where a vehicle's middle stands for a crossing <paramref name="ahead"/> metres on, metres.</summary>
+    /// <summary>Where a symmetric vehicle's middle stands for a crossing <paramref name="ahead"/> metres on, metres.</summary>
     public static float Stand(float ahead, float halfBand, float lengthMetres)
-        => ahead - halfBand - StandOffMetres - 0.5f * lengthMetres;
+        => StandFront(ahead, halfBand, 0.5f * lengthMetres);
+
+    /// <summary>Where a vehicle's origin stands so its nose is short of a crossing <paramref name="ahead"/> metres on, metres.</summary>
+    public static float StandFront(float ahead, float halfBand, float frontMetres)
+        => ahead - halfBand - StandOffMetres - frontMetres;
 
     /// <summary>How hard a driver already stopping for a crossing brakes: as hard as standing no more than a
     /// little past its mark takes, up to an emergency stop, because the walkers stepped out on the strength

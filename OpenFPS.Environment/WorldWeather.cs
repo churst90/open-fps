@@ -64,6 +64,15 @@ public sealed class WorldWeather
     /// (<see cref="GroundWater.Load"/>).</summary>
     public GroundWater Ground { get; } = new();
 
+    /// <summary>The snow or ice that is the ground's surface on each bed, as the server last sent it
+    /// (<see cref="SnowLying.Of"/>). Swapped whole; nothing until the host says otherwise.</summary>
+    public SnowLying Snow
+    {
+        get => Volatile.Read(ref _snow);
+        set => Volatile.Write(ref _snow, value ?? SnowLying.None);
+    }
+    private SnowLying _snow = SnowLying.None;
+
     /// <summary>The mean wind at ten metres now, m/s. A moderate breeze — Beaufort 3, leaves and small twigs
     /// in constant motion — is 3.4 to 5.4. Setting it (the lab does) makes a steady wind with the present
     /// direction and turbulence.</summary>

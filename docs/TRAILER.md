@@ -703,6 +703,24 @@ changed since the last push is swept before a push.
    stage 3 changes the World source hash and the generated map field but not any shipped map. Guards:
    standard plus `MapScoped`, `WorldWireBytes`, `EnvironmentWireBytes`, and the replay classes with
    `DOTNET_PROCESSOR_COUNT=4` unchanged.
+
+   As built (2026-12-22): `DemoVehicle` carries `FrontMetres` and `RearMetres`, set at spawn to half
+   the vehicle profile's length (bit-for-bit the old symmetric value for a car or bobtail) and with
+   `RearMetres` changed to the derived `TrailerGeometry` rear (16.343 m for `diesel_truck` with the
+   48 ft van, front 4.25 m) while a trailer is attached and restored on detach. Following gaps, route
+   gaps, junction line stops and crosswalk reach/stand use those extents; `CrossingRules` keeps its
+   symmetric `Reach`/`Stand` call shapes and adds `ReachFront`/`StandFront`. `VehicleData.TrailerPreset`
+   is appended after `Route`; spawn calls stage 2's `AttachTrailer` after the vehicle exists, refusing
+   an unknown preset with a log and leaving a map shuttle bobtail with one warning, while a vehicle on
+   a closed road route loads with its trailer. `tools/gen_city.py` writes the field only when a
+   `car(...)` call passes `trailer=`; regenerated `city.json` and both place maps were byte-identical
+   to the shipped ones. `MapManager.DestroyEntity` now removes an attached trailer with its tractor
+   through `VehicleSystem.OnEntityDestroyed`, and `VehicleSystem.Trailers` names its follower
+   `_follower`. `TrailerExtentsTests` 6, `TrailerMapTests` 4 and `TrailerEntityTests` 11 passed (with
+   `TrafficRuleTests` 19 for the junction line and crosswalk stand); the city traffic replay,
+   `PeopleReplayTests` and the other stored tracks passed unchanged, and `WorldWireBytesTests` kept
+   its roads and tile bytes. The wire hash moved `2bc905ce41dc` -> `5476ce3d1ceb` (World map data);
+   the door fingerprint stayed `c3ce9bcdd8bc`, and no stored track, stream or render was regenerated.
 4. Trailer voice and tyres. Complete the stage-2 `TrailerProfile`; add `TrailerVoiceState` with the
    eight trailer tyres (rolling, wet spray and `WheelStrikes`), voice-build and provider registration,
    the 18-to-10 tractor tyre split, and the trailer-alone and combination voice fingerprints. No

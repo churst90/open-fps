@@ -399,13 +399,18 @@ public sealed class ClientAudioSystem : IAudioHost, IDisposable
         return false;
     }
 
-    /// <summary>A footstep's surface: litter's top layer when the lever is on, one lies there and the ground under it
-    /// is open ground (<see cref="LitterField.LiesOn"/>).</summary>
+    /// <summary>A footstep's surface: snow lying under the open sky (AudioWorld.SurfaceAt), which buries the leaves;
+    /// else litter's top layer when the lever is on, one lies there and the ground under it is open ground
+    /// (<see cref="LitterField.LiesOn"/>).</summary>
     private string GroundMaterial(Vector3 at, string material)
-        => _movingAir && _litter != null && LitterField.LiesOn(material)
-           && _litter.TryAt(at.X, at.Z, out var kind, out float cover, out _, out _, out _)
-           && kind == LitterKind.LeafLitter && cover >= 0.5f
+    {
+        string snow = _world.SurfaceAt(at, material);
+        if (!string.Equals(snow, material, StringComparison.Ordinal)) return snow;
+        return _movingAir && _litter != null && LitterField.LiesOn(material)
+               && _litter.TryAt(at.X, at.Z, out var kind, out float cover, out _, out _, out _)
+               && kind == LitterKind.LeafLitter && cover >= 0.5f
             ? LeavesMaterial : material;
+    }
 
     private float LitterCoverAt(Vector3 at) => _litter?.CoverAt(at.X, at.Z) ?? 0f;
 
@@ -675,10 +680,10 @@ public sealed class ClientAudioSystem : IAudioHost, IDisposable
     }
 
     /// <summary>Your own landing: under your own head, and it stays there.</summary>
-    public void OnOwnLand(Vector3 pos, string mat, string var) => Enqueue(() => _world.OnOwnLand(pos, mat, var));
+    public void OnOwnLand(Vector3 pos, string mat, string var) => Enqueue(() => _world.OnOwnLand(pos, _world.SurfaceAt(pos, mat), var));
 
     /// <summary>Somebody else's landing, where it fell.</summary>
-    public void OnPlayerLand(Vector3 pos, string mat, string var) => Enqueue(() => _world.OnPlayerLand(pos, mat, var));
+    public void OnPlayerLand(Vector3 pos, string mat, string var) => Enqueue(() => _world.OnPlayerLand(pos, _world.SurfaceAt(pos, mat), var));
 
     /// <summary>The listening-level calibration's voice (AudioWorld.PlayReferenceVoice).</summary>
     public void PlayReferenceVoice(string soundId, float gainDb) => Enqueue(() => _world.PlayReferenceVoice(soundId, gainDb));

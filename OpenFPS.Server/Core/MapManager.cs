@@ -9,6 +9,7 @@ using OpenFPS.Acoustics;
 using OpenFPS.Sound;
 using OpenFPS.Materials;
 using OpenFPS.Models;
+using OpenFPS.Server.Systems;
 
 namespace OpenFPS.Server.Core;
 
@@ -1065,6 +1066,7 @@ public partial class MapManager
     public void DestroyEntity(string mapId, Entity entity)
     {
         if (!_maps.TryGetValue(mapId, out var data)) return;
+        VehicleSystem.OnEntityDestroyed(this, mapId, data.world, entity);
         // Already gone: forget the id only if it is still this entity's. Arch reuses ids, and a stale handle
         // (a shot driver already taken away) took the new entity's id out of the lookup.
         if (!data.world.IsAlive(entity))

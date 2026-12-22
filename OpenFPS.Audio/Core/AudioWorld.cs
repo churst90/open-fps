@@ -4807,6 +4807,24 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
     private readonly Vector3[] _groundRay = { -Vector3.UnitY };
     private readonly float[] _groundDist = new float[1], _groundAbs = new float[1];
     private readonly string[] _groundMat = new string[1];
+    private readonly Vector3[] _skyRay = { Vector3.UnitY };
+    private readonly float[] _skyDist = new float[1], _skyAbs = new float[1];
+    private readonly string[] _skyMat = new string[1];
+
+    /// <summary>
+    /// The surface at <paramref name="at"/> with the snow lying taken into account (docs/SNOW_AND_TRACTION.md 2): the
+    /// weather's top on the bed of <paramref name="material"/>, or the ice its pressed snow has refrozen to there, where
+    /// nothing roofs the spot over, else the material itself. With no snow lying no ray is cast and nothing changes.
+    /// </summary>
+    public string SurfaceAt(Vector3 at, string material) => SurfaceAt(_groundWorld, at, material);
+
+    private string SurfaceAt(IAcousticWorld? world, Vector3 at, string material)
+    {
+        if (world == null || _audio.Weather.Snow.At(material, at.X, at.Z) is not { } top) return material;
+        AcousticRays.FirstSurfaces(world, at + new Vector3(0f, 0.1f, 0f), _skyRay, SnowGround.SkyMetres, _skyDist, _skyAbs, _skyMat,
+                                   staticOnly: true);
+        return _skyDist[0] < SnowGround.SkyMetres ? material : top;
+    }
 
     /// <summary>
     /// The ground reflection for one live voice (GroundReflection has the why): the source mirrored in the
@@ -4866,7 +4884,9 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         {
             c = new GroundCache { Src = src, Ear = ear, At = now };
             c.Found = LookForGround(world, src, ear, _groundRay, _groundDist, _groundAbs, _groundMat,
-                                    out c.Height, out c.Material, out _);
+                                    out c.Height, out c.Material, out var bounceAt);
+            // Snow lying is the ground's answer where it lies: fresh snow is a porous layer, and the street goes quiet.
+            if (c.Found) c.Material = SurfaceAt(world, new Vector3(bounceAt.X, c.Height, bounceAt.Z), c.Material);
             if (keep) _groundCache[e.EntityId] = c;
         }
         if (!c.Found) return;

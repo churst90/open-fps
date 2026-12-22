@@ -269,11 +269,11 @@ public sealed class LitterField
     }
 
     /// <summary>Whether litter on this ground is heard underfoot or under a wheel: open ground (the table's ground
-    /// family) that is not a road's carriageway. Leaves on a pavement, a road or a floor indoors are not built yet, so
-    /// there the ground's own material stands.</summary>
+    /// family) that is not a road's carriageway, nor snow or ice, which bury it. Leaves on a pavement, a road or a
+    /// floor indoors are not built yet, so there the ground's own material stands.</summary>
     public static bool LiesOn(string? material)
         => !string.IsNullOrEmpty(material) && AcousticRegistry.GetProperties(material).Family == "ground"
-           && !AcousticRegistry.IsCarriageway(material);
+           && !AcousticRegistry.IsCarriageway(material) && !SnowGround.IsSnow(material);
 
     /// <summary>The layer at a point: its kind, cover, depth, moisture and share aloft.</summary>
     public bool TryAt(float x, float z, out LitterKind kind, out float cover, out float depth, out float moisture, out float aloft)

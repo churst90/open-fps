@@ -48,6 +48,8 @@ public class SoundMappingService : OpenFPS.Audio.Core.IRecordings
         // Rain on a hard floor: no wet recording exists, so it is the dry one rather than silence.
         // This one is reached from the weather substitution below, not from a map material.
         ["Wet_Concrete"] = "Concrete",
+        // Ice underfoot is a hard, smooth surface a heel clicks on, which is tile. No ice was recorded; unheard.
+        ["Ice"] = "Tile",
         // The end of the chain, for every material with no bank and no stand-in (glass, plaster,
         // plastic). Unlisted, it fell to a folder that no longer exists: a silent footstep. Twelve
         // recorded banks serve twenty-two materials.
@@ -85,11 +87,11 @@ public class SoundMappingService : OpenFPS.Audio.Core.IRecordings
         // come from the real material.
         materialName = NearestRecorded(materialName);
 
-        // Weather changes the surface only where it falls.
+        // Rain wets the surface only where it falls. Snow is the surface where it lies, not where it falls: the
+        // ground reads it (AudioWorld.SurfaceAt) and the material arrives here as Snow or Ice.
         if (_state.ShelterFactor < 0.5f)
         {
-            if (_state.Temperature < 2.0f && _state.PrecipitationIntensity > 0.2f) materialName = "Snow";
-            else if (_state.PrecipitationIntensity > 0.3f && _state.Temperature >= 2.0f)
+            if (_state.PrecipitationIntensity > 0.3f && _state.Temperature >= 2.0f)
             {
                 if (string.Equals(materialName, "Concrete", StringComparison.OrdinalIgnoreCase)) materialName = "Wet_Concrete";
                 else if (string.Equals(materialName, "Dirt", StringComparison.OrdinalIgnoreCase)) materialName = "Mud";
