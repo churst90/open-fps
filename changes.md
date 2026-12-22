@@ -1,6 +1,37 @@
 # Changes
 
 ## 2026-12-22
+- **Trailer stage 4: the trailer's tyres and voice (2026-12-22, sound; docs/TRAILER.md section 6 stage 4 as built).**
+  `TrailerProfile` is complete: two tandem dual axles on `TrailerGeometry`'s 295/75R22.5 tyres, eight
+  tyres at four dual positions, and a 94.03 dB level derived as 85 + 10 log10(8) from its
+  `TruckOnAsphalt` tyres, with no engine, gearbox, horn, cabin, body resonator or air.
+  `TrailerVoiceState : PhysicalVoiceState` renders the eight tyres through
+  `VehicleSynth.Tyre`/`TyreVoice`, taking speed, surface, water and tread phase from the trailer's
+  four wire wheels, with `WetTyres` spray and `WheelStrikes` seeded for the trailer entity's own
+  wheels; `VoiceBuilds` makes it off the placement thread, `FmodAudioProvider` runs it in the
+  physical branch with `PhysicalKey="trailer:dry_van_48"` and empty `EngineKey`, and `AudioWorld`
+  ranks it as a machine (never an engine, no engine budget), prepares its voice ahead, gives
+  `RoadStrikes` a `TrailerGeometry` wheel layout and sends it down the physical path. The trailer
+  alone at 20 m/s measures RMS 93.59 dB SPL, peak 106.19 dB at 1 m (76.09/88.69 dB at 7.5 m) with
+  bands 57.2, 66.4, 76.3, 83.2, 90.5, 87.9, 83.9, 77.1 and 69.9 dB and strongest peak 609.4 Hz at
+  84.6 dB; at 30 m/s it is 98.86/110.61 dB. Wire wheels at 20 rad/s against a 40 m/s fallback give
+  84.88 dB SPL and a 304.7 Hz tread peak, and 2 mm of wheel water raises it to 89.95 dB.
+  `diesel_truck` goes from 18 tyres to 10, so the bobtail loses 10 log10(18/10) = 2.5527 dB
+  (95.0000 from 97.5527 dB) while ten plus the trailer's eight sum back to 97.5527 dB; its approved
+  cruise moves to 97.4/94.6/89.7 dB from 97.4/95.2/90.4 dB at 1531 rpm. `SoundCards.Of(TrailerProfile)`
+  classifies the trailer (CNOSSOS 3, `tyre-c3`, no engine card), and `ratchet.tsv` is unchanged
+  because no failing state changed status. `TrailerVoiceTests` 6, `TrailerEntityTests` 11,
+  `ModelKindTableTests` 28, `FanClutchAndRollingNoiseTests` 12, `SoundCardsTests` 10,
+  `CityFleetVoiceTests` 1, `PresetHalvesTests` 10, `LoudnessWorkingDistanceTests` 28,
+  `EngineTableCacheTests` 9, `TyreAndTurboTests` 19, `TractorTests` 11, `CarFrontTests` 6 (1
+  existing skip), `WorldEditorPhase2Tests` 21 and the other sound, vehicle, physics and guard classes
+  passed; the guard classes and all named replays passed with the replays re-run on 4 processors.
+  Wire hash `2bc905ce41dc` -> `988a8d8eb329` -> `02e0651ce806`; the door fingerprint stayed
+  `c3ce9bcdd8bc`; no stored stream, render or track changed (the 9 emitter streams, spoken lists,
+  render fingerprints, drive/rail/walk/traffic/people tracks all stayed byte-identical). Tests,
+  Server, Client.Gtk, AudioLab and the Windows client build with 0 warnings.
+  `OpenFPS.Audio/Fmod/TrailerVoiceState.cs` was added to `EnginePackages/files.tsv` and
+  `LibraryBoundary/files.tsv` by hand (Claude should rerun the surveys).
 - **Trailer stage 2: the trailer entity, wire and driven hitch (2026-12-22, physics; docs/TRAILER.md section 6 stage 2 as built).**
   `TrailerComponent` (`Preset`, `TowedById`) is appended to `EntityDefinition` after `LoadKg` and copied
   by `EntityDefinitionFactory`. `ModelSynth.Trailer` gets a `trailer` row (Body `Rolls`, working distance

@@ -715,6 +715,38 @@ changed since the last push is swept before a push.
    Guards: standard plus `VoiceBuilds`/sound card tests and all audio replays; update
    `FanClutchAndRollingNoiseTests` (10), `SoundCardsTests`/`ratchet.tsv`, and the new trailer
    fingerprints, and check the combined free-field tyre power against the old 18.
+
+   As built (2026-12-22): `TrailerProfile` now carries the two tandem dual axles on the
+   `TrailerGeometry` 295/75R22.5 tyres (eight tyres at four dual positions) and derives its
+   `SourceLevelDb` as 85 + 10 log10(8) = 94.03 dB; it has no engine, gearbox, horn, cabin, body
+   resonator or air. `TrailerVoiceState : PhysicalVoiceState` renders its eight tyres through
+   `VehicleSynth.Tyre`/`TyreVoice`, with speed, surface, water and tread phase from the trailer's four
+   wire wheels, `WetTyres` spray and `WheelStrikes` for its four wheels seeded by the trailer entity;
+   `VehicleSynth.Tyre` gained the optional `wheelSpinRadPerSec`, `WetTyres` a `TyreProfile`/axle-list
+   constructor, and `WheelStrikes` a seed. `VoiceBuilds` makes `ModelSynth.Trailer` off the placement
+   thread (`PlacementThread.Heavy("A trailer's voice")`), `FmodAudioProvider` runs it in the physical
+   branch with `PhysicalKey="trailer:dry_van_48"` and an empty `EngineKey`, and `AudioWorld` ranks it
+   as a machine (never an engine, taking no engine budget), prepares it ahead, gives `RoadStrikes` a
+   `TrailerGeometry` wheel layout and sends it down the physical path. `TrailerVoiceTests` 6 passed:
+   the trailer alone at 20 m/s is RMS 93.59 dB SPL and peak 106.19 dB at 1 m (76.09/88.69 dB at
+   7.5 m), with bands 57.2, 66.4, 76.3, 83.2, 90.5, 87.9, 83.9, 77.1 and 69.9 dB from 30 Hz to
+   16 kHz and strongest peak 609.4 Hz at 84.6 dB; at 30 m/s it is 98.86/110.61 dB (5.27 dB over
+   20 m/s). Wire wheels at 20 rad/s with a 40 m/s fallback gave 84.88 dB SPL and a 304.7 Hz tread peak,
+   and 2 mm of wheel water raised it to 89.95 dB; each of the four wheels struck each rail in tandem
+   order (front 1.571 s, rear 1.695 s, repeats 1.721/1.846 s at 10 m/s). The 18-to-10 split gives the
+   tractor ten tyres and the dry van eight: old 18 = 97.5527 dB, bobtail = 95.0000 dB, trailer =
+   94.0309 dB, combination = 97.5527 dB (the same as old 18); the bobtail falls 2.5527 dB. `diesel_truck`
+   in `CityFleetVoiceTests` moved from 97.4/95.2/90.4 dB to 97.4/94.6/89.7 dB at 1531 rpm;
+   `SoundCards.Of(TrailerProfile)` classifies the trailer as CNOSSOS 3, `tyre-c3`, with no engine card,
+   and `SoundCards/ratchet.tsv` did not move because no failing state changed status (`--cards
+   diesel_truck` showed the R117 tyre reading 81.7 -> 79.1 dB, still failing). Wire hash moved
+   `2bc905ce41dc` -> `988a8d8eb329` -> `02e0651ce806`; the door fingerprint stayed `c3ce9bcdd8bc`;
+   no stored stream, render or track changed (the 9 emitter streams, spoken lists, render
+   fingerprints, drive/rail/walk/traffic/people replays all passed byte-identical, and no stored
+   emitter or voice stream carries the tractor; its stored tracks `traffic.tsv.gz` and
+   `city_trailer_turn.tsv` are physics and did not move). `OpenFPS.Audio/Fmod/TrailerVoiceState.cs`
+   was added to `OpenFPS.Tests/EnginePackages/files.tsv` and `LibraryBoundary/files.tsv` by hand; the
+   surveys were not runnable here, so Claude should rerun them.
 5. Empty box body and shell recipe. Add the trailer `VehicleBody` box preset or a dedicated
    `TrailerBodySpec` resonator with the measured flat panels, roof, oak floor, low damping and open
    cavity; add `VehicleBodyShell.ForTrailer`/`SpecOf(TrailerGeometry)` with the closed box, its
