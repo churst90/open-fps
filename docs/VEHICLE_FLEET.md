@@ -165,6 +165,7 @@ guards and a note in changes.md. A sighted look (Sean) is welcome at any step.
    grab handles, stack and air cleaner, fifth wheel, mud flaps, mirrors on arms, marker lamps, a make of our own for
    heavy trucks. A long-nosed American tractor (decision 4), the profile already changed to it.
 10. A trailer (decision 5): its own physics, sound and wire step, planned before it is built.
+    Planned in docs/TRAILER.md: figures and sources, the follower law, world and wire, sound, picture, stages and decisions.
 
 Tyres (2026-12-21): each sidewall is now a curved section from bead to shoulder instead of one flat ring. Cody's
 F9 of a pickup on 21 December showed tan tyres: the rubber is carbon black (0.023), and the lab drew the same tan
