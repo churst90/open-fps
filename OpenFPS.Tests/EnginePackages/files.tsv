@@ -758,6 +758,7 @@ OpenFPS.Sound/Drops.cs	Sound
 OpenFPS.Sound/EarWind.cs	Sound	
 OpenFPS.Sound/ElevatorDoor.cs	Sound	
 OpenFPS.Sound/Engines.cs	Sound	
+OpenFPS.Sound/FifthWheelClunk.cs	Sound	
 OpenFPS.Sound/Footsteps.cs	Sound	
 OpenFPS.Sound/GasHob.cs	Sound	
 OpenFPS.Sound/Glass.cs	Sound	

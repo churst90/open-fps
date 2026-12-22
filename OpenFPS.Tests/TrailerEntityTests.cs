@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Text.Json;
 using Arch.Core;
+using OpenFPS.Acoustics;
 using OpenFPS.Common;
 using OpenFPS.Common.Components;
 using OpenFPS.Common.Networking;
@@ -321,6 +322,119 @@ public class TrailerEntityTests
         using var capture = new Capture();
         r.Step(Vector3.Zero);
         Assert.Contains(capture.Events, e => e.Level == LogEventLevel.Warning && e.RenderMessage().Contains("overlaps solid"));
+    }
+
+    /// <summary>Straight-line drive/brake/steady/drive profile for the fifth-wheel lash and its clunk.</summary>
+    private static (Vector3 Position, Vector3 Velocity) ClunkTractor(float t)
+    {
+        float speed, z;
+        if (t < 1f) { speed = 10f; z = 10f * t; }
+        else if (t < 1.5f) { float u = t - 1f; speed = 10f + 2f * u; z = 10f + 10f * u + u * u; }
+        else if (t < 2.5f) { float u = t - 1.5f; speed = 11f - 2f * u; z = 15.25f + 11f * u - u * u; }
+        else if (t < 3f) { float u = t - 2.5f; speed = 9f; z = 25.25f + 9f * u; }
+        else { float u = t - 3f; speed = 9f + 2f * u; z = 29.75f + 9f * u + u * u; }
+        return (new Vector3(0f, 0.05f, z), new Vector3(0f, 0f, speed));
+    }
+
+    /// <summary>
+    /// The fifth-wheel clunk is silent in steady drive, sounds once per lash reversal, sits at the tractor's
+    /// fifth wheel (2.627 m behind it, 1.1938 m up) and rides with the tractor.
+    /// </summary>
+    [Fact]
+    public void TheFifthWheelClunkIsSilentInSteadyDriveAndSoundsOncePerReversal()
+    {
+        using var r = new Rig();
+        var trailer = r.Vehicles.AttachTrailer(r.Maps, MapId, r.World, r.Tractor);
+        Assert.NotEqual(Entity.Null, trailer);
+        var events = new List<(float T, int Id, string Label, IReadOnlyList<TransientSound> Sounds, Vector3 Expected)>();
+        for (int i = 1; i <= 120; i++)
+        {
+            float t = i * Dt;
+            var (pos, vel) = ClunkTractor(t);
+            var pose = new TractorPose(pos, 0f);
+            Vector3 expected = FifthWheelClunk.At(pose);
+            VehicleSystem.StepAttachedTrailer(r.World, r.Tractor, pose, vel, Dt, view: null,
+                heard: (id, label, sounds) => events.Add((t, id, label, sounds, expected)));
+        }
+        Assert.Equal(2, events.Count);
+        Assert.InRange(events[0].T, 1.5f, 2.5f); // drive to brake
+        Assert.InRange(events[1].T, 3f, 4f);     // brake to drive
+        bool steady = events.Any(e => e.T < 1f || (e.T > 2.6f && e.T < 3f));
+        Assert.False(steady, "steady drive clunked");
+        foreach (var e in events)
+        {
+            Assert.Equal(r.Tractor.Id, e.Id);
+            Assert.Equal("fifth wheel", e.Label);
+            Assert.NotEmpty(e.Sounds);
+            foreach (var s in e.Sounds)
+            {
+                Assert.True(s.OnBody, "the clunk did not ride with the tractor");
+                Assert.Equal(new Vector3(0f, TrailerGeometry.FifthWheelHeightMetres, TrailerGeometry.TractorKingpinZ), s.BodyOffset);
+                Assert.Equal(e.Expected.X, s.Position.X, 4);
+                Assert.Equal(e.Expected.Y, s.Position.Y, 4);
+                Assert.Equal(e.Expected.Z, s.Position.Z, 4);
+            }
+        }
+        // The clunk really is at the fifth wheel, 2.627 m behind the tractor origin and 1.1938 m up.
+        var first = events[0];
+        Assert.Equal(-2.627f, first.Sounds[0].Position.Z - ClunkTractor(first.T).Position.Z, 3);
+        Assert.Equal(1.1938f, first.Sounds[0].Position.Y - ClunkTractor(first.T).Position.Y, 3);
+    }
+
+    /// <summary>The clunk's level comes from the reduced mass and take-up speed by ImpactAcoustics' existing law.</summary>
+    [Fact]
+    public void TheClunkLevelRisesWithTakeUpSpeedAndMatchesTheContactLaw()
+    {
+        var pose = new TractorPose(new Vector3(1f, 2f, 3f), 0.4f);
+        Vector3 where = FifthWheelClunk.At(pose);
+        Assert.Equal(new Vector3(1f, 2f, 3f) + Vector3.Transform(FifthWheelClunk.TractorLocal,
+            Quaternion.CreateFromYawPitchRoll(0.4f, 0f, 0f)), where);
+        float old = float.NegativeInfinity;
+        foreach (float speed in new[] { 0.05f, 0.1f, 0.2f, 0.4f })
+        {
+            var sounds = FifthWheelClunk.At(pose, speed, 14000f, TrailerGeometry.EmptyMassKg);
+            Assert.NotEmpty(sounds);
+            float law = PanelAcoustics.ImpactDb(PanelAcoustics.ImpactJoules(14000f, TrailerGeometry.EmptyMassKg, speed));
+            Assert.Equal(law, sounds[0].LevelDb, 3);
+            Assert.True(sounds[0].Character == SoundCharacter.Knock);
+            Assert.True(sounds[0].LevelDb > old, "the clunk did not rise with take-up speed");
+            old = sounds[0].LevelDb;
+            Assert.All(sounds, s =>
+            {
+                Assert.True(s.OnBody);
+                Assert.Equal(FifthWheelClunk.TractorLocal, s.BodyOffset);
+                Assert.Equal(where, s.Position);
+            });
+        }
+    }
+
+    /// <summary>Driving a hitched truck through a brake reversal reaches the clunk through DrivingSystem's heard callback.</summary>
+    [Fact]
+    public void DrivingReversalHearsTheFifthWheelClunk()
+    {
+        using var r = new Rig();
+        Assert.NotEqual(Entity.Null, r.Vehicles.AttachTrailer(r.Maps, MapId, r.World, r.Tractor));
+        var sounds = new List<TransientSound>();
+        for (int i = 0; i < 200 && sounds.Count == 0; i++)
+        {
+            r.Refresh();
+            float dir = i < 120 ? 1f : -1f;
+            DrivingSystem.ApplyControls(r.World, r.Tractor,
+                new ClientInputUpdate { SequenceId = i + 1, DeltaTime = Dt, MoveDirection = new Vector3(0f, 0f, dir) });
+            DrivingSystem.Update(r.World, r.Grid, r.Data.WalkMin, r.Data.WalkMax, Dt,
+                (id, label, list) => { if (id == r.Tractor.Id && label == "fifth wheel") sounds.AddRange(list); });
+        }
+        Assert.NotEmpty(sounds);
+        var tractor = r.World.Get<Transform>(r.Tractor);
+        Vector3 local = TrailerGeometry.TractorKingpinZ * Vector3.Transform(Vector3.UnitZ, tractor.Rotation)
+                      + Vector3.UnitY * TrailerGeometry.FifthWheelHeightMetres;
+        Vector3 expected = tractor.Position + local;
+        Assert.All(sounds, s =>
+        {
+            Assert.True(s.OnBody);
+            Assert.Equal(FifthWheelClunk.TractorLocal, s.BodyOffset);
+            Assert.InRange(Vector3.Distance(s.Position, expected), 0f, 0.5f);
+        });
     }
 
     private static Entity Named(World world, string name)

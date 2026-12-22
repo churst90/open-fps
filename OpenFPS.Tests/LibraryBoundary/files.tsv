@@ -539,6 +539,7 @@ OpenFPS.Sound/Drops.cs	lib	Sound
 OpenFPS.Sound/EarWind.cs	lib	Sound	
 OpenFPS.Sound/ElevatorDoor.cs	lib	Sound	
 OpenFPS.Sound/Engines.cs	lib	Sound	
+OpenFPS.Sound/FifthWheelClunk.cs	lib	Sound	
 OpenFPS.Sound/Footsteps.cs	lib	Sound	
 OpenFPS.Sound/GasHob.cs	lib	Sound	
 OpenFPS.Sound/Glass.cs	lib	Sound	
