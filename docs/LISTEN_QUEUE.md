@@ -4,6 +4,12 @@ What is built and measured but not yet heard by Cody in the game, with where to 
 todo.md on 2026-11-27 word for word. Restart the server and update the client first. Clear items as they are
 heard: approved goes to changes.md, a note goes back to todo.md as work.
 
+- The semi truck as a long-nosed tractor (2026-12-21, changes.md). Restart the server and update the client (the wire
+  hash moves). The Tunnel truck runs north and south on x 3 between y 380 and y -292. Beside its lane on Main Street
+  (`/tp 7.0 100.0 0.2`) let it pass both ways: the engine should now be heard from under a bonnet ahead of the cab, as
+  a car's is, and the stack from behind the cab; its cruise is about half a dB brighter than before. At the tunnel's
+  north mouth (`/tp 7.0 -199.5 0.2`) hear it go in and come out. Say whether the engine sits in the right place, and
+  whether the brighter cruise is right. Both spots checked with AudioLab `--walk-pair ears=`.
 - City Hall's sliding doors and the login's footsteps (2026-12-16, changes.md). Update the client; the server is
   unchanged. Stand in the lobby (`/tp 60.0 109.6 0.1`) and walk out through the entrance to the street
   (`/tp 60.0 122.0 0.2`) and back: the leaves' run should stay even from start to end, with no jump in level partway
