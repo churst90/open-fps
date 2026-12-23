@@ -1,6 +1,15 @@
 # Changes
 
 ## 2026-12-22
+- **Falling snow is drawn as flakes, not bars (2026-12-22; docs/GRAPHICS.md section 7.3).** Cody's captures of
+  `/weather snow` at night showed long, nearly flat streaks rushing to one point, like stars at warp speed. A streak
+  was as long as the particle moves in the eye's integration time, 100 ms at night, and the snow front's 7 m/s wind
+  made that 44 cm near the eye. The picture now streaks over that time only up to one frame
+  (`RainFall.ShutterSeconds`, the client's own frame time), since the screen holds the frame and the viewer's eye
+  sums the frames itself: the same flake is 9 cm, and rain keeps its look in shorter dashes. Night snow brightens
+  32 per cent of the city picture round the plaza lamp and 17 in Elm Park at 1 mm/h. The rain tests (26, on the
+  graphics card) passed; the client, lab and tests built at 0 warnings. Client-only: the wire hash, the door and
+  engine fingerprints and every stored stream are unchanged.
 - **Snow brings every map's air below freezing, and `/weather temperature` sets it (2026-12-22).** Cody's
   `/weather snow` on the city said 45 °F while snow fell. A snow front caps the world's air at -1 °C, but each map
   adds its own warmth after that cap, and the city adds 22 °C (`tools/gen_city.py`, so the winter calendar does

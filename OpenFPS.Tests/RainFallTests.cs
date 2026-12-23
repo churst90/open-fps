@@ -118,6 +118,26 @@ public class RainFallTests
         Assert.Equal(12.5f / 100f, RainFall.LuminanceOfEv100(0f), 5);
     }
 
+    /// <summary>The picture sums a particle's light over one frame at most: the screen holds the frame and the
+    /// viewer's eye sums the frames, so streaking over the eye's whole time drew snow in a wind as metre-long bars
+    /// (Cody's captures, 12-22).</summary>
+    [Fact]
+    public void The_picture_streaks_over_a_frame_not_the_dark_eyes_whole_time()
+    {
+        float night = RainFall.LuminanceOfEv100(3f), day = RainFall.LuminanceOfEv100(15f);
+        Assert.Equal(1f / 60f, RainFall.ShutterSeconds(night, 1f / 60f));
+        Assert.Equal(1f / 60f, RainFall.ShutterSeconds(night, 0f));
+        Assert.Equal(0.025f, RainFall.ShutterSeconds(day, 1f / 30f));
+        Assert.Equal(RainFall.IntegrationSeconds(night), RainFall.ShutterSeconds(night, 0.25f));
+        // The night of the captures: a 15 mm flake (4 mm melted) in the rain front's 7 m/s ten-metre wind, at eye height.
+        var wind = RainFall.WindAtHeight(default(WindAir) with { East = 7f }, 1.7f);
+        float fall = Hydrometeors.FallSpeed(PrecipitationKind.Snow, 4f);
+        float before = RainFall.StreakMetres(fall, wind.East, wind.North, RainFall.ScotopicSeconds, 0.015f);
+        float after = RainFall.StreakMetres(fall, wind.East, wind.North, RainFall.ShutterSeconds(night, 1f / 60f), 0.015f);
+        _output.WriteLine($"flake streak at night in the wind: {before * 100f:F0} cm over the dark eye's time, {after * 100f:F0} cm over a frame");
+        Assert.InRange(after, 0.015f, 0.1f);
+    }
+
     [Fact]
     public void The_pupil_is_about_2_mm_in_sunlight_and_7_mm_in_the_dark()
     {
@@ -712,13 +732,13 @@ public class RainFallTests
     /// cube with its lamp glow and its lit lamps handed to rain.mat as the client hands them. No surfaces are drawn, so
     /// the frame is sky and rain alone: dry and raining differ only in the drops.
     /// </summary>
-    private static byte[] CityNightPicture(CityNight city, Vector3 eye, Vector3 forward, bool raining)
+    private static byte[] CityNightPicture(CityNight city, Vector3 eye, Vector3 forward, bool raining, Precipitation? falling = null)
     {
         var night = city.Light;
         var glow = ClearSky.GlowOf(city.On, eye);
         var cube = ClearSky.Make(night.SunTo, ClearSky.CubeSize, ClientGraphicsSystem.Bands, glow);
         var lit = city.Lamps.Choose(eye, ClientGraphicsSystem.AmbientLux(night), true, city.Geometry);
-        var fall = RainFall.Build(new Precipitation(PrecipitationKind.Rain, 25f), RainFall.FocalPixels(PH));
+        var fall = RainFall.Build(falling ?? new Precipitation(PrecipitationKind.Rain, 25f), RainFall.FocalPixels(PH));
         byte[]? rgba = Renderer.Picture(PW, PH, scene =>
         {
             scene.ExposureEv100(3f);
@@ -793,5 +813,32 @@ public class RainFallTests
         Assert.True(noise < 0.001f, $"a dry picture draws the same each time: {noise:P2}");
         Assert.True(open > 0.0001f, $"the rain streaks the open air: {open:P2}");
         Assert.True(covered < 0.001f, $"no rain under a roof: {covered:P2}");
+    }
+
+    /// <summary>
+    /// Snow at night is seen round a lamp and is faint away from one: a flake scatters the light falling on it, so its
+    /// share of a picture over the dry one is measured at the plaza lamp and in Elm Park, at 1 and 4 mm/h of water.
+    /// </summary>
+    [GraphicsFact]
+    public void Night_snow_shows_round_a_lamp_more_than_far_from_one()
+    {
+        var city = LoadCityNight();
+        var plaza = new Vector3(-42.5f, 1.8f, -198.3f);
+        var toLamp = Vector3.Normalize(Nearest(city.On, plaza).At - plaza);
+        var park = new Vector3(-325f, 1.8f, 227f);
+        byte[] plazaDry = CityNightPicture(city, plaza, toLamp, raining: false);
+        byte[] parkDry = CityNightPicture(city, park, Vector3.UnitZ, raining: false);
+        foreach (float rate in new[] { 1f, 4f })
+        {
+            var snow = new Precipitation(PrecipitationKind.Snow, rate);
+            byte[] plazaSnow = CityNightPicture(city, plaza, toLamp, raining: true, snow);
+            byte[] parkSnow = CityNightPicture(city, park, Vector3.UnitZ, raining: true, snow);
+            GraphicsForTests.Keep($"snow-night-plaza-{rate:F0}", plazaSnow, PW, PH);
+            GraphicsForTests.Keep($"snow-night-park-{rate:F0}", parkSnow, PW, PH);
+            float near = Brighter(plazaSnow, plazaDry, 1f), far = Brighter(parkSnow, parkDry, 1f);
+            _output.WriteLine($"night snow {rate:F0} mm/h: plaza round lamp 9742 {near:P2}, Elm Park {far:P2}");
+            // 12-22, frame-long streaks: 1 mm/h read 31.96 % at the plaza and 16.63 % in the park, 4 mm/h 60.17 % and 31.29 %.
+            Assert.True(near > 1.5f * far, $"snow round the lamp {near:P2} should outshow the park's {far:P2}");
+        }
     }
 }

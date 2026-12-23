@@ -1538,7 +1538,7 @@ public sealed class ClientGraphicsSystem
         _fallSeconds = (_fallSeconds + dt) % RainFall.WrapSeconds;
         _drift = new Vector3((float)((_drift.X + wind.East * dt) % RainFall.WrapMetres), 0f,
                              (float)((_drift.Z + wind.North * dt) % RainFall.WrapMetres));
-        Move(scene, _fallSeconds, Volatile.Read(ref _exposure), _drift, wind);
+        Move(scene, _fallSeconds, Volatile.Read(ref _exposure), _drift, wind, (float)dt);
     }
 
     /// <summary>
@@ -1554,14 +1554,16 @@ public sealed class ClientGraphicsSystem
 
     /// <summary>
     /// Moves what is falling to <paramref name="seconds"/> after it began, the wind having carried it
-    /// <paramref name="drift"/> (the engine's frame), streaked over the eye's integration time at
-    /// <paramref name="ev100"/> (daylight's when NaN), blurred near the eye by the pupil that exposure opens, and
-    /// slanted by <paramref name="wind"/> at the height the drops are in (<see cref="RainFall.WindAtHeight"/>).
+    /// <paramref name="drift"/> (the engine's frame), streaked over <see cref="RainFall.ShutterSeconds"/> at
+    /// <paramref name="ev100"/> (daylight's when NaN) and a frame of <paramref name="frameSeconds"/>, blurred near the
+    /// eye by the pupil that exposure opens, and slanted by <paramref name="wind"/> at the height the drops are in
+    /// (<see cref="RainFall.WindAtHeight"/>).
     /// </summary>
-    public static void Move(Scene scene, double seconds, float ev100, Vector3 drift, WindAir wind)
+    public static void Move(Scene scene, double seconds, float ev100, Vector3 drift, WindAir wind,
+                            float frameSeconds = RainFall.DisplayFrameSeconds)
     {
         float luminance = RainFall.LuminanceOfEv100(float.IsNaN(ev100) ? RainFall.DaylightEv100 : ev100);
-        scene.RainMotion((float)(seconds % RainFall.WrapSeconds), RainFall.IntegrationSeconds(luminance), drift,
+        scene.RainMotion((float)(seconds % RainFall.WrapSeconds), RainFall.ShutterSeconds(luminance, frameSeconds), drift,
                          new Vector2(wind.East, wind.North), RainFall.PupilMetres(luminance));
     }
 

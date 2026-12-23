@@ -1426,6 +1426,17 @@ integration time T is the eye's, from the exposure's luminance. It is 25 ms in d
 Luu, "Temporal Resolution") and 100 ms in the dark. In between it is interpolated on the logarithm across CIE
 191:2010's mesopic range, 0.005 to 5 cd/m².
 
+The picture streaks over T only up to one frame (`RainFall.ShutterSeconds`, since 2026-12-22). The screen holds each
+frame for its own time and the viewer's eye then sums the frames, as it would sum the flakes in life, so a picture
+streaked over the eye's whole time is streaked twice; a camera's shutter is as long as the frame at most. Before, a
+15 mm flake at night in the snow front's 7 m/s wind drew a 44 cm streak near the eye, and the field read as long bars
+running to the wind's vanishing point (Cody's captures, 12-22). Over a 60 Hz frame it is 9 cm, and the flakes read as
+flakes; rain still reads as rain, in shorter dashes. Burr ("Motion smear", Nature 284, 1980) measured that the eye
+itself sees a moving dot smeared for at most about 40 ms before it sharpens the dot, so the eye's own 25 to 100 ms is
+not a smear the picture should draw for it. The client passes the frame's own time; a still and the tests pass 1/60 s.
+In the city at night, a 1 mm/h snowfall brightens 32 per cent of the picture round the plaza lamp and 17 per cent in
+Elm Park, far from any lamp (60 and 31 at 4 mm/h; `Night_snow_shows_round_a_lamp_more_than_far_from_one`).
+
 The eye is focused far off, so a drop near it is blurred over a disc as wide as the pupil, whatever its distance (the
 blur's angle is the pupil over the distance, as is the drop's size in metres). A streak is drawn at least as wide
 and as long as the pupil, and its light spread over that: D / (v T + max(D, p)) along, D / max(D, p, pixel) across,
@@ -1480,6 +1491,8 @@ Not done:
 - A roof's edge is as sharp as a wet map cell, half a metre. Standing right at an eave, the drops nearest the eye
   may still show on the covered side.
 - Sleet and hail are drawn as streaks like rain and do not bounce.
+- A flake near the eye is drawn as a soft-sided rectangle with square ends, since the shader rounds a streak only
+  across it; rounding its ends needs `rain.mat` and the native libraries rebuilt.
 
 ### Rain at night, as built (2026-12-15)
 

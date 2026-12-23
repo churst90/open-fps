@@ -108,6 +108,17 @@ public static class RainFall
         return ScotopicSeconds * MathF.Pow(PhotopicSeconds / ScotopicSeconds, t);
     }
 
+    /// <summary>A display's frame, s, when the frame's own time is not known (a still, a test): 60 frames a second.</summary>
+    public const float DisplayFrameSeconds = 1f / 60f;
+
+    /// <summary>
+    /// How long a picture sums a particle's light, s: the eye's integration time, but never longer than the frame. The
+    /// screen holds each frame that long and the viewer's own eye sums the frames, so a picture streaked over the
+    /// whole 100 ms of the dark-adapted eye was streaked twice; snow in a wind drew metre-long bars (12-22).
+    /// </summary>
+    public static float ShutterSeconds(float luminance, float frameSeconds)
+        => MathF.Min(IntegrationSeconds(luminance), frameSeconds > 0f ? frameSeconds : DisplayFrameSeconds);
+
     /// <summary>The size a particle is seen at, mm: a flake its swollen size, anything else its own.</summary>
     public static float SeenMm(PrecipitationKind kind, float diameterMm)
         => kind == PrecipitationKind.Snow ? diameterMm * Hydrometeors.FlakeSwell : diameterMm;
