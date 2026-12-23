@@ -116,6 +116,8 @@ public class ModelKindTableTests
     private static bool HadLegs(string sid, bool isSynth)
     {
         if (sid.StartsWith("engine:", StringComparison.OrdinalIgnoreCase)) return false;
+        // A trailer rolls on wheels, as stage 2's Trailer kind says; no shipped map carried one before stage 9.
+        if (sid.StartsWith("trailer:", StringComparison.OrdinalIgnoreCase)) return false;
         return !(isSynth
                  && (sid.StartsWith("aircraft:", StringComparison.OrdinalIgnoreCase)
                      || sid.StartsWith("rail:", StringComparison.OrdinalIgnoreCase)
@@ -127,6 +129,8 @@ public class ModelKindTableTests
     private static int OldSight(string sid, EntityType type)
     {
         if (sid.StartsWith("engine:", StringComparison.OrdinalIgnoreCase)) return 0;
+        // A trailer is a road vehicle to the scope too (stage 2); none stood on a shipped map before stage 9.
+        if (sid.StartsWith("trailer:", StringComparison.OrdinalIgnoreCase)) return 0;
         if (sid.StartsWith("aircraft:", StringComparison.OrdinalIgnoreCase)) return 1;
         if (sid.StartsWith("rail:", StringComparison.OrdinalIgnoreCase)) return 2;
         if (type == EntityType.NPC && !sid.StartsWith("machine:", StringComparison.OrdinalIgnoreCase)) return 3;
