@@ -397,6 +397,20 @@ Rendered files in ~/openfps-listen, each folder with a README.txt saying what to
 ## Listen in the game
 Built and measured, not heard in the game. Restart the server and update the client first. The /tp spots
 here are checked to stand on (docs/LISTENING_SPOTS.md).
+- Snow brings the air below freezing (2026-12-22). On the city, `/tp 7.5 30.0 0.2` (the Main Street east
+  pavement, checked with AudioLab walk-pair), `/weather snow`: `/weather` says about 45 degrees at once, then
+  falls; within half a minute it says 30 degrees Fahrenheit (minus 1 Celsius) or below, and snow starts to lie
+  and footsteps turn to snow. `/weather clear`: it warms back over about half a minute. `/weather temperature 25`
+  says "The air is 25 degrees Fahrenheit on every map until /weather auto", and `/weather` then says 25;
+  `/weather temperature 77`, then `/weather snow`: snow falls in warm air because you said so; `/weather auto`
+  lets the air follow the day again.
+- Tyres on leaves (2026-12-22, docs/SNOW_AND_TRACTION.md step 5). Run the server and client with
+  `OPENFPS_MOVING_AIR=1`, which turns the leaves on, in autumn or with fallen leaves lying, and dry weather. On the
+  city, `/tp 7.5 30.0 0.2` is the Main Street east pavement beside a street tree, checked with AudioLab
+  --walk-pair. As a car passes on the kerb side, its wheels on the leaves should sound like the leaves under
+  feet, only many more of them, coming from where the wheels are and moving with the car. A fast car should also
+  lift some leaves you then hear settle. Over many passes the lane loses its leaves and the crunch fades there;
+  how long that takes in the game has not been heard. Leaves after rain should stay quiet under the tyres.
 - Deep snow slows cars (2026-12-22, docs/SNOW_AND_TRACTION.md step 4). Nothing new to hear in itself: this is how
   the cars move. On the city, `/tp 7.5 108.0 0.2` is the Main Street pavement, open sky. Set `/weather snow heavy`
   and let it lie until `/weather` says about 10 cm: a car you drive off the street, across open ground, should pull

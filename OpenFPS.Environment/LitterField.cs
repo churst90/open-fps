@@ -65,6 +65,11 @@ public readonly record struct LeafSource(float X, float Z, float HalfX, float Ha
     public float Extent => MathF.Sqrt(HalfX * HalfX + HalfZ * HalfZ) + Reach;
 }
 
+/// <summary>A thing's wheels on dry leaves now (<see cref="LitterField.Roll"/>): where they are, weighted by what each
+/// presses, how far they spread about that (the root mean square, m), and the covered ground they press a second, m²/s:
+/// each wheel's tread width times its speed times the cover under it.</summary>
+public readonly record struct TreadContact(int Id, Vector3 At, float SpreadMetres, float CoveredSquareMetresPerSecond, double Time);
+
 /// <summary>
 /// The leaf-litter layer (docs/PHYSICS_BOUNDARY.md 5.3 and 18.20, decision 5): dry broadleaf litter from
 /// tree cover and from the crowns, hedges and woods standing on the map, data per ground cell, not objects.
@@ -123,6 +128,22 @@ public sealed class LitterField
     /// reaches a metre or two past its side, a quarter of a cell.</summary>
     public const float StirPointMetres = 2f;
 
+    /// <summary>The share of the dry leaves under a tread broken at a pass (docs/SNOW_AND_TRACTION.md 3), so they no
+    /// longer lie as a layer. Unsourced: a car tyre presses at about 200 kPa, far past what a dry lamina takes, and half
+    /// the strip's top layer is taken as broken, the rest pressed in among the pieces. A car crossing a cell, four 0.2 m
+    /// treads over 8 m, presses a tenth of its ground and takes 5 % of its cover: a lane shows after a few dozen cars.</summary>
+    public const float CrushSharePerPass = 0.5f;
+
+    /// <summary>The share of a strip's dry leaves a tread throws up behind it, at a speed well over their threshold: the
+    /// tread leaving the contact drags the air at the ground at its own speed, so it lifts by the air's law
+    /// (<see cref="Excess"/>) with the tread's speed for the air's. Unsourced: most leaves under a tyre are pressed, not
+    /// lifted; a quarter are those its edges and its wake flick up.</summary>
+    public const float ThrowSharePerPass = 0.25f;
+
+    /// <summary>How long a thing's contact with dry leaves is heard after its last roll found any, s: a few frames, so a
+    /// thing that has left the leaves, or the world, falls silent.</summary>
+    public const float ContactSeconds = 0.25f;
+
     public float CellMetres { get; }
     public float X0 { get; }
     public float Z0 { get; }
@@ -148,6 +169,19 @@ public sealed class LitterField
     private readonly Dictionary<int, (float Excess, float PushX, float PushZ)> _piece = new();
     private readonly AirField _moverAir = new(AirField.SeedOf("litter"));
 
+    /// <summary>The ground the treads pressed in a cell since the last step, m², and the share of it they threw.</summary>
+    private struct Pass { public float Pressed, Thrown; }
+    private struct Tread { public float X, Z; public double Time; }
+    // Rolls come from the tick or the frame while a step runs off it: they gather under the lock and the step takes
+    // them whole, swapping in the spare.
+    private readonly object _rollLock = new();
+    private Dictionary<int, Pass> _passes = new(), _spare = new();
+    private readonly Dictionary<long, Tread> _treads = new();
+    private readonly Dictionary<int, TreadContact> _contacts = new();
+    private readonly List<long> _staleTreads = new();
+    private readonly List<int> _staleContacts = new();
+    private double _latestRoll = double.NegativeInfinity;
+
     /// <summary>The cells that hold litter (or litter aloft), so a step walks the cover and not the map.</summary>
     public int LitterCells => _litter.Count;
 
@@ -158,6 +192,10 @@ public sealed class LitterField
 
     /// <summary>How much of the layer is in the air now, as the sum of the cells' aloft shares.</summary>
     public float AloftTotal { get; private set; }
+
+    /// <summary>How much cover the treads threw up and how much they broke this step, summed over the cells.</summary>
+    public float ThrownLastStep { get; private set; }
+    public float CrushedLastStep { get; private set; }
 
     /// <summary>How many cells lifted or settled this step.</summary>
     public int CellsLiftedLastStep { get; private set; }
@@ -302,10 +340,11 @@ public sealed class LitterField
     public void Step(WindWeather weather, AirWorld? air, double seconds, float dt = 1f, float rainMmPerHour = 0f,
                      IReadOnlyList<AirMover>? movers = null)
     {
-        LiftedLastStep = LandedLastStep = 0f;
+        LiftedLastStep = LandedLastStep = ThrownLastStep = CrushedLastStep = 0f;
         CellsLiftedLastStep = CellsLandedLastStep = 0;
+        var passes = TakePasses();
         if (_litter.Count == 0) { AloftTotal = 0f; return; }
-        if (!(dt > 0f)) return;
+        if (!(dt > 0f)) { passes.Clear(); return; }
         bool raining = rainMmPerHour >= 0.05f;
 
         ReadAir(weather, air, seconds);
@@ -326,15 +365,17 @@ public sealed class LitterField
             if (raining || was > 0f)
                 _moisture[k] = was + ((raining ? 1f : 0f) - was) * (raining ? wetK : dryK);
 
+            bool dry = _moisture[k] < WetShare;
+            // Wet leaves under a tread are pressed flat and stay; dry ones break and are thrown.
+            bool thrown = passes.Count > 0 && passes.Remove(k, out var pass) && dry && TreadsOver(k, pass) > 0f;
             if (_aloft[k] > 0f) anyAloft = true;
             int i = _litterI[n], j = _litterJ[n];
             float speed = AirSpeed(n, i, j);
-            bool dry = _moisture[k] < WetShare;
             float threshold = _threshold[k];
             // A cell a mover's air reached is lifted by the seconds it gave, and the weather's for the rest of
-            // the step; it does not settle in the step a body went by.
+            // the step; it does not settle in the step a body went by, nor in the step a tread threw its leaves.
             float lift = liftShare * Excess(speed, threshold);
-            bool stirred = _stirs.TryGetValue(k, out var stir) && stir.Lift > 0f;
+            bool stirred = (_stirs.TryGetValue(k, out var stir) && stir.Lift > 0f) || thrown;
             if (stirred)
                 lift = MathF.Min(1f, LiftSharePerSecond * (stir.Lift
                        + MathF.Max(0f, dt - stir.Pieces * dt / Pieces(dt)) * Excess(speed, threshold)));
@@ -409,6 +450,7 @@ public sealed class LitterField
                 _aloft[tk] += carried;
         }
 
+        passes.Clear();
         if (!anyAloft) { AloftTotal = 0f; return; }
         float aloft = 0f;
         for (int n = 0; n < _litter.Count; n++) aloft += _aloft[_litter[n]];
@@ -511,6 +553,147 @@ public sealed class LitterField
                 _stirs[k] = stir;
             }
         }
+    }
+
+    // ── Treads ──────────────────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// A thing at <paramref name="position"/>, turned by <paramref name="rotation"/>, rolling its wheels (in its own frame,
+    /// x right and z forward, as SnowFootprints gives them, each <paramref name="treads"/> metres wide) over the leaves at
+    /// <paramref name="time"/>, s (docs/SNOW_AND_TRACTION.md 3): each wheel rolls over the cells between where it was last
+    /// seen and where it is now, and the next step crushes and throws what it pressed (<see cref="CrushSharePerPass"/>,
+    /// <see cref="ThrowSharePerPass"/>). Where its wheels are on dry leaves now is kept as its contact
+    /// (<see cref="ContactsInto"/>). A jump (faster than SnowTracks.FastestMetresPerSecond) rolls nothing. A few
+    /// dictionary reads a wheel: the server calls it every tick, a client every frame.
+    /// </summary>
+    public void Roll(int id, double time, Vector3 position, Quaternion rotation, ReadOnlySpan<Vector2> wheels, ReadOnlySpan<float> treads)
+    {
+        if (_litter.Count == 0) return;
+        float rate = 0f, squares = 0f;
+        var sum = Vector3.Zero;
+        lock (_rollLock)
+        {
+            if (time > _latestRoll) _latestRoll = time;
+            for (int w = 0; w < wheels.Length; w++)
+            {
+                var at = position + Vector3.Transform(new Vector3(wheels[w].X, 0f, wheels[w].Y), rotation);
+                if (!float.IsFinite(at.X) || !float.IsFinite(at.Z)) continue;
+                long key = ((long)id << 8) | (byte)w;
+                if (_treads.TryGetValue(key, out var was))
+                {
+                    // The same sample again presses nothing more; a crawl under a millimetre waits to add up.
+                    if (time <= was.Time) continue;
+                    float dx = at.X - was.X, dz = at.Z - was.Z;
+                    float d = MathF.Sqrt(dx * dx + dz * dz);
+                    if (d <= 1e-3f) continue;
+                    float seconds = (float)(time - was.Time);
+                    if (d <= SnowTracks.FastestMetresPerSecond * seconds + CellMetres)
+                    {
+                        float width = w < treads.Length ? treads[w] : 0f;
+                        float speed = d / seconds;
+                        RollOver(was.X, was.Z, dx, dz, d, width, speed);
+                        float presses = width * speed * DryCoverAt(at.X, at.Z);
+                        if (presses > 0f)
+                        {
+                            rate += presses;
+                            sum += at * presses;
+                            squares += presses * (at.X * at.X + at.Z * at.Z);
+                        }
+                    }
+                }
+                _treads[key] = new Tread { X = at.X, Z = at.Z, Time = time };
+            }
+            if (rate > 0f)
+            {
+                var middle = sum / rate;
+                float spread = MathF.Sqrt(MathF.Max(0f, squares / rate - (middle.X * middle.X + middle.Z * middle.Z)));
+                _contacts[id] = new TreadContact(id, middle, spread, rate, time);
+            }
+        }
+    }
+
+    /// <summary>The end of a round of rolls at <paramref name="time"/>: contacts not renewed in <see cref="ContactSeconds"/>
+    /// are let go, so a thing that left the leaves or the world is no longer heard on them.</summary>
+    public void Rolled(double time)
+    {
+        lock (_rollLock)
+        {
+            if (_contacts.Count == 0) return;
+            _staleContacts.Clear();
+            foreach (var (id, c) in _contacts) if (time - c.Time > ContactSeconds) _staleContacts.Add(id);
+            foreach (int id in _staleContacts) _contacts.Remove(id);
+        }
+    }
+
+    /// <summary>The things on dry leaves now (<see cref="Roll"/>), copied into <paramref name="into"/>.</summary>
+    public void ContactsInto(List<TreadContact> into)
+    {
+        into.Clear();
+        lock (_rollLock) foreach (var (_, c) in _contacts) into.Add(c);
+    }
+
+    private float DryCoverAt(float x, float z)
+        => TryAt(x, z, out var kind, out float cover, out _, out float moisture, out _)
+           && kind == LitterKind.LeafLitter && moisture < WetShare ? cover : 0f;
+
+    // A run of d metres over the cells under it, in pieces of half a cell, each piece pressing its middle's cell by the
+    // tread's width times its length, and throwing what the tread's speed lifts there.
+    private void RollOver(float x0, float z0, float dx, float dz, float d, float width, float speed)
+    {
+        if (!(width > 0f)) return;
+        int pieces = (int)MathF.Ceiling(d / (0.5f * CellMetres));
+        float pressed = width * d / pieces;
+        for (int p = 0; p < pieces; p++)
+        {
+            float t = (p + 0.5f) / pieces;
+            float x = x0 + dx * t, z = z0 + dz * t;
+            if (x < X0 || z < Z0) continue;
+            int i = (int)((x - X0) / CellMetres), j = (int)((z - Z0) / CellMetres);
+            if (i >= NX || j >= NZ) continue;
+            int k = j * NX + i;
+            if (_kind[k] != LitterKind.LeafLitter) continue;
+            _passes.TryGetValue(k, out var pass);
+            pass.Pressed += pressed;
+            pass.Thrown += pressed * ThrowSharePerPass * Excess(speed, _threshold[k]);
+            _passes[k] = pass;
+        }
+    }
+
+    // The passes since the last step, taken whole; treads not seen for SnowTracks.ForgetSeconds are forgotten.
+    private Dictionary<int, Pass> TakePasses()
+    {
+        lock (_rollLock)
+        {
+            var taken = _passes;
+            _passes = _spare;
+            _spare = taken;
+            if (_treads.Count > 0)
+            {
+                _staleTreads.Clear();
+                foreach (var (key, t) in _treads) if (_latestRoll - t.Time > SnowTracks.ForgetSeconds) _staleTreads.Add(key);
+                foreach (long key in _staleTreads) _treads.Remove(key);
+            }
+            return taken;
+        }
+    }
+
+    /// <summary>A dry cell's passes: the share they threw goes aloft, behind the tread, and of the rest they pressed
+    /// <see cref="CrushSharePerPass"/> is broken. Returns the cover thrown.</summary>
+    private float TreadsOver(int k, in Pass pass)
+    {
+        float cover = _cover[k];
+        if (!(cover > 0f)) return 0f;
+        float ground = CellMetres * CellMetres;
+        float thrownShare = MathF.Min(1f, pass.Thrown / ground);
+        float crushedShare = MathF.Min(1f - thrownShare, CrushSharePerPass * MathF.Max(0f, pass.Pressed - pass.Thrown) / ground);
+        float thrown = cover * thrownShare, crushed = cover * crushedShare;
+        float left = MathF.Max(0f, cover - thrown - crushed);
+        _cover[k] = left;
+        _depth[k] *= left / cover;
+        _aloft[k] += thrown;
+        ThrownLastStep += thrown;
+        CrushedLastStep += crushed;
+        return thrown;
     }
 
     // ── The coarse air the step reads ───────────────────────────────────────────────────────────

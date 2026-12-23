@@ -21,6 +21,33 @@
   `FifthWheelClunk.cs` and `HitchLash.cs` were added to `EnginePackages/files.tsv` and
   `LibraryBoundary/files.tsv`, and `HitchLashState`, `HitchTakeUp` and `HitchLash` to
   `PhysicsBoundary/types.tsv`, by hand; Claude should rerun the surveys.
+- **Snow brings every map's air below freezing, and `/weather temperature` sets it (2026-12-22).** Cody's
+  `/weather snow` on the city said 45 °F while snow fell. A snow front caps the world's air at -1 °C, but each map
+  adds its own warmth after that cap, and the city adds 22 °C (`tools/gen_city.py`, so the winter calendar does
+  not freeze its footsteps; the speedway adds 18). The cap now holds over each map's air too
+  (`WorldEnvironmentSystem.GetStateForMap`), coming in at the rate the air follows the season (a tenth a second,
+  under freezing in about half a minute on the city) and leaving as slowly when the front clears.
+  `/weather temperature N` (or `temp`) sets the air on every map, in the player's degrees unless they say `f` or
+  `c`, from -40 to 50 °C, held over fronts and the maps' own warmth until `/weather auto`. The guards (203), the
+  replays (38) and the 4-core replays (38) passed, and the sweep by subject (weather, snow, rain, litter, the
+  world editor, the staff gate, the commands) 621 with 5 skipped, with one client-audio litter test failing under
+  two runs at once and passing alone (12 of 12). Five builds at 0 warnings. The wire hash stays `87ae9c384f6f`
+  (server-only change); the door and engine fingerprints do not move; no stored stream or render changed.
+- **Snow step 5: tyres on leaves (2026-12-22; docs/SNOW_AND_TRACTION.md section 3 as built).** Each tick the
+  server, and each frame a client, rolls every vehicle's wheels over its own copy of the litter layer
+  (`LitterField.Roll`, from `LitterSystem.Roll` and `ClientAudioSystem.RollLitter`), with the tread widths that
+  press snow (`SnowFootprints.TreadsOf`). The layer's step takes the pressed ground: in a dry cell a quarter is
+  thrown aloft above the lift threshold and half the rest is broken for good; wet leaves are pressed, not broken.
+  One car at a walk breaks 4.9 % of an 8 m cell's cover, thirty leave 22 %; at 20 m/s a pass throws 0.37 of what
+  a walk breaks and breaks 0.55. Where a vehicle's wheels press dry leaves now is its contact, and `MovingLitter`
+  hears the two strongest in two new slots, driving the unchanged `LitterSynth` at a footstep's heel speed and
+  2,200 clicks per square metre pressed (the economy car at 10 m/s on full cover: 7.8 m²/s, 17,160 clicks a
+  second). On the city a car up either Main Street lane is heard at `/tp 7.5 30.0 0.2` by the kerb's leaves.
+  The guards (203), the replays (38) and the 4-core replays (38) passed before the merge with main, and the sweep
+  by subject (litter, snow, client audio, weather, driving sounds, the server) 411 with 5 skipped; after it the
+  guards with the litter and trailer classes passed 300 with 2 skipped. Five builds at 0 warnings. Wire hash `0d69eaa551e6` -> `87ae9c384f6f` (the server and the Windows client deploy
+  together); the door fingerprint `afa3bf98cd2f` and the engine fingerprint do not move; no stored stream or
+  render changed.
 - **Trailer stage 8: the trailer's picture (2026-12-22, picture only; docs/TRAILER.md section 6 stage 8 as built).**
   `TrailerBody` (Graphics) draws the 48 ft dry van from `TrailerGeometry` through `TrailerPicture.Figures`
   in Client.Core: a shell and 2,722 part triangles, 2,776 in all, under the tractor's 4,600 exterior cap and

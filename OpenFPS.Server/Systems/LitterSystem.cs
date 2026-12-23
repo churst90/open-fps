@@ -3,6 +3,7 @@ using Arch.Core;
 using OpenFPS.Common.Components;
 using OpenFPS.Environment;
 using OpenFPS.Materials;
+using OpenFPS.Models;
 using OpenFPS.Physics;
 
 namespace OpenFPS.Server.Systems;
@@ -86,6 +87,26 @@ public sealed class LitterSystem
             field.Step(wind, air: null, now, step, rainMmPerHour, bodies);
             m.LastStepMs = clock.Elapsed.TotalMilliseconds;
         });
+    }
+
+    private static readonly QueryDescription Movers = new QueryDescription().WithAll<Transform, EntityType>().WithAny<Velocity, PlayerComponent>();
+
+    /// <summary>
+    /// The vehicles' wheels over a map's leaves where they are now, at the map's clock <paramref name="now"/>, s
+    /// (docs/SNOW_AND_TRACTION.md 3): they crush and throw the cells they cross at the next step. Each client rolls its
+    /// own layer the same way from what the server sends it. Nothing before the layer is seeded.
+    /// </summary>
+    public void Roll(string mapId, World world, double now)
+    {
+        if (Of(mapId) is not { LitterCells: > 0 } field) return;
+        world.Query(in Movers, (Entity e, ref Transform t, ref EntityType type) =>
+        {
+            if (type is not (EntityType.Player or EntityType.NPC) || !world.Has<SoundEmitterComponent>(e)) return;
+            string sound = world.Get<SoundEmitterComponent>(e).SoundId;
+            if (SnowFootprints.Of(sound, onFoot: false) is { } wheels)
+                field.Roll(e.Id, now, t.Position, t.Rotation, wheels, SnowFootprints.TreadsOf(sound));
+        });
+        field.Rolled(now);
     }
 
     /// <summary>Waits for a map's step in flight: for tests.</summary>

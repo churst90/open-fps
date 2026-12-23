@@ -15,6 +15,10 @@ namespace OpenFPS.Audio.Core;
 /// stays among them, so a voice does not jump from one place to another. Each is heard by the acoustic worker's
 /// answer for its middle, and is silent until one comes: leaves beyond a wall are behind the wall.
 ///
+/// Things rolling over dry leaves (LitterField.ContactsInto, docs/SNOW_AND_TRACTION.md 3) are heard in slots of their
+/// own after the cells': the same voice, driven the way a footstep drives it, its leaves struck at a heel's speed and
+/// as often as the covered ground the tyres press a second would click under feet.
+///
 /// The reads are single cells while the host steps the layer off this thread (LitterField.TryAt), a few dozen a
 /// frame; nothing here is heavier than that.
 /// </summary>
@@ -28,15 +32,29 @@ public sealed class MovingLitter
     internal AsyncAcousticWorker? Worker { get; init; }
     internal float EarSpeed { get; set; }
 
-    /// <summary>The cell each slot plays, -1 for none.</summary>
-    private readonly int[] _cell = Enumerable.Repeat(-1, LitterFeeds.Slots).ToArray();
-    private readonly bool[] _on = new bool[LitterFeeds.Slots];
+    /// <summary>
+    /// The clicks a square metre of dry leaves gives under a foot, a second for each square metre pressed a second: the
+    /// footstep bank's 55 clicks a step (<see cref="LitterSynth.DryStrikePascals"/>) over a sole of 0.025 m², a shoe's
+    /// 28 by 9 cm. The sole is unsourced. A tyre pressing as much ground clicks as often.
+    /// </summary>
+    public const float ClicksPerSquareMetre = 55f / 0.025f;
+
+    /// <summary>The cell each slot plays, -1 for none; the contact slots' are -1 too.</summary>
+    private readonly int[] _cell = Enumerable.Repeat(-1, LitterFeeds.AllSlots).ToArray();
+    private readonly bool[] _on = new bool[LitterFeeds.AllSlots];
     /// <summary>The worker's last answer for each slot's cell; null until the first.</summary>
-    private readonly AcousticPathData?[] _path = new AcousticPathData?[LitterFeeds.Slots];
+    private readonly AcousticPathData?[] _path = new AcousticPathData?[LitterFeeds.AllSlots];
     /// <summary>Slots let go this frame: refilled next frame, so a stop and a start never share a frame's id.</summary>
-    private readonly bool[] _letNow = new bool[LitterFeeds.Slots];
+    private readonly bool[] _letNow = new bool[LitterFeeds.AllSlots];
     private readonly List<(int Cell, float Score)> _candidates = new();
     private readonly int[] _chosen = new int[LitterFeeds.Slots];
+    /// <summary>The thing each contact slot plays, by its id; <see cref="_hasThing"/> says whether it has one.</summary>
+    private readonly int[] _thing = new int[LitterFeeds.ContactSlots];
+    private readonly bool[] _hasThing = new bool[LitterFeeds.ContactSlots];
+    private readonly List<TreadContact> _contacts = new();
+    private readonly int[] _chosenThings = new int[LitterFeeds.ContactSlots];
+    private readonly int[] _chosenAt = new int[LitterFeeds.ContactSlots];
+    private readonly float[] _chosenScores = new float[LitterFeeds.ContactSlots];
     private int _askFrame;
 
     /// <summary>The slots sounding now: for the lab and the tests.</summary>
@@ -104,7 +122,73 @@ public sealed class MovingLitter
             feed.ReferenceDistance = MathF.Max(1f, Vector3.Distance(ear, centre));
             Play(s, centre, ear, listenerRegion);
         }
+        UpdateContacts(field, ear, groundY, height, listenerRegion);
     }
+
+    /// <summary>The things on dry leaves nearest for their rate, each in a slot of its own while it stays among them.</summary>
+    private void UpdateContacts(LitterField field, Vector3 ear, float groundY, float height, int listenerRegion)
+    {
+        field.ContactsInto(_contacts);
+        float reach = ReachCells * field.CellMetres;
+        // The best few by rate over the square of the distance, picked by hand: a sort's comparer would be garbage
+        // every frame.
+        int n = 0;
+        for (int k = 0; k < _contacts.Count; k++)
+        {
+            var contact = _contacts[k];
+            float across = Across(contact, ear);
+            if (!(contact.CoveredSquareMetresPerSecond > 0f) || across > reach) continue;
+            float score = contact.CoveredSquareMetresPerSecond / MathF.Max(1f, across * across);
+            int at = n < LitterFeeds.ContactSlots ? n++ : LitterFeeds.ContactSlots;
+            while (at > 0 && _chosenScores[at - 1] < score)
+            {
+                if (at < LitterFeeds.ContactSlots) { _chosenScores[at] = _chosenScores[at - 1]; _chosenAt[at] = _chosenAt[at - 1]; }
+                at--;
+            }
+            if (at < LitterFeeds.ContactSlots) { _chosenScores[at] = score; _chosenAt[at] = k; }
+        }
+        for (int k = 0; k < n; k++) _chosenThings[k] = _contacts[_chosenAt[k]].Id;
+
+        for (int c = 0; c < LitterFeeds.ContactSlots; c++)
+            if (_hasThing[c] && Array.IndexOf(_chosenThings, _thing[c], 0, n) < 0)
+            {
+                Let(LitterFeeds.Slots + c);
+                _letNow[LitterFeeds.Slots + c] = true;
+            }
+        for (int k = 0; k < n; k++)
+        {
+            int had = -1;
+            for (int c = 0; c < LitterFeeds.ContactSlots && had < 0; c++)
+                if (_hasThing[c] && _thing[c] == _chosenThings[k]) had = c;
+            if (had >= 0) continue;
+            for (int c = 0; c < LitterFeeds.ContactSlots; c++)
+                if (!_hasThing[c] && !_letNow[LitterFeeds.Slots + c]) { _thing[c] = _chosenThings[k]; _hasThing[c] = true; break; }
+        }
+
+        for (int k = 0; k < n; k++)
+        {
+            var contact = _contacts[_chosenAt[k]];
+            int c = -1;
+            for (int t = 0; t < LitterFeeds.ContactSlots && c < 0; t++)
+                if (_hasThing[t] && _thing[t] == contact.Id) c = t;
+            if (c < 0) continue;
+            int s = LitterFeeds.Slots + c;
+            var centre = new Vector3(contact.At.X, groundY, contact.At.Z);
+            float across = Across(contact, ear);
+            float near = MathF.Max(0f, across - contact.SpreadMetres);
+            var feed = LitterFeeds.Feed[s];
+            // Struck at a heel's speed, as often as feet pressing the same ground would strike them.
+            feed.AirSpeed = LitterSynth.FootstepAir;
+            feed.MovingLeaves = LitterSynth.MovingLeavesFor(ClicksPerSquareMetre * contact.CoveredSquareMetresPerSecond, feed.AirSpeed);
+            feed.NearMetres = MathF.Sqrt(near * near + height * height);
+            feed.FarMetres = MathF.Sqrt((across + contact.SpreadMetres) * (across + contact.SpreadMetres) + height * height);
+            feed.ReferenceDistance = MathF.Max(1f, Vector3.Distance(ear, centre));
+            Play(s, centre, ear, listenerRegion);
+        }
+    }
+
+    private static float Across(in TreadContact c, Vector3 ear)
+        => MathF.Sqrt((c.At.X - ear.X) * (c.At.X - ear.X) + (c.At.Z - ear.Z) * (c.At.Z - ear.Z));
 
     private static (float X, float Z) Middle(LitterField field, int i, int j)
         => (field.X0 + (i + 0.5f) * field.CellMetres, field.Z0 + (j + 0.5f) * field.CellMetres);
@@ -172,6 +256,7 @@ public sealed class MovingLitter
         if (_on[slot] && Voices.TryIdOf(VoiceKind.Litter, VoiceRegistry.NoEntity, slot, out int id)) Voices.Stop(id);
         _on[slot] = false;
         _cell[slot] = -1;
+        if (slot >= LitterFeeds.Slots) _hasThing[slot - LitterFeeds.Slots] = false;
         _path[slot] = null;
         var feed = LitterFeeds.Feed[slot];
         feed.MovingLeaves = 0f;
@@ -181,6 +266,6 @@ public sealed class MovingLitter
     /// <summary>Lets every litter voice go: the lever is off, or the world was left.</summary>
     public void Stop()
     {
-        for (int s = 0; s < LitterFeeds.Slots; s++) Let(s);
+        for (int s = 0; s < LitterFeeds.AllSlots; s++) Let(s);
     }
 }

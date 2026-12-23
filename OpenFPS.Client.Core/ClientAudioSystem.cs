@@ -9,6 +9,7 @@ using Serilog;
 using OpenFPS.Acoustics;
 using OpenFPS.Environment;
 using OpenFPS.Materials;
+using OpenFPS.Models;
 
 namespace OpenFPS.Client.Core;
 
@@ -446,6 +447,7 @@ public sealed class ClientAudioSystem : IAudioHost, IDisposable
             else if (_litterSeed.IsFaulted) _litterSeed = null;
             return;
         }
+        RollLitter(_litter, world, now);
         if (_litterStep is { IsCompleted: false } || now - _litterSteppedAt < 1.0) return;
         float dt = (float)Math.Clamp(now - _litterSteppedAt, 0.25, 5.0);
         _litterSteppedAt = now;
@@ -455,6 +457,21 @@ public sealed class ClientAudioSystem : IAudioHost, IDisposable
         float rain = _audio.Weather.Runoff.RainMmPerHour;
         var movers = _audio.Weather.Air?.Field.Movers.ToArray();
         _litterStep = OpenFPS.Native.Platform.WorkPool.Current.Run(OpenFPS.Native.Platform.JobClass.Build, () => { field.Step(wind, air: null, now, dt, rain, movers); return true; }, name: "Litter step");
+    }
+
+    /// <summary>The moving vehicles' wheels over the leaves this frame, as the server rolls them (LitterSystem.Roll):
+    /// they crush and throw the cells they cross at the next step, and MovingLitter hears them where they are on dry
+    /// leaves. A body riding is not a vehicle; its vehicle rolls. A few dictionary reads a wheel.</summary>
+    internal static void RollLitter(LitterField field, WorldSnapshot world, double now)
+    {
+        foreach (var snap in world.DynamicEntities)
+        {
+            if (snap.Definition is not { } def || def.RidingEntityId >= 0) continue;
+            string sound = def.SoundEmitter.SoundId;
+            if (SnowFootprints.Of(sound, onFoot: false) is { } wheels)
+                field.Roll(snap.Id, now, snap.Transform.Position, snap.Transform.Rotation, wheels, SnowFootprints.TreadsOf(sound));
+        }
+        field.Rolled(now);
     }
 
     internal static LitterField SeedLitter(WorldSnapshot world)

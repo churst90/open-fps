@@ -90,7 +90,8 @@ The order Cody set on 2026-12-05 (docs/OPEN_WORLD.md): the engine first, then th
   game (2026-12-10); the walk on leaves is still in docs/LISTEN_QUEUE.md.
 - Snow, tyres in loose ground, traction and flooding (Cody, 2026-12-09; docs/SNOW_AND_TRACTION.md): the snow
   pack as data is in (2026-12-21), the ground reads it (step 2), wheels and feet pack it to black ice (step 3) and
-  loose snow slows and stops cars (step 4, 2026-12-22); next tyres on leaves (step 5).
+  loose snow slows and stops cars (step 4) and tyres crush and throw the leaves (step 5, 2026-12-22); next snow's
+  own crunch and squeak (step 6).
   Cody's four decisions are in its section 7 (2026-12-10).
 - Then the environment, things (taking from several, the cart as a container, food, money as a ledger; the
   catalogue and cooking's heat and words are in, cooking's sound is its stage 2, docs/COOKING.md 5),
