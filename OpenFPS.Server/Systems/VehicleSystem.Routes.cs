@@ -76,6 +76,24 @@ public sealed partial class VehicleSystem
             }
             if (best != null) return best;
         }
+        // In the junction, whatever came in from the lane it came in on and is further through is in front: a
+        // car changing lanes across a junction drew up beside one standing there for a far crossing (2026-12-23).
+        (DemoVehicle Lead, float Gap)? through = null;
+        var entry = route.Legs[(leg - 1 + route.Legs.Count) % route.Legs.Count].Segment;
+        if (along < 0f && entry.To != null && _atJunction.TryGetValue((v.MapId, entry.To.Id), out var inside)
+            && inside.Inside.Any(x => x.V == v))
+        {
+            v.Line!.Sample(v.Lap, out var me, out float heading, out _);
+            var forward = new Vector3(MathF.Sin(heading), 0f, MathF.Cos(heading));
+            foreach (var (o, m) in inside.Inside)
+            {
+                if (o == v || m.In != entry) continue;
+                o.Line!.Sample(o.Lap, out var them, out _, out _);
+                if (Vector3.Dot(them - me, forward) <= 0f) continue;
+                float gap = Vector3.Distance(me, them) - (o.RearMetres + v.FrontMetres);
+                if (through == null || gap < through.Value.Gap) through = (o, gap);
+            }
+        }
         for (int k = 0; k < route.Legs.Count; k++)
         {
             int li = (leg + k) % route.Legs.Count;
@@ -93,11 +111,11 @@ public sealed partial class VehicleSystem
                 }
                 if (lead != null)
                 {
-                    float gap = Offset(li) + leadAlong - along;
-                    return (lead, gap - (lead.RearMetres + v.FrontMetres));
+                    float gap = Offset(li) + leadAlong - along - (lead.RearMetres + v.FrontMetres);
+                    return through != null && through.Value.Gap < gap ? through : (lead, gap);
                 }
             }
         }
-        return null;
+        return through;
     }
 }
