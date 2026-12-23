@@ -1,6 +1,7 @@
 # Changes
 
 ## 2026-12-22
+- **People riding in a car, bus or aircraft are not drawn standing at the seat (2026-12-22, client only).** A rider's body was placed at its seat's pose like a walker's, so a driver stood through a car roof or hung in the air over a truck cab (seat at 2.2 m); `ClientGraphicsSystem` now skips a person whose `RidingEntityId` names a carrier with a cabin (road vehicle with a `VehicleCabin`, aircraft, rolling stock) and still draws one on an open machine. Wire hash and door fingerprint unchanged by it.
 - **Trailer stage 6: the trailer's air and the fifth-wheel take-up (2026-12-22, sound and physics; docs/TRAILER.md section 6 stage 6 as built).**
   `AirEvents` in Sound/Core is the deterministic valve state shared by the tractor and trailer voices; the
   tractor keeps the one reservoir and `tractor_release`, `parking` and `dryer_purge` (a bobtail
