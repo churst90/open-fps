@@ -56,10 +56,11 @@ public sealed partial class VehicleSystem
         if (mine.Count == 0) return;
 
         // On the line each vehicle actually drives, every half metre: the route's points, scaled onto the
-        // smoothed line, are out by metres at a corner, which is where every crossing is.
+        // smoothed line, are out by metres at a corner, which is where every crossing is. A fixed track
+        // through the streets crosses them too: the looping tunnel truck drove through people waiting.
         foreach (var v in _vehicles)
         {
-            if (v.MapId != mapId || v.Route == null || v.Line == null) continue;
+            if (v.MapId != mapId || v.IsWalker || v.Line == null) continue;
             var pts = new List<Vector3>();
             for (float d = 0f; d < v.Line.Length; d += 0.5f)
             {
