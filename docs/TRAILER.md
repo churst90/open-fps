@@ -933,6 +933,13 @@ changed since the last push is swept before a push.
    The stored traffic track is regenerated in a last commit alone: 23,772 to 23,820 data rows, Tunnel truck mover 388
    now on the loop, new mover 389 the 48 ft dry van, Tunnel car and six later movers renumbered with data unchanged,
    and seven other cars plus one departed driver changed later in the minute as traffic reacted to the truck.
+   Then (2026-12-23): `CrosswalkTests` failed with the loop, the truck driving through people on crossings, because
+   crossings were found only on lane-route vehicles' lines. `BuildCrosswalks` now gives every line-driving vehicle
+   its crossings. With the truck stopping, `CarFollowingTests` found a car changing lanes across a junction drawing
+   up beside one standing there; `AheadOnRoute` now follows whatever came in from the same lane ahead. That timing
+   in turn had a walker hop past one standing at a corner (`PeopleApartTests`): a pair is now judged across whichever
+   of their lines they are more beside each other on. The traffic track, door events and square speech were
+   regenerated once more for all three.
 10. Hitching and unhitching (decision 4). A driven `diesel_truck` starts without a trailer. Trailers stand parked
    on their landing gear; backing the fifth wheel under a kingpin within a tolerance couples it, and a key uncouples
    it and lowers the landing gear. Sounds of the jaws locking, the gladhands and the landing-gear crank come from
