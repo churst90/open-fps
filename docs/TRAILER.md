@@ -916,6 +916,30 @@ changed since the last push is swept before a push.
    explain them. Guards: standard plus `MapScoped`, `WorldWireBytes`, `EnvironmentWireBytes`,
    `DrivingReplayTests`, `RailReplayTests`, `MovementReplayTests`, `PhysicsCrossMachineTests` and the traffic
    replay at `DOTNET_PROCESSOR_COUNT=4`.
+
+   As built (2026-12-22): `tools/gen_city.py` adds the `tunnel_loop` track (228 waypoints, 3.0 m wide, 2041.9 m round,
+   2031.25 m RaceLine) and puts the Tunnel truck on it with `trailer="dry_van_48"` (46 km/h top, 0.30 g cornering,
+   0.70 g truck grip, 1.6 m/s² acceleration, 1.03 m/s² braking, every corner filleted at 16 m; one lap simulated at
+   195.1 s). The loop leaves the tunnel's dead end through the open dirt south of the portal (z -358 to -321, x
+   -1.5 to 38.5), runs north on Main's right-hand lane through the tunnel, turns left round Foundry, Wharf,
+   Central, Calder and North in the right-hand lanes, and returns south on Main into the tunnel. Every city turn is
+   a left turn because a 48 ft trailer turning right from the right-hand lane drags its wheels across the inside
+   pavement; the only right turn is on the dirt, clear of the portal. The Tunnel car keeps its shuttle, its
+   `RoadStart` and `RoadEnd` unchanged. `city.json` is regenerated from the generator. `TrailerMapTests` 5 (the new
+   test loads the city, spawns the Truck through `SpawnOne`, finds its `dry_van_48` trailer on `tunnel_loop`, a
+   waypoint in the tunnel, and every consecutive-triple radius above 15 m), `RoadNetworkTests` 13, and the standard
+   guards and city-loading sweep passed (1563 passed, 5 skipped for Filament); `WorldWireBytesTests`' city-roads hash
+   moves for the added drive track, while the wire hash `f386bca3fc14` and door fingerprint `afa3bf98cd2f` stay.
+   The stored traffic track is regenerated in a last commit alone: 23,772 to 23,820 data rows, Tunnel truck mover 388
+   now on the loop, new mover 389 the 48 ft dry van, Tunnel car and six later movers renumbered with data unchanged,
+   and seven other cars plus one departed driver changed later in the minute as traffic reacted to the truck.
+   Then (2026-12-23): `CrosswalkTests` failed with the loop, the truck driving through people on crossings, because
+   crossings were found only on lane-route vehicles' lines. `BuildCrosswalks` now gives every line-driving vehicle
+   its crossings. With the truck stopping, `CarFollowingTests` found a car changing lanes across a junction drawing
+   up beside one standing there; `AheadOnRoute` now follows whatever came in from the same lane ahead. That timing
+   in turn had a walker hop past one standing at a corner (`PeopleApartTests`): a pair is now judged across whichever
+   of their lines they are more beside each other on. The traffic track, door events and square speech were
+   regenerated once more for all three.
 10. Hitching and unhitching (decision 4). A driven `diesel_truck` starts without a trailer. Trailers stand parked
    on their landing gear; backing the fifth wheel under a kingpin within a tolerance couples it, and a key uncouples
    it and lowers the landing gear. Sounds of the jaws locking, the gladhands and the landing-gear crank come from

@@ -1776,6 +1776,22 @@ def loop(points, corner=12.0, spacing=12.0):
 # Lanes: a car keeps to the right, so an anticlockwise loop takes the OUTER lane and a clockwise one
 # the inner. The loops below are laid out so that two of them run in opposite directions round the
 # same blocks, which is what makes the street have two directions of traffic in it.
+TL_CORNER = 16.0             # every corner of the tunnel truck's loop; the trailer's refusal is under 15 m
+TL_LEG = 37.0                # dirt legs: 0.45 of a leg is 16.65 m, so the 16 m fillet fits round all four
+TL_HALF = LANE / 2           # right-hand lanes on Main, Wharf, Central, Calder and North
+TL_POINTS = [
+    (-TL_HALF, TUNNEL_Z0 - 58.0),                        # southbound Main on the open dirt, 58 m south of the portal
+    (TL_HALF + TL_LEG, TUNNEL_Z0 - 58.0),                # the U-turn out of the dead end clears the portal on the dirt
+    (TL_HALF + TL_LEG, TUNNEL_Z0 - 58.0 + TL_LEG),
+    (TL_HALF, TUNNEL_Z0 - 58.0 + TL_LEG),
+    (TL_HALF, STREETS[2] + TL_HALF),                     # north up Main, through the tunnel, to Foundry; left
+    (AVENUES[0] - TL_HALF, STREETS[2] + TL_HALF),        # west on Foundry to Wharf; left
+    (AVENUES[0] - TL_HALF, STREETS[1] - TL_HALF),        # south on Wharf to Central; left
+    (AVENUES[2] + TL_HALF, STREETS[1] - TL_HALF),        # east on Central to Calder; left
+    (AVENUES[2] + TL_HALF, STREETS[3] + TL_HALF),        # north on Calder to North; left
+    (-TL_HALF, STREETS[3] + TL_HALF),                    # west on North to Main; left, then south through the tunnel
+]
+
 TRACKS = [
     # The rail loop, as a route rather than as ballast. Nothing runs on it yet — see the note where
     # the formation is laid — but the line a unit would take is a property of the railway and belongs
@@ -1783,7 +1799,13 @@ TRACKS = [
     # rails were laid along, so the two cannot drift apart.
     {"Id": "rail_loop", "WidthMetres": RAIL_W, "BankingDegrees": 0.0,
      "Waypoints": [v3(p[0], 0.95, p[2]) for p in RAIL]},
+    # The tunnel truck's circuit. Its city turns are left turns only, because a 48 ft trailer turning
+    # right from the right-hand lane sweeps its wheels across the inside pavement; the single right
+    # turn is the one on the open dirt south of the tunnel.
+    {"Id": "tunnel_loop", "WidthMetres": LANE, "BankingDegrees": 0.0,
+     "Waypoints": [v3(*p) for p in loop(TL_POINTS, corner=TL_CORNER)]},
 ]
+TUNNEL_LOOP = next(t for t in TRACKS if t["Id"] == "tunnel_loop")
 
 
 def lap_metres(track):
@@ -2196,12 +2218,9 @@ TRAINS = [
      "StartOffsetMetres": 1250.0, "AccelerationMps2": 0.9, "BrakingMps2": 1.0},
 ]
 
-VEHICLES.append({
-    "Name": "Tunnel truck", "Preset": "diesel_truck",
-    "RoadStart": v3(LANE, 0.15, MAIN_Z1 - 40.0), "RoadEnd": v3(LANE, 0.15, TUNNEL_Z0 + 8.0),
-    "SpeedsKmh": [46.0, 54.0, 40.0], "AccelerationMps2": 1.6, "BrakingMps2": brake_for(0.30),
-    "WaitSeconds": 9.0, "StartDelaySeconds": 3.0,
-})
+VEHICLES.append(car("Tunnel truck", "diesel_truck", "tunnel_loop", 46.0, 0.30, 0.0,
+                    metres_to(TUNNEL_LOOP, TL_HALF, -250.0), accel=1.6, brake=brake_for(0.30),
+                    grip="truck", trailer="dry_van_48"))
 VEHICLES.append({
     "Name": "Tunnel car", "Preset": "i4_turbo",
     "RoadStart": v3(-LANE, 0.15, TUNNEL_Z0 + 8.0), "RoadEnd": v3(-LANE, 0.15, MAIN_Z1 - 40.0),

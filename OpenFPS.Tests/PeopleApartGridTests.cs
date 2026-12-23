@@ -136,8 +136,10 @@ public class PeopleApartGridTests
             foreach (var (lo, hi) in near)
             {
                 var across = c.Across[lo];
-                var along = new Vector2(across.Y, -across.X);
                 var rel = c.At[hi] - c.At[lo];
+                // The frame rule of 2026-12-23, kept in step with the solver.
+                if (MathF.Abs(Vector2.Dot(rel, c.Across[hi])) > MathF.Abs(Vector2.Dot(rel, across)) + SameSpot) across = c.Across[hi];
+                var along = new Vector2(across.Y, -across.X);
                 float a = Vector2.Dot(rel, along), l = Vector2.Dot(rel, across);
                 if (MathF.Abs(a) >= EaseAlong) continue;
                 float need = MathF.Max(MathF.Sqrt(MathF.Max(0f, D * D - a * a)), D * (1f - MathF.Abs(a) / EaseAlong));

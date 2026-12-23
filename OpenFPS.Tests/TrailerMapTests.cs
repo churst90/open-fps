@@ -203,6 +203,53 @@ public class TrailerMapTests
         Assert.Equal(16.343f, extents.RearMetres, 3);
     }
 
+    /// <summary>The shipped city's Tunnel truck carries the dry van on its own closed loop, through the
+    /// tunnel, with every bend above the 15 m the trailer refuses a tighter turn for.</summary>
+    [Fact]
+    public void TheCityTunnelTruckHasItsTrailerOnALoopWhoseCornersAreAllOver15Metres()
+    {
+        var prefabs = new PrefabRepository(Path.Combine(AppContext.BaseDirectory, "prefabs"));
+        var maps = new MapManager(new MapRepository(Path.Combine(AppContext.BaseDirectory, "maps")), prefabs);
+        try
+        {
+            maps.Initialize();
+            Assert.True(maps.TryGetMapData("city", out var city));
+            var vd = Assert.Single(city.Vehicles!, v => v.Name == "Tunnel truck");
+            Assert.Equal("dry_van_48", vd.TrailerPreset);
+            Assert.Null(vd.Route);
+            Assert.False(string.IsNullOrWhiteSpace(vd.Track));
+            var track = Assert.Single(city.Tracks!, t => t.Id == vd.Track);
+            Assert.True(track.Waypoints.Count >= 3);
+            Assert.Contains(track.Waypoints, p => MathF.Abs(p.X) <= 6f && p.Z >= -300f && p.Z <= -200f);
+
+            var vehicles = new VehicleSystem();
+            var tractor = vehicles.SpawnOne(maps, null, "city", vd);
+            Assert.NotEqual(Entity.Null, tractor);
+            Assert.True(maps.TryGetMap("city", out World world, out _, out _, out _));
+            Assert.True(VehicleSystem.TryGetTrailer(world, tractor, out var trailer));
+            Assert.Equal("dry_van_48", world.Get<TrailerComponent>(trailer).Preset);
+
+            var w = track.Waypoints;
+            int n = w.Count;
+            int bends = 0;
+            double tightest = double.MaxValue;
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 a = w[(i + n - 1) % n], b = w[i], c = w[(i + 1) % n];
+                double cross = Math.Abs((b.X - a.X) * (c.Z - a.Z) - (c.X - a.X) * (b.Z - a.Z));
+                if (cross < 1e-9) continue;                      // a straight
+                double ab = Vector3.Distance(a, b), bc = Vector3.Distance(b, c), ca = Vector3.Distance(c, a);
+                double radius = ab * bc * ca / (2.0 * cross);
+                Assert.True(radius > 15.0, $"the loop bends to {radius:F2} m at waypoint {i} ({b.X:F1}, {b.Z:F1})");
+                bends++;
+                tightest = Math.Min(tightest, radius);
+            }
+            Assert.True(bends > 0, "the loop has no corner at all");
+            Assert.True(tightest > 15.0);
+        }
+        finally { maps.Shutdown(); }
+    }
+
     /// <summary>An unknown trailer preset is refused with a warning and the vehicle still loads bobtail.</summary>
     [Fact]
     public void AnUnknownTrailerPresetIsRefusedWithALogAndTheVehicleStillLoads()
