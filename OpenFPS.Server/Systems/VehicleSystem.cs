@@ -622,7 +622,8 @@ public sealed partial class VehicleSystem
                 v.Speed = 0f;
                 vel.Linear = Vector3.Zero;
                 MathHelper.ToYawPitch(t.Rotation, out float heldHeading, out _);
-                StepAttachedTrailer(world, v.Entity, new TractorPose(t.Position, heldHeading), Vector3.Zero, dt, physicsView);
+                StepAttachedTrailer(world, v.Entity, new TractorPose(t.Position, heldHeading), Vector3.Zero, dt, physicsView,
+                                    (id, label, sounds) => Heard?.Invoke(mapId, id, label, sounds));
                 continue;
             }
             if (v.IsWalker && WalkerMindStep(mapId, world, v, dt, now)) continue;
@@ -636,7 +637,8 @@ public sealed partial class VehicleSystem
                 if (v.Wheels != null) EncodeWheels(v);
                 if (world.Has<VehicleComponent>(v.Entity)) world.Get<VehicleComponent>(v.Entity).Speed = 0f;
                 MathHelper.ToYawPitch(t.Rotation, out float emptyHeading, out _);
-                StepAttachedTrailer(world, v.Entity, new TractorPose(t.Position, emptyHeading), Vector3.Zero, dt, physicsView);
+                StepAttachedTrailer(world, v.Entity, new TractorPose(t.Position, emptyHeading), Vector3.Zero, dt, physicsView,
+                                    (id, label, sounds) => Heard?.Invoke(mapId, id, label, sounds));
                 continue;
             }
             v.Phase += dt;
@@ -674,7 +676,8 @@ public sealed partial class VehicleSystem
                     rvc.Speed = v.Speed;
                 }
                 MathHelper.ToYawPitch(t.Rotation, out float heading, out _);
-                StepAttachedTrailer(world, v.Entity, new TractorPose(t.Position, heading), vel.Linear, dt, physicsView);
+                StepAttachedTrailer(world, v.Entity, new TractorPose(t.Position, heading), vel.Linear, dt, physicsView,
+                                    (id, label, sounds) => Heard?.Invoke(mapId, id, label, sounds));
                 continue;
             }
 
@@ -810,7 +813,8 @@ public sealed partial class VehicleSystem
                 ref var vc = ref world.Get<VehicleComponent>(v.Entity);
                 vc.Speed = v.Speed;
             }
-            StepAttachedTrailer(world, v.Entity, new TractorPose(t.Position, HeadingOfTransform(in t)), vel.Linear, dt, physicsView);
+            StepAttachedTrailer(world, v.Entity, new TractorPose(t.Position, HeadingOfTransform(in t)), vel.Linear, dt, physicsView,
+                                (id, label, sounds) => Heard?.Invoke(mapId, id, label, sounds));
         }
         using (PerfProbe.Measure("traffic.apart")) KeepPeopleApart(mapId, world, dt);
     }

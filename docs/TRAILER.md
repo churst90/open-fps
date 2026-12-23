@@ -810,6 +810,33 @@ changed since the last push is swept before a push.
    hash again (Physics also if the lash is in `TrailerFollower`), with no new wire fields; server and
    client deploy together. Guards: standard, bus/truck air tests and replays with
    `DOTNET_PROCESSOR_COUNT=4`.
+
+   As built (2026-12-22): `AirEvents`/`AirEventState`/`AirEventActions` in `OpenFPS.Sound/Core` are the
+   deterministic valve sequence shared by both voices; the tractor keeps the one 120 L reservoir and its
+   three ports (`tractor_release` 11 L, `parking` 40 L, `dryer_purge` 2.2 L) while `TrailerProfile` owns
+   the 26 L `service_release` at the tandem's actual trailer-local place (-0.9, 0.75, -5.081016) m, or
+   12.396216 m behind its nose, replacing the old 12 m guess, and `TrailerVoiceState` renders it from the
+   same speed history without a second reservoir. A bobtail `diesel_truck` has only the three tractor
+   ports; shared volumes, orifices, mufflers and valve clacks are unchanged. Combined tractor-plus-trailer
+   port power measured 49.323 dB against the old single-voice 49.312 dB (+0.010 dB, same 10 ms power
+   window 589). `HitchLash`/`HitchLashState` in `OpenFPS.Physics` keep the deadband in
+   `TrailerFollowerState` with the starting hypotheses of 10 mm along and 0.5 degrees angular, seated on
+   the drive face while rolling and taken up with v = sqrt(2 a lash) once per drive/brake reversal; the
+   pose does not move and no trailer physics track moved. `FifthWheelClunk` puts the take-up's short
+   metallic contact through the existing `ImpactAcoustics` struck-contact knock and ring path at the
+   tractor-local fifth wheel (0, 1.1938, -2.627) m, riding on the tractor (`OnBody`, same `BodyOffset`),
+   using the 1.00 x 1.16 x 0.0488 m steel plate and the 14,000 kg tractor / 6,030 kg trailer reduced mass
+   (4,214.68 kg): 81.2, 87.2, 93.3 and 99.3 dB at 0.05, 0.1, 0.2 and 0.4 m/s take-up speed on the
+   `ImpactAcoustics`/`PanelAcoustics` law, emitted from `StepAttachedTrailer` through the existing heard
+   callback. `TrailerAirTests` 4, `TrailerEntityTests` 15, `PhysicsTrailerFollowerTests` 8,
+   `BusStopTests` 6 and `AirPortPlacementTests` 4 covered the split, bobtail, tandem placement, lash
+   deadband, determinism (including `DOTNET_PROCESSOR_COUNT=4`), one clunk per reversal, none in steady
+   drive, level rising with take-up speed and the fifth-wheel placement. `AirEvents.cs` and
+   `FifthWheelClunk.cs` were added to `EnginePackages/files.tsv` and `LibraryBoundary/files.tsv`,
+   `HitchLash.cs` to both file lists, and `HitchLashState`, `HitchTakeUp` and `HitchLash` to
+   `PhysicsBoundary/types.tsv` by hand; Claude should rerun the surveys. Wire hash moved
+   `0d69eaa551e6` -> `9179b6f3a576` -> `7809182a959d` -> `6fc6616a75bd`, the door fingerprint stayed
+   `afa3bf98cd2f`, and no stored stream, render or track changed.
 7. Acoustic shell and occluder. Wire the stage-5 trailer shell into the acoustic scene: add trailer
    source/breach points, `VehicleShells.Of`/`VehicleShadow` inclusion (with `KnownTrailerPreset` and
    its own leak/transmission law), underbody/1.0668 m detour height for the trailer instead of the

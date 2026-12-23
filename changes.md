@@ -1,6 +1,26 @@
 # Changes
 
 ## 2026-12-22
+- **Trailer stage 6: the trailer's air and the fifth-wheel take-up (2026-12-22, sound and physics; docs/TRAILER.md section 6 stage 6 as built).**
+  `AirEvents` in Sound/Core is the deterministic valve state shared by the tractor and trailer voices; the
+  tractor keeps the one reservoir and `tractor_release`, `parking` and `dryer_purge` (a bobtail
+  `diesel_truck` now names `"tractor"`), while the 26 L `service_release` moves to `TrailerProfile` and
+  `TrailerVoiceState` at the tandem's actual trailer-local (-0.9, 0.75, -5.081016) m, 12.396216 m behind the
+  trailer nose instead of the 12 m guess. Combined port power is 49.323 dB against the old single voice's
+  49.312 dB (+0.010 dB, same 10 ms half-power window 589), with every volume, orifice, muffler and clack
+  unchanged. `HitchLash`/`HitchLashState` in Physics add the deadband to `TrailerFollowerState` (about 10 mm
+  and 0.5 degrees, starting hypotheses; v = sqrt(2 a lash) on a drive/brake reversal, silent in steady drive)
+  without moving the pose or any trailer track. `FifthWheelClunk` emits the take-up's short metallic contact
+  through `ImpactAcoustics` (steel on steel, 1.00 x 1.16 x 0.0488 m plate, 14,000 kg tractor and 6,030 kg
+  trailer, 4,214.68 kg reduced mass) at tractor-local (0, 1.1938, -2.627) m, riding the tractor: 81.2, 87.2,
+  93.3 and 99.3 dB at 0.05, 0.1, 0.2 and 0.4 m/s. `TrailerAirTests` 4, `TrailerEntityTests` 15,
+  `PhysicsTrailerFollowerTests` 8, `BusStopTests` 6 and `AirPortPlacementTests` 4 covered the split, lash and
+  clunk, with the replays, guards and 4-core runs passing. Wire hash `0d69eaa551e6` -> `9179b6f3a576` ->
+  `7809182a959d` -> `6fc6616a75bd`; door fingerprint stayed `afa3bf98cd2f`; no stored stream, render or track
+  changed. Tests, Server, Client.Gtk, AudioLab and Windows client build with 0 warnings. `AirEvents.cs` and
+  `FifthWheelClunk.cs` and `HitchLash.cs` were added to `EnginePackages/files.tsv` and
+  `LibraryBoundary/files.tsv`, and `HitchLashState`, `HitchTakeUp` and `HitchLash` to
+  `PhysicsBoundary/types.tsv`, by hand; Claude should rerun the surveys.
 - **Snow brings every map's air below freezing, and `/weather temperature` sets it (2026-12-22).** Cody's
   `/weather snow` on the city said 45 °F while snow fell. A snow front caps the world's air at -1 °C, but each map
   adds its own warmth after that cap, and the city adds 22 °C (`tools/gen_city.py`, so the winter calendar does

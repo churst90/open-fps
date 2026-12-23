@@ -308,6 +308,61 @@ public class PhysicsTrailerFollowerTests
         Near(fine.WheelSpinRadPerSec, coarse.WheelSpinRadPerSec, 5e-2f, "city turn wheel spin");
     }
 
+    /// <summary>Straight-line drive/brake/drive profile for the hitch lash: steady 10 m/s, brake at
+    /// -2 m/s², steady again, drive at +2 m/s². Position is the exact integral of the speed.</summary>
+    private static (TractorPose Pose, Vector3 Velocity) LashTractor(float t)
+    {
+        float speed, z;
+        if (t < 1f) { speed = 10f; z = 10f * t; }
+        else if (t < 1.5f) { float u = t - 1f; speed = 10f + 2f * u; z = 10f + 10f * u + u * u; }
+        else if (t < 2.5f) { float u = t - 1.5f; speed = 11f - 2f * u; z = 15.25f + 11f * u - u * u; }
+        else if (t < 3f) { float u = t - 2.5f; speed = 9f; z = 25.25f + 9f * u; }
+        else { float u = t - 3f; speed = 9f + 2f * u; z = 29.75f + 9f * u + u * u; }
+        return (new TractorPose(new Vector3(0f, 0f, z), 0f), new Vector3(0f, 0f, speed));
+    }
+
+    [Fact]
+    public void TheHitchDeadbandTakesUpOnAReversalAndNotInSteadyDrive()
+    {
+        var follower = new TrailerFollower();
+        var state = default(TrailerFollowerState);
+        var start = LashTractor(0f);
+        follower.Reset(ref state, start.Pose);
+        var takes = new List<(float T, float Speed, float Offset, float Angle)>();
+        for (int i = 1; i <= 120; i++)
+        {
+            float t = i * Dt;
+            var (pose, vel) = LashTractor(t);
+            var trailer = follower.Step(ref state, pose, vel, 0f, Dt);
+            if (trailer.LashTakenUp) takes.Add((t, trailer.LashTakeUpSpeed, trailer.LashOffsetMetres, trailer.LashAngleRadians));
+        }
+        Assert.Equal(2, takes.Count);
+        Assert.InRange(takes[0].T, 1.5f, 2.5f); // drive to brake
+        Assert.InRange(takes[1].T, 3f, 4f);     // brake to drive
+        Assert.True(takes[0].Speed > 0f && takes[1].Speed > 0f, "a reversal took up the lash at zero speed");
+        Assert.Equal(-HitchLashState.AlongMetres, takes[0].Offset, 6);
+        Assert.Equal(-HitchLashState.AngleRadians, takes[0].Angle, 6);
+        Assert.Equal(HitchLashState.AlongMetres, takes[1].Offset, 6);
+        Assert.Equal(HitchLashState.AngleRadians, takes[1].Angle, 6);
+        Assert.Equal(HitchLashState.AlongMetres, state.Lash.OffsetMetres, 6);
+        Assert.Equal(1, state.Lash.Side);
+
+        // A second run over the same inputs gives the same lash state bit for bit.
+        var again = new TrailerFollower();
+        var other = default(TrailerFollowerState);
+        again.Reset(ref other, start.Pose);
+        for (int i = 1; i <= 120; i++)
+        {
+            var (pose, vel) = LashTractor(i * Dt);
+            again.Step(ref other, pose, vel, 0f, Dt);
+        }
+        Assert.Equal(state.Lash.Side, other.Lash.Side);
+        BitEqual(state.Lash.OffsetMetres, other.Lash.OffsetMetres, "lash offset");
+        BitEqual(state.Lash.AngleRadiansNow, other.Lash.AngleRadiansNow, "lash angle");
+        BitEqual(state.Lash.ForwardAccel, other.Lash.ForwardAccel, "lash accel");
+        BitEqual(state.Lash.LastForwardSpeed, other.Lash.LastForwardSpeed, "lash speed");
+    }
+
     [Fact]
     public void RepeatedRunsAreBitIdenticalAndTheFollowerHasNoStaticState()
     {

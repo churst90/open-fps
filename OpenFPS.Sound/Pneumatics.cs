@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenFPS.Physics;
 using OpenFPS.Schema;
 
 namespace OpenFPS.Sound;
@@ -80,41 +81,65 @@ public sealed record AirSystemSpec
 
     // ── Presets ─────────────────────────────────────────────────────────────────────────────────
 
-    /// <summary>A tractor unit and a loaded trailer: large volumes behind every valve, so its air is
-    /// slow where a bus's is quick. The parking brakes are the loudest; the dryer purge is the
-    /// bang-and-sigh of a standing truck.</summary>
+    /// <summary>The trailer's service chambers behind the quick-release valve: 26 L at the tandem's actual
+    /// place in the trailer frame, measured back from its nose (docs/TRAILER.md section 4 and stage 6).</summary>
+    public static AirPortSpec TrailerServiceRelease => new()
+    {
+        Name = "service_release", OrificeMetres = 0.0105f, VolumeLitres = 26f,
+        MufflerAbsorption = 0.55f, MufflerCornerHz = 2400f,
+        AlongMetres = TrailerGeometry.NoseZ - TrailerGeometry.TandemCentreZ,
+        LateralMetres = -0.9f, HeightMetres = 0.75f, ValveClackDb = 90f,
+    };
+
+    private static AirPortSpec TractorRelease => new()
+    {
+        Name = "tractor_release", OrificeMetres = 0.0085f, VolumeLitres = 11f,
+        MufflerAbsorption = 0.5f, MufflerCornerHz = 2800f,
+        AlongMetres = 3.4f, LateralMetres = -0.95f, HeightMetres = 0.8f, ValveClackDb = 88f,
+    };
+
+    private static AirPortSpec TruckParking => new()
+    {
+        Name = "parking", OrificeMetres = 0.014f, VolumeLitres = 40f,
+        MufflerAbsorption = 0.35f, MufflerCornerHz = 3400f,
+        AlongMetres = 2.2f, LateralMetres = -0.6f, HeightMetres = 1.4f, ValveClackDb = 96f,
+    };
+
+    private static AirPortSpec TruckDryerPurge => new()
+    {
+        Name = "dryer_purge", OrificeMetres = 0.012f, VolumeLitres = 2.2f,
+        MufflerAbsorption = 0.15f, MufflerCornerHz = 5200f,
+        AlongMetres = 2.8f, LateralMetres = 0.9f, HeightMetres = 0.9f, ValveClackDb = 99f,
+    };
+
+    /// <summary>A bobtail tractor: the reservoir and compressor, the tractor's own quick-release valve, its
+    /// spring brakes and the dryer purge; a trailer's service chambers are not on it (docs/TRAILER.md
+    /// section 4).</summary>
+    public static AirSystemSpec Tractor => new()
+    {
+        Name = "tractor unit",
+        ReservoirLitres = 120f, CutInKPa = 690f, CutOutKPa = 827f,
+        CompressorDb = 78f, CompressorOrder = 2f,
+        Ports = new[] { TractorRelease, TruckParking, TruckDryerPurge },
+    };
+
+    /// <summary>A tractor unit and a loaded trailer, the old single-voice air system: its service port now
+    /// sits at the trailer tandem and is rendered by the trailer voice, so no vehicle names this whole
+    /// system; it stays the reference the split is measured against and the lab's combined air brake.</summary>
+    public static AirSystemSpec TrailerService => new()
+    {
+        Name = "trailer service brakes",
+        ReservoirLitres = 120f, CutInKPa = 690f, CutOutKPa = 827f,
+        CompressorDb = 78f, CompressorOrder = 2f,
+        Ports = new[] { TrailerServiceRelease },
+    };
+
     public static AirSystemSpec TractorTrailer => new()
     {
         Name = "tractor unit and trailer",
         ReservoirLitres = 120f, CutInKPa = 690f, CutOutKPa = 827f,
         CompressorDb = 78f, CompressorOrder = 2f,
-        Ports = new[]
-        {
-            new AirPortSpec
-            {
-                Name = "service_release", OrificeMetres = 0.0105f, VolumeLitres = 26f,
-                MufflerAbsorption = 0.55f, MufflerCornerHz = 2400f,
-                AlongMetres = 12.0f, LateralMetres = -0.9f, HeightMetres = 0.75f, ValveClackDb = 90f,
-            },
-            new AirPortSpec
-            {
-                Name = "tractor_release", OrificeMetres = 0.0085f, VolumeLitres = 11f,
-                MufflerAbsorption = 0.5f, MufflerCornerHz = 2800f,
-                AlongMetres = 3.4f, LateralMetres = -0.95f, HeightMetres = 0.8f, ValveClackDb = 88f,
-            },
-            new AirPortSpec
-            {
-                Name = "parking", OrificeMetres = 0.014f, VolumeLitres = 40f,
-                MufflerAbsorption = 0.35f, MufflerCornerHz = 3400f,
-                AlongMetres = 2.2f, LateralMetres = -0.6f, HeightMetres = 1.4f, ValveClackDb = 96f,
-            },
-            new AirPortSpec
-            {
-                Name = "dryer_purge", OrificeMetres = 0.012f, VolumeLitres = 2.2f,
-                MufflerAbsorption = 0.15f, MufflerCornerHz = 5200f,
-                AlongMetres = 2.8f, LateralMetres = 0.9f, HeightMetres = 0.9f, ValveClackDb = 99f,
-            },
-        },
+        Ports = new[] { TrailerServiceRelease, TractorRelease, TruckParking, TruckDryerPurge },
     };
 
     /// <summary>A city bus: smaller volumes and holes than a truck, so quicker and higher. The door
@@ -186,6 +211,7 @@ public sealed record AirSystemSpec
     public static IReadOnlyDictionary<string, Func<AirSystemSpec>> Presets { get; } =
         new Dictionary<string, Func<AirSystemSpec>>(StringComparer.OrdinalIgnoreCase)
         {
+            ["tractor"] = () => Tractor,
             ["tractor_trailer"] = () => TractorTrailer,
             ["transit_bus"] = () => TransitBus,
             ["locomotive"] = () => Locomotive,

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Numerics;
 using OpenFPS.Physics;
 
 namespace OpenFPS.Sound;
@@ -23,6 +24,16 @@ public sealed record TrailerProfile
     public TyreProfile Tyres { get; init; } = TyreProfile.TruckOnAsphalt;
     /// <summary>The empty box's body resonator (docs/TRAILER.md stage 5).</summary>
     public TrailerBodySpec Body { get; init; } = TrailerBodySpec.DryVan48;
+    /// <summary>The service chambers' quick-release port, rendered by the trailer's own voice at its tandem
+    /// (docs/TRAILER.md section 4 and stage 6); the tractor keeps the reservoir and its own ports.</summary>
+    public AirPortSpec ServiceReleasePort { get; init; } = AirSystemSpec.TrailerServiceRelease;
+    /// <summary>The jet trim the air law gives a tractor's ports; the service chamber keeps the same law.</summary>
+    public float AirJetTrimDb { get; init; } = -15f;
+    /// <summary>Where the service release is in the trailer's own frame (x right, y up, z forward from the
+    /// body centre on the road), derived from the port's actual tandem placement.</summary>
+    public Vector3 ServiceReleaseLocal
+        => new(ServiceReleasePort.LateralMetres, ServiceReleasePort.HeightMetres,
+               TrailerGeometry.NoseZ - ServiceReleasePort.AlongMetres);
     /// <summary>The two sliding tandem axles, both on 295/75R22.5 duals from TrailerGeometry.</summary>
     public IReadOnlyList<AxleSpec> Axles { get; init; } = DefaultAxles;
     /// <summary>How many tyres are on the road: two tandem axles, four dual wheel positions, eight tyres.</summary>

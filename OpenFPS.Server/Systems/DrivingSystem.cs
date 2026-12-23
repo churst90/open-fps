@@ -297,7 +297,7 @@ public static class DrivingSystem
         transform.IsDirty = true;
         world.Get<Velocity>(root).Linear = output.Velocity;
         // The trailer follows the tractor's end-of-tick pose by the same law as traffic.
-        VehicleSystem.StepAttachedTrailer(world, root, new TractorPose(output.Position, state.Heading), output.Velocity, dt, view);
+        VehicleSystem.StepAttachedTrailer(world, root, new TractorPose(output.Position, state.Heading), output.Velocity, dt, view, heard);
 
         // Hitting something stops it, and is heard (ImpactAcoustics).
         if (output.Struck is { } struck)

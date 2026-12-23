@@ -222,7 +222,8 @@ public sealed partial class VehicleSystem
     /// <paramref name="view"/> is the map's physics view for the overlap check when available.
     /// </summary>
     public static void StepAttachedTrailer(World world, Entity tractor, TractorPose pose, Vector3 velocity, float dt,
-                                           ServerPhysicsView? view = null)
+                                           ServerPhysicsView? view = null,
+                                           Action<int, string, IReadOnlyList<TransientSound>>? heard = null)
     {
         if (!_trailers.TryGetValue(world, out var state) || !state.ByTractor.TryGetValue(tractor.Id, out var hitch)) return;
         if (!world.IsAlive(tractor) || hitch.Tractor != tractor)
@@ -258,6 +259,24 @@ public sealed partial class VehicleSystem
         hitch.LastTractorHeading = pose.Heading;
         WriteTrailer(world, hitch, trailerPose);
         CheckTrailerOverlap(world, hitch, trailerPose, view);
+        if (trailerPose.LashTakenUp && trailerPose.LashTakeUpSpeed > 0f && heard != null)
+        {
+            float tractorMass = TractorMassKg(world, tractor);
+            float trailerMass = TrailerProfile.ByName(hitch.Preset).EmptyMassKg;
+            var sounds = FifthWheelClunk.At(pose, trailerPose.LashTakeUpSpeed, tractorMass, trailerMass);
+            if (sounds.Count > 0) heard(tractor.Id, "fifth wheel", sounds);
+        }
+    }
+
+    /// <summary>The tractor's mass for the hitch contact's reduced mass, from its driven or traffic preset.</summary>
+    private static float TractorMassKg(World world, Entity tractor)
+    {
+        string? preset = world.Has<DriveComponent>(tractor) ? world.Get<DriveComponent>(tractor).Preset
+                       : world.Has<VehicleComponent>(tractor) ? world.Get<VehicleComponent>(tractor).VehicleType
+                       : null;
+        return !string.IsNullOrEmpty(preset) && VehicleProfile.Presets.ContainsKey(preset)
+            ? VehicleProfile.ByName(preset).MassKg
+            : VehicleProfile.Truck.MassKg;
     }
 
     private static void WriteTrailer(World world, TrailerHitch hitch, in TrailerPose pose)

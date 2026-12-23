@@ -21,6 +21,8 @@ public struct TrailerFollowerState
     public bool Jackknifed;
     /// <summary>The kingpin point at the end of the previous step, in world space.</summary>
     public Vector3 PreviousKingpin;
+    /// <summary>The fifth-wheel deadband state; does not move the pose in this stage.</summary>
+    public HitchLashState Lash;
 }
 
 /// <summary>
@@ -41,6 +43,11 @@ public struct TrailerPose
     public float WheelSpinRadPerSec;
     /// <summary>Wheel contact positions on the road, forward tandem axle first, left then right.</summary>
     public Vector3 FrontLeftWheel, FrontRightWheel, RearLeftWheel, RearRightWheel;
+    /// <summary>Where the fifth-wheel slack sits this step, metres and radians.</summary>
+    public float LashOffsetMetres, LashAngleRadians;
+    /// <summary>Whether the slack reached the opposite stop this step, and at what speed.</summary>
+    public bool LashTakenUp;
+    public float LashTakeUpSpeed;
 }
 
 /// <summary>
@@ -64,6 +71,7 @@ public sealed class TrailerFollower
         state.Heading = MathHelper.WrapAngle(tractor.Heading);
         state.Jackknifed = false;
         state.PreviousKingpin = KingpinOf(tractor);
+        state.Lash = default;
         return PoseOf(state.Heading, state.Jackknifed, state.PreviousKingpin, Vector3.Zero);
     }
 
@@ -150,7 +158,14 @@ public sealed class TrailerFollower
         }
 
         state.PreviousKingpin = kingpin;
-        return PoseOf(state.Heading, state.Jackknifed, kingpin, kingpinDot);
+        float forwardSpeed = Vector3.Dot(tractorVelocity, Forward(thetaEnd));
+        bool taken = HitchLash.Update(ref state.Lash, forwardSpeed, dt, out var takeUp);
+        var pose = PoseOf(state.Heading, state.Jackknifed, kingpin, kingpinDot);
+        pose.LashOffsetMetres = state.Lash.OffsetMetres;
+        pose.LashAngleRadians = state.Lash.AngleRadiansNow;
+        pose.LashTakenUp = taken;
+        pose.LashTakeUpSpeed = taken ? takeUp.SpeedMetresPerSecond : 0f;
+        return pose;
     }
 
     private TrailerPose PoseOf(float heading, bool jackknifed, Vector3 kingpin, Vector3 kingpinDot)

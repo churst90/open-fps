@@ -386,6 +386,7 @@ OpenFPS.Physics/ExternalBallistics.cs	lib	Physics
 OpenFPS.Physics/Footing.cs	lib	Physics	
 OpenFPS.Physics/Gearbox.cs	lib	Physics	
 OpenFPS.Physics/HingedLeaf.cs	lib	Physics	
+OpenFPS.Physics/HitchLash.cs	lib	Physics	
 OpenFPS.Physics/Immersion.cs	lib	Physics	
 OpenFPS.Physics/OnFoot.cs	lib	Physics	
 OpenFPS.Physics/PhysicsState.cs	lib	Physics	
@@ -495,6 +496,7 @@ OpenFPS.Sound/Core/Nature/ShoreSynth.cs	lib	Sound
 OpenFPS.Sound/Core/Nature/StreamBed.cs	lib	Sound	
 OpenFPS.Sound/Core/Nature/TextureStatistics.cs	lib	Sound	
 OpenFPS.Sound/Core/Nature/WideSources.cs	lib	Sound	
+OpenFPS.Sound/Core/Pneumatics/AirEvents.cs	lib	Sound	
 OpenFPS.Sound/Core/Pneumatics/AirSystem.cs	lib	Sound	
 OpenFPS.Sound/Core/ProfileTrack.cs	lib	Sound	
 OpenFPS.Sound/Core/PushedBuild.cs	lib	Sound	
@@ -537,6 +539,7 @@ OpenFPS.Sound/Drops.cs	lib	Sound
 OpenFPS.Sound/EarWind.cs	lib	Sound	
 OpenFPS.Sound/ElevatorDoor.cs	lib	Sound	
 OpenFPS.Sound/Engines.cs	lib	Sound	
+OpenFPS.Sound/FifthWheelClunk.cs	lib	Sound	
 OpenFPS.Sound/Footsteps.cs	lib	Sound	
 OpenFPS.Sound/GasHob.cs	lib	Sound	
 OpenFPS.Sound/Glass.cs	lib	Sound	

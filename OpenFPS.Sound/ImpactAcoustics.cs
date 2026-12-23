@@ -22,10 +22,10 @@ public static class ImpactAcoustics
                                                Vector3 where, float closingSpeed,
                                                float hitterMassKg, float struckMassKg,
                                                float struckWidth, float struckHeight, float struckThickness,
-                                               bool struckIsFixed = true)
+                                               bool struckIsFixed = true, float minimumSpeed = MinimumSpeed)
     {
         var sounds = new List<TransientSound>(2);
-        if (closingSpeed < MinimumSpeed) return sounds;
+        if (closingSpeed < minimumSpeed) return sounds;
 
         float joules = PanelAcoustics.ImpactJoules(hitterMassKg, struckMassKg, closingSpeed);
         float db = PanelAcoustics.ImpactDb(joules);
