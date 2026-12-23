@@ -511,9 +511,12 @@ internal sealed class TileSceneSet : IDisposable
     }
 
     /// <summary>What one crossing of the body lets through, gain per band: the closed cabin's loss
-    /// (CabinWalls.LossDb), for a vehicle with a cabin; null (a thin panel) for one without.</summary>
+    /// (CabinWalls.LossDb), for a vehicle with a cabin; the trailer's stage-5 shell recipe gains; null
+    /// (a thin panel) for one without.</summary>
     private static (float Low, float Mid, float High)? CrossingGains(string kind)
     {
+        if (OpenFPS.Sound.TrailerProfile.Knows(kind))
+            return OpenFPS.Audio.Acoustics.VehicleShells.TrailerCrossingGains(kind);
         try
         {
             var loss = OpenFPS.Audio.Acoustics.CabinWalls.LossDb(OpenFPS.Models.MachineRegistry.VehicleFor(kind), 0f, 0f);

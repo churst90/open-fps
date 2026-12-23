@@ -2,6 +2,17 @@
 
 ## 2026-12-22
 - **People riding in a car, bus or aircraft are not drawn standing at the seat (2026-12-22, client only).** A rider's body was placed at its seat's pose like a walker's, so a driver stood through a car roof or hung in the air over a truck cab (seat at 2.2 m); `ClientGraphicsSystem` now skips a person whose `RidingEntityId` names a carrier with a cabin (road vehicle with a `VehicleCabin`, aircraft, rolling stock) and still draws one on an open machine. Wire hash and door fingerprint unchanged by it.
+- **Trailer stage 7: the trailer's acoustic shell and occluder (2026-12-22; docs/TRAILER.md section 6 stage 7 as built).**
+  `VehicleShells.Of` now includes a trailer entity from `KnownTrailerPreset` with the stage-5 closed-box shell
+  (`VehicleShells.TrailerShell`), and `VehicleShadow` gives it the 1.0668 m open-air underside and its own
+  crossing law from the shell recipe (aluminium skin and oak floor: gains 0.8141/0.1230/0.0285, loss
+  -1.79/-18.20/-30.92 dB). `TileSceneSet.CrossingGains` uses the same law in the Steam Audio shell. Measured:
+  source behind the trailer 0.354 m detour, Maekawa 4.86/11.69/15.00 dB; road-level path under the box 0 dB
+  where a car's 0.2 m blocked; stack behind the trailer 0.640 m detour, 6.75/14.13/15.00 dB, its own-body
+  carry does not pass the trailer and past its end is clear; bobtail unchanged. `TrailerShellTests` 7 and two
+  new `VehicleShellSceneTests` passed with Steam Audio from `lib/`; the old lorry-stack check, failing since the
+  long-nosed tractor, now sweeps every bearing and passes (19 with Steam Audio). Builds at 0 warnings; wire hash `f386bca3fc14`
+  and door fingerprint `afa3bf98cd2f` unchanged; no stored stream or render moved; no files.tsv lines added.
 - **Trailer stage 6: the trailer's air and the fifth-wheel take-up (2026-12-22, sound and physics; docs/TRAILER.md section 6 stage 6 as built).**
   `AirEvents` in Sound/Core is the deterministic valve state shared by the tractor and trailer voices; the
   tractor keeps the one reservoir and `tractor_release`, `parking` and `dryer_purge` (a bobtail

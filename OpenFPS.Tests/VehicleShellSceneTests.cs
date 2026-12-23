@@ -2,8 +2,14 @@ using System.Numerics;
 using OpenFPS.Acoustics;
 using OpenFPS.Audio.Acoustics;
 using OpenFPS.Audio.SteamAudio;
+using OpenFPS.Client.Core;
+using OpenFPS.Common;
+using OpenFPS.Common.Components;
+using OpenFPS.Common.Networking;
+using OpenFPS.Geometry;
 using OpenFPS.Materials;
 using OpenFPS.Models;
+using OpenFPS.Physics;
 using OpenFPS.Sound;
 using Box = OpenFPS.Acoustics.AcousticBox;
 using Xunit.Abstractions;
@@ -134,26 +140,38 @@ public class VehicleShellSceneTests
         Assert.True(Level(behind) < -3f, $"a source behind the vehicle is not attenuated ({Level(behind):F1} dB)");
     }
 
-    /// <summary>A lorry's stack stands over its roof, outside its shell (Resonance's traffic report 1.12): heard from
-    /// behind, the line from it to the ear crosses the body, and it is carried out toward the ear as a point in the
-    /// body is, so the lorry going away is not heard through itself.</summary>
+    /// <summary>A lorry's stack stands over its roof, outside its shell (Resonance's traffic report 1.12). Since the
+    /// long-nosed tractor (a 2.85 m roof, the stack at 4 m behind the cab) nothing stands behind the stack, so the line
+    /// crosses the body only from close in front, over the cab; from there and every other bearing it is carried out
+    /// toward the ear, so the lorry is not heard through itself.</summary>
     [SteamAudioEmbreeFact]
-    public void A_lorrys_stack_going_away_is_not_behind_its_own_body()
+    public void A_lorrys_stack_is_clear_of_its_own_body_from_every_bearing()
     {
         using var rig = new Rig();
         var lorry = Pose(3, "diesel_truck", Vector3.Zero);
         rig.Set.SyncVehicles(new[] { lorry });
         var snap = new VehicleShells.Snapshot(new[] { lorry });
         var stack = MachineRegistry.VehicleFor("diesel_truck").ExhaustOffset;
-        foreach (var ear in new[] { new Vector3(0f, 1.6f, -20f), new Vector3(0f, 1.6f, -8f), new Vector3(3f, 1.6f, -12f) })
-        {
-            Assert.True(VehicleShells.Outside(snap, 3, stack, ear, out var outside, out _));
-            var own = rig.Trace(ear, outside, 0.04f);
-            var left = rig.Trace(ear, stack, 0.04f);
-            _o.WriteLine($"ear {ear}: stack put at {outside}, visibility {own.Visibility:F2} ({Level(own):F1} dB); left at {stack} {left.Visibility:F2} ({Level(left):F1} dB)");
-            Assert.True(own.Visibility > 0.95f, $"the stack is occluded by its own body from {ear} ({own.Visibility:F2})");
-            Assert.True(left.Visibility < 0.5f, $"the stack left where it is is not behind the body from {ear}: this checks nothing");
-        }
+        int blockedLeft = 0, tried = 0, inside = 0;
+        float worst = 1f;
+        foreach (float radius in new[] { 4f, 6f, 12f, 20f })
+            for (int deg = 0; deg < 360; deg += 5)
+            {
+                float a = deg * MathF.PI / 180f;
+                var ear = new Vector3(MathF.Sin(a) * radius, 1.6f, MathF.Cos(a) * radius);
+                // An ear in the body (the nose ahead, the frame behind at 4 m) has no outside way to the stack.
+                if (Shell("diesel_truck").Shell.Contains(Vector3.Transform(ear, Quaternion.Inverse(lorry.Rotation)))) { inside++; continue; }
+                Assert.True(VehicleShells.Outside(snap, 3, stack, ear, out var outside, out _));
+                float own = rig.Trace(ear, outside, 0.04f).Visibility;
+                float left = rig.Trace(ear, stack, 0.04f).Visibility;
+                worst = MathF.Min(worst, own);
+                tried++;
+                if (left < 0.5f) blockedLeft++;
+                if (own < 0.95f) _o.WriteLine($"{radius} m, {deg} degrees: put at {outside}, visibility {own:F2} (left where it was {left:F2})");
+            }
+        _o.WriteLine($"stack at {stack}; worst visibility {worst:F2}; left where it was, blocked from {blockedLeft} of {tried} ears ({inside} in the body)");
+        Assert.True(blockedLeft > 0, "the stack left where it is is never behind the body: this checks nothing");
+        Assert.True(worst > 0.95f, $"the stack is occluded by its own body from some ear ({worst:F2})");
     }
 
     /// <summary>
@@ -266,6 +284,134 @@ public class VehicleShellSceneTests
     /// in the game: making the fresh pair's instances commits every tile's sub-scene, which the traced pair shares,
     /// and the bodies' commit reads them. Before 12-09 the two ran unguarded and the client died in libphonon.
     /// </summary>
+    private const int TractorId = 50, TrailerId = 60;
+
+    /// <summary>The trailer, alone or behind the long-nosed tractor, as VehicleShells.Of hands bodies to the scene.</summary>
+    private static VehicleShells.Snapshot TrailerSnapshot(Vector3 ear, bool withTractor)
+    {
+        MachineRegistry.EnsureLoaded(Path.Combine(AppContext.BaseDirectory, "machines"));
+        var w = new ClientWorldState();
+        w.Clear(new Vector3(400, 100, 400));
+        float coupling = TrailerGeometry.TractorKingpinZ - TrailerGeometry.BodyCentreBehindKingpinMetres;
+        if (withTractor)
+        {
+            var v = MachineRegistry.VehicleFor("diesel_truck");
+            w.RegisterDefinition(new EntityDefinition
+            {
+                EntityId = TractorId, Type = EntityType.NPC, Moves = true,
+                Transform = new Transform { Position = Vector3.Zero, Rotation = Q, Scale = Vector3.One },
+                Collider = new ColliderComponent
+                {
+                    Shape = ColliderShape.Box,
+                    Size = new Vector3(v.WidthMetres, v.HeightMetres, v.LengthMetres), IsSolid = true,
+                },
+                Material = new MaterialComponent { Material = "Metal" },
+                SoundEmitter = new SoundEmitterComponent
+                {
+                    SoundId = "engine:diesel_truck", IsSynth = true, Mode = PlaybackMode.LoopOne,
+                },
+            });
+        }
+        w.RegisterDefinition(new EntityDefinition
+        {
+            EntityId = TrailerId, Type = EntityType.NPC, Moves = true,
+            Transform = new Transform
+            {
+                Position = new Vector3(0f, 0f, withTractor ? coupling : 0f), Rotation = Q, Scale = Vector3.One,
+            },
+            Collider = new ColliderComponent
+            {
+                Shape = ColliderShape.Box,
+                Size = new Vector3(TrailerGeometry.BodyWidthMetres, TrailerGeometry.BodyHeightMetres,
+                                   TrailerGeometry.BodyLengthMetres),
+                IsSolid = true,
+            },
+            Material = new MaterialComponent { Material = "Metal" },
+            SoundEmitter = new SoundEmitterComponent
+            {
+                SoundId = "trailer:dry_van_48", IsSynth = true, Mode = PlaybackMode.LoopOne,
+            },
+            Trailer = new TrailerComponent { Preset = "dry_van_48", TowedById = withTractor ? TractorId : -1 },
+        });
+        return VehicleShells.Of(w.GetSnapshot(), ear);
+    }
+
+    /// <summary>
+    /// The trailer's shell is in the same scene path as the cars' (VehicleShells -> TileSceneSet.SyncVehicles):
+    /// it follows the trailer, blocks a source behind it by its stage-5 crossing law, and its own drum point
+    /// comes out of the box by the shortest way.
+    /// </summary>
+    [SteamAudioEmbreeFact]
+    public void A_trailers_shell_is_in_the_scene_and_blocks_a_source_behind_it()
+    {
+        using var rig = new Rig();
+        var ear = new Vector3(0f, 1.6f, 12f);
+        var source = new Vector3(0f, 1.0f, -12f);
+        var snap = TrailerSnapshot(ear, withTractor: false);
+        Assert.Equal(1, snap.Count);
+        Assert.True(snap.TryKind(TrailerId, out string kind));
+        Assert.Equal("dry_van_48", kind);
+        rig.Set.SyncVehicles(snap.Poses);
+        Assert.Equal(1, rig.Set.VehicleCount);
+
+        var behind = rig.Trace(ear, source, 0.04f);
+        var loss = VehicleShells.TrailerCrossingLossDb("dry_van_48");
+        float wantLow = MathF.Pow(10f, 1.5f * loss.Low / 20f);
+        float wantMid = MathF.Pow(10f, 1.5f * loss.Mid / 20f);
+        float wantHigh = MathF.Pow(10f, 1.5f * loss.High / 20f);
+        _o.WriteLine($"trailer between: visibility {behind.Visibility:F2}, trans {Db(behind.TransLow):F1}/{Db(behind.TransMid):F1}/{Db(behind.TransHigh):F1} dB "
+                   + $"(want {Db(wantLow):F1}/{Db(wantMid):F1}/{Db(wantHigh):F1})");
+        Assert.True(behind.Visibility < 0.1f, $"the trailer between them is seen through ({behind.Visibility:F2})");
+        Assert.Equal(wantLow, behind.TransLow, 2);
+        Assert.Equal(wantMid, behind.TransMid, 2);
+        Assert.Equal(wantHigh, behind.TransHigh, 2);
+
+        // Its own sound comes out of the closed box toward the ear and is not occluded by its own shell.
+        var drum = VehicleBodyShell.TrailerDrumPoint;
+        Assert.True(VehicleShells.Outside(snap, TrailerId, drum, ear, out var outside, out _));
+        Assert.True(outside.Z > drum.Z, $"the drum point {drum} was carried to {outside}, not toward the ear");
+        var own = rig.Trace(ear, outside, 0.04f);
+        Assert.True(own.Visibility > 0.95f, $"the trailer's own drum point is occluded by its shell ({own.Visibility:F2})");
+
+        // The transform takes effect: moved off the line it is clear, moved back it blocks again.
+        var moved = new List<TileSceneSet.VehiclePose>(snap.Poses);
+        moved[0] = new TileSceneSet.VehiclePose(TrailerId, "dry_van_48",
+            VehicleShells.TrailerShell("dry_van_48"), new Vector3(0f, 0f, 40f), Q);
+        rig.Set.SyncVehicles(moved);
+        Assert.True(rig.Trace(ear, source, 0.04f).Visibility > 0.95f, "the trailer moved off the line and still blocks it");
+        rig.Set.SyncVehicles(snap.Poses);
+        Assert.True(rig.Trace(ear, source, 0.04f).Visibility < 0.1f, "the trailer came back and does not block it");
+    }
+
+    /// <summary>
+    /// The tractor's stack behind the trailer is heard round the trailer, not through its own body: the own-body
+    /// carry of the tractor does not pass the trailer, the line through the trailer is blocked, and a listener
+    /// off to the side past its end hears it clear.
+    /// </summary>
+    [SteamAudioEmbreeFact]
+    public void The_stack_through_the_trailer_is_blocked_and_round_its_end_is_clear()
+    {
+        using var rig = new Rig();
+        var ear = new Vector3(0f, 1.6f, -20f);
+        var snap = TrailerSnapshot(ear, withTractor: true);
+        Assert.Equal(2, snap.Count);
+        rig.Set.SyncVehicles(snap.Poses);
+        Assert.Equal(2, rig.Set.VehicleCount);
+        var stack = MachineRegistry.VehicleFor("diesel_truck").ExhaustOffset;
+        Assert.True(VehicleShells.Outside(snap, TractorId, stack, ear, out var outside, out _));
+        Assert.Equal(stack, outside);
+
+        var blocked = rig.Trace(ear, outside, 0.04f);
+        _o.WriteLine($"stack {stack} heard at {ear}: visibility {blocked.Visibility:F2}, trans "
+                   + $"{Db(blocked.TransLow):F1}/{Db(blocked.TransMid):F1}/{Db(blocked.TransHigh):F1} dB");
+        Assert.True(blocked.Visibility < 0.1f, $"the stack is not occluded by the trailer ({blocked.Visibility:F2})");
+        Assert.True(Level(blocked) < -3f, $"the stack behind the trailer is not attenuated ({Level(blocked):F1} dB)");
+
+        var clearEar = new Vector3(25f, 1.6f, -20f);
+        var round = rig.Trace(clearEar, outside, 0.04f);
+        Assert.True(round.Visibility > 0.95f, $"the stack round the trailer's end is blocked ({round.Visibility:F2})");
+    }
+
     [SteamAudioEmbreeFact]
     public void Bodies_move_while_a_build_makes_a_pair_afresh()
     {
