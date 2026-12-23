@@ -108,8 +108,11 @@ public sealed partial class VehicleSystem
                     // Judged along and across the line of the lower entity: closer along it than two radii, they must be
                     // far enough apart across it to clear, the higher entity on the left of the line's direction.
                     var across = Across[lo];
-                    var along = new Vector2(across.Y, -across.X);
                     var rel = At[hi] - At[lo];
+                    // Unless they are more beside each other on the higher's line: somebody walking at right angles to one
+                    // standing was held back across the stander's line and hopped past it in a tick (2026-12-23).
+                    if (MathF.Abs(Vector2.Dot(rel, Across[hi])) > MathF.Abs(Vector2.Dot(rel, across)) + SameSpot) across = Across[hi];
+                    var along = new Vector2(across.Y, -across.X);
                     float a = Vector2.Dot(rel, along), l = Vector2.Dot(rel, across);
                     if (MathF.Abs(a) >= EaseAlong) continue;
                     // Clear of each other at touching; further out a ramp that starts at nothing, not at the circle's steep edge.
