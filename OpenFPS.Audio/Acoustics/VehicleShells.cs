@@ -1,7 +1,10 @@
 using System.Numerics;
 using OpenFPS.Acoustics;
 using OpenFPS.Audio.SteamAudio;
+using OpenFPS.Geometry;
+using OpenFPS.Materials;
 using OpenFPS.Models;
+using OpenFPS.Sound;
 
 namespace OpenFPS.Audio.Acoustics;
 
@@ -78,9 +81,63 @@ public static class VehicleShells
     }
 
     /// <summary>
+    /// The trailers' shells by preset, made once: the stage-5 recipe needs no engine or parts list.
+    /// </summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, VehicleBodyShell> TrailerShells =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The trailer's closed-box shell from the stage-5 recipe (docs/TRAILER.md section 6 stage 5).</summary>
+    internal static VehicleBodyShell TrailerShell(string preset)
+        => TrailerShells.GetOrAdd(preset, static p => VehicleBodyShell.ForTrailer(TrailerProfile.ByName(p)));
+
+    /// <summary>
+    /// The trailer shell's crossing gains per mixer band: the stage-5 recipe's aluminium skin on the sides,
+    /// ends and roof and its oak floor, combined by area as one crossing of the closed box. The 1.0668 m
+    /// underside is open air, which the detour under the box carries (VehicleShadow.Detour).
+    /// </summary>
+    internal static (float Low, float Mid, float High) TrailerCrossingGains(string preset)
+        => TrailerGains.GetOrAdd(preset, static p =>
+        {
+            var shell = TrailerShell(p);
+            var spec = shell.Shell.Spec;
+            var section = spec.Sections[0];
+            float length = section.ToZ - section.FromZ;
+            float width = spec.Width;
+            float height = section.Top - spec.Underside;
+            double total = 0, low = 0, mid = 0, high = 0;
+            void Add(double area, MaterialProperties material, float thickness, float a, float b)
+            {
+                var g = WallTransmission.PanelBandGains(material, thickness, a, b, WallBuild.Solid);
+                total += area;
+                low += area * g.Low * g.Low;
+                mid += area * g.Mid * g.Mid;
+                high += area * g.High * g.High;
+            }
+            var panel = AcousticRegistry.GetProperties(shell.MaterialOf(BodyFace.Panel));
+            var floor = AcousticRegistry.GetProperties(shell.MaterialOf(BodyFace.Floor));
+            Add(2 * height * length, panel, TrailerBodySpec.AluminiumSheetThicknessMetres, height, length);
+            Add(2 * height * width, panel, TrailerBodySpec.AluminiumSheetThicknessMetres, height, width);
+            Add(width * length, panel, TrailerBodySpec.AluminiumSheetThicknessMetres, width, length);
+            Add(width * length, floor, TrailerBodySpec.FloorThicknessMetres, width, length);
+            double inv = 1.0 / Math.Max(1e-6, total);
+            return (MathF.Sqrt((float)(low * inv)), MathF.Sqrt((float)(mid * inv)), MathF.Sqrt((float)(high * inv)));
+        });
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (float Low, float Mid, float High)> TrailerGains =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The trailer shell's crossing loss in dB per mixer band, the inverse of its gains.</summary>
+    internal static (float Low, float Mid, float High) TrailerCrossingLossDb(string preset)
+    {
+        var g = TrailerCrossingGains(preset);
+        static float Db(float gain) => 20f * MathF.Log10(MathF.Max(1e-9f, gain));
+        return (Db(g.Low), Db(g.Mid), Db(g.High));
+    }
+
+    /// <summary>
     /// The vehicles of <paramref name="world"/> within <see cref="RangeMetres"/> of <paramref name="listener"/>
     /// (the nearest <see cref="MaxVehicles"/>), each as its kind's shell at its pose. Anything that is not a
-    /// vehicle, or has no cabin and no body to mesh, is left out.
+    /// vehicle or a trailer, or has no body to mesh, is left out.
     /// </summary>
     public static Snapshot Of(IAcousticWorld world, Vector3 listener)
     {
@@ -89,13 +146,25 @@ public static class VehicleShells
         for (int i = 0, n = world.MovingCount; i < n; i++)
         {
             var body = world.MovingAt(i);
-            if (!body.Solid || ModelKindTable.KnownVehiclePreset(body.SoundId) is not { } preset) continue;
+            if (!body.Solid) continue;
+            string kind;
+            VehicleBodyShell shell;
+            if (ModelKindTable.KnownVehiclePreset(body.SoundId) is { } preset)
+            {
+                try { shell = MachineRegistry.Shell(preset); }
+                catch (Exception) { continue; }
+                kind = preset;
+            }
+            else if (ModelKindTable.KnownTrailerPreset(body.SoundId) is { } trailer)
+            {
+                try { shell = TrailerShell(trailer); }
+                catch (Exception) { continue; }
+                kind = trailer;
+            }
+            else continue;
             float d2 = Vector3.DistanceSquared(body.Position, listener);
             if (d2 > r2) continue;
-            OpenFPS.Sound.VehicleBodyShell shell;
-            try { shell = MachineRegistry.Shell(preset); }
-            catch (Exception) { continue; }
-            (found ??= new()).Add((d2, new TileSceneSet.VehiclePose(body.Id, preset, shell, body.Position, body.Rotation)));
+            (found ??= new()).Add((d2, new TileSceneSet.VehiclePose(body.Id, kind, shell, body.Position, body.Rotation)));
         }
         if (found == null) return Snapshot.Empty;
         found.Sort((a, b) => a.D2.CompareTo(b.D2));

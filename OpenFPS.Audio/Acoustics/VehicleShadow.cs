@@ -46,7 +46,9 @@ public static class VehicleShadow
             if (!body.Solid) continue;
             var size = body.Size;
             if (size.X * size.Y * size.Z < MinVolumeCubicMetres) continue;
-            float detour = Detour(body.Position, body.Rotation, size, listener, source);
+            float underside = OpenFPS.Models.ModelKindTable.TrailerPreset(body.SoundId) is not null
+                ? OpenFPS.Physics.TrailerGeometry.UndersideMetres : UnderbodyMetres;
+            float detour = Detour(body.Position, body.Rotation, size, listener, source, underside);
             if (detour <= 0f) continue;
             if (inScene != null && inScene.TryKind(body.Id, out string kind))
             {
@@ -87,10 +89,19 @@ public static class VehicleShadow
     /// </summary>
     private static void Leak(ref Vector3 through, string kind, float detour)
     {
-        OpenFPS.Sound.VehicleProfile profile;
-        try { profile = OpenFPS.Models.MachineRegistry.VehicleFor(kind); }
-        catch (Exception) { return; }
-        var loss = CabinWalls.LossDb(profile, 0f, 0f);
+        (float Low, float Mid, float High) loss;
+        if (OpenFPS.Sound.TrailerProfile.Knows(kind))
+        {
+            // The trailer's box is its stage-5 shell recipe: thin aluminium skin and oak floor over open air beneath.
+            loss = VehicleShells.TrailerCrossingLossDb(kind);
+        }
+        else
+        {
+            OpenFPS.Sound.VehicleProfile profile;
+            try { profile = OpenFPS.Models.MachineRegistry.VehicleFor(kind); }
+            catch (Exception) { return; }
+            loss = CabinWalls.LossDb(profile, 0f, 0f);
+        }
         if (loss.Low >= 0f && loss.Mid >= 0f && loss.High >= 0f) return;
         float Boost(float lossDb, float hz)
         {
@@ -119,11 +130,12 @@ public static class VehicleShadow
     /// How much further sound must go to get round a box that stands across the straight line, over
     /// its roof or round either end, whichever is least. Zero if the line misses it.
     /// </summary>
-    internal static float Detour(Vector3 restsAt, Quaternion rotation, Vector3 size, Vector3 a, Vector3 b)
+    internal static float Detour(Vector3 restsAt, Quaternion rotation, Vector3 size, Vector3 a, Vector3 b,
+                                 float underside = UnderbodyMetres)
     {
         var inv = Quaternion.Inverse(rotation);
-        var half = new Vector3(size.X * 0.5f, (size.Y - UnderbodyMetres) * 0.5f, size.Z * 0.5f);
-        var centre = restsAt + Vector3.Transform(new Vector3(0f, UnderbodyMetres + half.Y, 0f), rotation);
+        var half = new Vector3(size.X * 0.5f, (size.Y - underside) * 0.5f, size.Z * 0.5f);
+        var centre = restsAt + Vector3.Transform(new Vector3(0f, underside + half.Y, 0f), rotation);
         var la = Vector3.Transform(a - centre, inv);
         var lb = Vector3.Transform(b - centre, inv);
         if (!Clip(la, lb, half, out float t0, out float t1)) return 0f;
