@@ -1,6 +1,17 @@
 # Changes
 
 ## 2026-12-22
+- **Trailer stage 7: the trailer's acoustic shell and occluder (2026-12-22; docs/TRAILER.md section 6 stage 7 as built).**
+  `VehicleShells.Of` now includes a trailer entity from `KnownTrailerPreset` with the stage-5 closed-box shell
+  (`VehicleShells.TrailerShell`), and `VehicleShadow` gives it the 1.0668 m open-air underside and its own
+  crossing law from the shell recipe (aluminium skin and oak floor: gains 0.8141/0.1230/0.0285, loss
+  -1.79/-18.20/-30.92 dB). `TileSceneSet.CrossingGains` uses the same law in the Steam Audio shell. Measured:
+  source behind the trailer 0.354 m detour, Maekawa 4.86/11.69/15.00 dB; road-level path under the box 0 dB
+  where a car's 0.2 m blocked; stack behind the trailer 0.640 m detour, 6.75/14.13/15.00 dB, its own-body
+  carry does not pass the trailer and past its end is clear; bobtail unchanged. `TrailerShellTests` 7 and two
+  new `VehicleShellSceneTests` passed with Steam Audio from `lib/`; the existing opt-in scene class has one
+  pre-existing stale check failing on the long-nosed tractor. Builds at 0 warnings; wire hash `f386bca3fc14`
+  and door fingerprint `afa3bf98cd2f` unchanged; no stored stream or render moved; no files.tsv lines added.
 - **Trailer stage 6: the trailer's air and the fifth-wheel take-up (2026-12-22, sound and physics; docs/TRAILER.md section 6 stage 6 as built).**
   `AirEvents` in Sound/Core is the deterministic valve state shared by the tractor and trailer voices; the
   tractor keeps the one reservoir and `tractor_release`, `parking` and `dryer_purge` (a bobtail
