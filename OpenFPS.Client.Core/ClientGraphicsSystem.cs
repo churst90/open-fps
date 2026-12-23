@@ -1784,6 +1784,7 @@ public sealed class ClientGraphicsSystem
         into.Clear();
         _found.Clear(); _beams.Clear(); _bars.Clear(); _placed.Clear(); _vehicles.Clear(); _seen.Clear(); _joints.Clear();
         float r2 = BodyRangeMetres * BodyRangeMetres;
+        _entities = snapshot.Entities;
         foreach (var s in snapshot.DynamicEntities) Add(s, ownId, eye, forward, r2, now, into);
         foreach (int id in snapshot.UnindexedStatics)
             if (snapshot.Entities.TryGetValue(id, out var s)) Add(s, ownId, eye, forward, r2, now, into);
@@ -1934,6 +1935,9 @@ public sealed class ClientGraphicsSystem
         if (BodyOf(def, s.Id, out var vehicle) is not { } shape) return;
         bool trailer = vehicle == null && shape.Kind == BodyKind.Vehicle;
         if (Omit != LabOmit.None && ((Omit & LabOmit.People) != 0 && shape.Kind == BodyKind.Person || (Omit & LabOmit.Vehicles) != 0 && shape.Kind == BodyKind.Vehicle)) return;
+        // Somebody in a seat of a closed carrier is inside it: drawn standing at the seat they stood through the roof
+        // of a car, or in the air over an aircraft that climbed (the server puts them at the seat each tick).
+        if (shape.Kind == BodyKind.Person && def.RidingEntityId >= 0 && InClosedCarrier(def.RidingEntityId)) return;
         var wheels = vehicle is { } profile ? WheelsOf(s, profile, now, into.Wheels)
             : trailer ? WheelsOf(s, TrailerWheels.Of(), now, into.Wheels) : null;
         if (vehicle is { } driven && s.Wheels != null)
@@ -2057,6 +2061,26 @@ public sealed class ClientGraphicsSystem
     }
 
     private enum BodyKind { Person, Vehicle, Box }
+
+    // The snapshot being filled, for a rider to find what carries it.
+    private EntityTable? _entities;
+    private readonly Dictionary<string, bool> _closedCarriers = new();
+
+    // Whether what carries somebody has a cabin round its seats: an aircraft or train, or a road vehicle whose body
+    // declares one (VehicleCabin). A mower or a bare traffic body has none, so its rider stays in view.
+    private bool InClosedCarrier(int carrierId)
+    {
+        if (_entities == null || !_entities.TryGetValue(carrierId, out var carrier) || carrier.Definition is not { } def) return false;
+        string id = def.SoundEmitter.SoundId ?? "";
+        if (_closedCarriers.TryGetValue(id, out bool closed)) return closed;
+        closed = OpenFPS.Models.ModelKindTable.BodyOf(id) switch
+        {
+            OpenFPS.Models.ModelBody.Flies or OpenFPS.Models.ModelBody.Rails => true,
+            OpenFPS.Models.ModelBody.Rolls => OpenFPS.Models.ModelKindTable.Vehicle(id) is { } v && OpenFPS.Sound.VehicleCabin.Measure(v) != null,
+            _ => false,
+        };
+        return _closedCarriers[id] = closed;
+    }
 
     // A body to draw: its shape and materials, the surfaces, a bit each, painted in the colour its id picks, and its
     // livery, lamps and rims if it has them.
