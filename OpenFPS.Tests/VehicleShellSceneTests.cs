@@ -140,26 +140,38 @@ public class VehicleShellSceneTests
         Assert.True(Level(behind) < -3f, $"a source behind the vehicle is not attenuated ({Level(behind):F1} dB)");
     }
 
-    /// <summary>A lorry's stack stands over its roof, outside its shell (Resonance's traffic report 1.12): heard from
-    /// behind, the line from it to the ear crosses the body, and it is carried out toward the ear as a point in the
-    /// body is, so the lorry going away is not heard through itself.</summary>
+    /// <summary>A lorry's stack stands over its roof, outside its shell (Resonance's traffic report 1.12). Since the
+    /// long-nosed tractor (a 2.85 m roof, the stack at 4 m behind the cab) nothing stands behind the stack, so the line
+    /// crosses the body only from close in front, over the cab; from there and every other bearing it is carried out
+    /// toward the ear, so the lorry is not heard through itself.</summary>
     [SteamAudioEmbreeFact]
-    public void A_lorrys_stack_going_away_is_not_behind_its_own_body()
+    public void A_lorrys_stack_is_clear_of_its_own_body_from_every_bearing()
     {
         using var rig = new Rig();
         var lorry = Pose(3, "diesel_truck", Vector3.Zero);
         rig.Set.SyncVehicles(new[] { lorry });
         var snap = new VehicleShells.Snapshot(new[] { lorry });
         var stack = MachineRegistry.VehicleFor("diesel_truck").ExhaustOffset;
-        foreach (var ear in new[] { new Vector3(0f, 1.6f, -20f), new Vector3(0f, 1.6f, -8f), new Vector3(3f, 1.6f, -12f) })
-        {
-            Assert.True(VehicleShells.Outside(snap, 3, stack, ear, out var outside, out _));
-            var own = rig.Trace(ear, outside, 0.04f);
-            var left = rig.Trace(ear, stack, 0.04f);
-            _o.WriteLine($"ear {ear}: stack put at {outside}, visibility {own.Visibility:F2} ({Level(own):F1} dB); left at {stack} {left.Visibility:F2} ({Level(left):F1} dB)");
-            Assert.True(own.Visibility > 0.95f, $"the stack is occluded by its own body from {ear} ({own.Visibility:F2})");
-            Assert.True(left.Visibility < 0.5f, $"the stack left where it is is not behind the body from {ear}: this checks nothing");
-        }
+        int blockedLeft = 0, tried = 0, inside = 0;
+        float worst = 1f;
+        foreach (float radius in new[] { 4f, 6f, 12f, 20f })
+            for (int deg = 0; deg < 360; deg += 5)
+            {
+                float a = deg * MathF.PI / 180f;
+                var ear = new Vector3(MathF.Sin(a) * radius, 1.6f, MathF.Cos(a) * radius);
+                // An ear in the body (the nose ahead, the frame behind at 4 m) has no outside way to the stack.
+                if (Shell("diesel_truck").Shell.Contains(Vector3.Transform(ear, Quaternion.Inverse(lorry.Rotation)))) { inside++; continue; }
+                Assert.True(VehicleShells.Outside(snap, 3, stack, ear, out var outside, out _));
+                float own = rig.Trace(ear, outside, 0.04f).Visibility;
+                float left = rig.Trace(ear, stack, 0.04f).Visibility;
+                worst = MathF.Min(worst, own);
+                tried++;
+                if (left < 0.5f) blockedLeft++;
+                if (own < 0.95f) _o.WriteLine($"{radius} m, {deg} degrees: put at {outside}, visibility {own:F2} (left where it was {left:F2})");
+            }
+        _o.WriteLine($"stack at {stack}; worst visibility {worst:F2}; left where it was, blocked from {blockedLeft} of {tried} ears ({inside} in the body)");
+        Assert.True(blockedLeft > 0, "the stack left where it is is never behind the body: this checks nothing");
+        Assert.True(worst > 0.95f, $"the stack is occluded by its own body from some ear ({worst:F2})");
     }
 
     /// <summary>
