@@ -88,8 +88,10 @@ public class WorldWireBytesTests
         // instead of zeros; the format is the same, the sample's values are not.
         // 2026-12-22: EntityDefinition.Trailer appended (a trailer entity's preset and tractor, docs/TRAILER.md
         // stage 2): the definition carries one TrailerComponent more, empty here.
+        // 2026-12-22: the city gains the tunnel truck's tunnel_loop track (docs/TRAILER.md stage 9): the roads
+        // message carries one DriveTrack more.
         public const string Definition = "47bc3af2d04648565d2504e4c0adea9f0832bd9cd3d98d5a188d297ad82ac304";
         public const string TileStream = "e40761c663bb9337d817ce3814e979f91896f28cf198bc06672be7f637419f69";
-        public const string CityRoads = "f91a9c148ded8c4c0496fbd25c5070799b45aff83d4f0edb85f388a5c9c53e41";
+        public const string CityRoads = "6ebb290c1ef6b1c8cc9d094f72d5c743313d0ce58b3d4ac8f63358c36c2d8c42";
     }
 }

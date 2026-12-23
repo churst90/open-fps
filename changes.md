@@ -13,6 +13,25 @@
   new `VehicleShellSceneTests` passed with Steam Audio from `lib/`; the old lorry-stack check, failing since the
   long-nosed tractor, now sweeps every bearing and passes (19 with Steam Audio). Builds at 0 warnings; wire hash `f386bca3fc14`
   and door fingerprint `afa3bf98cd2f` unchanged; no stored stream or render moved; no files.tsv lines added.
+- **Trailer stage 9: the tunnel truck on a loop with the city's first trailer (2026-12-22; docs/TRAILER.md section 6 stage 9 as built).**
+  `tools/gen_city.py` adds `tunnel_loop`, a 2041.9 m closed loop (228 waypoints, 3.0 m wide, 2031.25 m RaceLine) with
+  every corner filleted at 16 m and right-hand lanes throughout: the tunnel truck leaves the tunnel's dead end through
+  the open dirt at z -358 to -321, x -1.5 to 38.5 (the only right turn, clear of the portal), runs north on Main
+  through the tunnel, turns left round Foundry, Wharf, Central, Calder and North, and returns south on Main into the
+  tunnel; every city turn is left because a 48 ft trailer turning right from the right-hand lane cuts across the
+  inside pavement. The Tunnel truck is now `car("Tunnel truck", "diesel_truck", "tunnel_loop", 46, 0.30, 0, ...,
+  brake=brake_for(0.30), grip="truck", trailer="dry_van_48")`, one lap simulated at 195.1 s; the Tunnel car keeps its
+  shuttle untouched. `city.json` is regenerated. `TrailerMapTests` 5 (new city-load loop/trailer/radius test),
+  `RoadNetworkTests` 13, `EmitterStreamReplayTests` 20, `SpokenLinesReplayTests` 7, `RenderFingerprintTests` 19,
+  `WorldWireBytesTests` 3 (city-roads hash moved for the added drive track), `ModelKindTableTests` 28 (trailer prefix
+  in the old-record helpers) and the city-loading sweep passed (1563 passed, 5 skipped for Filament). Five builds 0
+  warnings. Wire hash stays `f386bca3fc14` and door fingerprint stays `afa3bf98cd2f` (no app source changed).
+  `PhysicsBoundary/traffic.tsv.gz` is regenerated in its own last commit: 23,772 -> 23,820 data rows, mover 388
+  Tunnel truck on the loop, new mover 389 48 ft dry van (wheels `-`), Tunnel car and six following movers renumbered
+  with identical data, old mover 397 driver of Twin-turbo Duramax 17 gone, and seven other cars changed later in the
+  minute after reacting to the truck (largest moves: Twin-turbo Duramax 17 98.6 m, Flat-four 8 68.3 m, Southgate van
+  49.1 m, Dirt bike 47.6 m, Mid-size 16 33.8 m, Southgate mail truck 20.5 m, Sedan north block 0.4 m; Compact 2 and
+  Motorcycle 10 differ by 1 mm/s rounding only).
 - **Trailer stage 6: the trailer's air and the fifth-wheel take-up (2026-12-22, sound and physics; docs/TRAILER.md section 6 stage 6 as built).**
   `AirEvents` in Sound/Core is the deterministic valve state shared by the tractor and trailer voices; the
   tractor keeps the one reservoir and `tractor_release`, `parking` and `dryer_purge` (a bobtail
