@@ -863,8 +863,8 @@ changed since the last push is swept before a push.
    behind the trailer had a 0.640 m detour, 6.75/14.13/15.00 dB, the tractor's own-source carry left it
    unchanged (the trailer is another body) and a listener past its end heard it clear; a bobtail was
    unchanged. `TrailerShellTests` 7 and two new `VehicleShellSceneTests` passed with Steam Audio from
-   `lib/`; the existing opt-in `VehicleShellSceneTests` still has one stale stack-over-roof check that
-   fails on the long-nosed tractor's 2.85 m roof (independent of this stage). Wire hash `f386bca3fc14` and
+   `lib/`, and the old stack-over-roof check, stale since the long-nosed tractor, now sweeps every bearing
+   (all 19 of the class and its neighbours pass with Steam Audio). Wire hash `f386bca3fc14` and
    door fingerprint `afa3bf98cd2f` are unchanged; no stored stream or render was regenerated.
 8. Picture only. Add `TrailerBody`, `TrailerWheels`, dual-tyre rendering, static rear doors/lamp
    lenses, landing gear, underride guard, frame and shadows; add `ClientGraphicsSystem` trailer branch

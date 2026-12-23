@@ -10,8 +10,8 @@
   source behind the trailer 0.354 m detour, Maekawa 4.86/11.69/15.00 dB; road-level path under the box 0 dB
   where a car's 0.2 m blocked; stack behind the trailer 0.640 m detour, 6.75/14.13/15.00 dB, its own-body
   carry does not pass the trailer and past its end is clear; bobtail unchanged. `TrailerShellTests` 7 and two
-  new `VehicleShellSceneTests` passed with Steam Audio from `lib/`; the existing opt-in scene class has one
-  pre-existing stale check failing on the long-nosed tractor. Builds at 0 warnings; wire hash `f386bca3fc14`
+  new `VehicleShellSceneTests` passed with Steam Audio from `lib/`; the old lorry-stack check, failing since the
+  long-nosed tractor, now sweeps every bearing and passes (19 with Steam Audio). Builds at 0 warnings; wire hash `f386bca3fc14`
   and door fingerprint `afa3bf98cd2f` unchanged; no stored stream or render moved; no files.tsv lines added.
 - **Trailer stage 6: the trailer's air and the fifth-wheel take-up (2026-12-22, sound and physics; docs/TRAILER.md section 6 stage 6 as built).**
   `AirEvents` in Sound/Core is the deterministic valve state shared by the tractor and trailer voices; the
