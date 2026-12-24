@@ -1,6 +1,10 @@
 # Changes
 
 ## 2026-12-24
+- Each covered cell's thrown light carries its own colour: the tunnel roof no longer draws sky blue at noon. The sky
+  map's one bounce colour was the daylight's by day, near white, which the eye set by the tunnel's sodium light saw as
+  blue; a second sky texture now holds each cell's colour (docs/GRAPHICS.md, "Each cell's own colour"). Native library
+  rebuilt; wire hash f386bca3fc14 and door fingerprint afa3bf98cd2f unchanged.
 - Release 0.11.0: snow lying and packed, the semi truck with its 48 ft trailer on the tunnel loop, the 1980s and 1990s
   fleet, held air and weather, and the lit tunnel, with the server, both clients and library/v0.11.0 on one commit.
   Wire hash f386bca3fc14 (0.10.1 was 7a29cb65cacc), door fingerprint afa3bf98cd2f (was 90de782fe5a3), cart

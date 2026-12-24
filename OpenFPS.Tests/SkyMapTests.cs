@@ -133,4 +133,32 @@ public class SkyMapTests
         Assert.All(shut.Bounce, b => Assert.Equal(0f, b));
         Assert.True(lit.BounceColour.Z < lit.BounceColour.X, "4000 K on grey concrete is warm of white");
     }
+    [Fact]
+    public void Each_cells_colour_is_its_own_and_the_texture_holds_it_with_the_maps_colour_where_none_threw()
+    {
+        // Two rooms' worth of space with one warm panel in the room: the cell under it takes the panel's colour, the cell
+        // far outside takes the map's fallback colour, and the colour texture carries the same cells as half floats.
+        var panel = new Luminaire(3600, 2700, 60, 80);
+        var lamp = new Lamp(1, new Vector3(0f, 2.95f, 0f), -Vector3.UnitY, panel, false);
+        var world = RoomWithADoor();
+        var eye = new Vector3(-2f, 1.7f, 0f);
+        var lit = SkyMap.Build(world, eye, size: 16, lamps: new[] { lamp });
+        static float Luma(Vector3 c) => 0.2126f * c.X + 0.7152f * c.Y + 0.0722f * c.Z;
+        int Cell(float x, float z) => (int)((z - lit.Origin.Y) / lit.CellMetres) * lit.Size + (int)((x - lit.Origin.X) / lit.CellMetres);
+        int under = Cell(0.5f, 0.5f), far = Cell(-16f, 0.5f);
+        _output.WriteLine($"under the panel {lit.ThrownColour[under]}, far {lit.ThrownColour[far]}, map {lit.BounceColour}");
+        Assert.True(lit.ThrownColour[under].Z < lit.ThrownColour[under].X, "the panel's colour is warm");
+        Assert.Equal(1f, Luma(lit.ThrownColour[under]), 3);
+        Assert.Equal(lit.BounceColour, lit.ThrownColour[far]);
+        var colours = lit.ColourHalves();
+        Assert.Equal(16 * 16 * 4, colours.Length);
+        for (int i = 0; i < lit.ThrownColour.Length; i++)
+        {
+            Assert.InRange(MathF.Abs(lit.ThrownColour[i].X - (float)BitConverter.UInt16BitsToHalf(colours[4 * i])), 0f, 0.005f);
+            Assert.InRange(MathF.Abs(lit.ThrownColour[i].Y - (float)BitConverter.UInt16BitsToHalf(colours[4 * i + 1])), 0f, 0.005f);
+            Assert.InRange(MathF.Abs(lit.ThrownColour[i].Z - (float)BitConverter.UInt16BitsToHalf(colours[4 * i + 2])), 0f, 0.005f);
+            Assert.Equal(1f, (float)BitConverter.UInt16BitsToHalf(colours[4 * i + 3]), 3);
+        }
+    }
+
 }
