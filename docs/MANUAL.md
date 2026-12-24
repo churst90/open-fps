@@ -1551,7 +1551,9 @@ Sound on the nearest object:
   `storm` sets that weather; `/weather wind 20 north west gusty` sets the wind (in your units: miles
   an hour in US, kilometres an hour in Metric; where it blows from, and steady, gusty or very gusty,
   the last two optional); `/weather temperature 25` sets the air on every map (in your degrees, or
-  say which: `25f`, `-4c`; from 40 below to 50 Celsius). Snow brings every map's air below freezing
+  say which: `25f`, `-4c`; from 40 below to 50 Celsius). While the air is set by hand, rain or snow
+  set by hand follows it: rain turns to snow in cold air and snow turns to rain in warm air, while
+  freezing rain, sleet and hail stay as asked. Snow brings every map's air below freezing
   over about half a minute, and lets it warm as slowly when it clears. The temperature is said in
   Fahrenheit or Celsius, and the wind in miles or kilometres an hour. What you set reaches
   everybody in a few seconds and stays until `/weather auto`, which lets the weather change on its

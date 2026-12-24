@@ -227,6 +227,107 @@ public class WeatherAndConvergenceTests
         Assert.True(env.GetStateForMap(WarmCity).Temperature > 0f);
     }
 
+    [Fact]
+    public void Held_rain_takes_a_cold_pin_as_snow_at_the_same_rate()
+    {
+        var env = NewPinnedSystem(seed: 5);
+        env.PinPrecipitation(new Precipitation(PrecipitationKind.Rain, 12f));
+        Assert.Equal(PrecipitationKind.Rain, env.HeldPrecipitation!.Value.Kind);
+
+        env.PinTemperature(-4f);
+        Assert.Equal(PrecipitationKind.Snow, env.HeldPrecipitation!.Value.Kind);
+        Assert.Equal(12f, env.HeldPrecipitation!.Value.RateMmPerHour);
+        Assert.Equal(WeatherType.Snow, env.CurrentScenario);
+    }
+
+    [Fact]
+    public void Held_snow_takes_a_warm_pin_as_rain_at_the_same_rate()
+    {
+        var env = NewPinnedSystem(seed: 5);
+        env.PinPrecipitation(new Precipitation(PrecipitationKind.Snow, 4f));
+        Assert.Equal(PrecipitationKind.Snow, env.HeldPrecipitation!.Value.Kind);
+
+        env.PinTemperature(10f);
+        Assert.Equal(PrecipitationKind.Rain, env.HeldPrecipitation!.Value.Kind);
+        Assert.Equal(4f, env.HeldPrecipitation!.Value.RateMmPerHour);
+        Assert.Equal(WeatherType.Rain, env.CurrentScenario);
+    }
+
+    [Fact]
+    public void Held_storm_rain_turns_to_snow_in_held_cold_air()
+    {
+        var env = NewPinnedSystem(seed: 5);
+        env.PinScenario(WeatherType.Storm);
+        Assert.Equal(PrecipitationKind.Rain, env.HeldPrecipitation!.Value.Kind);
+        float rate = env.HeldPrecipitation!.Value.RateMmPerHour;
+
+        env.PinTemperature(-4f);
+        Assert.Equal(PrecipitationKind.Snow, env.HeldPrecipitation!.Value.Kind);
+        Assert.Equal(rate, env.HeldPrecipitation!.Value.RateMmPerHour);
+        Assert.Equal(WeatherType.Snow, env.CurrentScenario);
+    }
+
+    [Fact]
+    public void Cold_air_then_rain_gives_snow_and_warm_air_then_snow_gives_rain()
+    {
+        var env = NewPinnedSystem(seed: 5);
+        env.PinTemperature(-4f);
+        env.PinPrecipitation(new Precipitation(PrecipitationKind.Rain, 12f));
+        Assert.Equal(PrecipitationKind.Snow, env.HeldPrecipitation!.Value.Kind);
+        Assert.Equal(12f, env.HeldPrecipitation!.Value.RateMmPerHour);
+        Assert.Equal(WeatherType.Snow, env.CurrentScenario);
+
+        env.PinScenario(WeatherType.Rain);
+        Assert.Equal(PrecipitationKind.Snow, env.HeldPrecipitation!.Value.Kind);
+        Assert.Equal(WeatherType.Snow, env.CurrentScenario);
+
+        env.PinTemperature(10f);
+        env.PinScenario(WeatherType.Snow);
+        Assert.Equal(PrecipitationKind.Rain, env.HeldPrecipitation!.Value.Kind);
+        Assert.Equal(WeatherType.Rain, env.CurrentScenario);
+    }
+
+    [Theory]
+    [InlineData(PrecipitationKind.FreezingRain)]
+    [InlineData(PrecipitationKind.Sleet)]
+    [InlineData(PrecipitationKind.Hail)]
+    public void Named_kinds_stay_as_asked_whatever_the_held_air(PrecipitationKind kind)
+    {
+        var env = NewPinnedSystem(seed: 5);
+        env.PinTemperature(-4f);
+        env.PinPrecipitation(new Precipitation(kind, 3f));
+        Assert.Equal(kind, env.HeldPrecipitation!.Value.Kind);
+
+        env.PinTemperature(10f);
+        Assert.Equal(kind, env.HeldPrecipitation!.Value.Kind);
+
+        env.PinTemperature(-4f);
+        Assert.Equal(kind, env.HeldPrecipitation!.Value.Kind);
+    }
+
+    [Fact]
+    public void Unpin_lets_the_held_air_and_phase_go()
+    {
+        var env = NewPinnedSystem(seed: 5);
+        env.PinPrecipitation(new Precipitation(PrecipitationKind.Rain, 12f));
+        env.PinTemperature(-4f);
+        Assert.Equal(PrecipitationKind.Snow, env.HeldPrecipitation!.Value.Kind);
+
+        env.Unpin();
+        Assert.Null(env.HeldPrecipitation);
+        Assert.Null(env.HeldTemperature);
+        Assert.False(env.Pinned);
+
+        env.FrontProbabilityPerTick = 0;
+        env.SetScenario(WeatherType.Clear);
+        for (int i = 0; i < 4000; i++) env.Update(0.25f);
+        var state = env.GetCurrentState();
+        Assert.True(state.Temperature >= Rainfall.SnowBelowCelsius, $"the air stayed cold at {state.Temperature} C");
+        env.SetScenario(WeatherType.Rain);
+        for (int i = 0; i < 4000; i++) env.Update(0.25f);
+        Assert.Equal(PrecipitationKind.Rain, env.PrecipitationFor(env.GetCurrentState()).Kind);
+    }
+
     [Theory]
     [InlineData("25", UnitSystem.US, -3.89f)]
     [InlineData("-4", UnitSystem.Metric, -4f)]

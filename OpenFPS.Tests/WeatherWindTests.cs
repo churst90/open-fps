@@ -558,6 +558,45 @@ public class WeatherWindTests
         Assert.Equal(2f, env.HeldPrecipitation!.Value.MedianDropMm, 3);
     }
 
+    [Fact]
+    public void TemperatureTurningHeldRainToSnowSaysSo()
+    {
+        using var rig = new CommandRig();
+        var dev = rig.Online("dev", 1, UserRole.Dev);
+        rig.Run(dev, "units", "us");
+
+        Assert.StartsWith("Rain coming in.", rig.Run(dev, "weather", "rain"));
+        Assert.Equal("The air is 28 degrees Fahrenheit on every map until /weather auto. The rain turns to snow.",
+                     rig.Run(dev, "weather", "temp", "28"));
+        Assert.Equal(PrecipitationKind.Snow, rig.Server.WorldEnvironment.HeldPrecipitation!.Value.Kind);
+        Assert.Equal(WeatherType.Snow, rig.Server.WorldEnvironment.CurrentScenario);
+
+        Assert.Equal("The air is 45 degrees Fahrenheit on every map until /weather auto. The snow turns to rain.",
+                     rig.Run(dev, "weather", "temperature", "45"));
+        Assert.Equal(PrecipitationKind.Rain, rig.Server.WorldEnvironment.HeldPrecipitation!.Value.Kind);
+        Assert.Equal(WeatherType.Rain, rig.Server.WorldEnvironment.CurrentScenario);
+    }
+
+    [Fact]
+    public void RainAskedInHeldColdAirSaysWhySnowIsComing()
+    {
+        using var rig = new CommandRig();
+        var dev = rig.Online("dev", 1, UserRole.Dev);
+        rig.Run(dev, "units", "us");
+
+        rig.Run(dev, "weather", "temp", "28");
+        Assert.Equal("Too cold for rain at 28 degrees Fahrenheit: snow coming in. /weather auto lets the air go.",
+                     rig.Run(dev, "weather", "rain"));
+        Assert.Equal(PrecipitationKind.Snow, rig.Server.WorldEnvironment.HeldPrecipitation!.Value.Kind);
+        Assert.Equal(WeatherType.Snow, rig.Server.WorldEnvironment.CurrentScenario);
+
+        rig.Run(dev, "weather", "temp", "45");
+        Assert.Equal("Too warm for snow at 45 degrees Fahrenheit: rain coming in. /weather auto lets the air go.",
+                     rig.Run(dev, "weather", "snow"));
+        Assert.Equal(PrecipitationKind.Rain, rig.Server.WorldEnvironment.HeldPrecipitation!.Value.Kind);
+        Assert.Equal(WeatherType.Rain, rig.Server.WorldEnvironment.CurrentScenario);
+    }
+
     /// <summary>A limit is said in the units the player typed in.</summary>
     [Fact]
     public void TheRateLimitIsSaidInThePlayersUnits()
