@@ -25,7 +25,7 @@ public class LampsTests
     [Fact]
     public void AFittingsLumensAllLeaveInsideItsCone()
     {
-        foreach (var f in new[] { Lamps.MainStreet.Fitting, Lamps.SideStreet.Fitting, Lamps.Panel })
+        foreach (var f in new[] { Lamps.MainStreet.Fitting, Lamps.SideStreet.Fitting, Lamps.Panel, Lamps.Tunnel.Fitting })
         {
             // The intensity integrated over the sphere, ring by ring.
             double flux = 0.0;
@@ -96,6 +96,99 @@ public class LampsTests
         Assert.True(uo >= 0.3, $"{uo:F2}");
         var less = side.Fitting.WithLumens(side.Fitting.Lumens - 500);
         Assert.True(Carriageway(less, 7f, side.MountingMetres, headOff, 3 * side.MountingMetres, false).Average < 4.0 * 1.33);
+    }
+
+    [Fact]
+    public void TheTunnelsFittingsMeetTheDraftEnClass2InteriorLevelAtTheirSpacing()
+    {
+        // Class 2 at 50 km/h: 1.5 cd/m2, overall 0.4, longitudinal 0.6, on a road of reflectance 0.2, designed at 1.33.
+        var t = Lamps.Tunnel;
+        Assert.Equal(1.5 * Math.PI / 0.2 * 1.33, t.Lux, 6);
+        var (avg, uo, ul) = TunnelRoad(t.Fitting, 5.3f, 10f);
+        _out.WriteLine($"tunnel: {avg:F1} lux ({avg * 0.2 / Math.PI / 1.33:F2} cd/m2 in service), overall {uo:F2}, longitudinal {ul:F2}");
+        Assert.True(avg >= t.Lux, $"{avg:F1} lux");
+        Assert.True(uo >= t.Uniformity, $"{uo:F2}");
+        Assert.True(ul >= t.LongitudinalUniformity, $"{ul:F2}");
+        // 500 lm fewer would not: the lumens are the least in steps of 500.
+        Assert.True(TunnelRoad(t.Fitting.WithLumens(t.Fitting.Lumens - 500), 5.3f, 10f).Average < t.Lux);
+        // Their flicker, a vehicle at 50 km/h over 10 m, is outside the standard's 2.5 to 15 Hz band.
+        double hz = 50.0 / 3.6 / 10.0;
+        Assert.True(hz < 2.5, $"{hz:F2} Hz");
+    }
+
+    // The tunnel's carriageway under one repeat of its two rows (over the lane lines, 6 m apart, 12 m between the walls).
+    private static (double Average, double Uniformity, double Longitudinal) TunnelRoad(Luminaire fitting, float height, float spacing)
+    {
+        var lamps = new List<Lamp>();
+        for (int k = -12; k <= 12; k++)
+            foreach (float x in new[] { -3f, 3f })
+                lamps.Add(new Lamp(k, new Vector3(x, height, k * spacing), -Vector3.UnitY, fitting, false));
+        int nx = 24, nz = (int)(spacing / 0.5f);
+        double sum = 0.0, min = double.MaxValue, ul = 1.0;
+        var lane = new double[4][];
+        for (int i = 0; i < 4; i++) lane[i] = new double[nz];
+        for (int i = 0; i < nx; i++)
+        for (int k = 0; k < nz; k++)
+        {
+            float x = -6f + (i + 0.5f) * 0.5f;
+            var p = new Vector3(x, 0f, (k + 0.5f) * spacing / nz);
+            double e = 0.0;
+            foreach (var l in lamps) e += l.Illuminance(p, Vector3.UnitY);
+            sum += e;
+            min = Math.Min(min, e);
+            // The lane centres are -4.5, -1.5, 1.5 and 4.5; the cell whose middle is nearest them.
+            for (int j = 0; j < 4; j++) if (Math.Abs(x - (-4.5f + 3f * j)) < 0.26f) lane[j][k] = e;
+        }
+        foreach (var l in lane) ul = Math.Min(ul, l.Min() / l.Max());
+        double average = sum / (nx * nz);
+        return (average, min / average, ul);
+    }
+
+    [Fact]
+    public void TheCitysTunnelHasTwentyFittingsUnderItsRoofTwoRowsTenMetresApart()
+    {
+        var field = CityLamps(out var defs);
+        var fittings = defs.Where(d => Lamps.TunnelLightOf(d.Identity.PrefabId) != null).ToList();
+        Assert.Equal(20, fittings.Count);
+        foreach (var d in fittings)
+        {
+            Assert.False(d.Collider.IsSolid);
+            var lamp = field.All.Single(l => l.Id == d.EntityId);
+            Assert.False(lamp.Photocell);
+            Assert.Equal(5.3f, lamp.At.Y, 2);
+            Assert.InRange(lamp.At.Z, -300f, -200f);
+            Assert.True(MathF.Abs(MathF.Abs(lamp.At.X) - 3f) < 0.01f);
+        }
+        var zs = fittings.Select(d => d.Transform.Position.Z).Distinct().OrderBy(z => z).ToList();
+        Assert.Equal(10, zs.Count);
+        for (int i = 1; i < zs.Count; i++) Assert.Equal(10f, zs[i] - zs[i - 1], 2);
+        // Lit at noon as at midnight.
+        Assert.All(fittings, d => Assert.False(LampFittings.Of(d.EntityId, d.Identity.PrefabId, d.Transform.Position,
+                                                               d.Transform.Rotation, d.Collider.Size)!.Switched));
+    }
+
+    [Fact]
+    public void FromInsideTheTunnelTheDrawnSixteenAreItsOwnFittings()
+    {
+        var defs = CityDefinitions.Value;
+        var snapshot = new WorldSnapshot();
+        var statics = new List<SolidSpec>();
+        foreach (var d in defs)
+        {
+            snapshot.Entities[d.EntityId] = new EntitySnapshot { Id = d.EntityId, Definition = d, Transform = d.Transform };
+            var role = EntityGeometry.RoleOf(d);
+            if (role is GeometryRole.Static or GeometryRole.SightOnly) statics.Add(EntityGeometry.SpecOf(d, d.Transform, role));
+        }
+        var world = new TriangleWorldBuilder(250f).Build(statics, Array.Empty<SolidSpec>());
+        var field = ClientGraphicsSystem.LampsOf(snapshot);
+        var ids = defs.Where(d => Lamps.TunnelLightOf(d.Identity.PrefabId) != null).Select(d => d.EntityId).ToHashSet();
+        // The generator's z is the world's: standing in the south half, at the middle of the road.
+        var eye = new Vector3(0f, 1.7f, -270f);
+        var lit = field.Choose(eye, 0.0001, false, world);
+        _out.WriteLine($"{lit.Lamps.Count} drawn, {lit.Lamps.Count(l => ids.Contains(l.Id))} of them the tunnel's");
+        Assert.Equal(LampField.Drawn, lit.Lamps.Count);
+        Assert.Equal(LampField.Drawn, lit.Lamps.Count(l => ids.Contains(l.Id)));
+        Assert.True(lit.EyeLux > 5.0, $"{lit.EyeLux:F1} lux on the eye");
     }
 
     [Fact]
@@ -538,6 +631,7 @@ public class LampsTests
         {
             var id = prefab[l.Id];
             if (Lamps.StreetLightOf(id) != null) return "street";
+            if (Lamps.TunnelLightOf(id) != null) return "tunnel";
             return Lamps.InstallationOf(id)?.PrefabId == "lights_parking" ? "garage" : "building";
         }
         Assert.Contains(all.All, l => KindOf(l) == "street");

@@ -170246,6 +170246,306 @@
     "Z": 13.2
    },
    "Name": "Council chamber ceiling lights"
+  },
+  {
+   "EntityId": 10842,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": -3.0,
+    "Y": 5.4,
+    "Z": -295.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10843,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": 3.0,
+    "Y": 5.4,
+    "Z": -295.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10844,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": -3.0,
+    "Y": 5.4,
+    "Z": -285.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10845,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": 3.0,
+    "Y": 5.4,
+    "Z": -285.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10846,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": -3.0,
+    "Y": 5.4,
+    "Z": -275.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10847,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": 3.0,
+    "Y": 5.4,
+    "Z": -275.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10848,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": -3.0,
+    "Y": 5.4,
+    "Z": -265.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10849,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": 3.0,
+    "Y": 5.4,
+    "Z": -265.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10850,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": -3.0,
+    "Y": 5.4,
+    "Z": -255.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10851,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": 3.0,
+    "Y": 5.4,
+    "Z": -255.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10852,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": -3.0,
+    "Y": 5.4,
+    "Z": -245.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10853,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": 3.0,
+    "Y": 5.4,
+    "Z": -245.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10854,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": -3.0,
+    "Y": 5.4,
+    "Z": -235.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10855,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": 3.0,
+    "Y": 5.4,
+    "Z": -235.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10856,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": -3.0,
+    "Y": 5.4,
+    "Z": -225.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10857,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": 3.0,
+    "Y": 5.4,
+    "Z": -225.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10858,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": -3.0,
+    "Y": 5.4,
+    "Z": -215.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10859,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": 3.0,
+    "Y": 5.4,
+    "Z": -215.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10860,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": -3.0,
+    "Y": 5.4,
+    "Z": -205.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
+  },
+  {
+   "EntityId": 10861,
+   "PrefabId": "tunnel_light",
+   "Position": {
+    "X": 3.0,
+    "Y": 5.4,
+    "Z": -205.0
+   },
+   "Scale": {
+    "X": 1,
+    "Y": 1,
+    "Z": 1
+   },
+   "Name": "Tunnel light"
   }
  ],
  "Crossings": [

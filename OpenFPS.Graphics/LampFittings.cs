@@ -88,6 +88,12 @@ public static class LampFittings
             fitting = street.Fitting;
             Street(street, size, parts, glow);
         }
+        else if (Lamps.TunnelLightOf(prefabId) is { } tunnel)
+        {
+            photocell = false;
+            fitting = tunnel.Fitting;
+            Tunnel(tunnel, size, parts, glow);
+        }
         else if (Lamps.InstallationOf(prefabId) is { } kind)
         {
             photocell = false;
@@ -126,6 +132,18 @@ public static class LampFittings
         glow.Add((parts.Count, Luminance(street.Fitting, LensArea(street))));
         parts.Add(new Part(2, PartKind.Lamp, new Vector3(street.LensWidthMetres, LensThicknessMetres, street.LensLengthMetres),
                            new Vector3(0f, top + Clear + LensThicknessMetres / 2f, reach), Quaternion.Identity,
+                           LensDark, LensRoughness, CastsShadow: false));
+    }
+
+    // A roof fitting: its box (the entity's, touching the roof) as the housing, a lens on its underside, where the light leaves.
+    private static void Tunnel(Lamps.TunnelLight tunnel, Vector3 size, List<Part> parts, List<(int, float)> glow)
+    {
+        float bottom = -size.Y / 2f;
+        parts.Add(new Part(0, PartKind.Flat, size - new Vector3(0f, 2f * Clear, 0f), new Vector3(0f, Clear, 0f), Quaternion.Identity,
+                           HousingColour, HousingRoughness, CastsShadow: false));
+        glow.Add((parts.Count, Luminance(tunnel.Fitting, tunnel.LensWidthMetres * tunnel.LensLengthMetres)));
+        parts.Add(new Part(1, PartKind.Lamp, new Vector3(tunnel.LensWidthMetres, LensThicknessMetres, tunnel.LensLengthMetres),
+                           new Vector3(0f, bottom + Clear + LensThicknessMetres / 2f, 0f), Quaternion.Identity,
                            LensDark, LensRoughness, CastsShadow: false));
     }
 

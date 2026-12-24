@@ -2953,7 +2953,7 @@ for _road in ROADS:
 # Ceiling lights by EN 12464-1: one installation per room of a kind the standard lights, a box filling the room floor to
 # ceiling, whose panels the client lays out by the kind's level and uniformity. Dwellings are left dark: no standard
 # lights a home, and their lights are their people's to switch. Lift shafts, roofs and the outdoors have no ceiling
-# lights; the tunnel's lighting is CIE 88's and waits.
+# lights; the tunnel has its own roof fittings, last of all (below).
 ROOM_LIGHTS = [
     (re.compile(r"^City Hall (clerks' )?office"), "lights_office"),
     (re.compile(r"^Council chamber$"), "lights_meeting"),
@@ -2975,6 +2975,20 @@ for _room in [e for e in entities if e["PrefabId"] == "acoustic_region"]:
     box(_kind, _p["X"] - _hx, _p["X"] + _hx, _p["Y"] - _hy, _p["Y"] + _hy, _p["Z"] - _hz, _p["Z"] + _hz,
         name=f"{_room['Name']} ceiling lights")
     ROOM_LIGHT_COUNT[_kind] = ROOM_LIGHT_COUNT.get(_kind, 0) + 1
+
+# The tunnel's roof fittings (docs/GRAPHICS.md 7.1, Tunnel lights): the draft European tunnel lighting standard's class 2
+# at 50 km/h, 1.5 cd/m2 on the road, which the client's table (OpenFPS.Graphics Lamps.Tunnel) lays at 3 000 lm each, two
+# rows 6 m apart over the lane lines, 10 m along, a half spacing in from each portal. Each is a small non-solid box
+# touching the roof's underside, its light leaving from the box's underside. Written after the rooms' lights, so no
+# other id moves.
+TUNNEL_LIGHT_ROWS = (-3.0, 3.0)
+TUNNEL_LIGHT_SPACING = 10.0
+TUNNEL_LIGHT_COUNT = 0
+for _k in range(int((TUNNEL_Z1 - TUNNEL_Z0) // TUNNEL_LIGHT_SPACING)):
+    for _tx in TUNNEL_LIGHT_ROWS:
+        prop("tunnel_light", _tx, TUNNEL_H - BASE["tunnel_light"][1] / 2,
+             TUNNEL_Z0 + TUNNEL_LIGHT_SPACING * (_k + 0.5), name="Tunnel light")
+        TUNNEL_LIGHT_COUNT += 1
 
 map_data = {
     "Id": "city",
@@ -3042,3 +3056,4 @@ print(f"  rail loop {sum(math.dist((RAIL[i][0], RAIL[i][2]), (RAIL[(i + 1) % len
 print(f"  spawn {SPAWN}, in the City Hall lobby facing in")
 print(f"  street lights {STREET_LIGHT_COUNT[0]} ({STREET_LIGHT_COUNT[1]} spots with nowhere to stand), ceiling lights "
       + ", ".join(f"{k} {n}" for k, n in sorted(ROOM_LIGHT_COUNT.items())))
+print(f"  tunnel lights {TUNNEL_LIGHT_COUNT}")
