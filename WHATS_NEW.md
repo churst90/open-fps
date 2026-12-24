@@ -1,3 +1,46 @@
+# What's new in 0.11.0
+
+Released 2026-12-24. This covers changes since 0.10.1 (released 2026-12-19).
+
+## Highlights
+
+- Snow lies on the ground and the roads, settles, melts and refreezes. Footsteps, landings and tyres hear it, wheels and feet pack it down until a busy lane turns to ice, loose snow slows a car and deep snow stops it, and a thaw runs off into the gutters.
+- A semi truck with a 48 ft trailer loops through the city: out of the tunnel's dead end, north on Main Street through the tunnel and round the city's left turns. The trailer has its own eight tyres, its own air and a clunk at the fifth wheel when the slack takes up, and it blocks sound like the closed box it is.
+- The traffic is 1980s and 1990s cars of 17 makes of our own, with their own grilles, emblems, trim and interiors (pictures only).
+- `/weather temperature` (or `temp`) sets the air on every map in your own degrees, and rain or snow set by hand follows it: rain turns to snow in held cold air and back again.
+- The road tunnel is lit by 20 sodium lamps.
+
+## Sound
+
+- Snow under you: footsteps and landings on snow, the ground's answer softer off snow (about 10 dB less treble back), and a driven car's tyres on snow or ice. Ice footsteps play as tile for now (not yet heard).
+- The semi truck is a long-nosed American tractor: its engine is under a bonnet ahead of the cab and the stack stands behind the sleeper. With the trailer hitched its eighteen tyres sound as before; without it the tractor is 2.6 dB quieter (not yet heard).
+- The trailer's own tyres, its empty box ringing when a wheel strikes, its brake air released at the tandem, and the fifth-wheel clunk when the truck pulls away or brakes (not yet heard).
+- A trailer stands between you and what is behind it, with sound passing under its box (not yet heard).
+- From Sean's traffic notes: a vehicle's own engine and tailpipe are never heard through its own body, so a lorry's stack heard from behind no longer drops, and a pickup's tailpipe no longer flickers as you walk round it. Intake and engine voices let go before they started no longer stand in the road for seconds, and a voice waiting on its model is built before a map load's queue.
+
+## Pictures
+
+- The 1980s and 1990s fleet: eleven built bodies (saloons, a formal two-door, a hatchback, an estate with woodgrain, pickups, a police saloon, an aero saloon, a compact, a coupe and a minivan), each with mirrors, handles, trim, plates, wipers, shut lines, recessed lamps and arch lips. Cars choose a body of their class and a make that built it that year; the same car is always the same.
+- Interiors: seats, dash, steering wheel, mirror, carpet and headliner in every built and imported car.
+- Pop-up lamps rise when lit; the AE86's rear is closed and imported bodies keep their mirrors.
+- Tyres are rounded in section and no longer look tan in low sun.
+- The tractor and the 48 ft dry van are drawn with their liveries, wheels and parts.
+- Falling snow is drawn as flakes with rounded ends instead of streaks rushing at the eye.
+- People riding in a car, bus or aircraft are no longer drawn standing through the roof.
+- The road tunnel is lit to class 2 of the draft European tunnel standard (about 31 lux on the road).
+
+## The world and the server
+
+- Snow brings every map's air below freezing, so the city no longer reports 45 °F while it snows.
+- `/weather` says the snow lying, its feel and the roads, and says when rain turns to snow or snow to rain.
+- A truck on a fixed track stops for people on the crossings.
+- In a junction, a car follows whatever came in from its own lane ahead of it instead of drawing up beside it.
+- People walking at right angles to someone standing step round them smoothly instead of hopping past.
+
+## Before you update
+
+The build is **f386bca3fc14** (0.10.1 was 7a29cb65cacc), so 0.11.0 clients play only with 0.11.0 servers: update the server and every client together. Door renders, cart takes and engine tables are made again once, at the first start.
+
 # What's new in 0.10.1
 
 Released 2026-12-19. One fix since 0.10.0, for the Windows client.

@@ -4,10 +4,20 @@ What each tagged version of open-fps's sound library holds, and what a host usin
 library is a set of projects inside this repository; a host takes the repository as a git submodule pinned to a
 tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the projects it needs.
 
-## Not yet tagged (since library/v0.10.1)
+## Not yet tagged (since library/v0.11.0)
 
-Answers to Resonance's traffic notes of 2026-12-20. The wire hash (7a29cb65cacc), the door, cart and engine table
-fingerprints and every render are unchanged.
+Nothing yet.
+
+## library/v0.11.0 (2026-12-24)
+
+Sound: snow lying on the ground and packed by wheels and feet (the ground's answer, footsteps and tyres read it), the
+long-nosed tractor and its 48 ft trailer (the trailer's tyres, box, air and fifth-wheel clunk, and its shell as an
+occluder), and the answers to Resonance's traffic notes of 2026-12-20 below. Pictures: the 1980s and 1990s fleet, its
+makes and cabins, the tractor and trailer, round-ended snowflakes and the tunnel lamps. The wire hash is f386bca3fc14
+(was 7a29cb65cacc); the door fingerprint afa3bf98cd2f (was 90de782fe5a3), cart d7fc5c73ae59 (was e4432880b7d3) and
+engine table a27b6e3c73fc (was f0b25e2c973e) all move, so a host's render cache makes them again once.
+
+The traffic notes' answers, which on their own moved no hash or render:
 
 - **A vehicle's own sound is never heard through its own body.** `VehicleShells.Outside` carries a vehicle's own
   source from where the straight line to the ear last leaves its shell, grown by the source clearance, whether the
@@ -24,8 +34,10 @@ fingerprints and every render are unchanged.
 - **Old builds' renders, takes and tables are cleared as the world starts,** not only at the first one stored. A
   build that reads every door render from the shipped folder, or records no new table, kept the last build's.
 
-What a host must act on: nothing. A host that kept an older `engine-*`, `cart-*` or door folder in its render cache
-finds it gone at the next start; only folders in a folder named `rendercache` are cleared.
+What a host must act on: `diesel_truck` now carries ten tyres and is heard with eighteen only with its trailer
+(`TrailerProfile`, `trailer:dry_van_48`); a host placing its own lorry takes the trailer too or hears the bobtail. A host
+that kept an older `engine-*`, `cart-*` or door folder in its render cache finds it gone at the next start; only
+folders in a folder named `rendercache` are cleared.
 
 ## library/v0.10.1 (2026-12-19)
 
