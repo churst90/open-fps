@@ -13,9 +13,10 @@ using Xunit.Abstractions;
 namespace OpenFPS.Tests;
 
 /// <summary>
-/// docs/GRAPHICS.md, "Each cell's own colour": what a covered cell's thrown light is made of at noon on the city,
-/// measured on the sky map the client builds at the tunnel and beside the garage. The tunnel's ceiling is a single
-/// colour for the whole map before the fix, so it takes the daylight's blue at noon though it has no daylight.
+/// docs/GRAPHICS.md, "Each cell's own colour": what a covered cell's thrown light is made of on the city. The sky
+/// map's single colour painted the tunnel's ceiling with the daylight's colour at noon though no daylight reached it;
+/// now each cell carries the colour of the lamps and daylight that threw its light, and the tunnel stays sodium-warm
+/// at noon and at night, the garage deck beside the street stays the daylight's, and a lobby stays its room lights'.
 /// </summary>
 public class SkyBounceColourTests
 {
@@ -43,6 +44,12 @@ public class SkyBounceColourTests
         => Math.Clamp((int)MathF.Floor((z - map.Origin.Y) / map.CellMetres), 0, map.Size - 1) * map.Size
            + Math.Clamp((int)MathF.Floor((x - map.Origin.X) / map.CellMetres), 0, map.Size - 1);
 
+    private static Vector3 Luminous(Vector3 c)
+    {
+        float y = 0.2126f * c.X + 0.7152f * c.Y + 0.0722f * c.Z;
+        return y > 1e-6f ? c / y : Vector3.One;
+    }
+
     private (SkyMap Map, Vector3 LampColour, Vector3 FinalColour, float[] LampBounce, float[] LampReturned, CoveredDaylight.Figures Day)
         Build(Vector3 eye, float hour)
     {
@@ -61,7 +68,7 @@ public class SkyBounceColourTests
     }
 
     [Fact]
-    public void MeasureTheCityMapAtNoonBeforeTheFix()
+    public void MeasureTheCityMapAtNoon()
     {
         var city = City.Value;
         _out.WriteLine($"city: {city.Defs.Count} definitions, {city.World.TriangleCount} triangles, {city.Field.All.Count} lamps");
@@ -74,7 +81,7 @@ public class SkyBounceColourTests
             int i = Cell(map, 0f, z);
             _out.WriteLine($"  tunnel cell x 0, z {z}: bounce lamp {lampBounce[i]:F1} -> final {map.Bounce[i]:F1} "
                            + $"(daylight {map.Bounce[i] - lampBounce[i]:F1}), returned lamp {lampReturned[i]:F1} -> final {map.Returned[i]:F1} "
-                           + $"(daylight {map.Returned[i] - lampReturned[i]:F1}), covered share {map.Covered[i]:F3}");
+                           + $"(daylight {map.Returned[i] - lampReturned[i]:F1}), colour {map.ThrownColour[i]}, covered share {map.Covered[i]:F3}");
         }
 
         // The garage's deck beside the street: the picture spot (9.2, 72.4) at the feet height 0.1, as /tp.
@@ -86,62 +93,93 @@ public class SkyBounceColourTests
             int i = Cell(garage, x, 73f);
             _out.WriteLine($"  garage cell x {x}, z 73: bounce lamp {garageLampBounce[i]:F1} -> final {garage.Bounce[i]:F1} "
                            + $"(daylight {garage.Bounce[i] - garageLampBounce[i]:F1}), returned lamp {garageLampReturned[i]:F1} -> final {garage.Returned[i]:F1} "
-                           + $"(daylight {garage.Returned[i] - garageLampReturned[i]:F1}), covered share {garage.Covered[i]:F3}");
+                           + $"(daylight {garage.Returned[i] - garageLampReturned[i]:F1}), colour {garage.ThrownColour[i]}, covered share {garage.Covered[i]:F3}");
         }
-    }
-    private static Vector3 Luminous(Vector3 c)
-    {
-        float y = 0.2126f * c.X + 0.7152f * c.Y + 0.0722f * c.Z;
-        return y > 1e-6f ? c / y : Vector3.One;
     }
 
     [Fact]
-    public void MeasureAfterFixAndUpDownDifference()
+    public void The_tunnels_ceiling_cells_take_the_sodium_fittings_colour_at_noon_and_at_night()
     {
-        var city = City.Value;
-        foreach (var (name, eye) in new[] { ("tunnel", new Vector3(0f, 1.8f, -250f)), ("garage", new Vector3(9.2f, 1.8f, 72.4f)) })
+        var eye = new Vector3(0f, 1.8f, -250f);
+        foreach (float hour in new[] { 12f, 23f })
         {
-            var light = ClientGraphicsSystem.LightAt(12f, 80);
-            double ambient = ClientGraphicsSystem.AmbientLux(light);
-            var on = city.Field.On(ambient, false);
-            var sky = ClearSky.Make(light.SunTo, ClearSky.CubeSize, ClientGraphicsSystem.Bands, ClearSky.GlowOf(on, eye));
-            var day = ClientGraphicsSystem.DaylightOf(light, sky.HorizontalLux, sky.HorizontalColour);
-            var lampMap = SkyMap.Build(city.World, eye, lamps: on);
-            var dayMap = SkyMap.Build(city.World, eye, lamps: Array.Empty<Lamp>());
-            CoveredDaylight.Add(dayMap, city.World, eye, day);
-            var map = SkyMap.Build(city.World, eye, lamps: on);
-            CoveredDaylight.Add(map, city.World, eye, day);
-            _out.WriteLine($"{name} after fix: fallback {map.BounceColour}");
-            if (name == "tunnel")
-                foreach (float z in new[] { -290f, -280f, -270f, -260f, -250f })
-                {
-                    int i = Cell(map, 0f, z);
-                    _out.WriteLine($"  tunnel z {z}: colour {map.ThrownColour[i]} bounce {map.Bounce[i]:F1} returned {map.Returned[i]:F1}");
-                }
-            else
-                foreach (float x in new[] { -13f, -15f, -17f, -19f, -21f, -23f })
-                {
-                    int i = Cell(map, x, 73f);
-                    _out.WriteLine($"  garage x {x}: colour {map.ThrownColour[i]} bounce {map.Bounce[i]:F1} returned {map.Returned[i]:F1}");
-                }
-            float maxDiff = 0f;
-            double sumDiff = 0; int count = 0;
-            Vector3? worstUp = null, worstDown = null; float worst = 0f; int worstI = -1;
-            for (int i = 0; i < map.Bounce.Length; i++)
+            var (map, _, _, lampBounce, lampReturned, day) = Build(eye, hour);
+            _out.WriteLine($"tunnel at hour {hour}: daylight {day.Any} ({day.Colour}), map colour {map.ThrownColour[Cell(map, 0f, -270f)]}");
+            foreach (float z in new[] { -280f, -270f, -260f, -250f })
             {
-                float ul = lampMap.Bounce[i], dl = lampMap.Returned[i], ud = dayMap.Bounce[i], dd = dayMap.Returned[i];
-                if (ul + dl + ud + dd <= 0f) continue;
-                var lc = lampMap.ThrownColour[i];
-                var up = Luminous(lc * ul + day.Colour * ud);
-                var down = Luminous(lc * dl + day.Colour * dd);
-                float d = MathF.Max(MathF.Abs(up.X - down.X), MathF.Max(MathF.Abs(up.Y - down.Y), MathF.Abs(up.Z - down.Z)));
-                maxDiff = MathF.Max(maxDiff, d);
-                sumDiff += d; count++;
-                if (d > worst) { worst = d; worstUp = up; worstDown = down; worstI = i; }
+                int i = Cell(map, 0f, z);
+                var colour = map.ThrownColour[i];
+                _out.WriteLine($"  z {z}: colour {colour}, bounce {map.Bounce[i]:F1} (lamp {lampBounce[i]:F1}), "
+                               + $"returned {map.Returned[i]:F1} (lamp {lampReturned[i]:F1})");
+                Assert.True(colour.Z < 0.25f * colour.X, $"hour {hour}, z {z}: blue well under red: {colour}");
+                Assert.True(colour.X > colour.Y && colour.Y > colour.Z, $"hour {hour}, z {z}: sodium's warm order: {colour}");
+                Assert.InRange(MathF.Abs(map.Bounce[i] - lampBounce[i]), 0f, 1e-3f);
+                Assert.InRange(MathF.Abs(map.Returned[i] - lampReturned[i]), 0f, 1e-3f);
             }
-            _out.WriteLine($"  {name}: up/down colour difference over {count} lit cells: mean {sumDiff / Math.Max(1, count):F4}, max {maxDiff:F4} "
-                           + $"at cell ({worstI % map.Size}, {worstI / map.Size}) up {worstUp} down {worstDown}");
         }
     }
 
+    [Fact]
+    public void The_garage_deck_cell_beside_the_street_takes_the_daylights_colour_at_noon()
+    {
+        var eye = new Vector3(9.2f, 1.8f, 72.4f);
+        var (map, lampColour, _, _, _, day) = Build(eye, 12f);
+        var dayColour = day.Colour == default ? Vector3.One : day.Colour;
+        int i = Cell(map, -13f, 73f);
+        var colour = map.ThrownColour[i];
+        _out.WriteLine($"garage x -13, z 73: colour {colour}, daylight {dayColour}, lamps-only map colour {lampColour}, "
+                       + $"bounce {map.Bounce[i]:F1} lux");
+        Assert.True(map.Bounce[i] > 100f, $"the deck is lit by daylight: {map.Bounce[i]:F1} lux");
+        Assert.InRange(Vector3.Distance(colour, dayColour), 0f, 0.05f);
+        Assert.True(Vector3.Distance(colour, dayColour) < Vector3.Distance(colour, lampColour), "nearer the daylight than the lamps");
+    }
+
+    [Fact]
+    public void A_lobby_lit_by_room_lights_alone_takes_their_colour_and_not_the_streets()
+    {
+        var eye = new Vector3(60f, 1.8f, 114f);
+        var (map, _, _, lampBounce, lampReturned, day) = Build(eye, 12f);
+        var dayColour = day.Colour == default ? Vector3.One : day.Colour;
+        int i = Cell(map, 65f, 113f);
+        var colour = map.ThrownColour[i];
+        var tile = LightCards.Of("Tile");
+        var expected = Luminous(ColourTemperature.Linear(Lamps.Panel.Kelvin)
+                                * Luminous(tile.Color * (1f - tile.Metallic)));
+        _out.WriteLine($"lobby x 65, z 113: colour {colour}, 4000 K panel on tile {expected}, daylight {dayColour}, "
+                       + $"bounce {map.Bounce[i]:F1} (lamp {lampBounce[i]:F1}), returned {map.Returned[i]:F1} (lamp {lampReturned[i]:F1})");
+        Assert.InRange(MathF.Abs(map.Bounce[i] - lampBounce[i]), 0f, 1e-3f);
+        Assert.InRange(MathF.Abs(map.Returned[i] - lampReturned[i]), 0f, 1e-3f);
+        Assert.InRange(Vector3.Distance(colour, expected), 0f, 0.05f);
+        Assert.True(Vector3.Distance(colour, dayColour) > 0.2f, $"not the daylight's: {colour} against {dayColour}");
+    }
+
+    [Fact]
+    public void A_cells_colour_is_the_same_whatever_the_order_of_building()
+    {
+        var city = City.Value;
+        var light = ClientGraphicsSystem.LightAt(12f, 80);
+        var on = city.Field.On(ClientGraphicsSystem.AmbientLux(light), false);
+        var reversed = Enumerable.Reverse(on).ToList();
+        var tunnelEye = new Vector3(0f, 1.8f, -250f);
+        var garageEye = new Vector3(9.2f, 1.8f, 72.4f);
+        SkyMap BuildAt(Vector3 eye, IReadOnlyList<Lamp> lamps)
+        {
+            var sky = ClearSky.Make(light.SunTo, ClearSky.CubeSize, ClientGraphicsSystem.Bands, ClearSky.GlowOf(on, eye));
+            var day = ClientGraphicsSystem.DaylightOf(light, sky.HorizontalLux, sky.HorizontalColour);
+            var map = SkyMap.Build(city.World, eye, lamps: lamps);
+            CoveredDaylight.Add(map, city.World, eye, day);
+            return map;
+        }
+        var tunnelFirst = BuildAt(tunnelEye, on);
+        var garageSecond = BuildAt(garageEye, on);
+        var garageFirst = BuildAt(garageEye, reversed);
+        var tunnelSecond = BuildAt(tunnelEye, reversed);
+        for (int i = 0; i < tunnelFirst.ThrownColour.Length; i++)
+        {
+            Assert.InRange(Vector3.Distance(tunnelFirst.ThrownColour[i], tunnelSecond.ThrownColour[i]), 0f, 1e-5f);
+            Assert.InRange(Vector3.Distance(garageSecond.ThrownColour[i], garageFirst.ThrownColour[i]), 0f, 1e-5f);
+        }
+        _out.WriteLine($"tunnel z -270 colour {tunnelFirst.ThrownColour[Cell(tunnelFirst, 0f, -270f)]}, "
+                       + $"reversed and built second {tunnelSecond.ThrownColour[Cell(tunnelSecond, 0f, -270f)]}");
+    }
 }
