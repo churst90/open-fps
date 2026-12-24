@@ -129,13 +129,14 @@ public sealed class Renderer : IDisposable
     /// files in <paramref name="folder"/>, with frames.txt saying when each was drawn: what changes from one frame to
     /// the next can be measured afterwards. The frames are read back as the GPU finishes them, without waiting, so
     /// the drawing keeps the pace and overlap it has on screen. <paramref name="done"/> is told what was saved, or
-    /// why not, in a sentence fit to be spoken, on another thread.
+    /// why not, in a sentence fit to be spoken, on another thread. <paramref name="note"/>, asked on the render thread as
+    /// each frame is drawn, says what that frame was drawn with, beside its time in frames.txt.
     /// </summary>
-    public void Capture(int frames, string folder, Action<string> done)
+    public void Capture(int frames, string folder, Action<string> done, Func<string>? note = null)
         => Post(scene =>
         {
             if (_burst != null) { done("Frames are already being saved."); return; }
-            _burst = new Burst(frames, folder, done, _nextSlot);
+            _burst = new Burst(frames, folder, done, _nextSlot, note);
             _nextSlot += frames;
         });
 
@@ -155,6 +156,8 @@ public sealed class Renderer : IDisposable
         private readonly Action<string> _done;
         private readonly List<(int Slot, int Index)> _waiting = new();
         private readonly double[] _drawnAt;
+        private readonly string[] _notes;
+        private readonly Func<string>? _note;
         private readonly System.Collections.Concurrent.BlockingCollection<(int Index, byte[] Rgba, uint W, uint H)> _toSave = new();
         private readonly long _start = System.Diagnostics.Stopwatch.GetTimestamp();
         private readonly Thread _saver;
@@ -162,10 +165,11 @@ public sealed class Renderer : IDisposable
         private volatile string? _failure;
         private long _lastDrawn;
 
-        public Burst(int count, string folder, Action<string> done, int firstSlot)
+        public Burst(int count, string folder, Action<string> done, int firstSlot, Func<string>? note)
         {
-            _count = count; _folder = folder; _done = done; _firstSlot = firstSlot;
+            _count = count; _folder = folder; _done = done; _firstSlot = firstSlot; _note = note;
             _drawnAt = new double[count];
+            _notes = new string[count];
             _saver = OpenFPS.Native.Platform.BackgroundPriority.RunLowered("Frame capture", Save);
         }
 
@@ -179,6 +183,7 @@ public sealed class Renderer : IDisposable
             catch (EntryPointNotFoundException) { _failure = "This graphics library cannot save frames."; return scene.Render(); }
             if (!drawn) return false;
             _drawnAt[_drawn] = System.Diagnostics.Stopwatch.GetElapsedTime(_start).TotalMilliseconds;
+            _notes[_drawn] = _note?.Invoke() ?? "";
             _waiting.Add((slot, _drawn++));
             _lastDrawn = System.Diagnostics.Stopwatch.GetTimestamp();
             return true;
@@ -211,9 +216,9 @@ public sealed class Renderer : IDisposable
                     Png.Save(Path.Combine(_folder, $"f{index:D3}.png"), rgba, (int)w, (int)h);
                     _saved++;
                 }
-                var times = new System.Text.StringBuilder("frame\tms since the first was drawn\n");
+                var times = new System.Text.StringBuilder("frame\tms since the first was drawn\tdrawn with\n");
                 for (int i = 0; i < _drawn; i++)
-                    times.Append(System.Globalization.CultureInfo.InvariantCulture, $"{i}\t{_drawnAt[i] - _drawnAt[0]:F1}\n");
+                    times.Append(System.Globalization.CultureInfo.InvariantCulture, $"{i}\t{_drawnAt[i] - _drawnAt[0]:F1}\t{_notes[i]}\n");
                 File.WriteAllText(Path.Combine(_folder, "frames.txt"), times.ToString());
                 _done(_failure ?? (_saved == _count ? $"Saved {_saved} frames to {_folder}."
                                                     : $"Saved {_saved} of {_count} frames to {_folder}; the rest never came back."));

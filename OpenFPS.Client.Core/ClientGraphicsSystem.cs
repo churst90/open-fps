@@ -927,6 +927,24 @@ public sealed class ClientGraphicsSystem
         return text.ToString();
     }
 
+    // How many new sky maps, wet maps and fire frames the render thread has handed the shaders, for captures' notes.
+    private int _skyMapsApplied, _wetsApplied, _firesApplied;
+
+    // What a captured frame is drawn with, on the render thread as it is drawn, so a step from one frame to the next can
+    // be laid to what changed: the exposure, white under the eye's adaptation, the night step, and how many lamp choices,
+    // sky maps, wet maps and fire frames have been sent so far.
+    private string FrameNote()
+    {
+        var white = _whiteApplied;
+        int row = white == null ? 0 : white.Length / 3;
+        Vector3 seen = white == null || row < 3 ? Vector3.One : new(white[0] + white[1] + white[2],
+            white[row] + white[row + 1] + white[row + 2], white[2 * row] + white[2 * row + 1] + white[2 * row + 2]);
+        return string.Create(CultureInfo.InvariantCulture,
+            $"EV100 {Volatile.Read(ref _exposure):F2}; white drawn as {seen.X:F3} {seen.Y:F3} {seen.Z:F3}; night {_nightApplied:F2}; "
+            + $"lamp choices {Interlocked.Read(ref _litApplied)} ({_appliedLit?.Lamps.Count ?? 0} lamps); sky maps {_skyMapsApplied}; "
+            + $"wet maps {_wetsApplied}; fire frames {_firesApplied}; hidden {AppliedHidden.X:G4} {AppliedHidden.Y:G4} {AppliedHidden.Z:G4}");
+    }
+
     /// <summary>
     /// Saves the next <paramref name="frames"/> frames drawn into a new folder under openfps-frames in the home folder,
     /// named by the time, and writes where the eye is to the log at once: the picture on screen measured frame by
@@ -942,7 +960,7 @@ public sealed class ClientGraphicsSystem
         // The next choice of lamps writes the graphics line, a quarter second from now at most.
         _litLogged = double.NegativeInfinity;
         _noteRaised = true;
-        renderer.Capture(frames, folder, done);
+        renderer.Capture(frames, folder, done, FrameNote);
         return true;
     }
 
@@ -1353,7 +1371,10 @@ public sealed class ClientGraphicsSystem
         var skyMap = Volatile.Read(ref _skyMap);
         if (skyMap != null && !ReferenceEquals(skyMap, _appliedSkyMap)
             && scene.SkyCells(skyMap.Map, skyMap.Halves, skyMap.Colours, cover: (without & LightParts.Cover) == 0))
+        {
             _appliedSkyMap = skyMap;
+            _skyMapsApplied++;
+        }
         var lit = Volatile.Read(ref _lit);
         if (!ReferenceEquals(lit, _appliedLit))
         {
@@ -1396,6 +1417,7 @@ public sealed class ClientGraphicsSystem
                 _fireRefusal = why;
             }
             _appliedFires = frame;
+            _firesApplied++;
         }
         // The flames' clock wraps every hour, well inside a float's whole seconds.
         if (_fireDrawing.Made) scene.FiresLook((float)(_fireClock.Elapsed.TotalSeconds % 3600.0), FireLight.Colour);
@@ -1579,7 +1601,11 @@ public sealed class ClientGraphicsSystem
     private void Wetten(Scene scene)
     {
         var wet = Volatile.Read(ref _wet);
-        if (wet != null && !ReferenceEquals(wet, _appliedWet) && scene.WetCells(wet.Halves, wet.Map.Size)) _appliedWet = wet;
+        if (wet != null && !ReferenceEquals(wet, _appliedWet) && scene.WetCells(wet.Halves, wet.Map.Size))
+        {
+            _appliedWet = wet;
+            _wetsApplied++;
+        }
         var water = Volatile.Read(ref _water);
         var air = Volatile.Read(ref _air)?.Wind ?? default;
         // The map's place goes to the shaders wet or dry: the dirt is on it.
