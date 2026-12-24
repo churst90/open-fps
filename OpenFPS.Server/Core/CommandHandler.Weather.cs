@@ -72,6 +72,16 @@ public partial class CommandHandler
         {
             env.PinScenario(scenario);
             _server.BroadcastEnvironment();
+            if (env.HeldTemperature is float air && env.HeldPrecipitation is { } falling &&
+                ((scenario is WeatherType.Rain or WeatherType.Storm && falling.Kind == PrecipitationKind.Snow) ||
+                 (scenario == WeatherType.Snow && falling.Kind == PrecipitationKind.Rain)))
+            {
+                string why = falling.Kind == PrecipitationKind.Snow ? "cold" : "warm";
+                string asked = falling.Kind == PrecipitationKind.Snow ? "rain" : "snow";
+                string now = falling.Kind == PrecipitationKind.Snow ? "snow" : "rain";
+                Say(reply, $"Too {why} for {asked} at {UnitWords.Temperature(air, session.Units)}: {now} coming in. /weather auto lets the air go.");
+                return;
+            }
             Say(reply, $"{ScenarioWord(scenario)} coming in. {DescribeWind(env.TargetWind, env.TargetGustiness, session.Units)}");
             return;
         }
@@ -83,9 +93,13 @@ public partial class CommandHandler
                 Say(reply, wrong);
                 return;
             }
+            var before = env.HeldPrecipitation;
             env.PinTemperature(celsius);
             _server.BroadcastEnvironment();
-            Say(reply, $"The air is {UnitWords.Temperature(celsius, session.Units)} on every map until /weather auto.");
+            string turning = before is { } was && env.HeldPrecipitation is { } now && was.Kind != now.Kind
+                ? now.Kind == PrecipitationKind.Snow ? " The rain turns to snow." : " The snow turns to rain."
+                : "";
+            Say(reply, $"The air is {UnitWords.Temperature(celsius, session.Units)} on every map until /weather auto.{turning}");
             return;
         }
 

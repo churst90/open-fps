@@ -193,7 +193,7 @@ public class WorldEnvironmentSystem
         _travelEast += carryEast * (double)dt;
         _travelNorth += carryNorth * (double)dt;
 
-        // Freezing turns rain to snow; rain asked for by hand stays rain.
+        // Freezing turns a rolling front's rain to snow; a held precipitation is phased when the air is set.
         if (_env.Temperature < 0 && _currentScenario == WeatherType.Rain && _held == null)
         {
             Log.Information("WorldEnvironment: Rain turning to Snow due to freezing temperatures.");
@@ -259,6 +259,13 @@ public class WorldEnvironmentSystem
     /// </summary>
     public void PinScenario(WeatherType scenario)
     {
+        PinFront(scenario);
+        if (_held is { } held && PhaseInHeldAir(held) is { } phased && phased.Kind != held.Kind)
+            PinPrecipitation(phased);
+    }
+
+    private void PinFront(WeatherType scenario)
+    {
         SetScenario(scenario);
         FrontProbabilityPerTick = 0;
         _weatherRate = SetByHandRate;
@@ -301,10 +308,23 @@ public class WorldEnvironmentSystem
     /// </summary>
     public void PinPrecipitation(Precipitation p)
     {
-        PinScenario(p.Kind == PrecipitationKind.Snow ? WeatherType.Snow : WeatherType.Rain);
+        p = PhaseInHeldAir(p);
+        PinFront(p.Kind == PrecipitationKind.Snow ? WeatherType.Snow : WeatherType.Rain);
         float rate = p.Kind == PrecipitationKind.Hail && !(p.RateMmPerHour > 0f) ? Hydrometeors.HailRainRate : p.RateMmPerHour;
         _targetPrecipitation = Rainfall.IntensityFor(rate);
         _held = p with { RateMmPerHour = rate };
+    }
+
+    /// <summary>Rain and snow take the phase the held air gives them; named kinds (freezing rain, sleet, hail) stay.</summary>
+    private Precipitation PhaseInHeldAir(Precipitation p)
+    {
+        if (_heldTemperature is not float air) return p;
+        return p.Kind switch
+        {
+            PrecipitationKind.Rain when air < Rainfall.SnowBelowCelsius => p with { Kind = PrecipitationKind.Snow },
+            PrecipitationKind.Snow when air >= Rainfall.SnowBelowCelsius => p with { Kind = PrecipitationKind.Rain },
+            _ => p,
+        };
     }
 
     /// <summary>The precipitation set by hand, or null.</summary>
@@ -346,6 +366,8 @@ public class WorldEnvironmentSystem
         _heldTemperature = celsius;
         _env.Temperature = celsius;
         FrontProbabilityPerTick = 0;
+        if (_held is { } held && PhaseInHeldAir(held) is { } phased && phased.Kind != held.Kind)
+            PinPrecipitation(phased);
     }
 
     /// <summary>The air set by hand, °C, or null.</summary>
