@@ -736,7 +736,7 @@ nothing, the open lawn is unchanged, a third of the sky lights it less but the s
 **Each cell's own colour (2026-12-24).** The tunnel's ceiling drew sky blue at noon though the sodium fittings were its
 only light: a face looking down never counts as open, so the ceiling took the sky map's one `bounceColour` constant,
 which `CoveredDaylight.Add` mixed from every covered cell in the map by the lux each sent and so was the daylight's by
-day. The sky map now carries a second RGBA16F texture of the same size and frame holding each cell's own colour, linear
+day: near white, which the eye's white balance, set by the tunnel's 2 100 K light, turns deep blue. The sky map now carries a second RGBA16F texture of the same size and frame holding each cell's own colour, linear
 sRGB at luminance 1: the lamps that reach the cell times the floor's colour and the daylight that came in, weighted by
 the lux each threw there, spread 3 by 3 weighted by lux, and the map's mixed colour where a cell throws nothing;
 `bounceHere` samples it in place of the uniform. One colour serves both the up and the back light: over the tunnel,
@@ -747,7 +747,9 @@ after, linear with luminance 1: the tunnel ceiling at x 0, z -270 was (1.035, 0.
 City Hall lobby cell at x 65, z 113, lit only by 4 000 K panels on tile, went from (1.459, 0.914, 0.505) to the panels'
 own (1.416, 0.925, 0.518), not the daylight's. `SkyBounceColourTests` holds the three colours and that the colour is
 unchanged by the order of building; samplers per material rose by one (surface 3 to 4, textured 5 to 6, skin 3 to 4,
-cloth 4 to 5).
+cloth 4 to 5). In the lab's pictures from (0, -250, 1.8) heading north at 12:00 the frame's mean sRGB went from (64,
+80, 106) to (86, 75, 78), the roof warm as at 23:00; the garage at 9.2, 72.4 at 13:00 and the lobby at 65, 113 changed
+in 249 and 0 of 921 600 pixels by more than 8 levels.
 
 ### Outdoor shade, as built (2026-12-11)
 

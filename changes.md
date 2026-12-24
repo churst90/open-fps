@@ -1,21 +1,10 @@
 # Changes
 
 ## 2026-12-24
-- **Each covered cell's thrown light carries its own colour (2026-12-24, client picture and native library).** The
-  city's tunnel roof drew sky blue at noon though its only light was the sodium fittings: a face looking down never
-  counts as open, so the ceiling took the sky map's one map-wide `bounceColour`, which `CoveredDaylight.Add` mixed from
-  every covered cell by its lux and so was the daylight's by day. A second RGBA16F sky texture of the same size and
-  frame now holds each cell's own colour (its lamps' colour times the floor's and the daylight that came in, weighted by
-  the lux each threw there, spread 3 by 3 weighted by lux, the map's colour where none), and `sky.fs` samples it in
-  `bounceHere`; `bounceColour` is gone from the four materials and the native upload, and `LightParts.Cover` still turns
-  the cover light off. Linear colours with luminance 1, before to after: the tunnel ceiling at x 0, z -270 was (1.035,
-  0.999, 0.907) at 12:00 and (2.412, 0.677, 0.042) at 23:00, now (2.412, 0.677, 0.042) at both hours; the garage deck
-  cell at x -13, z 73 went from (1.087, 0.989, 0.854) to (1.028, 1.001, 0.910), near the daylight's (1.023, 1.002,
-  0.915); the City Hall lobby cell at x 65, z 113 went from (1.459, 0.914, 0.505) to the 4 000 K panels' (1.416, 0.925,
-  0.518). Samplers per material rise by one (surface 3 to 4, textured 5 to 6, skin 3 to 4, cloth 4 to 5).
-  `SkyBounceColourTests` 5, `SkyMapTests` 6, `CoveredDaylightTests` 4, `LampsTests` 21, the replays and guards passed;
-  `lib/libopenfps_filament.so` rebuilt with `tools/build-filament.sh`; builds 0 warnings; wire hash `f386bca3fc14` and
-  door fingerprint `afa3bf98cd2f` unchanged; no stored stream or render moved.
+- Each covered cell's thrown light carries its own colour: the tunnel roof no longer draws sky blue at noon. The sky
+  map's one bounce colour was the daylight's by day, near white, which the eye set by the tunnel's sodium light saw as
+  blue; a second sky texture now holds each cell's colour (docs/GRAPHICS.md, "Each cell's own colour"). Native library
+  rebuilt; wire hash f386bca3fc14 and door fingerprint afa3bf98cd2f unchanged.
 - Release 0.11.0: snow lying and packed, the semi truck with its 48 ft trailer on the tunnel loop, the 1980s and 1990s
   fleet, held air and weather, and the lit tunnel, with the server, both clients and library/v0.11.0 on one commit.
   Wire hash f386bca3fc14 (0.10.1 was 7a29cb65cacc), door fingerprint afa3bf98cd2f (was 90de782fe5a3), cart
