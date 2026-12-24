@@ -838,6 +838,7 @@ public class RainFallTests
             float near = Brighter(plazaSnow, plazaDry, 1f), far = Brighter(parkSnow, parkDry, 1f);
             _output.WriteLine($"night snow {rate:F0} mm/h: plaza round lamp 9742 {near:P2}, Elm Park {far:P2}");
             // 12-22, frame-long streaks: 1 mm/h read 31.96 % at the plaza and 16.63 % in the park, 4 mm/h 60.17 % and 31.29 %.
+            // 12-24, rounded ends: 29.72 % and 15.43 %, 57.24 % and 28.65 %.
             Assert.True(near > 1.5f * far, $"snow round the lamp {near:P2} should outshow the park's {far:P2}");
         }
     }

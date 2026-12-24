@@ -1434,13 +1434,16 @@ running to the wind's vanishing point (Cody's captures, 12-22). Over a 60 Hz fra
 flakes; rain still reads as rain, in shorter dashes. Burr ("Motion smear", Nature 284, 1980) measured that the eye
 itself sees a moving dot smeared for at most about 40 ms before it sharpens the dot, so the eye's own 25 to 100 ms is
 not a smear the picture should draw for it. The client passes the frame's own time; a still and the tests pass 1/60 s.
-In the city at night, a 1 mm/h snowfall brightens 32 per cent of the picture round the plaza lamp and 17 per cent in
-Elm Park, far from any lamp (60 and 31 at 4 mm/h; `Night_snow_shows_round_a_lamp_more_than_far_from_one`).
+In the city at night, a 1 mm/h snowfall brightens 30 per cent of the picture round the plaza lamp and 15 per cent in
+Elm Park, far from any lamp (57 and 29 at 4 mm/h; `Night_snow_shows_round_a_lamp_more_than_far_from_one`; 32 and 17,
+60 and 31, before the ends were rounded).
 
 The eye is focused far off, so a drop near it is blurred over a disc as wide as the pupil, whatever its distance (the
 blur's angle is the pupil over the distance, as is the drop's size in metres). A streak is drawn at least as wide
 and as long as the pupil, and its light spread over that: D / (v T + max(D, p)) along, D / max(D, p, pixel) across,
-rounded across as 1.5 (1 - x²), which passes the same light as a flat strip. The pupil p is Moon and Spencer's fit,
+rounded across as 1.5 (1 - x²), which passes the same light as a flat strip. Its ends are rounded the same way, half
+its width deep, and the light the corners lose is given back over the whole streak (since 2026-12-24: a near flake was
+a soft-sided rectangle with square ends, and read as one). A frame's mean brightness is unchanged by it. The pupil p is Moon and Spencer's fit,
 4.9 - 3 tanh(0.4 log10 L) mm (J. Opt. Soc. Am. 34, 1944, as given by Watson and Yellott, Journal of Vision 12(10),
 2012), about 2 mm in sunlight and 7 mm on a lamp-lit street. Before this, a drop a hand from the eye was drawn
 sharp and as bright as a far one, a rod of glass across the picture; now it is a soft, faint smear, and a 1 mm drop
@@ -1491,8 +1494,6 @@ Not done:
 - A roof's edge is as sharp as a wet map cell, half a metre. Standing right at an eave, the drops nearest the eye
   may still show on the covered side.
 - Sleet and hail are drawn as streaks like rain and do not bounce.
-- A flake near the eye is drawn as a soft-sided rectangle with square ends, since the shader rounds a streak only
-  across it; rounding its ends needs `rain.mat` and the native libraries rebuilt.
 
 ### Rain at night, as built (2026-12-15)
 
