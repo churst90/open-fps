@@ -73,7 +73,12 @@ vertex {
         float a = mod(corner, 2.0) - 0.5;
         float b = floor(corner * 0.5) - 0.5;
         material.worldPosition = vec4(world + along * (a * run) + across * (b * width), 1.0);
-        material.streak = vec4(alpha, 2.0 * b, 0.0, 0.0);
+        // Its ends are rounded as its sides are, half its width deep, which leaves a disc width wide and
+        // 3 pi / 16 of a width squared of light where the flat ends had a width squared: what the ends lose is
+        // given back over the whole streak, so it passes the light the flat quad did.
+        float k = run / width;
+        alpha *= k / (k - (1.0 - 3.0 * 3.14159265 / 16.0));
+        material.streak = vec4(alpha, 2.0 * b, 2.0 * a, k);
     }
 }
 
@@ -151,9 +156,14 @@ fragment {
         vec3 n = behindDir * materialParams.facing;
         material.normal = normalize(n * getWorldTangentFrame());
         prepareMaterial(material);
-        // Rounded across, as a blurred or round thing is; 1.5 (1 - x^2) passes the same light as the flat quad did.
+        // Rounded across and at both ends, as a blurred or round thing is: 1.5 (1 - d^2) of the distance from its
+        // middle line in half-widths, which passes across the same light as the flat quad did. A near flake drawn
+        // with square ends read as a rectangle (2026-12-24).
         float across = variable_streak.y;
-        float alpha = min(1.0, variable_streak.x * 1.5 * (1.0 - across * across)) * openHere(p, vec3(0.0, 1.0, 0.0)).x;
+        float k = variable_streak.w;
+        float beyond = max(0.0, abs(variable_streak.z) * k - (k - 1.0));
+        float d2 = across * across + beyond * beyond;
+        float alpha = min(1.0, variable_streak.x * 1.5 * max(0.0, 1.0 - d2)) * openHere(p, vec3(0.0, 1.0, 0.0)).x;
         // A drop in the sky shows the upper sky over its wide view (the sky cube's upper hemisphere alone: the cube's
         // lower hemisphere is the town's ground bounce, which as a hemisphere SH lit drops all across the dark sky),
         // plus direct lights in its view, scaled to the view's solid angle and drawn by Filament's single forward
