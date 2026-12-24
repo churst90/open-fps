@@ -645,17 +645,17 @@ public sealed class Scene : IDisposable
 
     /// <summary>
     /// Sets how much of the sky each place sees, which scales the sky's light on every surface, and what the covered
-    /// floors throw up onto what faces them: a map's cells as <see cref="SkyMap.Halves"/> gives them, four halves a cell.
-    /// False if refused.
+    /// floors throw up onto what faces them: a map's cells as <see cref="SkyMap.Halves"/> gives them, four halves a cell,
+    /// and each cell's thrown colour as <see cref="SkyMap.ColourHalves"/> gives it, four halves a cell. False if refused.
     /// </summary>
-    public bool SkyCells(SkyMap map, ushort[] halves) => SkyCells(map, halves, map.BounceColour);
+    public bool SkyCells(SkyMap map, ushort[] halves) => SkyCells(map, halves, map.ColourHalves(), cover: true);
 
-    /// <summary>As <see cref="SkyCells(SkyMap, ushort[])"/>, the floors' light of <paramref name="bounceColour"/>
-    /// (zero takes the bounce out, as the client's /lights does).</summary>
-    public bool SkyCells(SkyMap map, ushort[] halves, Vector3 bounceColour)
-        => halves.Length == map.Size * map.Size * 4
-           && F.ofg_sky_map(_handle, halves, (uint)map.Size, map.Origin.X, map.Origin.Y, map.CellMetres,
-                            bounceColour.X, bounceColour.Y, bounceColour.Z) != 0;
+    /// <summary>As <see cref="SkyCells(SkyMap, ushort[])"/>, with the cells' colours already made for the niced thread;
+    /// <paramref name="cover"/> false takes the cover light out, as the client's /lights does.</summary>
+    public bool SkyCells(SkyMap map, ushort[] halves, ushort[] colours, bool cover = true)
+        => halves.Length == map.Size * map.Size * 4 && colours.Length == halves.Length
+           && F.ofg_sky_map(_handle, halves, colours, (uint)map.Size, map.Origin.X, map.Origin.Y, map.CellMetres,
+                            cover ? 1 : 0) != 0;
 
     /// <summary>
     /// Sets what is falling in place of whatever was: <paramref name="count"/> particles, each three floats of its start

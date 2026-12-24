@@ -120,8 +120,8 @@ internal static class Filament
     [DllImport(Lib, CallingConvention = CC)] public static extern void ofg_wet(IntPtr g, float[] globals);
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_wet_map(IntPtr g, ushort[] cells, uint size);
     [DllImport(Lib, CallingConvention = CC)]
-    public static extern int ofg_sky_map(IntPtr g, ushort[] cells, uint size, float east, float north, float cellMetres,
-                                         float red, float green, float blue);
+    public static extern int ofg_sky_map(IntPtr g, ushort[] cells, ushort[] colours, uint size, float east, float north,
+                                         float cellMetres, int cover);
 
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_texture_add(IntPtr g, byte[] data, ulong size, int srgb);
     [DllImport(Lib, CallingConvention = CC)] public static extern int ofg_texture_state(IntPtr g, int id);

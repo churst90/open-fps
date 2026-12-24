@@ -86,10 +86,18 @@ public static class CoveredDaylight
                 back[i] = df + coverThrows;
             }
         }
+        var dayColour = day.Colour == default ? Vector3.One : day.Colour;
+        // Each covered cell's thrown colour takes the daylight by the lux it sends there, before either is spread.
+        for (int i = 0; i < up.Length; i++)
+        {
+            if (!covered[i]) continue;
+            float dayLux = up[i] + back[i];
+            if (dayLux > 0f) map.AddColour(i, dayColour * dayLux, dayLux);
+        }
         Spread(up, covered, size);
         Spread(back, covered, size);
-        // The map has one bounce colour, the lamps' when only they throw light up. The daylight adds its own: the colour is
-        // the two mixed by the lux each sends (a garage's lamps burn by day and would otherwise tint the daylight too).
+        // The map has one fallback colour, the lamps' when only they throw light up. The daylight adds its own: the colour
+        // is the two mixed by the lux each sends (a garage's lamps burn by day and would otherwise tint the daylight too).
         double lamps = 0.0, daylight = 0.0;
         for (int i = 0; i < up.Length; i++)
         {
@@ -99,10 +107,10 @@ public static class CoveredDaylight
             map.Bounce[i] += up[i];
             map.Returned[i] += back[i];
         }
-        var dayColour = day.Colour == default ? Vector3.One : day.Colour;
         var mixed = map.BounceColour * (float)lamps + dayColour * (float)daylight;
         float luma = Vector3.Dot(mixed, new Vector3(0.2126f, 0.7152f, 0.0722f));
         if (luma > 1e-9f) map.BounceColour = mixed / luma;
+        map.RespreadColour(map.BounceColour);
     }
 
     /// <summary>

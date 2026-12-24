@@ -89,4 +89,59 @@ public class SkyBounceColourTests
                            + $"(daylight {garage.Returned[i] - garageLampReturned[i]:F1}), covered share {garage.Covered[i]:F3}");
         }
     }
+    private static Vector3 Luminous(Vector3 c)
+    {
+        float y = 0.2126f * c.X + 0.7152f * c.Y + 0.0722f * c.Z;
+        return y > 1e-6f ? c / y : Vector3.One;
+    }
+
+    [Fact]
+    public void MeasureAfterFixAndUpDownDifference()
+    {
+        var city = City.Value;
+        foreach (var (name, eye) in new[] { ("tunnel", new Vector3(0f, 1.8f, -250f)), ("garage", new Vector3(9.2f, 1.8f, 72.4f)) })
+        {
+            var light = ClientGraphicsSystem.LightAt(12f, 80);
+            double ambient = ClientGraphicsSystem.AmbientLux(light);
+            var on = city.Field.On(ambient, false);
+            var sky = ClearSky.Make(light.SunTo, ClearSky.CubeSize, ClientGraphicsSystem.Bands, ClearSky.GlowOf(on, eye));
+            var day = ClientGraphicsSystem.DaylightOf(light, sky.HorizontalLux, sky.HorizontalColour);
+            var lampMap = SkyMap.Build(city.World, eye, lamps: on);
+            var dayMap = SkyMap.Build(city.World, eye, lamps: Array.Empty<Lamp>());
+            CoveredDaylight.Add(dayMap, city.World, eye, day);
+            var map = SkyMap.Build(city.World, eye, lamps: on);
+            CoveredDaylight.Add(map, city.World, eye, day);
+            _out.WriteLine($"{name} after fix: fallback {map.BounceColour}");
+            if (name == "tunnel")
+                foreach (float z in new[] { -290f, -280f, -270f, -260f, -250f })
+                {
+                    int i = Cell(map, 0f, z);
+                    _out.WriteLine($"  tunnel z {z}: colour {map.ThrownColour[i]} bounce {map.Bounce[i]:F1} returned {map.Returned[i]:F1}");
+                }
+            else
+                foreach (float x in new[] { -13f, -15f, -17f, -19f, -21f, -23f })
+                {
+                    int i = Cell(map, x, 73f);
+                    _out.WriteLine($"  garage x {x}: colour {map.ThrownColour[i]} bounce {map.Bounce[i]:F1} returned {map.Returned[i]:F1}");
+                }
+            float maxDiff = 0f;
+            double sumDiff = 0; int count = 0;
+            Vector3? worstUp = null, worstDown = null; float worst = 0f; int worstI = -1;
+            for (int i = 0; i < map.Bounce.Length; i++)
+            {
+                float ul = lampMap.Bounce[i], dl = lampMap.Returned[i], ud = dayMap.Bounce[i], dd = dayMap.Returned[i];
+                if (ul + dl + ud + dd <= 0f) continue;
+                var lc = lampMap.ThrownColour[i];
+                var up = Luminous(lc * ul + day.Colour * ud);
+                var down = Luminous(lc * dl + day.Colour * dd);
+                float d = MathF.Max(MathF.Abs(up.X - down.X), MathF.Max(MathF.Abs(up.Y - down.Y), MathF.Abs(up.Z - down.Z)));
+                maxDiff = MathF.Max(maxDiff, d);
+                sumDiff += d; count++;
+                if (d > worst) { worst = d; worstUp = up; worstDown = down; worstI = i; }
+            }
+            _out.WriteLine($"  {name}: up/down colour difference over {count} lit cells: mean {sumDiff / Math.Max(1, count):F4}, max {maxDiff:F4} "
+                           + $"at cell ({worstI % map.Size}, {worstI / map.Size}) up {worstUp} down {worstDown}");
+        }
+    }
+
 }

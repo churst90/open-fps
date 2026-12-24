@@ -269,7 +269,7 @@ public sealed class ClientGraphicsSystem
     public sealed record Wet(WetMap Map, ushort[] Halves);
 
     /// <summary>A sky map ready to draw, and its cells as the texture takes them.</summary>
-    public sealed record SkyCells(SkyMap Map, ushort[] Halves);
+    public sealed record SkyCells(SkyMap Map, ushort[] Halves, ushort[] Colours);
 
     /// <summary>Degrees the eye turns before what it looks at is measured again: a door's width across the room.</summary>
     public const float SightTurnDegrees = 10f;
@@ -904,7 +904,7 @@ public sealed class ClientGraphicsSystem
             {
                 int i = r * m.Size + c;
                 text.Append(string.Create(inv, $"sky map applied {ReferenceEquals(cells, _appliedSkyMap)}, open {m.Open[i]:F2}, covered {m.Covered[i]:F2}, "
-                    + $"bounce {m.Bounce[i]:G3} lux, returned {m.Returned[i]:G3}, mean {sum / m.Bounce.Length:G3}, most {top:G3}, colour {m.BounceColour}; "));
+                    + $"bounce {m.Bounce[i]:G3} lux, returned {m.Returned[i]:G3}, mean {sum / m.Bounce.Length:G3}, most {top:G3}, cell colour {m.ThrownColour[i]}; "));
             }
             else text.Append("eye off the sky map; ");
         }
@@ -1108,7 +1108,7 @@ public sealed class ClientGraphicsSystem
                 var lit = field?.On(ambient, morning);
                 var map = SkyMap.Build(world, eye, lamps: lit);
                 CoveredDaylight.Add(map, world, eye, day);
-                Volatile.Write(ref _skyMap, new SkyCells(map, map.Halves()));
+                Volatile.Write(ref _skyMap, new SkyCells(map, map.Halves(), map.ColourHalves()));
                 Volatile.Write(ref _skyGlow, lit == null ? null : ClearSky.GlowOf(lit, eye));
             }
             catch (Exception) { }
@@ -1351,7 +1351,7 @@ public sealed class ClientGraphicsSystem
         }
         var skyMap = Volatile.Read(ref _skyMap);
         if (skyMap != null && !ReferenceEquals(skyMap, _appliedSkyMap)
-            && scene.SkyCells(skyMap.Map, skyMap.Halves, (without & LightParts.Cover) != 0 ? Vector3.Zero : skyMap.Map.BounceColour))
+            && scene.SkyCells(skyMap.Map, skyMap.Halves, skyMap.Colours, cover: (without & LightParts.Cover) == 0))
             _appliedSkyMap = skyMap;
         var lit = Volatile.Read(ref _lit);
         if (!ReferenceEquals(lit, _appliedLit))

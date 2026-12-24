@@ -212,11 +212,11 @@ struct Graphics {
     uint32_t wetSize = 0;
     // How much of the sky each place sees (sky.fs), for every surface and textured instance: a single open cell until
     // the client sends a map. skyFrame is cell (0, 0)'s corner east and north, its cell in metres and its cells a side.
-    // bounceColour is the colour of what the covered floors throw up.
+    // skyColour is each cell's own colour of what the covered floors throw up and their covers back down.
     Texture* skyMap = nullptr;
+    Texture* skyColour = nullptr;
     uint32_t skySize = 0;
     float4 skyFrame = float4(0.0f);
-    float3 bounceColour = float3(1.0f);
     // The undersides of the nearest bodies that stand clear of the ground (sky.fs): OccluderMax parallelograms of three
     // texels each, the centre and the two half-edges, then in the second row the count. One texture made once and bound
     // once, only its texels change a frame.
@@ -395,40 +395,55 @@ void makeWetMap(Graphics* g, uint32_t size) {
 // How many undersides sky.fs reads (its OccluderMax), and the texels each takes.
 constexpr uint32_t OccluderMax = 16;
 
-// Gives an instance the sky map and where it lies.
+// Gives an instance the sky map, each cell's colour of thrown light and where it lies.
 void skyOf(Graphics* g, MaterialInstance* instance) {
     instance->setParameter("occluders", g->occluders, TextureSampler(TextureSampler::MinFilter::NEAREST, TextureSampler::MagFilter::NEAREST));
     instance->setParameter("skyMap", g->skyMap, wetSampler());
+    instance->setParameter("skyColour", g->skyColour, wetSampler());
     instance->setParameter("skyFrame", g->skyFrame);
-    instance->setParameter("bounceColour", g->bounceColour);
     instance->setParameter("hiddenLight", g->hiddenLight);
 }
 
 // Uploads a sky map: size * size cells, four half floats a cell (the sky seen on top, and under the cover, what the
-// covered floor throws up, and what its cover throws back down), row by row northward, lying where frame says, the floors' light of
-// colour bounce; every instance that reads one is given it.
-void uploadSkyMap(Graphics* g, const uint16_t* cells, uint32_t size, float4 frame, float3 bounce) {
-    if (!g->skyMap || g->skySize != size) {
+// covered floor throws up, and what its cover throws back down), row by row northward, lying where frame says; and its
+// cells' colours of thrown light, four half floats a cell (red, green, blue, 1), zeroed when cover is false; every
+// instance that reads one is given it.
+void uploadSkyMap(Graphics* g, const uint16_t* cells, const uint16_t* colours, uint32_t size, float4 frame, bool cover) {
+    if (!g->skyMap || !g->skyColour || g->skySize != size) {
         Texture* old = g->skyMap;
+        Texture* oldColour = g->skyColour;
         g->skyMap = Texture::Builder()
+            .width(size).height(size).levels(1)
+            .sampler(Texture::Sampler::SAMPLER_2D)
+            .format(Texture::InternalFormat::RGBA16F)
+            .build(*g->engine);
+        g->skyColour = Texture::Builder()
             .width(size).height(size).levels(1)
             .sampler(Texture::Sampler::SAMPLER_2D)
             .format(Texture::InternalFormat::RGBA16F)
             .build(*g->engine);
         g->skySize = size;
         g->skyFrame = frame;
-        g->bounceColour = bounce;
         for (auto& [id, m] : g->meshes)
             if (m.sky) skyOf(g, m.instance);
-        // Only once no instance holds it: Filament rebinds an instance's textures whenever it changes, and one that
+        // Only once no instance holds them: Filament rebinds an instance's textures whenever it changes, and one that
         // still named the freed map stopped the driver thread (12-09).
         if (old) g->engine->destroy(old);
+        if (oldColour) g->engine->destroy(oldColour);
     }
-    size_t bytes = size_t(size) * size * 4 * sizeof(uint16_t);
+    size_t texels = size_t(size) * size * 4;
+    size_t bytes = texels * sizeof(uint16_t);
     g->skyMap->setImage(*g->engine, 0, Texture::PixelBufferDescriptor(
-        copyOf(cells, size_t(size) * size * 4), bytes, Texture::Format::RGBA, Texture::Type::HALF, freeArray<uint16_t>));
+        copyOf(cells, texels), bytes, Texture::Format::RGBA, Texture::Type::HALF, freeArray<uint16_t>));
+    const uint16_t* source = colours;
+    uint16_t* zeros = nullptr;
+    if (!cover || source == nullptr) {
+        zeros = new uint16_t[texels]();
+        source = zeros;
+    }
+    g->skyColour->setImage(*g->engine, 0, Texture::PixelBufferDescriptor(
+        zeros ? zeros : copyOf(source, texels), bytes, Texture::Format::RGBA, Texture::Type::HALF, freeArray<uint16_t>));
     g->skyFrame = frame;
-    g->bounceColour = bounce;
     for (auto& [id, m] : g->meshes)
         if (m.sky) skyOf(g, m.instance);
 }
@@ -973,7 +988,8 @@ OFG_API Graphics* ofg_create(int32_t backend) {
     }
     // One cell open to the whole sky, which no shader reads until a frame gives the map a cell size.
     const uint16_t open[4] = {0x3C00, 0x3C00, 0, 0};
-    uploadSkyMap(g, open, 1, float4(0.0f), float3(1.0f));
+    const uint16_t white[4] = {0x3C00, 0x3C00, 0x3C00, 0x3C00};
+    uploadSkyMap(g, open, white, 1, float4(0.0f), true);
     {
         g->weaveMap = Texture::Builder()
             .width(weave::Size).height(weave::Size).depth(weave::Layers).levels(weave::Levels)
@@ -1369,15 +1385,16 @@ OFG_API void ofg_occluders(Graphics* g, const float* parallelograms, uint32_t co
 }
 
 // Sets how much of the sky each place sees (SkyMap): size * size cells, four half floats a cell, the share seen on the
-// column's top, the share seen under its cover, the lux its covered floor throws up and its cover back down, row by row
-// northward from cell (0, 0), whose corner is east and north metres out, each cell cellMetres a side; what the floors
-// throw up is of colour red, green, blue (linear, luminance 1). 0 if it could not be made.
-OFG_API int32_t ofg_sky_map(Graphics* g, const uint16_t* cells, uint32_t size, float east, float north, float cellMetres,
-                            float red, float green, float blue) {
+// column's top, the share seen under its cover, the lux its covered floor throws up and its cover back down; and each
+// cell's colour of thrown light, four half floats a cell, red, green, blue with luminance 1 and alpha 1, both row by
+// row northward from cell (0, 0), whose corner is east and north metres out, each cell cellMetres a side. cover false
+// takes the thrown light out. 0 if it could not be made.
+OFG_API int32_t ofg_sky_map(Graphics* g, const uint16_t* cells, const uint16_t* colours, uint32_t size, float east, float north,
+                            float cellMetres, int32_t cover) {
     g_error.clear();
     if (size == 0 || cellMetres <= 0.0f) { fail("an empty sky map"); return 0; }
     OFG_GUARD(0,
-    uploadSkyMap(g, cells, size, float4(east, north, cellMetres, float(size)), float3(red, green, blue));
+    uploadSkyMap(g, cells, colours, size, float4(east, north, cellMetres, float(size)), cover != 0);
     return 1;
     )
 }
@@ -2315,6 +2332,7 @@ OFG_API void ofg_destroy(Graphics* g) {
     g->textures.clear();
     if (g->wetMap) g->engine->destroy(g->wetMap);
     if (g->skyMap) g->engine->destroy(g->skyMap);
+    if (g->skyColour) g->engine->destroy(g->skyColour);
     if (g->occluders) g->engine->destroy(g->occluders);
     delete g->ktx;
     if (g->textured) g->engine->destroy(g->textured);

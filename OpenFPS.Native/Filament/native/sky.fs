@@ -1,9 +1,10 @@
 // How much of the sky a surface sees (docs/GRAPHICS.md section 7.3), included by surface.mat and textured.mat, whose
 // skyMap sampler is SkyMap: two shares a cell, the sky seen from the column's top and the sky seen under its cover,
-// then the lux its covered floor throws up and its cover throws back down, of colour bounceColour, and whose skyFrame says where it lies (cell (0, 0)'s corner east and north, its cell in metres, 0 for no map, its
-// cells a side). Whether a face is under cover is read from the wet map's tops. The share scales the sky's light on
-// the surface as Filament's ambient occlusion does, so a street seen from a room keeps its sky and the room has only
-// what comes in by its door and windows.
+// then the lux its covered floor throws up and its cover throws back down, and whose skyColour sampler is each cell's
+// colour of what it throws, and whose skyFrame says where it lies (cell (0, 0)'s corner east and north, its cell in
+// metres, 0 for no map, its cells a side). Whether a face is under cover is read from the wet map's tops. The share
+// scales the sky's light on the surface as Filament's ambient occlusion does, so a street seen from a room keeps its
+// sky and the room has only what comes in by its door and windows.
 
 // Whether a face is on its column's top, from the wet map (wet.fs): as openHere decides it, but only a face looking up
 // takes the slope's allowance, which lit a wall's top metre under a roof as if it were the roof. A face looking down
@@ -24,15 +25,18 @@ bool skyOpen(highp vec3 p, vec3 n) {
     return p.y >= texelFetch(materialParams_wetMap, ivec2(far), 0).r + getMaterialGlobal2().x - 0.1;
 }
 
+// Where a face reads the sky map: east and north are x and -z here, half a cell in front of it so a wall reads the air
+// it faces. Past the map's edge its edge cells carry on (the sampler clamps): a street goes on as the street it was,
+// where taking the whole sky lit a band across the road at the edge.
+highp vec2 skyUv(highp vec3 p, vec3 n) {
+    highp vec4 frame = materialParams.skyFrame;
+    highp vec2 at = vec2(p.x, -p.z) + vec2(n.x, -n.z) * (0.5 * frame.z);
+    return (at - frame.xy) / (frame.z * frame.w);
+}
+
 // The sky map's cell for a face: its open and covered shares, what its covered floor throws up and its cover back down.
 vec4 skyCell(highp vec3 p, vec3 n) {
-    highp vec4 frame = materialParams.skyFrame;
-    // East and north are x and -z here. A face reads half a cell in front of it, so a wall reads the air it faces.
-    highp vec2 at = vec2(p.x, -p.z) + vec2(n.x, -n.z) * (0.5 * frame.z);
-    // Past the map's edge its edge cells carry on (the sampler clamps): a street goes on as the street it was, where
-    // taking the whole sky lit a band across the road at the edge.
-    highp vec2 uv = (at - frame.xy) / (frame.z * frame.w);
-    return texture(materialParams_skyMap, uv);
+    return texture(materialParams_skyMap, skyUv(p, n));
 }
 
 // The share of the sky left by the undersides of bodies standing clear of the ground (ofg_occluders): each a
@@ -77,7 +81,8 @@ float skyHere(highp vec3 p, vec3 n) {
 vec3 bounceHere(highp vec3 p, vec3 n) {
     if (materialParams.skyFrame.z <= 0.0 || skyOpen(p, n)) return vec3(0.0);
     vec4 cell = skyCell(p, n);
-    return materialParams.bounceColour * ((cell.z * (1.0 - n.y) + cell.w * (1.0 + n.y)) * 0.5 * 0.31830989);
+    vec3 colour = texture(materialParams_skyColour, skyUv(p, n)).rgb;
+    return colour * ((cell.z * (1.0 - n.y) + cell.w * (1.0 + n.y)) * 0.5 * 0.31830989);
 }
 
 // The light an open face takes from the part of its sky the town hides: the town's lit facades and pavement, of the

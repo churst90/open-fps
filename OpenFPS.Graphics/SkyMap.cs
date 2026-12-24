@@ -79,10 +79,21 @@ public sealed class SkyMap
     public float[] Returned { get; }
 
     /// <summary>
-    /// The colour of what the floors throw up, linear sRGB with its luminance at 1: each lamp's colour times its floor's,
-    /// weighted by what it sends up. White with no lamps.
+    /// The colour of what each column's covered floor throws up and its cover throws back down, linear sRGB with its
+    /// luminance at 1: its lamps' colour times its floor's and the daylight that came in, weighted by the lux each sends,
+    /// spread 3 by 3 weighted by lux. The map's colour for a cell with no thrown light.
+    /// </summary>
+    public Vector3[] ThrownColour { get; }
+
+    /// <summary>
+    /// The map's colour for a cell with no thrown light, linear sRGB with its luminance at 1: the lamps' and the
+    /// daylight's mixed by the lux each sends over the whole map. White with none.
     /// </summary>
     public Vector3 BounceColour { get; internal set; } = Vector3.One;
+
+    // Each cell's colour times the thrown lux that carries it, and that lux, before the 3 by 3 spread.
+    private readonly Vector3[] _rawColour;
+    private readonly float[] _rawWeight;
 
     private SkyMap(int size, float cell, Vector2 origin)
     {
@@ -93,6 +104,10 @@ public sealed class SkyMap
         Covered = new float[size * size];
         Bounce = new float[size * size];
         Returned = new float[size * size];
+        ThrownColour = new Vector3[size * size];
+        Array.Fill(ThrownColour, Vector3.One);
+        _rawColour = new Vector3[size * size];
+        _rawWeight = new float[size * size];
     }
 
     /// <summary>
@@ -141,8 +156,10 @@ public sealed class SkyMap
                 var cover = LightCards.Of(world.SurfaceOf(coverHit).Material);
                 float back = Vector3.Dot(cover.Color * (1f - cover.Metallic), Luma);
                 map.Bounce[i] = fittings.Thrown(world, new Vector3(x, floor, z), LightCards.Of(world.SurfaceOf(floorHit).Material),
-                                                back, ref colour, ref sent);
+                                                back, out var cellColour, out var cellWeight, ref colour, ref sent);
                 map.Returned[i] = map.Bounce[i] * back;
+                map._rawColour[i] = cellColour;
+                map._rawWeight[i] = cellWeight;
             }
         }
         Fill(map.Covered, map.Open, map.Size);
@@ -151,7 +168,41 @@ public sealed class SkyMap
         Spread(map.Bounce, map.Size);
         Spread(map.Returned, map.Size);
         if (sent > 0.0) map.BounceColour = Luminous(colour);
+        map.RespreadColour(map.BounceColour);
         return map;
+    }
+
+    /// <summary>Adds a cell's thrown light of colour times lux (linear sRGB, unnormalised) to its colour before spreading.</summary>
+    internal void AddColour(int i, Vector3 colourLux, float lux)
+    {
+        _rawColour[i] += colourLux;
+        _rawWeight[i] += lux;
+    }
+
+    // The colour of the thrown light each cell sees is the lux-weighted mean of the nine cells' own colours: the same
+    // 3 by 3 the lux is spread over, so a pool's edge does not print a grid of colours.
+    internal void RespreadColour(Vector3 fallback)
+    {
+        var spread = new Vector3[_rawColour.Length];
+        for (int r = 0; r < Size; r++)
+            for (int c = 0; c < Size; c++)
+            {
+                Vector3 sum = Vector3.Zero;
+                double weight = 0.0;
+                for (int dr = -1; dr <= 1; dr++)
+                    for (int dc = -1; dc <= 1; dc++)
+                    {
+                        int rr = r + dr, cc = c + dc;
+                        if (rr < 0 || cc < 0 || rr >= Size || cc >= Size) continue;
+                        int j = rr * Size + cc;
+                        float w = _rawWeight[j];
+                        if (w <= 0f) continue;
+                        sum += _rawColour[j];
+                        weight += w;
+                    }
+                spread[r * Size + c] = weight > 0.0 ? Luminous(sum / (float)weight) : fallback;
+            }
+        Array.Copy(spread, ThrownColour, ThrownColour.Length);
     }
 
     // Each cell takes the mean of the nine round it: a face sees a plane h away mostly within h of the point over it, and
@@ -212,10 +263,14 @@ public sealed class SkyMap
         /// What a floor at <paramref name="floor"/> throws up, lux: its albedo times the light of the brightest fittings
         /// that see it and what its cover, of reflectance <paramref name="back"/>, sends back, summed between the two as
         /// between two planes without end (rho E / (1 - rho back)). Adds its colour, weighted by what it sends, to
-        /// <paramref name="colour"/> and <paramref name="sent"/>.
+        /// <paramref name="colour"/> and <paramref name="sent"/>, and gives this cell's colour times its thrown up and
+        /// back lux in <paramref name="cellColour"/> with that lux in <paramref name="cellWeight"/>.
         /// </summary>
-        public float Thrown(TriangleWorld world, Vector3 floor, LightCard card, float back, ref Vector3 colour, ref double sent)
+        public float Thrown(TriangleWorld world, Vector3 floor, LightCard card, float back, out Vector3 cellColour, out float cellWeight,
+                            ref Vector3 colour, ref double sent)
         {
+            cellColour = Vector3.Zero;
+            cellWeight = 0f;
             if (_buckets.Count == 0) return 0f;
             _near.Clear();
             var (kx, kz) = Key(floor.X, floor.Z);
@@ -232,9 +287,24 @@ public sealed class SkyMap
                     }
                 }
             if (_near.Count == 0) return 0f;
-            _near.Sort((a, b) => b.Lux.CompareTo(a.Lux));
+            // Equal lux is common where stacked panels share one pool: the lamp's own place keeps the order, and so the
+            // colour, the same whatever order the lamps were given in.
+            _near.Sort((a, b) =>
+            {
+                int c = b.Lux.CompareTo(a.Lux);
+                if (c != 0) return c;
+                c = a.Lamp.Id.CompareTo(b.Lamp.Id);
+                if (c != 0) return c;
+                c = a.Lamp.At.X.CompareTo(b.Lamp.At.X);
+                if (c != 0) return c;
+                c = a.Lamp.At.Y.CompareTo(b.Lamp.At.Y);
+                if (c != 0) return c;
+                c = a.Lamp.At.Z.CompareTo(b.Lamp.At.Z);
+                return c != 0 ? c : a.Colour.X.CompareTo(b.Colour.X);
+            });
             var albedo = card.Color * (1f - card.Metallic);
             float reflectance = Vector3.Dot(albedo, Luma);
+            double plane = (1.0 + back) / (1.0 - reflectance * back);
             var accept = new AcceptAll();
             var from = floor + Vector3.UnitY * FloorRayMetres;
             double lit = 0.0;
@@ -247,6 +317,9 @@ public sealed class SkyMap
                 lit += _near[k].Lux;
                 colour += (float)(_near[k].Lux * reflectance) * _near[k].Colour * Luminous(albedo);
                 sent += _near[k].Lux * reflectance;
+                double share = _near[k].Lux * reflectance * plane;
+                cellColour += (float)share * _near[k].Colour * Luminous(albedo);
+                cellWeight += (float)share;
             }
             return (float)(lit * reflectance / (1.0 - reflectance * back));
         }
@@ -323,6 +396,25 @@ public sealed class SkyMap
         int c = Math.Clamp((int)MathF.Floor((p.X - Origin.X) / CellMetres), 0, Size - 1);
         int r = Math.Clamp((int)MathF.Floor((p.Z - Origin.Y) / CellMetres), 0, Size - 1);
         return covered ? Covered[r * Size + c] : Open[r * Size + c];
+    }
+
+    /// <summary>
+    /// The colour of what each cell's covered floor throws up and its cover throws back down as the second sky texture
+    /// takes it: red, green, blue as half floats, each cell's colour with luminance 1 (the map's colour where it throws
+    /// nothing), and 1 in alpha, row by row northward.
+    /// </summary>
+    public ushort[] ColourHalves()
+    {
+        var t = new ushort[Open.Length * 4];
+        for (int i = 0; i < Open.Length; i++)
+        {
+            var c = ThrownColour[i];
+            t[4 * i] = BitConverter.HalfToUInt16Bits((Half)c.X);
+            t[4 * i + 1] = BitConverter.HalfToUInt16Bits((Half)c.Y);
+            t[4 * i + 2] = BitConverter.HalfToUInt16Bits((Half)c.Z);
+            t[4 * i + 3] = BitConverter.HalfToUInt16Bits((Half)1f);
+        }
+        return t;
     }
 
     /// <summary>
