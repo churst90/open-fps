@@ -1,5 +1,8 @@
 # Changes
 
+## 2026-12-24
+- **Held rain and snow follow the air set by hand (2026-12-24, server).** `/weather temperature` (or `temp`) already set the air on every map, but rain or snow set by hand stayed its kind whatever the air: `/weather rain` then `/weather temp 20 f` still rained. Whenever the air is held, held Rain and Snow now take the air's phase at the same rate, by one rule (`WorldEnvironmentSystem.PhaseInHeldAir`), whether the air is set after the precipitation or the precipitation after the air; freezing rain, sleet and hail stay as asked. `/weather` says when rain turns to snow or snow to rain, and `/weather rain` in held cold air says why snow is coming. `WeatherAndConvergenceTests` and `WeatherWindTests` cover it. Wire hash unchanged.
+
 ## 2026-12-22
 - **People riding in a car, bus or aircraft are not drawn standing at the seat (2026-12-22, client only).** A rider's body was placed at its seat's pose like a walker's, so a driver stood through a car roof or hung in the air over a truck cab (seat at 2.2 m); `ClientGraphicsSystem` now skips a person whose `RidingEntityId` names a carrier with a cabin (road vehicle with a `VehicleCabin`, aircraft, rolling stock) and still draws one on an open machine. Wire hash and door fingerprint unchanged by it.
 - **Trailer stage 7: the trailer's acoustic shell and occluder (2026-12-22; docs/TRAILER.md section 6 stage 7 as built).**
