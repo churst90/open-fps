@@ -1052,8 +1052,35 @@ road's centreline, tries its own side then the other at shifts up to 4 m, and ke
 0.3 m stands and a body's width clear of the lines the pavement's walkers keep, on a pavement where the road has
 one and on the verge where neither side is paved. A side street's column at a corner would otherwise stand on the
 crossing street's pavement, in its people's way; 16 corner columns moved half a metre to a metre for it. That
-gives 196 street lights. Main Street's first 121 m is the covered tunnel: its four spots stay unlit, and tunnel
-lighting (CIE 88) is left for later.
+gives 196 street lights. Main Street's first 121 m is the covered tunnel: its four spots stay unlit, and the tunnel
+has its own fittings (Tunnel lights, below).
+
+**Tunnel lights.** CIE 88 is paid; the draft European tunnel lighting standard that follows it (CEN, UK draft of
+2008-05-28, free from the Danish road authority's page nmfv.dk) gives the figures. Stopping distance at 50 km/h is 50 m
+(its Table 1, from DMRB TD 9/93). The city's tunnel carries mixed, light traffic, class 2: interior road luminance 1.5
+cd/m2 at 50 to 70 km/h (Table 4), overall uniformity 0.4, longitudinal 0.6 (Table 5). By night, in a tunnel on a lit
+road, the level is at least the access road's and at most three times it (5.9): the street's 15 lux on a road of
+reflectance 0.2 is 0.95 cd/m2, so 1.5 is inside. One level serves all hours. On a road of reflectance 0.2
+(`Lamp.StreetAlbedo`) 1.5 cd/m2 is pi 1.5 / 0.2 = 23.6 lux in service, 31.4 initial at the street lights' 1.33. The
+fittings are high-pressure sodium, 2 100 K (Philips' SON-T 70 W datasheet; the deluxe SON-T Comfort of 1987 is 2 150 K;
+tunnels were lit with HPS from the mid-1970s, Kings Cross, Sydney, and Glasgow's Clyde Tunnel was relit with it in the
+early 1980s). Two rows 6 m apart over the lane lines, 10 m along the road, a half spacing in from each portal, 5.3 m up
+under the 5.5 m roof: 20 fittings of 3 000 lm each in the street lights' 60 and 75 degree cone, the least in steps of 500
+that meets the level at that spacing, which is the widest that keeps longitudinal uniformity: on a half-metre grid 36.1
+lux (1.4 cd/m2 in service), 0.64 overall and 0.74 longitudinal, and 500 lm less gives 30.1 lux, under. Wider fails the
+0.6 (12.5 m, 0.59). The flicker rule (5.10, ignorable under 20 s in a tunnel; the drive takes 7 s) is met anyway: 13.9 m/s
+over 10 m is 1.4 Hz, under its 2.5 to 15 Hz band. The generator places each as a 0.3 x 0.2 x 0.6 m box touching the
+roof, not solid and without a material, so it is no one's way and no part of the acoustic scene; the light leaves its
+underside, the lamp has no photocell, and the picture draws a grey housing with a lens that glows 24 hours. No wall
+or roof bounce is drawn, which a real tunnel's walls add to the road's level. Of the 20, the 16 drawn lamps are the
+brightest pools at the eye, so from inside the tunnel every fitting within 35 m along is drawn; a last slot or two
+may go to a street lantern whose pool shows through a portal, and the farthest fittings stay dark until the eye walks on. Day
+reinforcement at the portals is not drawn: the standard asks it for tunnels over 200 m, AASHTO's Roadway Lighting Design
+Guide (read through Georgia DOT's 2023 short-tunnel report, free from rosap.ntl.bts.gov) asks none under 80 ft (24 m)
+and some over 410 ft (125 m), and between them a designer's judgement by daylight penetration, 1.5 portal heights in
+from the entrance and 3 from the exit (FHWA Lighting Handbook, about 8 m and 17 m for 5.5 m), so a 100 m tunnel's middle
+is dark by day. The portal boost waits in docs/BACKLOG.md ("Tunnel portals by day"), since a daylight-switched group is
+the opposite of the photocell.
 
 **Heard as posts.** The columns are solid steel to walk into, but no screen to sound. A body D across casts a
 shadow about D squared over the wavelength long; at 8 kHz an 18 cm column's ends 76 cm behind it and a 14 cm one's
@@ -1101,7 +1128,7 @@ office at night is lit on the floor and the lower walls, with a dark ceiling, si
 test draws one main-street light over a lot at night against the same night without it, and finds it off at noon.
 
 **What is left.** Light bouncing (the ceiling and the far walls are dark), lamps' glow on the night sky, tunnel
-lighting, lamps in the other places' maps, and windows lit from inside.
+lighting by day at its portals, lamps in the other places' maps, and windows lit from inside.
 
 ### 7.2 Stage 4, surfaces
 

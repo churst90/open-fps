@@ -464,7 +464,7 @@ public sealed partial class WorldEditor
         if (t.IsDoor == true) return "Doors";
         // A room's lights and a street's columns, the client's lamps by these ids (OpenFPS.Graphics Lamps); before
         // the rules below, whose words their names hold (stair, tree).
-        if (id.StartsWith("lights_") || id.StartsWith("street_light")) return "Lights";
+        if (id.StartsWith("lights_") || id.StartsWith("street_light") || id.StartsWith("tunnel_light")) return "Lights";
         if (model == ModelSynth.Machine) return "Machines";
         if (model is ModelSynth.Water or ModelSynth.Flow or ModelSynth.Shore || id.Contains("water") || id.StartsWith("shore_")) return "Water";
         if (model == ModelSynth.Fire) return "Fire";

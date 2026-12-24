@@ -229,6 +229,35 @@ public static class Lamps
         new Luminaire(2_500, StreetKelvin, StreetInnerDegrees, StreetOuterDegrees))
         { LensWidthMetres = 0.2f, LensLengthMetres = 0.4f };
 
+    /// <summary>
+    /// A tunnel's roof fitting: its prefab, the interior level it is laid to (initial lux on the road, the overall and
+    /// the longitudinal uniformity) and the fitting. The box the generator places is the fitting's own, touching the
+    /// roof: its light leaves from the box's underside.
+    /// </summary>
+    public sealed record TunnelLight(string PrefabId, double Lux, double Uniformity, double LongitudinalUniformity, Luminaire Fitting)
+    {
+        /// <summary>The lens's size, metres, across the road and along it (an estimate: a 70 W lantern's).</summary>
+        public float LensWidthMetres { get; init; } = 0.25f;
+        public float LensLengthMetres { get; init; } = 0.5f;
+    }
+
+    /// <summary>
+    /// The colour of a high-pressure sodium lamp, kelvin: Philips lists its SON-T 70 W at 2 100 K (its deluxe SON-T
+    /// Comfort, 1987, 2 150 K), and tunnels were lit with it from the mid-1970s (docs/GRAPHICS.md, Tunnel lights).
+    /// </summary>
+    public const double TunnelKelvin = 2100.0;
+
+    /// <summary>
+    /// The city's road tunnel, class 2 of the draft European tunnel lighting standard at 50 km/h: 1.5 cd/m2 on the road
+    /// in the interior zone, 0.4 overall and 0.6 longitudinal uniformity. On a road of reflectance 0.2
+    /// (<see cref="Lamp.StreetAlbedo"/>) that is pi 1.5 / 0.2 = 23.6 lux in service, 31.4 initial at the street lights'
+    /// 1.33. Two rows 6 m apart over the lane lines, 10 m apart along the road, the fittings 5.3 m up under the 5.5 m
+    /// roof; 3 000 lm each, the least in steps of 500 that meets the level at that spacing (LampsTests, on the
+    /// half-metre grid). The street lights' cone. Lit all day and night: no photocell.
+    /// </summary>
+    public static readonly TunnelLight Tunnel = new("tunnel_light", Math.PI * 1.5 / Lamp.StreetAlbedo * 1.33, 0.4, 0.6,
+        new Luminaire(3_000, TunnelKelvin, StreetInnerDegrees, StreetOuterDegrees));
+
     /// <summary>The street lights, by prefab.</summary>
     public static readonly IReadOnlyList<StreetLight> StreetLights = new[] { MainStreet, SideStreet };
 
@@ -282,6 +311,9 @@ public static class Lamps
         return null;
     }
 
+    /// <summary>The tunnel fitting a prefab is, if it is one.</summary>
+    public static TunnelLight? TunnelLightOf(string prefabId) => prefabId == Tunnel.PrefabId ? Tunnel : null;
+
     /// <summary>The installation a prefab is, if it is one.</summary>
     public static Installation? InstallationOf(string prefabId)
     {
@@ -290,7 +322,7 @@ public static class Lamps
     }
 
     /// <summary>Whether a prefab carries light.</summary>
-    public static bool IsLamp(string prefabId) => StreetLightOf(prefabId) != null || InstallationOf(prefabId) != null;
+    public static bool IsLamp(string prefabId) => StreetLightOf(prefabId) != null || TunnelLightOf(prefabId) != null || InstallationOf(prefabId) != null;
 
     /// <summary>
     /// The lamps an entity carries, added to <paramref name="into"/>. A street light is a pole whose centre is
@@ -303,6 +335,12 @@ public static class Lamps
         {
             var head = new Vector3(0f, size.Y / 2f, street.OverhangMetres);
             into.Add(new Lamp(id, position + Vector3.Transform(head, rotation), -Vector3.UnitY, street.Fitting, true));
+            return;
+        }
+        if (TunnelLightOf(prefabId) is { } tunnel)
+        {
+            // The box touches the roof; the light leaves from its underside.
+            into.Add(new Lamp(id, position + Vector3.Transform(new Vector3(0f, -size.Y / 2f, 0f), rotation), -Vector3.UnitY, tunnel.Fitting, false));
             return;
         }
         if (InstallationOf(prefabId) is not { } kind) return;

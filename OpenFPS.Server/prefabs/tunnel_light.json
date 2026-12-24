@@ -1,0 +1,14 @@
+{
+  "Id": "tunnel_light",
+  "Name": "Tunnel light",
+  "Description": "A high-pressure sodium roof fitting in the Main Street tunnel, lit to class 2 of the draft European tunnel lighting standard at 50 km/h (1.5 cd/m2 on the road): 3 000 lm at 2100 K, two rows 6 m apart, 10 m along. The light is the client's (OpenFPS.Graphics Lamps, by this id); on all day and night, no photocell. A small box touching the roof, not solid and not a surface, so it is no one's way and changes no sound.",
+  "Material": "None",
+  "ColliderSize": {
+    "X": 0.3,
+    "Y": 0.2,
+    "Z": 0.6
+  },
+  "IsSolid": false,
+  "Type": "StaticObject",
+  "Announce": false
+}

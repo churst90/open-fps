@@ -465,6 +465,16 @@ item 14): the aluminium bar sounds like a bright bell; running into the car soun
 the fence and the glass door sound the same tonally, and the fence does not sound like a fence; the
 aluminium sheet is far too sustained and tonal. Kept in the game meanwhile.
 
+### Tunnel portals by day
+Found 2026-12-24 with the tunnel lights (docs/GRAPHICS.md 7.1, Tunnel lights). The Main Street tunnel is lit to its
+interior level all day, but 100 m is past the 80 ft (24 m) under which AASHTO asks for no daytime lighting, and the draft
+European tunnel lighting standard would add a threshold zone at each portal by day: 0.5 SD (25 m at 50 km/h) at k times
+the access luminance L20, then a linear fall to 0.4 of it over the next 25 m, k 0.03 for class 2, so 120 to 210 cd/m2 for
+an L20 of 4 000 to 7 000. That is a second group of fittings that is on by DAY, the opposite of a photocell
+(`Photocell` is dusk-on only), stepped with the sky's luminance in ratios no more than 3:1. It needs a
+daylight-switched flag on `Lamp` and the portal groups in `tools/gen_city.py`. Until then the tunnel is a black hole at
+noon seen from outside, as a tunnel with no boost is.
+
 ## Next
 
 ### Worked out ahead, run on one pool (plan 2026-12-12)
