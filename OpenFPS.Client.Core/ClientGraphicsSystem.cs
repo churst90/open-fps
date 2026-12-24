@@ -941,6 +941,7 @@ public sealed class ClientGraphicsSystem
         Serilog.Log.Information("Graphics: {Report}", CoverReport());
         // The next choice of lamps writes the graphics line, a quarter second from now at most.
         _litLogged = double.NegativeInfinity;
+        _noteRaised = true;
         renderer.Capture(frames, folder, done);
         return true;
     }
@@ -1788,6 +1789,7 @@ public sealed class ClientGraphicsSystem
         foreach (var s in snapshot.DynamicEntities) Add(s, ownId, eye, forward, r2, now, into);
         foreach (int id in snapshot.UnindexedStatics)
             if (snapshot.Entities.TryGetValue(id, out var s)) Add(s, ownId, eye, forward, r2, now, into);
+        if (_noteRaised) LogRaised(eye);
         foreach (var (body, kind) in _found)
         {
             if (kind != BodyKind.Box || !InsideAShell(body.Position, _vehicles)) into.Bodies.Add(body);
@@ -1935,9 +1937,10 @@ public sealed class ClientGraphicsSystem
         if (BodyOf(def, s.Id, out var vehicle) is not { } shape) return;
         bool trailer = vehicle == null && shape.Kind == BodyKind.Vehicle;
         if (Omit != LabOmit.None && ((Omit & LabOmit.People) != 0 && shape.Kind == BodyKind.Person || (Omit & LabOmit.Vehicles) != 0 && shape.Kind == BodyKind.Vehicle)) return;
-        // Somebody in a seat of a closed carrier is inside it: drawn standing at the seat they stood through the roof
-        // of a car, or in the air over an aircraft that climbed (the server puts them at the seat each tick).
-        if (shape.Kind == BodyKind.Person && def.RidingEntityId >= 0 && InClosedCarrier(def.RidingEntityId)) return;
+        // Somebody in a seat is drawn only on an open carrier this client has: drawn standing at the seat they stood
+        // through the roof of a car, or in the air over a carrier not sent or not yet defined here.
+        if (shape.Kind == BodyKind.Person && def.RidingEntityId >= 0 && !OnOpenCarrier(def.RidingEntityId)) return;
+        if (_noteRaised && shape.Kind == BodyKind.Person) NoteRaised(s, def, eye);
         var wheels = vehicle is { } profile ? WheelsOf(s, profile, now, into.Wheels)
             : trailer ? WheelsOf(s, TrailerWheels.Of(), now, into.Wheels) : null;
         if (vehicle is { } driven && s.Wheels != null)
@@ -2062,15 +2065,52 @@ public sealed class ClientGraphicsSystem
 
     private enum BodyKind { Person, Vehicle, Box }
 
+    // A capture asks the next fill to name the people it draws well above the eye's feet, so a body in the air can be
+    // told from its numbers: a rider, what carries it, or a walker the server put there.
+    private volatile bool _noteRaised;
+    private readonly List<(float Up, string Line)> _raised = new();
+    private const float RaisedMetres = 1f;
+    private const int RaisedShown = 12;
+
+    private void NoteRaised(in EntitySnapshot s, OpenFPS.Common.Networking.EntityDefinition def, Vector3 eye)
+    {
+        var at = s.Transform.Position;
+        float up = at.Y - (eye.Y - LocalPlayerState.StandingEyeHeight);
+        if (up < RaisedMetres) return;
+        string carrier = def.RidingEntityId < 0 ? "on foot"
+            : _entities != null && _entities.TryGetValue(def.RidingEntityId, out var c) && c.Definition is { } cd
+                ? $"riding {def.RidingEntityId} ({cd.SoundEmitter.SoundId ?? cd.Identity.Name}) at {c.Transform.Position}"
+                : $"riding {def.RidingEntityId}, not here";
+        _raised.Add((up, string.Create(CultureInfo.InvariantCulture,
+            $"{s.Id} '{def.Identity.Name}' at {at.X:F1}, {at.Y:F1}, {at.Z:F1}, {up:F1} m over the eye's feet, {Vector3.Distance(at, eye):F0} m away, moving {s.Velocity.Length():F1} m/s, {carrier}")));
+    }
+
+    private void LogRaised(Vector3 eye)
+    {
+        _noteRaised = false;
+        _raised.Sort((a, b) => b.Up.CompareTo(a.Up));
+        int shown = Math.Min(_raised.Count, RaisedShown);
+        var lines = new System.Text.StringBuilder();
+        for (int i = 0; i < shown; i++) lines.Append(i == 0 ? "" : "; ").Append(_raised[i].Line);
+        Serilog.Log.Information("Graphics: {Count} person(s) drawn more than {Metres} m over the eye's feet{Colon}{Lines}",
+            _raised.Count, RaisedMetres, _raised.Count == 0 ? "." : ": ", lines.ToString());
+        _raised.Clear();
+    }
+
     // The snapshot being filled, for a rider to find what carries it.
     private EntityTable? _entities;
     private readonly Dictionary<string, bool> _closedCarriers = new();
 
-    // Whether what carries somebody has a cabin round its seats: an aircraft or train, or a road vehicle whose body
-    // declares one (VehicleCabin). A mower or a bare traffic body has none, so its rider stays in view.
-    private bool InClosedCarrier(int carrierId)
+    // Whether what carries somebody is here and has no cabin round its seats: a mower or a bare traffic body keeps its
+    // rider in view; an aircraft or train, or a road vehicle whose body declares one (VehicleCabin), hides them.
+    private bool OnOpenCarrier(int carrierId)
     {
         if (_entities == null || !_entities.TryGetValue(carrierId, out var carrier) || carrier.Definition is not { } def) return false;
+        return !InClosedCarrier(def);
+    }
+
+    private bool InClosedCarrier(OpenFPS.Common.Networking.EntityDefinition def)
+    {
         string id = def.SoundEmitter.SoundId ?? "";
         if (_closedCarriers.TryGetValue(id, out bool closed)) return closed;
         closed = OpenFPS.Models.ModelKindTable.BodyOf(id) switch

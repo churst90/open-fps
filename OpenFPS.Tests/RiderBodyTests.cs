@@ -10,7 +10,7 @@ using Xunit;
 
 namespace OpenFPS.Tests;
 
-/// <summary>Somebody in a seat of a closed carrier is not drawn standing at the seat; a walker, and a rider of an open machine, are.</summary>
+/// <summary>Somebody in a seat is drawn only on an open machine this client has; a walker always is.</summary>
 public class RiderBodyTests
 {
     private static EntitySnapshot Thing(int id, string sound, int riding, Vector3 at, Vector3 size)
@@ -53,9 +53,10 @@ public class RiderBodyTests
         Assert.Equal(0, Drawn("engine:diesel_truck", 1));
     }
 
+    // Drawn, it stood at the seat with nothing under it: two drivers crossed Cody's 12-24 capture in the air.
     [Fact]
-    public void A_rider_whose_carrier_is_not_known_is_still_drawn()
-        => Assert.Equal(1, Drawn("engine:i4_midsize", 1, carrierThere: false));
+    public void A_rider_whose_carrier_is_not_known_is_not_drawn()
+        => Assert.Equal(0, Drawn("engine:i4_midsize", 1, carrierThere: false));
 
     [Fact]
     public void A_rider_of_a_carrier_with_no_cabin_stays_in_view()
