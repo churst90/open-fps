@@ -733,6 +733,22 @@ here.
 **Test.** `CoveredDaylightTests`: an open door lets the lawn in and less the deeper, a shut door and night add
 nothing, the open lawn is unchanged, a third of the sky lights it less but the sun stays.
 
+**Each cell's own colour (2026-12-24).** The tunnel's ceiling drew sky blue at noon though the sodium fittings were its
+only light: a face looking down never counts as open, so the ceiling took the sky map's one `bounceColour` constant,
+which `CoveredDaylight.Add` mixed from every covered cell in the map by the lux each sent and so was the daylight's by
+day. The sky map now carries a second RGBA16F texture of the same size and frame holding each cell's own colour, linear
+sRGB at luminance 1: the lamps that reach the cell times the floor's colour and the daylight that came in, weighted by
+the lux each threw there, spread 3 by 3 weighted by lux, and the map's mixed colour where a cell throws nothing;
+`bounceHere` samples it in place of the uniform. One colour serves both the up and the back light: over the tunnel,
+garage and lobby maps the two desired colours differ by mean 0.0005 and at most 0.083 of a channel. Measured before to
+after, linear with luminance 1: the tunnel ceiling at x 0, z -270 was (1.035, 0.999, 0.907) at 12:00 and (2.412,
+0.677, 0.042) at 23:00, and is now (2.412, 0.677, 0.042) at both hours; the garage deck cell beside the street at x
+-13, z 73 went from (1.087, 0.989, 0.854) to (1.028, 1.001, 0.910), near the daylight's (1.023, 1.002, 0.915); the
+City Hall lobby cell at x 65, z 113, lit only by 4 000 K panels on tile, went from (1.459, 0.914, 0.505) to the panels'
+own (1.416, 0.925, 0.518), not the daylight's. `SkyBounceColourTests` holds the three colours and that the colour is
+unchanged by the order of building; samplers per material rose by one (surface 3 to 4, textured 5 to 6, skin 3 to 4,
+cloth 4 to 5).
+
 ### Outdoor shade, as built (2026-12-11)
 
 Cody's captures at noon had the shade too blue and dark. At (7.4, 31.8) looking south at 13:00 on day 345 a shaded
