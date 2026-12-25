@@ -91,9 +91,11 @@ if [ $# -gt 0 ]; then
       export OPENFPS_FMOD_DEBUG="${2:-errors}"
       export OPENFPS_FMOD_DEBUG_FILE=/tmp/fmod-debug.log
       : > "$OPENFPS_FMOD_DEBUG_FILE"
-      FMODL=$(find "$HOME/Downloads" -path "*x86_64*" -name libfmodL.so 2>/dev/null | head -1)
+      # lib/'s own, so the logging build is the same FMOD version as the libfmod.so it stands in for.
+      FMODL="$REPO/lib/libfmodL.so"
+      [ -f "$FMODL" ] || FMODL=$(find "$HOME/Downloads" -path "*x86_64*" -name libfmodL.so 2>/dev/null | head -1)
       if [ -z "$FMODL" ]; then
-        echo "!! libfmodL.so not found under ~/Downloads — cannot run the logging build." >&2
+        echo "!! libfmodL.so not found in lib/ or under ~/Downloads — cannot run the logging build." >&2
         exit 1
       fi
       SWAPPED="$OUT/libfmod.so"
