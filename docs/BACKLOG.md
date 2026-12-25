@@ -6,6 +6,13 @@ means todo.md. An item is taken into todo.md when its turn comes.
 
 ## Now, by subject
 
+### The rain-rings picture test depends on the wall clock
+`WetnessTests.Rain_rings_the_standing_water` failed 3 times in 11 class runs on 88be9e8c4 and passed 16 of 16 on
+v0.11.1 with the same native library (graphics session, 2026-12-25). Nothing on the rings' path changed between them.
+The rings are timed by Filament's user time (`wet.fs`, `getUserTimeMod`) and each place rings by chance each turn, so
+a picture taken at a quiet moment reads 0.0 % changed against the 0.05 % limit. The fix is for picture tests to pin
+that clock (a native-library change), not to lower the limit.
+
 ### Day rain under one display level
 Found 2026-12-15 in rain round 4. By day against an overcast brick wall (395.7 cd/m2, EV100 14, T 25 ms, pupil
 2.30 mm, drop 5052.1 cd/m2), the eye's contrast threshold (Crumey 2014, refitting Blackwell 1946) is
