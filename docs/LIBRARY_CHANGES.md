@@ -4,7 +4,11 @@ What each tagged version of open-fps's sound library holds, and what a host usin
 library is a set of projects inside this repository; a host takes the repository as a git submodule pinned to a
 tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the projects it needs.
 
-## Not yet tagged (since library/v0.11.1)
+## Not yet tagged (since library/v0.11.2)
+
+Nothing yet.
+
+## library/v0.11.2 (2026-12-25)
 
 Two additions for hosts, from Resonance's patches of 2026-12-25; nothing in the game uses them yet, so every render,
 the wire hash and the fingerprints are unchanged.
@@ -16,10 +20,16 @@ the wire hash and the fingerprints are unchanged.
   there each frame at their velocity, so it never lags them or shifts in pitch. `PlayOwn` plays one carried and
   unoccluded, for the listener's own phone or tool. An offset that is not finite is refused.
 
-A fix:
+Fixes:
 
 - Disposing the last initialised `FmodAudioProvider` stops and joins the reverb tail threads (`TailWorker0`, `TailWorker1`),
   which used to run until the process ended; a world made afterwards starts them again. No render changes.
+- `FmodAudioProvider.IsPlaying` and `GetActiveSpatialSoundIds` no longer take the provider's big lock, so the placement
+  pass does not wait behind the attribute pass.
+- A horn on a source sounding as a slide (a `contact:` id) is placed at the slide's point instead of asking for a grille.
+- Pictures: `WorldPicture` holds back a new body within 1 m of a world piece not built yet until that piece is drawn.
+
+What a host must act on: nothing.
 
 ## library/v0.11.1 (2026-12-24)
 

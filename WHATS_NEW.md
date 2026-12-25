@@ -1,3 +1,19 @@
+# What's new in 0.11.2
+
+Released 2026-12-25. Fixes since 0.11.1 (released 2026-12-24).
+
+- Fewer stalls where sounds are placed: the pass that places each sound no longer waits on the sound engine's busy
+  lock to ask which sounds are playing. That wait could hold it up to 47 ms at a time on a busy street.
+- A car's horn sounds from the right place while you brush against the car, instead of from a guess in front of it.
+- With the pictures on, the window units, signs and other things fixed to a building no longer stand in rows in the
+  empty sky while you join; each appears with the wall it hangs on.
+- With the pictures on, a light rail train's sound sources are no longer drawn as giant people floating along its
+  street.
+- For those building on the sound library: the reverb threads stop when the audio world is closed, and two new ways
+  to play a sound (heard through walls, or carried with the listener). See docs/LIBRARY_CHANGES.md.
+- The build is unchanged (f386bca3fc14), so 0.11.0, 0.11.1 and 0.11.2 clients and servers play together. The server
+  is the same as 0.11.0's.
+
 # What's new in 0.11.1
 
 Released 2026-12-24. Fixes to the pictures and the Linux sound engine since 0.11.0, released the same day.

@@ -9,6 +9,9 @@ Keep this file short: an item that is done leaves it, with its record in changes
 
 ## Where things stand
 
+- Released 2026-12-25: 0.11.2 (fewer placement stalls, a brushed car's horn placed right, wall fittings drawn with their
+  walls, train sources not drawn as people, tail threads stopped on dispose), both clients and library/v0.11.2, the
+  same build as 0.11.0; the server is unchanged.
 - Released 2026-12-24: 0.11.1 (the tunnel roof's own bounce colour, riders of an unseen carrier hidden, Linux FMOD
   2.03.16), the same build as 0.11.0, with the server, both clients and library/v0.11.1.
 - Released 2026-12-24: 0.11.0 (snow lying and packed, the semi truck and its trailer on the tunnel loop, the 1980s and
@@ -16,7 +19,7 @@ Keep this file short: an item that is done leaves it, with its record in changes
   library/v0.11.0, on one commit at build f386bca3fc14 (the wire hash). Door fingerprint afa3bf98cd2f, cart fingerprint
   d7fc5c73ae59, engine table fingerprint a27b6e3c73fc. Push, tag and deploy only when Cody says so, each time; the
   server and the Windows client deploy together.
-- The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.11.1 (0.10
+- The plans and where each stands: sound library (docs/SOUND_LIBRARY_BOUNDARY.md) stages 0 to 8, tags 0.1 to 0.11.2 (0.10
   on 2026-12-17, one work pool, budgets on, each room's own tail, night colour, people in clothes, mouse look); engine packages (docs/ENGINE_PACKAGES.md) all
   stages but a few leftovers (backlog, "Left from the special-cases audit"); physics (docs/PHYSICS_BOUNDARY.md) stages
   0 to 3 and stage 4's steps 1 to 7 and step 8 in the lab; geometry (docs/GEOMETRY.md) stages 1 to 4 and the first

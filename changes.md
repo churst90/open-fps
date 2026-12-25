@@ -1,6 +1,11 @@
 # Changes
 
 ## 2026-12-25
+- Release 0.11.2: fewer placement stalls, a brushed car's horn placed right, wall fittings drawn with their walls, train
+  sound sources no longer drawn as people, the reverb tail threads stopped on dispose and Resonance's two host
+  additions, with both clients and library/v0.11.2 on one commit. Wire hash f386bca3fc14, door fingerprint
+  afa3bf98cd2f, cart fingerprint d7fc5c73ae59 and engine table fingerprint a27b6e3c73fc, all unchanged, and the
+  server's code is unchanged, so the servers need no update.
 - The wall before what hangs on it: a body that first appears on, in or within 1 m of a world piece not built yet
   waits until that piece is drawn, and appears with it. At a join, the city's window units stood in rows in the
   empty sky for about 10 s while their buildings were built (Cody's 12-25 capture). A body already drawn is never
