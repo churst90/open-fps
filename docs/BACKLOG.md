@@ -202,6 +202,18 @@ Left by the 2026-10-07 housekeeping; none changes sound.
   named as "a sign" and its beacon still leads there. Legibility from letter height and light is to be taken from
   a sign-legibility source, not chosen.
 
+### People waiting at a kerb (parked 2026-12-25)
+Cody's F9 captures show people waiting to cross standing in a dead straight line at touching distance. A rule was
+built (DeepSeek branch `kerb-queue`, last commit 0e188d24b, in the `open-fps-c` sandbox; its measurements are in that
+clone's `evidence/`): Fruin's queueing level of service C, 0.9 m apart, in id-ranked clusters three wide, off the
+road. Cody left it out of 0.11.2 (2026-12-25) because `PhysicsCrossMachineTests` rejects it: the clusters were
+grouped by distance, so on other maths a hair's drift puts a person in another group, the group re-ranks, and a
+still person stands 2 cm aside (line 5407, mover 245, second 14). Spreading by speed failed the same guard (a speed
+slip turned into 2 cm across the path); spreading by distance to the kerb broke the 0.9 m spacing and the smooth-step
+assert instead. The way that should hold: group by the crossing each person waits for (`WaitingFor`, exact state
+already in the simulation) and rank by id, so a target depends on no float threshold; a join or leave then slips in
+time, along the movers' own paths. Pictures only: nothing heard changes.
+
 ### Roles, bodies, admin gun, keys
 - `/undo` covers `/put` only: not `/place` or `/spawn`, and not after a reconnect (`/edit undo` covers
   the editor).
