@@ -2165,6 +2165,10 @@ public sealed class ClientGraphicsSystem
                                           Mounted: built.Mounted);
             return (built.Mesh, built.Materials, built.PopularSlots, BodyKind.Vehicle, built.Coats, fit, built.Rims, null);
         }
+        // A train's or an aeroplane's sources are NPCs on the wire with no body of their own yet: drawn as people, a
+        // light rail set stood twelve giants up to 6 m in the air along the street in Cody's 12-25 captures.
+        if (OpenFPS.Models.ModelKindTable.BodyOf(def.SoundEmitter.SoundId) is OpenFPS.Models.ModelBody.Rails or OpenFPS.Models.ModelBody.Flies)
+            return null;
         if (preset == null && !OpenFPS.Models.ModelKindTable.Is(def.SoundEmitter.SoundId, OpenFPS.Models.ModelSynth.Trailer)
             && def.Type is EntityType.Player or EntityType.NPC)
         {

@@ -58,6 +58,21 @@ public class RiderBodyTests
     public void A_rider_whose_carrier_is_not_known_is_not_drawn()
         => Assert.Equal(0, Drawn("engine:i4_midsize", 1, carrierThere: false));
 
+    // Drawn, a light rail set was twelve people up to 6 m tall standing in the air along the street (Cody, 12-25).
+    [Fact]
+    public void A_train_or_aeroplane_source_is_not_drawn_as_a_person()
+    {
+        var graphics = new ClientGraphicsSystem(new LocalPlayerState());
+        var snap = new WorldSnapshot();
+        string rail = ModelKindTable.RailSource("light_rail", "warm", 0);
+        var tram = Thing(1, rail, -1, new Vector3(0f, 5.8f, 0f), new Vector3(2.6f, 3.4f, 4f));
+        var plane = Thing(2, "aircraft:turboprop", -1, new Vector3(0f, 40f, 0f), new Vector3(2.6f, 3.4f, 4f));
+        foreach (var t in new[] { tram, plane }) { snap.DynamicEntities.Add(t); snap.Entities.Add(t.Id, t); }
+        Assert.Equal(ModelBody.Rails, ModelKindTable.BodyOf(rail));
+        Assert.Equal(ModelBody.Flies, ModelKindTable.BodyOf(plane.Definition!.SoundEmitter.SoundId));
+        Assert.Empty(graphics.BodiesOf(snap, -1, new Vector3(0f, 1.5f, 10f), 100.0));
+    }
+
     [Fact]
     public void A_rider_of_a_carrier_with_no_cabin_stays_in_view()
     {
