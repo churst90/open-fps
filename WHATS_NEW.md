@@ -1,3 +1,18 @@
+# What's new in 0.11.1
+
+Released 2026-12-24. Fixes to the pictures and the Linux sound engine since 0.11.0, released the same day.
+
+- The road tunnel's roof is no longer sky blue at noon. Light thrown up from the road under a roof took one colour for
+  the whole city, daylight's by day; each covered place now has its own, so the tunnel's roof is lit by the colour of
+  its sodium lamps at any hour (pictures only).
+- People riding in a car or bus that your client has not received yet are no longer drawn standing in the air over the
+  street (pictures only).
+- An F9 capture records more of what each frame was drawn with, and lists the people drawn high above your feet, so a
+  report of a colour flash or a floating person says what caused it.
+- The Linux client carries FMOD 2.03.16, the version the Windows client has carried since 0.10.1.
+- The build is unchanged (f386bca3fc14), so 0.11.0 and 0.11.1 clients and servers play together. The server is the
+  same as 0.11.0's.
+
 # What's new in 0.11.0
 
 Released 2026-12-24. This covers changes since 0.10.1 (released 2026-12-19).

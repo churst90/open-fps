@@ -4,9 +4,22 @@ What each tagged version of open-fps's sound library holds, and what a host usin
 library is a set of projects inside this repository; a host takes the repository as a git submodule pinned to a
 tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the projects it needs.
 
-## Not yet tagged (since library/v0.11.0)
+## Not yet tagged (since library/v0.11.1)
 
 Nothing yet.
+
+## library/v0.11.1 (2026-12-24)
+
+Pictures only: light thrown up under a roof takes each covered cell's own colour, from a second sky-map texture,
+instead of one colour for the whole map (`SkyMap`, `CoveredDaylight`, the `sky.fs` sampler and the four materials).
+The `bounceColour` uniform is gone. The native library (`libopenfps_filament.so`, `openfps_filament.dll`) is
+rebuilt. The wire hash (f386bca3fc14), the door, cart and engine table fingerprints and every sound render are
+unchanged.
+
+What a host must act on:
+
+- A host drawing pictures rebuilds or takes the new native library with this tag; the old one does not have the
+  second sky texture.
 
 ## library/v0.11.0 (2026-12-24)
 

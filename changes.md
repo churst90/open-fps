@@ -1,6 +1,10 @@
 # Changes
 
 ## 2026-12-24
+- Release 0.11.1: the tunnel roof's own bounce colour, riders of an unseen carrier hidden, fuller F9 frame notes, and
+  Linux FMOD 2.03.16, with the server, both clients and library/v0.11.1 on one commit. Wire hash f386bca3fc14, door
+  fingerprint afa3bf98cd2f, cart fingerprint d7fc5c73ae59 and engine table fingerprint a27b6e3c73fc, all unchanged
+  from 0.11.0, so the servers need no update; the Windows client's `openfps_filament.dll` is rebuilt.
 - Linux FMOD 2.03.14 -> 2.03.16, the version Windows has carried since 0.10.1. The libraries in `lib/` are not
   tracked, so only the docs change here; the next Linux client release carries it. A 10 s `--busy-street` on it: 63
   voices, 5 late mixer blocks of 44537, mix -28.8 dBFS. Wire hash and fingerprints unchanged.
