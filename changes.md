@@ -5,6 +5,10 @@
   and `PlacedSound.Carried` with `AudioWorld.PlayOwn`, the listener's own sounds carried with them. Library only;
   the game does not use them yet. Held by `HostUnoccludedTests`. Wire hash f386bca3fc14 and the fingerprints
   unchanged.
+- A horn on a car that a sleeve is brushing (its source then sounds as the slide, a "contact:" id) is placed at the
+  slide's point and no longer asks for a grille, which the client logged as "names no vehicle" and guessed 1.9 m
+  ahead (client log of 2026-12-21). Client only: wire hash f386bca3fc14 and door fingerprint afa3bf98cd2f unchanged,
+  no stored stream changes.
 
 ## 2026-12-24
 - Release 0.11.1: the tunnel roof's own bounce colour, riders of an unseen carrier hidden, fuller F9 frame notes, and

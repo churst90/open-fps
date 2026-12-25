@@ -283,6 +283,23 @@ public class ModelKindTableTests
     }
 
     /// <summary>
+    /// A car a sleeve brushes sounds as the slide (its source's id is the slide's key), and the car's own horn
+    /// still places through that source: it asked for a grille the slide cannot name and was logged as a model
+    /// that names no vehicle (the client log of 2026-12-21).
+    /// </summary>
+    [Fact]
+    public void AHornOnASourceSoundingAsASlideAsksForNoGrille()
+    {
+        string key = LooseContacts.KeyPrefix + "1|Metal|slide-test";
+        var spec = OpenFPS.Client.Core.SnapshotSources.SlideSpec(key);
+        var car = new OpenFPS.Audio.Data.AudioSource(77);
+        var at = new System.Numerics.Vector3(5f, 0f, 9f);
+        car.Set(spec, new OpenFPS.Audio.Data.SourceState { Position = at, Rotation = System.Numerics.Quaternion.Identity });
+        Assert.Equal(at, OpenFPS.Audio.Core.AudioWorld.RoadHornAt(car));
+        Assert.False(ModelKindTable.Failures.ContainsKey(key), "a slide was logged as a vehicle that is not named");
+    }
+
+    /// <summary>
     /// A trailer is a road vehicle to the table and to scope, but its own lookup: never a vehicle preset,
     /// never logged as an unknown vehicle, and stage 2 builds no engine voice for it.
     /// </summary>
