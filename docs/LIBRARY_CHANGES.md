@@ -6,7 +6,15 @@ tag (docs/SOUND_LIBRARY_BOUNDARY.md, stage 8 and decision 8) and references the 
 
 ## Not yet tagged (since library/v0.11.1)
 
-Nothing yet.
+Two additions for hosts, from Resonance's patches of 2026-12-25; nothing in the game uses them yet, so every render,
+the wire hash and the fingerprints are unchanged.
+
+- `PlacedSound.Unoccluded`: a played sound heard as if nothing stood between it and the ear. Walls, doors and bodies
+  take nothing off it and do not move where it is heard from; its distance, air, room and echoes stay its own. For a
+  tracker's beacon or an alert the host means heard wherever the listener is.
+- `PlacedSound.Carried` and `AudioWorld.PlayOwn`: a played sound carried at an offset from the listener's feet, placed
+  there each frame at their velocity, so it never lags them or shifts in pitch. `PlayOwn` plays one carried and
+  unoccluded, for the listener's own phone or tool. An offset that is not finite is refused.
 
 ## library/v0.11.1 (2026-12-24)
 
