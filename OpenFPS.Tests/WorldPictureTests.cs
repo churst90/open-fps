@@ -302,6 +302,36 @@ public class WorldPictureTests
         GraphicsForTests.Keep("person-and-bus", rgba!, W, H);
     }
 
+    // Drawn at once, a city's window units stood in rows in the empty sky until their buildings were built (Cody, 12-25).
+    [GraphicsFact]
+    public void A_body_against_a_wall_waits_for_the_wall()
+    {
+        var unit = Figures.Box(new Vector3(0.62f, 0.4f, 0.56f));
+        var bodies = new[]
+        {
+            // Against the wall's face, 0.18 m out, at sill height.
+            new WorldPicture.Body(1, unit, new[] { "Metal" }, new Vector3(0f, 4.35f, 10.2f), Quaternion.Identity),
+            // Out in the open, nowhere near it.
+            new WorldPicture.Body(2, unit, new[] { "Metal" }, new Vector3(0f, 0.2f, -40f), Quaternion.Identity),
+        };
+        var world = WorldOf(Box(1, new Vector3(0f, 6f, 11f), new Vector3(10f, 12f, 1.6f), "Brick"));
+        (int Waiting, int Drawn) Frames(Action<Action> runner, int frames)
+        {
+            var picture = new WorldPicture { Runner = runner };
+            var rgba = Renderer.Picture(64, 48, scene =>
+            {
+                ClientGraphicsSystem.Build(scene);
+                for (int i = 0; i < frames; i++) picture.Update(scene, world, bodies, double.MaxValue);
+            }, out string error);
+            Assert.True(rgba != null, error);
+            return (picture.BodiesWaiting, picture.PiecesDrawn);
+        }
+        // Its wall's piece never made: the unit waits, and the body in the open does not.
+        Assert.Equal((1, 0), Frames(_ => { }, 3));
+        // Made in place: the wall is drawn and the unit with it, on the same frame.
+        Assert.Equal((0, 1), Frames(work => work(), 1));
+    }
+
     [GraphicsFact]
     public void Five_people_thin_to_heavy_stand_on_the_lawn()
     {
