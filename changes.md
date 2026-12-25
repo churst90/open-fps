@@ -1,6 +1,9 @@
 # Changes
 
 ## 2026-12-25
+- A train's and an aeroplane's sound sources are no longer drawn as people. Each is an NPC on the wire, and a light
+  rail set stood twelve figures up to 6 m tall in the air along its street in Cody's 12-25 captures; they draw
+  nothing until trains and aeroplanes have bodies. Held by `RiderBodyTests`. Wire hash and door fingerprint unchanged.
 - Resonance's two patches for hosts: `PlacedSound.Unoccluded`, a played sound heard through whatever is in the way,
   and `PlacedSound.Carried` with `AudioWorld.PlayOwn`, the listener's own sounds carried with them. Library only;
   the game does not use them yet. Held by `HostUnoccludedTests`. Wire hash f386bca3fc14 and the fingerprints
