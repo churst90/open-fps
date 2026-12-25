@@ -1,6 +1,9 @@
 # Changes
 
 ## 2026-12-24
+- Linux FMOD 2.03.14 -> 2.03.16, the version Windows has carried since 0.10.1. The libraries in `lib/` are not
+  tracked, so only the docs change here; the next Linux client release carries it. A 10 s `--busy-street` on it: 63
+  voices, 5 late mixer blocks of 44537, mix -28.8 dBFS. Wire hash and fingerprints unchanged.
 - Each covered cell's thrown light carries its own colour: the tunnel roof no longer draws sky blue at noon. The sky
   map's one bounce colour was the daylight's by day, near white, which the eye set by the tunnel's sodium light saw as
   blue; a second sky texture now holds each cell's colour (docs/GRAPHICS.md, "Each cell's own colour"). Native library

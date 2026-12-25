@@ -319,8 +319,9 @@ chain fed by that stream; neither exists today.
 
 ### 3.7 The audio engine and its threads
 
-- FMOD is the Core API, wrapper 2.03.09 (`OpenFPS.Native/FmodNative/fmod.cs:4`, `:23`); the Linux native core in
-  `lib/` reports 2.03.14, a mismatch noted here, not fixed by this plan. The mixer is 48 kHz requested, read back
+- FMOD is the Core API, wrapper 2.03.09 (`OpenFPS.Native/FmodNative/fmod.cs:4`, `:23`); the native cores in `lib/`
+  are 2.03.16 on both Windows (since 2026-12-19) and Linux (since 2026-12-24), and any 2.03 core takes the 2.03.09
+  wrapper. The mixer is 48 kHz requested, read back
   from FMOD (`MixerQuality.RequestedRate`; `FmodAudioProvider.cs:1119`). The DSP block is 1024 frames (21.33 ms),
   eight buffers (about 170.7 ms of buffering; the code says about 185 ms of stall, 93 ms more latency than the
   four-buffer default) (`FmodAudioProvider.cs:1091-1096`).
