@@ -305,6 +305,7 @@ public partial class FmodAudioProvider : IAudioProvider
     private FmodResourceManager _resources = null!;
     private GranularBank _granularBank = null!;
     private bool _isInitialized = false;
+    private bool _tailHeld;
 
     /// <summary>Voices that played without an HRTF stage because the pool was empty: panned by FMOD,
     /// not placed by Steam Audio.</summary>
@@ -1307,6 +1308,7 @@ public partial class FmodAudioProvider : IAudioProvider
             _enginePool = new EngineRenderPool(SnapshotEngineVoices, OpenFPS.Native.Platform.WorkPool.IsStarted ? OpenFPS.Native.Platform.WorkPool.Current : null);
 
             _isInitialized = true;
+            TailWorkers.Acquire(); _tailHeld = true;
             return true;
         }
         catch (Exception ex) { Log.Error(ex, "Failed to initialize FMOD"); return false; }
@@ -6694,6 +6696,7 @@ public partial class FmodAudioProvider : IAudioProvider
         while (_radiatorPool.TryPop(out var beam)) if (beam.Handle.IsAllocated) beam.Handle.Free();
         if (_isInitialized) _system.release();
         _isInitialized = false;
+        if (_tailHeld) { _tailHeld = false; TailWorkers.Release(); }
     }
 }
 

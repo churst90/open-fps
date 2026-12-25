@@ -16,6 +16,11 @@ the wire hash and the fingerprints are unchanged.
   there each frame at their velocity, so it never lags them or shifts in pitch. `PlayOwn` plays one carried and
   unoccluded, for the listener's own phone or tool. An offset that is not finite is refused.
 
+A fix:
+
+- Disposing the last initialised `FmodAudioProvider` stops and joins the reverb tail threads (`TailWorker0`, `TailWorker1`),
+  which used to run until the process ended; a world made afterwards starts them again. No render changes.
+
 ## library/v0.11.1 (2026-12-24)
 
 Pictures only: light thrown up under a roof takes each covered cell's own colour, from a second sky-map texture,

@@ -43,6 +43,29 @@ internal static class TailWorkers
     public static void CountLate() => Interlocked.Increment(ref _late);
 
     private static OpenFPS.Native.Platform.WorkPool? _lanePool;
+    private static int _holders;
+
+    /// <summary>A mixer that may register jobs is up. The threads stop when the last one calls <see cref="Release"/>.</summary>
+    public static void Acquire() { lock (Gate) _holders++; }
+
+    /// <summary>
+    /// A mixer is down (its FMOD system is closed, so no callback hands a job work). The last one out stops the
+    /// threads this class started and joins them, and forgets the jobs; a later <see cref="Register"/> starts them again.
+    /// Lanes on a host's pool belong to the pool and end with it. Not from the mixer thread.
+    /// </summary>
+    public static void Release()
+    {
+        Thread[]? stopping;
+        lock (Gate)
+        {
+            if (_holders > 0 && --_holders > 0) return;
+            _stop = true;
+            stopping = _threads; _threads = null;
+            Volatile.Write(ref _entries, Array.Empty<Entry>());
+        }
+        if (stopping == null) return;
+        foreach (var t in stopping) OpenFPS.Audio.Core.Shutdown.Join(t, t.Name ?? "TailWorker", 2000);
+    }
 
     /// <summary>Starts watching a job. Not from the mixer thread.</summary>
     public static void Register(ITailJob job)

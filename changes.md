@@ -9,6 +9,11 @@
   slide's point and no longer asks for a grille, which the client logged as "names no vehicle" and guessed 1.9 m
   ahead (client log of 2026-12-21). Client only: wire hash f386bca3fc14 and door fingerprint afa3bf98cd2f unchanged,
   no stored stream changes.
+- A host that disposes the audio world no longer leaves the reverb tail threads running. `TailWorkers` started
+  `TailWorker0` and `TailWorker1` on the first job and never stopped them (`_stop` was never set); now each
+  initialised `FmodAudioProvider` holds them and the last to dispose stops and joins them, and a later world starts
+  them again. `AudioHeadlessTests` passes again (it had failed since the threads became real-time), with a second
+  world after a disposed one. Renders, wire hash and door fingerprint unchanged.
 
 ## 2026-12-24
 - Release 0.11.1: the tunnel roof's own bounce colour, riders of an unseen carrier hidden, fuller F9 frame notes, and
