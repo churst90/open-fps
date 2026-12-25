@@ -832,6 +832,18 @@ public partial class FmodAudioProvider : IAudioProvider
     // The same voices by owning entity (a sound and its reflections, hence a list). The per-frame
     // queries run once per voice, so a scan of the list made a frame cost the square of the voices.
     private readonly Dictionary<int, List<ActiveSound>> _activeById = new();
+
+    /// <summary>
+    /// The ids in <see cref="_activeById"/>, kept beside it under their own tiny lock so the placement pass can ask
+    /// "is it playing" and "which ids" without waiting on <see cref="_lock"/>. The attribute pass (Update) holds
+    /// that lock for the whole walk of every voice (5 to 77 ms on the city), and the placement pass asked about
+    /// every reflection slot of every source through it: up to 47 ms of one pass spent waiting, every source
+    /// standing still for that long. Changed only where _activeById is, in the same order, so it lists its ids in
+    /// the same order (the placement pass walks them in that order).
+    /// </summary>
+    private readonly Dictionary<int, byte> _playingIds = new();
+    private readonly object _playingIdsLock = new();
+
     private readonly object _lock = new();
     private AcousticMap? _acousticMap;
     private Dictionary<int, FMOD.ChannelGroup> _reverbBuses = new();
@@ -5740,7 +5752,10 @@ public partial class FmodAudioProvider : IAudioProvider
     {
         _activeSounds.Add(sound);
         if (!_activeById.TryGetValue(sound.EntityId, out var voices))
+        {
             _activeById[sound.EntityId] = voices = new List<ActiveSound>(1);
+            lock (_playingIdsLock) _playingIds[sound.EntityId] = 0;
+        }
         voices.Add(sound);
     }
 
@@ -5748,7 +5763,7 @@ public partial class FmodAudioProvider : IAudioProvider
     {
         if (!_activeById.TryGetValue(sound.EntityId, out var voices)) return;
         voices.Remove(sound);
-        if (voices.Count == 0) _activeById.Remove(sound.EntityId);
+        if (voices.Count == 0) { _activeById.Remove(sound.EntityId); lock (_playingIdsLock) _playingIds.Remove(sound.EntityId); }
     }
 
     /// <summary>Voices whose sound has ended, waiting for the mixer to be done with them, and when each ended.</summary>
@@ -6006,6 +6021,7 @@ public partial class FmodAudioProvider : IAudioProvider
                 _activeSounds.Remove(sound);
             }
             _activeById.Remove(entityId);
+            lock (_playingIdsLock) _playingIds.Remove(entityId);
             _pieces.Remove(entityId);
         } 
     }
@@ -6077,7 +6093,7 @@ public partial class FmodAudioProvider : IAudioProvider
         return true;
     }
     
-    public bool IsPlaying(int entityId) { lock (_lock) return _activeById.ContainsKey(entityId); }
+    public bool IsPlaying(int entityId) { lock (_playingIdsLock) return _playingIds.ContainsKey(entityId); }
 
     public bool Holds(int entityId)
     {
@@ -6087,7 +6103,7 @@ public partial class FmodAudioProvider : IAudioProvider
                 if (d.Emitter.EntityId == entityId) return true;
         return false;
     }
-    public IEnumerable<int> GetActiveSpatialSoundIds() { lock(_lock) return new List<int>(_activeById.Keys); }
+    public IEnumerable<int> GetActiveSpatialSoundIds() { lock (_playingIdsLock) return new List<int>(_playingIds.Keys); }
     public Vector3 GetSoundPosition(int entityId) { lock(_lock) return FindActive(entityId)?.Position ?? Vector3.Zero; }
 
     public bool TryDecode(string soundId, out float[] pcm, out int channels, out int sampleRate)
@@ -6627,6 +6643,7 @@ public partial class FmodAudioProvider : IAudioProvider
             _retiring.Clear();
             _activeSounds.Clear();
             _activeById.Clear();
+            lock (_playingIdsLock) _playingIds.Clear();
             ReturnReverbVoices();
             ReleaseReverbUnits();
             if (_earWindChannel.hasHandle()) _earWindChannel.stop();
