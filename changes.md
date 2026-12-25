@@ -1,5 +1,15 @@
 # Changes
 
+## 2026-12-25
+- The placement pass no longer waits on the provider's big lock to ask which voices are playing: `IsPlaying` and
+  `GetActiveSpatialSoundIds` read a small id set kept beside the voice index, because the attribute pass holds the
+  big lock for 5 to 77 ms and the pass asked about every reflection slot of every source (hundreds of calls) through
+  it. In the busy-street lab, the paths stage went from a mean of 4.6 ms (worst 43.6 ms) to a mean of 3.3 ms, and the
+  worst-case waits on that lock went from up to 47 ms to none; the lab machine was loaded (load 25 to 35), so the
+  maxima of both runs are noisy. The budget and emitters stages' remaining stalls are about 2 to 3 ms of CPU
+  stretched over 20 to 70 ms of wall time (not computed, not that lock), so they are scheduling and GC on a loaded
+  machine, and are left. No sound, render or stored stream changes; the wire hash and door fingerprint do not move.
+
 ## 2026-12-24
 - Release 0.11.1: the tunnel roof's own bounce colour, riders of an unseen carrier hidden, fuller F9 frame notes, and
   Linux FMOD 2.03.16, with the server, both clients and library/v0.11.1 on one commit. Wire hash f386bca3fc14, door
