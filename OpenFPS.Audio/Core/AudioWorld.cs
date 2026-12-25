@@ -3445,6 +3445,18 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         if (_hosted.IsHorn(src.Id)) return src.State.Position;
         string? sid = src.Spec.SoundId;
         if (OpenFPS.Models.ModelKindTable.BodyOf(sid) == OpenFPS.Models.ModelBody.Rails) return TrainHornAt(src);
+        return RoadHornAt(src);
+    }
+
+    /// <summary>
+    /// A road vehicle's horn in the world. A source sounding as a slide (a sleeve brushing the car, ContactSlides)
+    /// has the slide's key for its id and no vehicle to name, so its grille is not asked for (and not guessed,
+    /// logged as a model that names no vehicle): it is heard from the point it is placed at.
+    /// </summary>
+    internal static Vector3 RoadHornAt(AudioSource src)
+    {
+        string? sid = src.Spec.SoundId;
+        if (OpenFPS.Models.ModelKindTable.Is(sid, OpenFPS.Models.ModelSynth.Contact)) return src.State.Position;
         var mount = OpenFPS.Models.ModelKindTable.Vehicle(sid)?.HornMount ?? new Vector3(0f, 0.6f, Grille(src));
         return src.State.Position + Vector3.Transform(mount, src.State.Rotation);
     }
