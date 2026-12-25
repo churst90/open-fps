@@ -54,6 +54,12 @@ public sealed class PlacedSound
     public int? Body { get { lock (_gate) return _body; } set { lock (_gate) _body = value; } }
     private int? _body;
 
+    /// <summary>Heard as if nothing stood between it and the ear: the walls, doors and bodies in the way take nothing
+    /// off it and do not move where it is heard from. Its distance, air, room and echoes are still its own. For a
+    /// sound the host means to be heard wherever the listener is, as a tracker's beacon or the listener's own.</summary>
+    public bool Unoccluded { get { lock (_gate) return _unoccluded; } set { lock (_gate) _unoccluded = value; } }
+    private bool _unoccluded;
+
     /// <summary>The gain in decibels over the recording as authored, heard at its minimum distance (0: as authored;
     /// the unit <see cref="AudioWorld.PlayReferenceVoice"/> takes).</summary>
     public float GainDb
@@ -150,6 +156,12 @@ public sealed class HostedSounds
     internal bool IsHorn(int id)
     {
         lock (_gate) return _byId.TryGetValue(id, out var p) && p.IsHorn;
+    }
+
+    /// <summary>Whether this id is a played sound heard whatever is in the way (<see cref="PlacedSound.Unoccluded"/>).</summary>
+    internal bool IsUnoccluded(int id)
+    {
+        lock (_gate) return _byId.TryGetValue(id, out var p) && p.Unoccluded;
     }
 
     /// <summary>

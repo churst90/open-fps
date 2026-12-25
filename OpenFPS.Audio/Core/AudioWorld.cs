@@ -2785,6 +2785,18 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         return path;
     }
 
+    /// <summary>The path a voice would have with nothing in the way: heard from where it is, as far off as it is, every
+    /// band whole. Its air, room and echoes are left as its path gave them.</summary>
+    private static void Unblocked(ref SpatialEmitter e, Vector3 ear)
+    {
+        e.ApparentPosition = e.Position;
+        e.EffectiveDistance = Vector3.Distance(ear, e.Position);
+        e.Occlusion = 0f;
+        e.EqLow = 1f; e.EqMid = 1f; e.EqHigh = 1f;
+        e.ApertureFactor = 1f;
+        e.TransmissionBleed = 0f;
+    }
+
     /// <summary>A vehicle's honked horn's voice, one per vehicle.</summary>
     private int HornVoiceId(int carId) => _voices.IdFor(VoiceKind.Horn, carId);
 
@@ -3987,6 +3999,9 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
             _repeatDue[src.Id] = now + repeat;
         }
         if (speaker != null) _speakerOf[src.Id] = speaker; else _speakerOf.Remove(src.Id);
+
+        // A played sound the host wants heard through everything goes straight to the ear (PlacedSound.Unoccluded).
+        if (_hosted.IsUnoccluded(src.Id)) Unblocked(ref emitter, eyePos);
 
         // The road under a machine hands its sound back a moment later; see GroundReflection. Engines and
         // physical models only: a sustained recording (a PA's speech) gets none, as speech flanged with
