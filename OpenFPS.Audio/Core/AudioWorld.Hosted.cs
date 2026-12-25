@@ -60,6 +60,20 @@ public sealed class PlacedSound
     public bool Unoccluded { get { lock (_gate) return _unoccluded; } set { lock (_gate) _unoccluded = value; } }
     private bool _unoccluded;
 
+    /// <summary>Carried with the listener, this far from their feet in the world's axes: each frame it is placed there and
+    /// moves as they do, so it never lags them or shifts in pitch. Null leaves it where <see cref="MoveTo"/> put it. For the
+    /// listener's own sounds (a phone in a pocket, a tool in the hand); <see cref="AudioWorld.PlayOwn"/> sets it.</summary>
+    public Vector3? Carried
+    {
+        get { lock (_gate) return _carried; }
+        set
+        {
+            if (value is { } v && !Finite(v)) throw new ArgumentException("an offset is finite numbers", nameof(value));
+            lock (_gate) _carried = value;
+        }
+    }
+    private Vector3? _carried;
+
     /// <summary>The gain in decibels over the recording as authored, heard at its minimum distance (0: as authored;
     /// the unit <see cref="AudioWorld.PlayReferenceVoice"/> takes).</summary>
     public float GainDb
@@ -97,11 +111,16 @@ public sealed class PlacedSound
     internal bool Started { get { lock (_gate) return _started; } set { lock (_gate) _started = value; } }
     internal void End() { lock (_gate) _finished = true; }
 
-    /// <summary>Its source for this frame.</summary>
-    internal void Fill()
+    /// <summary>Its source for this frame; a carried one at the listener's <paramref name="feet"/>, moving at their
+    /// <paramref name="feetVelocity"/>.</summary>
+    internal void Fill(Vector3 feet = default, Vector3 feetVelocity = default)
     {
         Vector3 at, velocity; float db; Quaternion facing; int? body;
-        lock (_gate) { at = _at; velocity = _velocity; db = _gainDb; facing = _facing; body = _body; }
+        lock (_gate)
+        {
+            if (_carried is { } offset) { _at = feet + offset; _velocity = feetVelocity; }
+            at = _at; velocity = _velocity; db = _gainDb; facing = _facing; body = _body;
+        }
         Source.Set(new SourceSpec
         {
             SoundId = IsHorn ? "" : Sound,
@@ -191,8 +210,10 @@ public sealed class HostedSounds
     }
 
     /// <summary>The frame's sources: the host's with these added. Those that have ended or been stopped are taken out
-    /// first and their ids returned in <paramref name="gone"/>, to be let go of by the caller.</summary>
-    internal IAudioSources Begin(IAudioSources inner, Func<int, bool> sounding, double now, double clockNow, List<int> gone)
+    /// first and their ids returned in <paramref name="gone"/>, to be let go of by the caller. Carried ones go with the
+    /// listener's <paramref name="feet"/>.</summary>
+    internal IAudioSources Begin(IAudioSources inner, Func<int, bool> sounding, double now, double clockNow, List<int> gone,
+                                 Vector3 feet, Vector3 feetVelocity)
     {
         gone.Clear();
         lock (_gate)
@@ -218,7 +239,7 @@ public sealed class HostedSounds
             if (_live.Count == 0) return inner;
             foreach (var p in _live)
             {
-                p.Fill();
+                p.Fill(feet, feetVelocity);
                 // A horn is found by its id (the world places it as a horn) and is not a recording to place again.
                 if (p.IsHorn) continue;
                 _ids.Add(p.Id);
@@ -311,6 +332,19 @@ public partial class AudioWorld
         if (!(minDistance > 0f) || !float.IsFinite(minDistance)) throw new ArgumentOutOfRangeException(nameof(minDistance));
         if (!(range > 0f) || !float.IsFinite(range)) throw new ArgumentOutOfRangeException(nameof(range));
         return _hosted.Add(sound, loop, at, gainDb, minDistance, range, _now());
+    }
+
+    /// <summary>
+    /// Plays one of the listener's own sounds (<see cref="Play"/>'s arguments): carried with them at
+    /// <paramref name="offset"/> from their feet (<see cref="PlacedSound.Carried"/>) and heard whatever is in the way
+    /// (<see cref="PlacedSound.Unoccluded"/>).
+    /// </summary>
+    public PlacedSound PlayOwn(string sound, Vector3 offset, float gainDb = 0f, bool loop = false, float minDistance = 1f, float range = 200f)
+    {
+        var played = Play(sound, Listener.Feet + offset, gainDb, loop, minDistance, range);
+        played.Carried = offset;
+        played.Unoccluded = true;
+        return played;
     }
 
     /// <summary>

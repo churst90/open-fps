@@ -561,7 +561,8 @@ public partial class AudioWorld : IDisposable, IAudioShutdown
         _voices.Frame = _frameCount;
         _lastWorld = world;
         // The sounds a host played at places join its own sources, placed by the same pass (AudioWorld.Hosted.cs).
-        _sources = _hosted.Begin(sources, _sounding ??= _audio.Holds, _now(), _audio.Clock.Now, _hostedGone);
+        _sources = _hosted.Begin(sources, _sounding ??= _audio.Holds, _now(), _audio.Clock.Now, _hostedGone,
+                                Listener.Feet, Listener.Velocity);
         foreach (int id in _hostedGone) ForgetEntity(id);
         _hosted.StepHorns(_horns.ContainsKey, h => StartHorn(h.Id, h.Horn!, h.Rhythm!));
         Head(0, ref headTicks);
