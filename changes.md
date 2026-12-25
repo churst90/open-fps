@@ -1,5 +1,11 @@
 # Changes
 
+## 2026-12-25
+- Resonance's two patches for hosts: `PlacedSound.Unoccluded`, a played sound heard through whatever is in the way,
+  and `PlacedSound.Carried` with `AudioWorld.PlayOwn`, the listener's own sounds carried with them. Library only;
+  the game does not use them yet. Held by `HostUnoccludedTests`. Wire hash f386bca3fc14 and the fingerprints
+  unchanged.
+
 ## 2026-12-24
 - Release 0.11.1: the tunnel roof's own bounce colour, riders of an unseen carrier hidden, fuller F9 frame notes, and
   Linux FMOD 2.03.16, with the server, both clients and library/v0.11.1 on one commit. Wire hash f386bca3fc14, door
