@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-25
+- A host that disposes the audio world no longer leaves the reverb tail threads running. `TailWorkers` started
+  `TailWorker0` and `TailWorker1` on the first job and never stopped them (`_stop` was never set); now each
+  initialised `FmodAudioProvider` holds them and the last to dispose stops and joins them, and a later world starts
+  them again. `AudioHeadlessTests` passes again (it had failed since the threads became real-time), with a second
+  world after a disposed one. Renders, wire hash and door fingerprint unchanged.
+
 ## 2026-12-24
 - Release 0.11.1: the tunnel roof's own bounce colour, riders of an unseen carrier hidden, fuller F9 frame notes, and
   Linux FMOD 2.03.16, with the server, both clients and library/v0.11.1 on one commit. Wire hash f386bca3fc14, door

@@ -29,6 +29,16 @@ public class AudioHeadlessTests
 
     [FmodFact]
     public void A_headless_mixer_plays_a_car_into_a_mix_that_is_not_silent_and_disposes_cleanly()
+        => PlayACarAndDispose();
+
+    [FmodFact]
+    public void A_second_world_after_a_disposed_one_starts_the_tail_threads_again_and_is_heard()
+    {
+        PlayACarAndDispose();
+        PlayACarAndDispose();
+    }
+
+    private static void PlayACarAndDispose()
     {
         var before = Shutdown.Alive().ToHashSet();
         var facade = new AudioEngineFacade(new FmodAudioProvider { NoSound = true });
