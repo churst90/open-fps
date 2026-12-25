@@ -109,6 +109,8 @@ public sealed partial class WorldPicture
         public bool Built;
         public Vector3 Position;
         public Quaternion Rotation;
+        // Where it is in the world, so a body standing on or against it waits until it is drawn.
+        public Vector3 Min, Max;
         public bool Seen;
         // Something that moves (a door leaf), not a tile's still geometry.
         public bool Moves;
@@ -404,7 +406,7 @@ public sealed partial class WorldPicture
             }
             if (!_pieces.TryGetValue(key, out var d))
             {
-                _pieces[key] = d = new Drawn { Position = inst.Position, Rotation = inst.Rotation,
+                _pieces[key] = d = new Drawn { Position = inst.Position, Rotation = inst.Rotation, Min = inst.Min, Max = inst.Max,
                                                Moves = inst.Owner >= 0, Owner = inst.Owner };
                 _waiting.Enqueue(key);
                 Interlocked.Increment(ref PiecesNew);
@@ -413,7 +415,7 @@ public sealed partial class WorldPicture
             d.Seen = true;
             if (d.Position != inst.Position || d.Rotation != inst.Rotation)
             {
-                d.Position = inst.Position; d.Rotation = inst.Rotation;
+                d.Position = inst.Position; d.Rotation = inst.Rotation; d.Min = inst.Min; d.Max = inst.Max;
                 foreach (int m in d.Meshes) scene.Place(m, d.Position, d.Rotation);
                 // Its group's bones follow the leaf; the whole group is set again once, below.
                 if (d.Moves && _leafMovers.TryGetValue(key, out var leaf) && leaf.Group is { Mesh: not 0 } group)
@@ -640,13 +642,19 @@ public sealed partial class WorldPicture
     {
         _bodiesSeen.Clear();
         _parked = 0;
+        _waitingBodies = 0;
+        _unbuilt.Clear();
+        foreach (var d in _pieces.Values) if (!d.Built) _unbuilt.Add((d.Min - new Vector3(Mounted), d.Max + new Vector3(Mounted)));
         // Indexed, not foreach: an interface's enumerator is an object a frame, as is each body's parts'.
         for (int i = 0; i < bodies.Count; i++)
         {
             var b = glide == null ? bodies[i] : glide.Shown(bodies[i], progress);
             _bodiesSeen.Add(b.Id);
             object shape = (object?)b.Ready ?? b.Shape;
-            if (!_bodies.TryGetValue(b.Id, out var held) || !ReferenceEquals(held.Shape, shape))
+            bool known = _bodies.TryGetValue(b.Id, out var held);
+            // The wall before what hangs on it: at a join, window units stood in rows in the empty sky (Cody, 12-25).
+            if (!known && OnUnbuilt(b.Position)) { _waitingBodies++; continue; }
+            if (!known || !ReferenceEquals(held!.Shape, shape))
             {
                 if (held != null) RemoveBody(scene, held);
                 var meshes = Add(scene, b.Ready?.Parts ?? Flat.Of(b.Shape, b.Materials), paint: b.Paint, painted: b.PaintedSurfaces,
@@ -700,6 +708,24 @@ public sealed partial class WorldPicture
     }
 
     private int _parked;
+    private int _waitingBodies;
+    // The world bounds of the pieces not drawn yet, widened by Mounted; made again each frame while any wait.
+    private readonly List<(Vector3 Min, Vector3 Max)> _unbuilt = new();
+
+    /// <summary>Metres beyond a piece's bounds that a body counts as on or against it: what hangs on a wall stands out
+    /// from its face by its own depth, a window unit 0.18 m and its case 0.56 m deep.</summary>
+    public const float Mounted = 1f;
+
+    /// <summary>Bodies the last frame held back until the pieces they stand on or against are drawn.</summary>
+    public int BodiesWaiting => _waitingBodies;
+
+    // Whether a body at this point stands on, in or against a piece not drawn yet.
+    private bool OnUnbuilt(Vector3 at)
+    {
+        foreach (var (lo, hi) in _unbuilt)
+            if (at.X >= lo.X && at.X <= hi.X && at.Y >= lo.Y && at.Y <= hi.Y && at.Z >= lo.Z && at.Z <= hi.Z) return true;
+        return false;
+    }
     // What the last Add joined for the shadow of its body, and the mesh it made of it.
     private Flat? _madeShadow;
     private int _madeShadowMesh;

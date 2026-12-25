@@ -1,6 +1,10 @@
 # Changes
 
 ## 2026-12-25
+- The wall before what hangs on it: a body that first appears on, in or within 1 m of a world piece not built yet
+  waits until that piece is drawn, and appears with it. At a join, the city's window units stood in rows in the
+  empty sky for about 10 s while their buildings were built (Cody's 12-25 capture). A body already drawn is never
+  held back again. Held by `WorldPictureTests.A_body_against_a_wall_waits_for_the_wall` (a picture test).
 - A train's and an aeroplane's sound sources are no longer drawn as people. Each is an NPC on the wire, and a light
   rail set stood twelve figures up to 6 m tall in the air along its street in Cody's 12-25 captures; they draw
   nothing until trains and aeroplanes have bodies. Held by `RiderBodyTests`. Wire hash and door fingerprint unchanged.
